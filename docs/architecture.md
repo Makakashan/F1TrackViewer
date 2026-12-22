@@ -75,6 +75,12 @@ over the dataset's. The bake and the race audits read the result from `public/ci
 fix reaches all of them; the city has to be baked again after one. Hand corrections also reach
 the map view where it draws a real road, on painted ground with sectors off.
 
+A pit lane is an entry in `src/data/pit-lanes.ts`: its edges, lines and garages in metres along
+the lap and off the centreline. `buildPitLaneGeometry` turns it into two meshes, the paved
+surface and what stands beside it, wherever the road is drawn paved. The barrier leaves the
+road's pit side alone along it, and the edge line opens where the lane joins. The race does
+not use it yet.
+
 ## Terrain
 
 Where a city is baked, the ground is the bake's: the belts carry it as geometry and
