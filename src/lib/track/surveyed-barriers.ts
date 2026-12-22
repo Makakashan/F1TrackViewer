@@ -9,21 +9,24 @@ import {
   type Buffers,
 } from "@/lib/track/track-barriers";
 import { TRACK_SURFACE_RAISE } from "@/lib/scene-config";
-import { FENCE_TILE_M } from "@/lib/track/surface-textures";
+import { FENCE_TILE_M, TYRE_M, TYRE_TILE } from "@/lib/track/surface-textures";
 
-export type BarrierKind = "concrete" | "guardrail" | "fence";
+export type BarrierKind = "concrete" | "guardrail" | "tyres" | "fence";
 
 /** One run of barrier where it really stands, in scene metres. */
 export interface SurveyedBarrier {
   kind: BarrierKind;
   /** A catch fence on top. */
   fence?: boolean;
+  /** How many tyres deep a tyre wall is. */
+  rows?: number;
   /** x, the height it stands at, z; the road is on the right as the points run. */
   points: [number, number, number][];
 }
 
 const CONCRETE = new THREE.Color("#c9ccd0");
 const CONCRETE_M = 1.1;
+const TYRE_WALL_M = 1;
 /** Sunk past the lift the bake gives a wall beside the road, down to the ground there. */
 const FOOT_M = TRACK_SURFACE_RAISE + 0.4;
 
@@ -139,6 +142,27 @@ function addGuardrail(b: Buffers, run: Run) {
   }
 }
 
+function addTyres(b: Buffers, run: Run, rows: number) {
+  const half = (rows * TYRE_M) / 2;
+  const { belt, stack, top } = TYRE_TILE;
+  for (const { i, fromM, toM } of run.segments) {
+    const [u0, u1] = [fromM / TYRE_M, toM / TYRE_M];
+    // The belt faces the road; the rail behind sees the bare stack.
+    run.strip(b, i, [half, -FOOT_M], [half, 0], undefined, [u0, u1, belt[0], belt[0]]);
+    run.strip(b, i, [half, 0], [half, TYRE_WALL_M], undefined, [u0, u1, ...belt]);
+    run.strip(b, i, [-half, TYRE_WALL_M], [-half, 0], undefined, [u0, u1, stack[1], stack[0]]);
+    run.strip(b, i, [-half, 0], [-half, -FOOT_M], undefined, [u0, u1, stack[0], stack[0]]);
+    for (let row = 0; row < rows; row++) {
+      const near = half - row * TYRE_M;
+      run.strip(b, i, [near, TYRE_WALL_M], [near - TYRE_M, TYRE_WALL_M], undefined, [u0, u1, ...top]);
+    }
+  }
+  for (const end of ["first", "last"] as const) {
+    run.cap(b, end, half, -FOOT_M, 0, undefined, [0, rows, stack[0], stack[0]]);
+    run.cap(b, end, half, 0, TYRE_WALL_M, undefined, [0, rows, ...stack]);
+  }
+}
+
 function addFence(frame: Buffers, wire: Buffers, run: Run, fromUpM: number) {
   const topM = fromUpM + FENCE_HEIGHT_M;
   for (const { i, fromM, toM } of run.segments) {
@@ -162,11 +186,13 @@ export function buildSurveyedBarriers(barriers: SurveyedBarrier[]): BarrierGeome
   const wall = buffers();
   const frame = buffers();
   const wire = buffers();
-  for (const { kind, fence, points } of barriers) {
+  const tyres = buffers();
+  for (const { kind, fence, rows = 1, points } of barriers) {
     const run = new Run(points);
     if (kind === "concrete") addConcrete(wall, run);
     if (kind === "guardrail") addGuardrail(wall, run);
+    if (kind === "tyres") addTyres(tyres, run, rows);
     if (fence || kind === "fence") addFence(frame, wire, run, kind === "fence" ? 0 : CONCRETE_M);
   }
-  return { wall: toGeometry(wall), frame: toGeometry(frame), wire: toGeometry(wire) };
+  return { wall: toGeometry(wall), frame: toGeometry(frame), wire: toGeometry(wire), tyres: toGeometry(tyres) };
 }

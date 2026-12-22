@@ -21,19 +21,22 @@ describe("buildSurveyedBarriers", () => {
   };
 
   test("every face is wound the way its normal points", () => {
-    const { wall } = buildSurveyedBarriers([
+    const { wall, tyres } = buildSurveyedBarriers([
       { kind: "guardrail", points: LINE },
       { kind: "concrete", points: LINE },
+      { kind: "tyres", rows: 3, points: LINE },
     ]);
-    for (const { wound, normal } of faces(wall)) expect(wound.dot(normal)).toBeGreaterThan(0);
+    for (const { wound, normal } of [...faces(wall), ...faces(tyres!)]) expect(wound.dot(normal)).toBeGreaterThan(0);
   });
 
   test("a run is closed at both ends", () => {
     const straight = LINE.slice(0, 2);
-    const { wall } = buildSurveyedBarriers([{ kind: "concrete", points: straight }]);
-    const ends = faces(wall).map(({ normal }) => Math.round(normal.x));
-    expect(ends).toContain(1);
-    expect(ends).toContain(-1);
+    for (const kind of ["concrete", "tyres"] as const) {
+      const { wall, tyres } = buildSurveyedBarriers([{ kind, points: straight }]);
+      const ends = faces(kind === "tyres" ? tyres! : wall).map(({ normal }) => Math.round(normal.x));
+      expect(ends).toContain(1);
+      expect(ends).toContain(-1);
+    }
   });
 
   test("a guardrail's beams stand out toward the road, its posts behind", () => {

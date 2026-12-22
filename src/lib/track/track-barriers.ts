@@ -34,6 +34,8 @@ export interface BarrierGeometry {
   frame: THREE.BufferGeometry;
   /** The wire between the posts, UV-mapped in `FENCE_TILE_M` tiles. */
   wire: THREE.BufferGeometry;
+  /** Tyre walls, UV-mapped on the tyre tile, where the circuit is surveyed. */
+  tyres?: THREE.BufferGeometry;
 }
 
 export interface Buffers {
