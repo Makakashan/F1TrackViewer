@@ -72,7 +72,8 @@ and the bake carries no overrides.
 Where the dataset's centreline itself is wrong, `scripts/centreline-fixes/<circuitId>.json`
 holds a line taken from OSM with the same number of points, and `circuits:generate` lays it
 over the dataset's. The bake and the race audits read the result from `public/circuits`, so a
-fix reaches all of them; the city has to be baked again after one.
+fix reaches all of them; the city has to be baked again after one. Hand corrections also reach
+the map view where it draws a real road, on painted ground with sectors off.
 
 ## Terrain
 
@@ -163,6 +164,29 @@ built by the same code the viewer draws with (`ribbon.ts`), are edges of the mes
 cells they cross are triangulated together with them as constraints (`cdt2d`), and a
 grid node within 1.2 m of an edge is left out. `env:audit` holds the ground under the
 ribbon.
+
+### Painted ground
+
+A circuit listed in `CIRCUIT_PAINT` (`scripts/env/ground-map.ts`) gets its
+ground painted from straight above, as maps of distances to each kind's edge:
+`ground-lawns.webp`, and `ground-paving.webp` with one kind to a colour channel (car parks and
+the run-off outside corners, the concrete beside the lap, then streets and other racing
+tarmac). `lib/env/ground-paint` compares that distance with the size
+of a screen pixel on the ground, so an edge is one pixel wide at any zoom; drawn as colour at
+the same 2048 px, a 5 m road was three blurred texels. The distances are measured from the
+shapes, not from a raster of them (`scripts/env/distance-field.ts`).
+
+The manifest's `ground` says which rectangle of the scene they cover and holds the
+colours, and `city-layer` lays them over the terrain in its own material, which costs no draw
+call. The same list swaps the kit's trees for palms and leaves out the park lids, which the
+picture already has. Paving OSM lacks goes in `overrides.json` as masks of kind `paved` and
+`concrete`; `no-runoff` takes the guessed run-off away where the real one is drawn that way. The
+map view with sectors off draws asphalt and kerbs there instead of the red ribbon.
+
+Such a circuit has no block edge either. `city-layer` swaps the plinth for `buildHorizon`
+(`src/lib/env/horizon.ts`): land grown outward from the wall's own top edge, so it meets the
+terrain without a seam, dissolving into the haze of the sky it sets as the background. The
+paint fades to bare land over its last 260 m, and the land past the rim has that one colour. It costs one draw call, about 9k triangles and the sky's.
 
 ## Buildings
 
