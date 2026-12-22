@@ -10,6 +10,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 
 import { BAKED_MESH_COLORS, type BakedMeshKind } from "@/lib/env/diorama-palette";
 import { paintGround, type GroundTextures } from "@/lib/env/ground-paint";
+import { buildHorizon } from "@/lib/env/horizon";
 import {
   CITY_BELT_ORDER,
   cityBeltUrl,
@@ -38,7 +39,7 @@ function paintForTheme(group: THREE.Group, theme: "light" | "dark") {
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     for (const material of materials as THREE.MeshStandardMaterial[]) {
       // Painted ground brings its own colour, as a model does, and takes the same dimming.
-      const color = palette[material.map ? "model" : (node.name as BakedMeshKind)];
+      const color = palette[material.map || node.name === "horizon" ? "model" : (node.name as BakedMeshKind)];
       if (color) material.color?.set(color);
     }
   });
@@ -67,6 +68,21 @@ function drapeGround(group: THREE.Group, map: GroundMap, textures: GroundTexture
     node.geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
     paintGround(node.material as THREE.MeshStandardMaterial, map, textures);
   });
+}
+
+/** On painted ground the block has no cut face: the land goes on from where the wall stood. */
+function openHorizon(group: THREE.Group, base: string) {
+  const plinth = group.getObjectByName("plinth");
+  if (!(plinth instanceof THREE.Mesh)) return;
+  const horizon = new THREE.Mesh(
+    buildHorizon(plinth, base),
+    new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.95 }),
+  );
+  horizon.name = "horizon";
+  plinth.removeFromParent();
+  plinth.geometry.dispose();
+  (plinth.material as THREE.Material).dispose();
+  group.add(horizon);
 }
 
 /**
@@ -113,6 +129,7 @@ const TERRAIN_TAB_KEEPS = new Set([
   "tunnel",
   "boreRoad",
   "plinth",
+  "horizon",
 ]);
 function setTerrainOnly(group: THREE.Object3D, only: boolean) {
   group.traverse((node) => {
@@ -189,6 +206,7 @@ export default function CityLayer({
           gltf.scene.name = `city-${belt}`;
           if (manifest.ground && ground) {
             drapeGround(gltf.scene, manifest.ground, ground);
+            openHorizon(gltf.scene, manifest.ground.base);
           }
           paintForTheme(gltf.scene, themeRef.current);
           liftDecals(gltf.scene);
