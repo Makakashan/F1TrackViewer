@@ -27,6 +27,7 @@ import {
   paintGround,
 } from "./ao";
 import {
+  fetchBarrierWays,
   fetchBuildingWays,
   fetchStreetWays,
   fetchGreenWays,
@@ -34,6 +35,7 @@ import {
   fetchShoreWays,
   fetchSurfaceWays,
   fetchStructureWays,
+  type BarrierWay,
   type BreaklineWay,
   type BuildingWay,
   type StreetWay,
@@ -42,6 +44,8 @@ import {
   type StructureWay,
   type SurfaceWay,
 } from "./overpass";
+import { BARRIER_REACH_M, surveyBarriers } from "./barriers";
+import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
 import { bakeGroundMap, groundPaintFor } from "./ground-map";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
@@ -351,6 +355,8 @@ export interface BakeInputs {
   kitBoats: string[];
   /** Sand, car parks and other racing tarmac, for circuits whose ground is painted. */
   surfaceWays: SurfaceWay[];
+  /** Walls, rails and fences as mapped, near the lap. */
+  barrierWays: BarrierWay[];
   /** Kit trees, planted at the survey's own tree nodes. */
   kitTrees: string[];
 }
@@ -381,6 +387,7 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     breaklineWays: await fetchBreaklineWays(circuitId, bbox, refresh),
     streetWays: await fetchStreetWays(circuitId, bbox, refresh),
     surfaceWays: paint ? await fetchSurfaceWays(circuitId, bbox, refresh) : [],
+    barrierWays: await fetchBarrierWays(circuitId, circuitBBox(coords, BARRIER_REACH_M), refresh),
     overrides: await loadOverrides(circuitId),
     // Kit house packs, switched off: a stretched model reads as a different city. The
     // list is the switch.
@@ -501,7 +508,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const elevations = trackElevations(field, coords, plane);
   const portals = bakePortals(vaults, hill, plane);
   const bore = bakeTunnelBody(hill, plane, vaults, portalSection());
-  const barriers = bakeBarriers(field, plane, tunnels, DEFAULT_TRACK_HALF_WIDTH_M, (x, z) => corridor.distance(x, z));
+  const roadsideBarrier = bakeBarriers(field, plane, tunnels, DEFAULT_TRACK_HALF_WIDTH_M, (x, z) => corridor.distance(x, z));
   // The surveyed lines the belts' filter may not average across: cliffs and
   // retaining walls from their own query, quays and breakwaters from the shore.
   const breaklines = buildBreaklines(field, breaklineWays, shoreWays);
@@ -552,6 +559,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     const y = drawnGround.at(x, z);
     return y < 0 ? Number.NaN : y;
   };
+  const surveyed = surveyBarriers(inputs.barrierWays, overrides, field.trackProfile.coords, plane, tunnels, standOn);
+  const barriers = surveyed ? createMesh() : roadsideBarrier;
   // Only where the road is actually drawn: a building over a tunnel is a
   // building over a tunnel, and cutting a slot through it would open the hill.
   const roadIndex = buildRoadIndex(
@@ -772,7 +781,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     slopeShaded,
     overrides: overrideStats,
   };
-  await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), groundMap);
+  await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), groundMap, surveyed);
   return report;
 }
 
@@ -785,6 +794,7 @@ async function writeManifest(
   trackElevationProfile: number[],
   buried: [number, number][],
   ground: GroundMap | undefined,
+  barriers: SurveyedBarrier[] | undefined,
 ): Promise<void> {
   const manifest = {
     schemaVersion: 2,
@@ -819,6 +829,7 @@ async function writeManifest(
       buried,
     },
     ground,
+    barriers,
     sources: {
       elevation: "ign-geoplateforme",
       buildings: "openstreetmap",

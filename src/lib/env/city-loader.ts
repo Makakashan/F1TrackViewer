@@ -1,5 +1,7 @@
 /** Browser-side loader for the baked city. */
 
+import type { SurveyedBarrier } from "@/lib/track/surveyed-barriers";
+
 export type CityBelt = "far" | "city" | "core";
 
 /** Far first, so the scene is never empty while the detail arrives. */
@@ -50,6 +52,8 @@ export interface CityManifest {
   };
   /** Where the ground is painted; without one it is plain. */
   ground?: GroundMap;
+  /** What stands beside the lap, where it was surveyed; without it a wall follows the road. */
+  barriers?: SurveyedBarrier[];
   attribution: string;
   generatedAt: string;
 }

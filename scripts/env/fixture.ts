@@ -188,6 +188,7 @@ export async function loadFixture(name: string): Promise<BakeInputs> {
     kitHouses: [],
     kitBoats: [],
     surfaceWays: [],
+    barrierWays: [],
     kitTrees: [],
   };
 }
