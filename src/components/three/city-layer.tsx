@@ -145,8 +145,9 @@ export default function CityLayer({
           gltf.scene.name = `city-${belt}`;
           paintForTheme(gltf.scene, themeRef.current);
           liftDecals(gltf.scene);
-          setBarrierVisible(gltf.scene, !hideBarrierRef.current);
           setTerrainOnly(gltf.scene, terrainOnlyRef.current);
+          // After it: the call above turns every mesh back on.
+          if (!terrainOnlyRef.current) setBarrierVisible(gltf.scene, !hideBarrierRef.current);
           root.add(gltf.scene);
           loaded.push(gltf.scene);
           onBeltLoaded?.(belt);
