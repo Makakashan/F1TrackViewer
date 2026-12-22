@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import {
   BARRIER_THICKNESS_M,
+  FENCE_HEIGHT_M,
   buffers,
   quad,
   toGeometry,
@@ -8,12 +9,15 @@ import {
   type Buffers,
 } from "@/lib/track/track-barriers";
 import { TRACK_SURFACE_RAISE } from "@/lib/scene-config";
+import { FENCE_TILE_M } from "@/lib/track/surface-textures";
 
-export type BarrierKind = "concrete" | "guardrail";
+export type BarrierKind = "concrete" | "guardrail" | "fence";
 
 /** One run of barrier where it really stands, in scene metres. */
 export interface SurveyedBarrier {
   kind: BarrierKind;
+  /** A catch fence on top. */
+  fence?: boolean;
   /** x, the height it stands at, z; the road is on the right as the points run. */
   points: [number, number, number][];
 }
@@ -32,6 +36,7 @@ const RAIL_POST = { color: new THREE.Color("#8b9197"), heightM: 1, halfWidthM: 0
 /** What fills the drop where a rail is level with the raised road. */
 const PLINTH = new THREE.Color("#a39e95");
 const POST_SPACING_M = 4;
+const FENCE_POST_M = 0.1;
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -134,15 +139,34 @@ function addGuardrail(b: Buffers, run: Run) {
   }
 }
 
+function addFence(frame: Buffers, wire: Buffers, run: Run, fromUpM: number) {
+  const topM = fromUpM + FENCE_HEIGHT_M;
+  for (const { i, fromM, toM } of run.segments) {
+    const [u0, u1] = [fromM / FENCE_TILE_M, toM / FENCE_TILE_M];
+    run.strip(wire, i, [0, fromUpM], [0, topM], undefined, [u0, u1, 0, FENCE_HEIGHT_M / FENCE_TILE_M]);
+    run.strip(frame, i, [0, topM - FENCE_POST_M], [0, topM]);
+  }
+  for (const { foot, along, across } of run.posts(POST_SPACING_M)) {
+    // Two crossed blades: seen from anywhere, a quarter of a box post's triangles.
+    for (const way of [along, across]) {
+      const corner = (side: number, up: number) =>
+        foot.clone().addScaledVector(way, (side * FENCE_POST_M) / 2).addScaledVector(UP, up);
+      const normal = way.clone().cross(UP);
+      quad(frame, [corner(-1, fromUpM), corner(1, fromUpM), corner(-1, topM), corner(1, topM)], [normal, normal]);
+    }
+  }
+}
+
 /** The survey as a few meshes, whatever the number of runs. */
 export function buildSurveyedBarriers(barriers: SurveyedBarrier[]): BarrierGeometry {
   const wall = buffers();
   const frame = buffers();
   const wire = buffers();
-  for (const { kind, points } of barriers) {
+  for (const { kind, fence, points } of barriers) {
     const run = new Run(points);
     if (kind === "concrete") addConcrete(wall, run);
     if (kind === "guardrail") addGuardrail(wall, run);
+    if (fence || kind === "fence") addFence(frame, wire, run, kind === "fence" ? 0 : CONCRETE_M);
   }
   return { wall: toGeometry(wall), frame: toGeometry(frame), wire: toGeometry(wire) };
 }

@@ -44,4 +44,11 @@ describe("buildSurveyedBarriers", () => {
     expect(min.z).toBeCloseTo(-0.14);
     expect(max.y).toBeCloseTo(5 + 1.01);
   });
+
+  test("wire goes only where there is a fence", () => {
+    const wires = (barrier: Omit<SurveyedBarrier, "points">) =>
+      buildSurveyedBarriers([{ ...barrier, points: LINE }]).wire.getAttribute("position").count;
+    expect(wires({ kind: "guardrail" })).toBe(0);
+    expect(wires({ kind: "concrete", fence: true })).toBeGreaterThan(0);
+  });
 });
