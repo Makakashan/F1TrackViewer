@@ -53,6 +53,8 @@ import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
 import { buildBarrierGeometry } from "@/lib/track/track-barriers";
+import { besidePitLane, buildPitLaneGeometry, opensToPitLane } from "@/lib/track/pit-lane";
+import { PIT_LANES } from "@/data/pit-lanes";
 import { BAKED_MESH_COLORS } from "@/lib/env/diorama-palette";
 import { limitHalfWidth, sampleReachLimit } from "@/lib/track/track-reach-limit";
 import { ASPHALT_TILE_M, surfaceTextures } from "@/lib/track/surface-textures";
@@ -527,18 +529,30 @@ export default function TrackMesh({
     [curve, halfWidth, samples, apronRoom, overrides, hiddenAt],
   );
 
-  const edgeLineGeometry = useMemo(
-    () =>
-      buildTrackEdgeLineGeometry(
-        curve,
-        halfWidth,
-        TRACK_SURFACE_RAISE + 0.02,
-        samples,
-        undefined,
-        hiddenAt,
-      ),
-    [curve, halfWidth, samples, hiddenAt],
+  const pitLane = paved ? PIT_LANES[feature.properties.id] : undefined;
+  const pitGeometry = useMemo(
+    () => (pitLane ? buildPitLaneGeometry(pitLane, curve, halfWidth, TRACK_SURFACE_RAISE) : null),
+    [pitLane, curve, halfWidth],
   );
+  useEffect(() => {
+    return () => {
+      pitGeometry?.surface.dispose();
+      pitGeometry?.solids.dispose();
+    };
+  }, [pitGeometry]);
+
+  const edgeLineGeometry = useMemo(() => {
+    const lapLengthM = curve.getLength();
+    return buildTrackEdgeLineGeometry(
+      curve,
+      halfWidth,
+      TRACK_SURFACE_RAISE + 0.02,
+      samples,
+      undefined,
+      (s, sign) =>
+        !!hiddenAt?.(s) || (sign > 0 && !!pitLane && opensToPitLane(pitLane, s, lapLengthM)),
+    );
+  }, [curve, halfWidth, samples, hiddenAt, pitLane]);
 
   // What the look spike adds along the track; nothing is built while it is off.
   const gl = useThree((state) => state.gl);
@@ -556,7 +570,8 @@ export default function TrackMesh({
             TRACK_SURFACE_RAISE,
             samples,
             apronRoom,
-            hiddenAt,
+            (s, sign) =>
+              !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
             reachLimit,
           )
         : null,
@@ -569,6 +584,7 @@ export default function TrackMesh({
       samples,
       apronRoom,
       hiddenAt,
+      pitLane,
       reachLimit,
     ],
   );
@@ -1068,6 +1084,26 @@ export default function TrackMesh({
             />
           )}
         </mesh>
+      )}
+
+      {pitGeometry && (
+        <>
+          <mesh
+            geometry={pitGeometry.surface}
+            renderOrder={TRACK_RENDER_ORDER}
+            receiveShadow={newLook}
+          >
+            <RoadMaterial lit={newLook} vertexColors />
+          </mesh>
+          <mesh
+            geometry={pitGeometry.solids}
+            renderOrder={TRACK_PROP_RENDER_ORDER}
+            castShadow
+            receiveShadow
+          >
+            <meshStandardMaterial vertexColors roughness={0.8} metalness={0.05} side={THREE.DoubleSide} />
+          </mesh>
+        </>
       )}
 
       {paved && kerbGeometry && (
