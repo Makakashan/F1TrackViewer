@@ -512,7 +512,11 @@ export default function TrackMesh({
         halfWidth,
         TRACK_SURFACE_RAISE + 0.02,
         samples,
-        { room: apronRoom, override: kerbOverrides(overrides, curve.getLength()) },
+        {
+          room: apronRoom,
+          automatic: overrides?.kerbs !== "surveyed",
+          override: kerbOverrides(overrides, curve.getLength()),
+        },
         hiddenAt,
       ),
     [curve, halfWidth, samples, apronRoom, overrides, hiddenAt],

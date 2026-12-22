@@ -47,6 +47,8 @@ export interface TrackOverridePoint {
 export interface TrackOverrides {
   version: number;
   circuitId: string;
+  /** The points name every kerb the circuit has, so corners get none of their own. */
+  kerbs?: "surveyed";
   points: TrackOverridePoint[];
 }
 

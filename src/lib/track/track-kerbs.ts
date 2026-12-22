@@ -37,6 +37,8 @@ export interface KerbOptions {
   exitRadiusMeters?: number;
   /** Height of the strip's outer lip above its inner edge — kerbs are ramped. */
   liftMeters?: number;
+  /** Lay a kerb inside every corner. Off where the override names every kerb there is. */
+  automatic?: boolean;
   /** The track editor's width at a point on one side, blended over the automatic one. */
   override?: (s: number, sign: number) => OverrideWeight | null;
 }
@@ -52,6 +54,7 @@ const DEFAULTS = {
   minRunMeters: CORNER_MIN_RUN_M,
   exitRadiusMeters: CORNER_EXIT_RADIUS_M,
   liftMeters: 0.07,
+  automatic: true,
 } satisfies Required<Omit<KerbOptions, "room" | "override">>;
 
 function halfWidthAt(halfWidth: HalfWidth, s: number): number {
@@ -82,6 +85,7 @@ export function buildKerbGeometry(
     exitRadiusMeters,
     liftMeters,
     outerWidthShare,
+    automatic,
     room,
     override,
   } = { ...DEFAULTS, ...options };
@@ -149,7 +153,7 @@ export function buildKerbGeometry(
     [-1, new Map()],
   ]);
 
-  for (const { start, count, sign: innerSign } of circularRuns(cornerSide)) {
+  for (const { start, count, sign: innerSign } of automatic ? circularRuns(cornerSide) : []) {
     if (count < minRunSamples) continue;
 
     // Arc length from here on: one quad per curve sample would clamp the stripe to the sample spacing.
