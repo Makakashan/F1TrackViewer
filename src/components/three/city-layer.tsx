@@ -9,11 +9,14 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 import { BAKED_MESH_COLORS, type BakedMeshKind } from "@/lib/env/diorama-palette";
+import { paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import {
   CITY_BELT_ORDER,
   cityBeltUrl,
+  groundUrls,
   type CityBelt,
   type CityManifest,
+  type GroundMap,
 } from "@/lib/env/city-loader";
 
 export interface CityLayerProps {
@@ -32,12 +35,37 @@ function paintForTheme(group: THREE.Group, theme: "light" | "dark") {
   const palette = BAKED_MESH_COLORS[theme];
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
-    const color = palette[node.name as BakedMeshKind];
-    if (!color) return;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
-    for (const material of materials) {
-      if ("color" in material) (material as THREE.MeshStandardMaterial).color.set(color);
+    for (const material of materials as THREE.MeshStandardMaterial[]) {
+      // Painted ground brings its own colour, as a model does, and takes the same dimming.
+      const color = palette[material.map ? "model" : (node.name as BakedMeshKind)];
+      if (color) material.color?.set(color);
     }
+  });
+}
+
+async function loadGround(circuitId: string, map: GroundMap): Promise<GroundTextures> {
+  const urls = groundUrls(circuitId, map);
+  const loader = new THREE.TextureLoader();
+  const [lawns, paving] = await Promise.all([loader.loadAsync(urls.lawns), loader.loadAsync(urls.paving)]);
+  return { lawns, paving };
+}
+
+/** Lay the ground's paint over it, straight down. */
+function drapeGround(group: THREE.Group, map: GroundMap, textures: GroundTextures) {
+  group.updateMatrixWorld(true);
+  const point = new THREE.Vector3();
+  group.traverse((node) => {
+    if (!(node instanceof THREE.Mesh) || node.name !== "terrain") return;
+    const position = node.geometry.getAttribute("position");
+    const uv = new Float32Array(position.count * 2);
+    for (let i = 0; i < position.count; i++) {
+      point.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld);
+      uv[i * 2] = (point.x - map.minX) / map.widthM;
+      uv[i * 2 + 1] = 1 - (point.z - map.minZ) / map.depthM;
+    }
+    node.geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    paintGround(node.material as THREE.MeshStandardMaterial, map, textures);
   });
 }
 
@@ -107,6 +135,11 @@ function disposeGroup(group: THREE.Group) {
   });
 }
 
+function disposeGround(ground: GroundTextures | null) {
+  ground?.lawns.dispose();
+  ground?.paving.dispose();
+}
+
 export default function CityLayer({
   manifest,
   resolvedTheme,
@@ -115,6 +148,7 @@ export default function CityLayer({
   terrainOnly = false,
 }: CityLayerProps) {
   const invalidate = useThree((state) => state.invalidate);
+  const gl = useThree((state) => state.gl);
   const rootRef = useRef<THREE.Group>(null);
   // A belt lands between renders and has to arrive already painted, so the
   // loader reads the theme through a ref rather than depending on it — a
@@ -131,8 +165,18 @@ export default function CityLayer({
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const loaded: THREE.Group[] = [];
     let cancelled = false;
+    let ground: GroundTextures | null = null;
 
     (async () => {
+      if (manifest.ground) {
+        // Without the pictures the ground is plain, which is no reason to lose the city.
+        ground = await loadGround(manifest.circuitId, manifest.ground).catch((err) => {
+          console.warn(`city layer: no ground map: ${String(err)}`);
+          return null;
+        });
+        if (cancelled) return disposeGround(ground);
+        if (ground) ground.paving.anisotropy = gl.capabilities.getMaxAnisotropy();
+      }
       // Every device loads every belt: each belt owns its own blocks of ground, so
       // a phone that skipped the core was left with the sea round the track.
       for (const belt of CITY_BELT_ORDER) {
@@ -143,6 +187,9 @@ export default function CityLayer({
             return;
           }
           gltf.scene.name = `city-${belt}`;
+          if (manifest.ground && ground) {
+            drapeGround(gltf.scene, manifest.ground, ground);
+          }
           paintForTheme(gltf.scene, themeRef.current);
           liftDecals(gltf.scene);
           setTerrainOnly(gltf.scene, terrainOnlyRef.current);
@@ -167,9 +214,10 @@ export default function CityLayer({
         root.remove(group);
         disposeGroup(group);
       }
+      disposeGround(ground);
       invalidate();
     };
-  }, [manifest.circuitId, invalidate, onBeltLoaded]);
+  }, [manifest, gl, invalidate, onBeltLoaded]);
 
   useEffect(() => {
     const root = rootRef.current;

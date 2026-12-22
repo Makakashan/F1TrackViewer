@@ -62,6 +62,11 @@ export function cityBeltUrl(circuitId: string, belt: CityBelt): string {
   return `${cityBaseUrl(circuitId)}/${belt}.glb`;
 }
 
+export function groundUrls(circuitId: string, ground: GroundMap): { lawns: string; paving: string } {
+  const base = cityBaseUrl(circuitId);
+  return { lawns: `${base}/${ground.lawns.file}`, paving: `${base}/${ground.paving.file}` };
+}
+
 /** A circuit with a manifest takes the baked path; without one, the runtime diorama. */
 export async function fetchCityManifest(circuitId: string): Promise<CityManifest | null> {
   try {
