@@ -1,11 +1,9 @@
 /** Does the speed model produce plausible lap times? */
-import { readFile, writeFile, mkdir } from "node:fs/promises";
-import { existsSync } from "node:fs";
+import { readFile } from "node:fs/promises";
+import { readCircuitGeoJson } from "./circuit-geojson";
 import { buildTrackCurve, computeBounds } from "../src/lib/geo-utils";
 import { buildSpeedProfile, idealLapTime } from "../src/lib/race/speed-profile";
 
-const RAW_BASE = "https://raw.githubusercontent.com/bacinger/f1-circuits/master";
-const CACHE_DIR = ".cache/circuit-geojson";
 /** Beyond this the model is wrong, not merely imprecise. */
 const TOLERANCE = 0.15;
 
@@ -42,23 +40,11 @@ interface CircuitIndexEntry {
   name: string;
 }
 
-async function fetchGeoJson(id: string) {
-  const path = `${CACHE_DIR}/${id}.geojson`;
-  if (existsSync(path)) return JSON.parse(await readFile(path, "utf8"));
-  const res = await fetch(`${RAW_BASE}/circuits/${id}.geojson`);
-  if (!res.ok) return null;
-  const json = await res.json();
-  await writeFile(path, JSON.stringify(json));
-  return json;
-}
-
 function formatLap(seconds: number): string {
   const m = Math.floor(seconds / 60);
   const s = seconds - m * 60;
   return `${m}:${s.toFixed(1).padStart(4, "0")}`;
 }
-
-await mkdir(CACHE_DIR, { recursive: true });
 
 const index = JSON.parse(
   await readFile("public/circuits-index.json", "utf8"),
@@ -69,7 +55,7 @@ let failed = 0;
 const unreferenced: string[] = [];
 
 for (const circuit of index.circuits) {
-  const geojson = await fetchGeoJson(circuit.id);
+  const geojson = await readCircuitGeoJson(circuit.id);
   if (!geojson) {
     console.log(`${circuit.id.padEnd(9)} no geojson`);
     continue;
