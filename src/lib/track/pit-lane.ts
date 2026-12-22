@@ -35,17 +35,22 @@ const WALL_HEIGHT_M = 1.1;
 const WALL_MIN_ISLAND_M = 1.6;
 const ISLAND_HEIGHT_M = 0.15;
 
+const STAND_COUNT = 11;
+const STAND = { lengthM: 7, depthM: 1.8, deskM: 1.1, roofM: 2.6, slabM: 0.15 };
+
 const ASPHALT = new THREE.Color("#3a3a3d");
 /** Where the cars are worked on: concrete, not asphalt. */
 const WORKING_LANE = new THREE.Color("#58585b");
 const WHITE = new THREE.Color("#f2f4f7");
 const ISLAND = new THREE.Color("#b9aa9a");
 const WALL = new THREE.Color("#d9dadc");
+const STAND_BODY = new THREE.Color("#6a7079");
+const STAND_ROOF = new THREE.Color("#c9ccd1");
 
 export interface PitLaneGeometry {
   /** The lane and its paint, drawn as the road is. */
   surface: THREE.BufferGeometry;
-  /** What stands beside it: the island and the wall. */
+  /** What stands beside it: the island, the wall and the teams' stands. */
   solids: THREE.BufferGeometry;
 }
 
@@ -246,6 +251,30 @@ export function buildPitLaneGeometry(
           WHITE, PAINT_RAISE_M * 1.5,
         );
       }
+    }
+  }
+
+  const box = (atM: number, lengthM: number, near: number, far: number, bottom: number, top: number, color: THREE.Color) => {
+    const [m0, m1] = [atM - lengthM / 2, atM + lengthM / 2];
+    const { along, side } = frame(atM);
+    const c = (m: number, o: number, lift: number) => at(m, o, lift);
+    solids.quad([c(m0, near, top), c(m1, near, top), c(m1, far, top), c(m0, far, top)], color, up);
+    solids.quad([c(m0, near, bottom), c(m1, near, bottom), c(m1, near, top), c(m0, near, top)], color, side.clone().negate());
+    solids.quad([c(m0, far, bottom), c(m1, far, bottom), c(m1, far, top), c(m0, far, top)], color, side);
+    solids.quad([c(m0, near, bottom), c(m0, far, bottom), c(m0, far, top), c(m0, near, top)], color, along.clone().negate());
+    solids.quad([c(m1, near, bottom), c(m1, far, bottom), c(m1, far, top), c(m1, near, top)], color, along);
+  };
+
+  // One stand per team on the island, across from the garages.
+  const spanM = garages.toM - garages.fromM;
+  for (let team = 0; team < STAND_COUNT; team++) {
+    const atM = garages.fromM + ((team + 0.5) / STAND_COUNT) * spanM;
+    const far = edgesAt(pit, atM, frame(atM).road)!.inner - 0.6;
+    const near = far - STAND.depthM;
+    box(atM, STAND.lengthM, near, far, ISLAND_HEIGHT_M, STAND.deskM, STAND_BODY);
+    box(atM, STAND.lengthM, near - 0.3, far + 0.3, STAND.roofM, STAND.roofM + STAND.slabM, STAND_ROOF);
+    for (const end of [-1, 1]) {
+      box(atM + end * (STAND.lengthM / 2 - 0.1), 0.15, near, near + 0.15, STAND.deskM, STAND.roofM, STAND_BODY);
     }
   }
 
