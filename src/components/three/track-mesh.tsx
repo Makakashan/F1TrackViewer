@@ -1151,20 +1151,30 @@ export default function TrackMesh({
           castShadow
           receiveShadow
         >
-          <meshStandardMaterial
-            vertexColors
-            roughness={0.7}
-            metalness={0.05}
-            side={THREE.DoubleSide}
-          />
+          {surveyedBarriers ? (
+            <meshMatcapMaterial
+              vertexColors
+              matcap={lookTextures?.daylight ?? null}
+              color={BAKED_MESH_COLORS[resolvedTheme].model}
+              side={THREE.DoubleSide}
+            />
+          ) : (
+            <meshStandardMaterial
+              vertexColors
+              roughness={0.7}
+              metalness={0.05}
+              side={THREE.DoubleSide}
+            />
+          )}
         </mesh>
       )}
 
       {barrierGeometry?.tyres && lookBarriers && (
         <mesh geometry={barrierGeometry.tyres} renderOrder={TRACK_PROP_RENDER_ORDER} castShadow>
-          <meshStandardMaterial
+          <meshMatcapMaterial
             map={lookTextures?.tyres ?? null}
-            roughness={0.9}
+            matcap={lookTextures?.daylight ?? null}
+            color={BAKED_MESH_COLORS[resolvedTheme].model}
           />
         </mesh>
       )}

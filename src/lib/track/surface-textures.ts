@@ -65,7 +65,7 @@ export function createAsphaltTexture(size = 512): THREE.CanvasTexture {
   return texture;
 }
 
-let shared: Record<"asphalt" | "fence" | "tyres", THREE.CanvasTexture> | null = null;
+let shared: Record<"asphalt" | "fence" | "tyres" | "daylight", THREE.CanvasTexture> | null = null;
 
 /**
  * One set for the page, never disposed. Small tiles cost less to keep than
@@ -73,7 +73,7 @@ let shared: Record<"asphalt" | "fence" | "tyres", THREE.CanvasTexture> | null = 
  * first draw left the road black.
  */
 export function surfaceTextures(anisotropy: number) {
-  shared ??= { asphalt: createAsphaltTexture(), fence: createFenceTexture(), tyres: createTyreTexture() };
+  shared ??= { asphalt: createAsphaltTexture(), fence: createFenceTexture(), tyres: createTyreTexture(), daylight: createDaylightMatcap() };
   for (const texture of Object.values(shared)) texture.anisotropy = anisotropy;
   return shared;
 }
@@ -147,6 +147,24 @@ export function createTyreTexture(size = 128): THREE.CanvasTexture {
 
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** Plain daylight as a matcap: the map's coloured lamps turned grey steel purple. */
+export function createDaylightMatcap(size = 64): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext("2d")!;
+  const sky = ctx.createLinearGradient(0, 0, 0, size);
+  sky.addColorStop(0, "#ffffff");
+  sky.addColorStop(0.45, "#e4e4e4");
+  sky.addColorStop(0.6, "#c6c6c6");
+  sky.addColorStop(1, "#8f8f8f");
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, size, size);
+  const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
