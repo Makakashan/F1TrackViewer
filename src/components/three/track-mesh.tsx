@@ -612,6 +612,7 @@ export default function TrackMesh({
       barrierGeometry?.wall.dispose();
       barrierGeometry?.frame.dispose();
       barrierGeometry?.wire.dispose();
+      barrierGeometry?.tyres?.dispose();
     };
   }, [barrierGeometry]);
 
@@ -1155,6 +1156,15 @@ export default function TrackMesh({
             roughness={0.7}
             metalness={0.05}
             side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
+
+      {barrierGeometry?.tyres && lookBarriers && (
+        <mesh geometry={barrierGeometry.tyres} renderOrder={TRACK_PROP_RENDER_ORDER} castShadow>
+          <meshStandardMaterial
+            map={lookTextures?.tyres ?? null}
+            roughness={0.9}
           />
         </mesh>
       )}
