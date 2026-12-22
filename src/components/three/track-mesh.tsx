@@ -30,6 +30,7 @@ import {
 } from "@/lib/track/track-kerbs";
 import {
   APRON_GROUND_TOLERANCE_M,
+  buildBankGeometry,
   buildTrackApronGeometry,
   buildFootprintIndex,
   sampleApronRoom,
@@ -596,6 +597,25 @@ export default function TrackMesh({
     ],
   );
 
+  const banked = cityActive && paved && !walled;
+  const bankGeometry = useMemo(
+    () =>
+      banked
+        ? buildBankGeometry(
+            curve,
+            halfWidth,
+            TRACK_SURFACE_RAISE - 0.03,
+            samples,
+            apronRoom,
+            reachLimit,
+            (s, sign) =>
+              !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
+          )
+        : null,
+    [banked, curve, halfWidth, samples, apronRoom, reachLimit, hiddenAt, pitLane],
+  );
+  useEffect(() => () => bankGeometry?.dispose(), [bankGeometry]);
+
   const rubberGeometry = useMemo(() => {
     if (!newLook || !lookRubber) return null;
     const line = buildRacingLine(curve, samples, halfWidth);
@@ -1091,6 +1111,12 @@ export default function TrackMesh({
               map={newLook && lookAsphalt ? lookTextures?.asphalt : null}
             />
           )}
+        </mesh>
+      )}
+
+      {bankGeometry && (
+        <mesh geometry={bankGeometry} renderOrder={TRACK_APRON_RENDER_ORDER} receiveShadow={newLook}>
+          <meshStandardMaterial color={vergeColor ?? BAKED_MESH_COLORS[resolvedTheme].terrain} roughness={1} />
         </mesh>
       )}
 
