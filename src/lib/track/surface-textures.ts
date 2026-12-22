@@ -6,6 +6,10 @@ import * as THREE from "three";
 export const ASPHALT_TILE_M = 7;
 /** One tile of fence wire, in metres. */
 export const FENCE_TILE_M = 0.5;
+/** One tile of a tyre wall is one tyre along it. */
+export const TYRE_M = 0.65;
+/** Where the tyre tile keeps each face, as fractions of its height: from, to. */
+export const TYRE_TILE = { stack: [0.01, 0.32], belt: [0.34, 0.65], top: [0.67, 0.99] } as const;
 
 /** A fixed sequence, so the texture is the same on every load. */
 function sequence(seed: number): () => number {
@@ -61,17 +65,16 @@ export function createAsphaltTexture(size = 512): THREE.CanvasTexture {
   return texture;
 }
 
-let shared: { asphalt: THREE.CanvasTexture; fence: THREE.CanvasTexture } | null = null;
+let shared: Record<"asphalt" | "fence" | "tyres", THREE.CanvasTexture> | null = null;
 
 /**
- * One pair for the page, never disposed. Two small tiles cost less to keep than
+ * One set for the page, never disposed. Small tiles cost less to keep than
  * to rebuild, and a texture freed by the development double mount before its
  * first draw left the road black.
  */
 export function surfaceTextures(anisotropy: number) {
-  if (!shared) shared = { asphalt: createAsphaltTexture(), fence: createFenceTexture() };
-  shared.asphalt.anisotropy = anisotropy;
-  shared.fence.anisotropy = anisotropy;
+  shared ??= { asphalt: createAsphaltTexture(), fence: createFenceTexture(), tyres: createTyreTexture() };
+  for (const texture of Object.values(shared)) texture.anisotropy = anisotropy;
   return shared;
 }
 
@@ -96,6 +99,54 @@ export function createFenceTexture(size = 64): THREE.CanvasTexture {
   const texture = new THREE.CanvasTexture(canvas);
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}
+
+/** The three faces of a tyre wall, one above another: rings from above, the belted front, the bare stack. */
+export function createTyreTexture(size = 128): THREE.CanvasTexture {
+  const canvas = document.createElement("canvas");
+  canvas.width = size;
+  canvas.height = size * 3;
+  const ctx = canvas.getContext("2d")!;
+  const gap = "#2e3034";
+  const rubber = "#696c72";
+  ctx.fillStyle = gap;
+  ctx.fillRect(0, 0, size, size * 3);
+
+  const ring = (radius: number, color: string) => {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.arc(size / 2, size / 2, radius * size, 0, Math.PI * 2);
+    ctx.fill();
+  };
+  ring(0.49, rubber);
+  ring(0.4, "#858990");
+  ring(0.3, rubber);
+  ring(0.24, "#1d1e21");
+
+  const TYRES = 5;
+  const height = size / TYRES;
+  for (const face of [1, 2]) {
+    for (let i = 0; i < TYRES; i++) {
+      const y = face * size + i * height;
+      const shade = ctx.createLinearGradient(0, 0, size, 0);
+      shade.addColorStop(0, gap);
+      shade.addColorStop(0.3, rubber);
+      shade.addColorStop(0.7, rubber);
+      shade.addColorStop(1, gap);
+      ctx.fillStyle = shade;
+      ctx.fillRect(0, y + 1, size, height - 3);
+    }
+  }
+  // The belt leaves the top and the bottom tyre showing.
+  ctx.fillStyle = "#53565c";
+  ctx.fillRect(0, size + height * 0.7, size, size - height * 1.4);
+  ctx.fillStyle = "#8d9198";
+  for (const y of [1.3, 3.7]) ctx.fillRect(size * 0.46, size + height * y - 4, 8, 8);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.wrapS = THREE.RepeatWrapping;
   texture.colorSpace = THREE.SRGBColorSpace;
   return texture;
 }
