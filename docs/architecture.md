@@ -81,6 +81,23 @@ surface and what stands beside it, wherever the road is drawn paved. The barrier
 road's pit side alone along it, and the edge line opens where the lane joins. The race does
 not use it yet.
 
+## Barriers
+
+What stands beside the lap is surveyed per circuit. The bake asks OSM for walls, guardrails,
+tyres and fences near the lap (`fetchBarrierWays`), keeps the ones that face the road, adds
+what `barriers.add` in `overrides.json` draws by hand, and sets the lines on its ground
+(`scripts/env/barriers.ts`). They land in `city-manifest.json` as `barriers`, and
+`lib/track/surveyed-barriers` builds them in both views, by kind, as four meshes at most. They are lit by a
+neutral matcap, not the scene's lamps: the map's red and blue ones turned grey steel purple. Where the
+lines cover less than half of the lap's two sides the map is too thin to trust, and the
+manifest has none. Race view then stands a generic wall and fence beside the road only on
+`src/data/walled-circuits.ts`, the circuits that do run between walls; the rest get nothing.
+A road without a wall gets a bank of ground up to its edge (`buildBankGeometry`), or the raised
+ribbon would show its side. OSM's tags can be loose, so
+`barriers.kinds` says what they stand for on one circuit: Bahrain's walls and fences are guardrail. Its
+tyre walls are not mapped at all: they were read off satellite imagery unrolled along each rail, with
+their depth in rows, and drawn into `barriers.add`.
+
 ## Terrain
 
 Where a city is baked, the ground is the bake's: the belts carry it as geometry and
