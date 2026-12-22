@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "circuitId": "bh-2002",
+  "points": [
+    {
+      "id": "pit-straight",
+      "s": 0.00562,
+      "lengthM": 909,
+      "widthM": 15
+    },
+    {
+      "id": "t1",
+      "s": 0.10001,
+      "lengthM": 115,
+      "widthM": 17
+    },
+    {
+      "id": "t2-t3",
+      "s": 0.1189,
+      "lengthM": 90,
+      "widthM": 16
+    },
+    {
+      "id": "t3-exit",
+      "s": 0.13365,
+      "lengthM": 70,
+      "widthM": 14.8
+    },
+    {
+      "id": "t3-t4",
+      "s": 0.19153,
+      "lengthM": 558,
+      "widthM": 13.2
+    },
+    {
+      "id": "t4-entry",
+      "s": 0.2461,
+      "lengthM": 34,
+      "widthM": 15.2
+    },
+    {
+      "id": "t4",
+      "s": 0.25901,
+      "lengthM": 106,
+      "widthM": 22
+    },
+    {
+      "id": "t4-late",
+      "s": 0.27265,
+      "lengthM": 42,
+      "widthM": 20
+    },
+    {
+      "id": "t4-exit",
+      "s": 0.2802,
+      "lengthM": 40,
+      "widthM": 17
+    },
+    {
+      "id": "t5-entry",
+      "s": 0.28666,
+      "lengthM": 30,
+      "widthM": 14.5
+    },
+    {
+      "id": "t5-t6",
+      "s": 0.30878,
+      "lengthM": 210,
+      "widthM": 13.3
+    },
+    {
+      "id": "t7",
+      "s": 0.33827,
+      "lengthM": 110,
+      "widthM": 12.2
+    },
+    {
+      "id": "t8-entry",
+      "s": 0.36482,
+      "lengthM": 178,
+      "widthM": 13.3
+    },
+    {
+      "id": "t8",
+      "s": 0.38786,
+      "lengthM": 72,
+      "widthM": 14.6
+    },
+    {
+      "id": "t8-exit",
+      "s": 0.41201,
+      "lengthM": 190,
+      "widthM": 13.5
+    },
+    {
+      "id": "t9",
+      "s": 0.43966,
+      "lengthM": 110,
+      "widthM": 12.6
+    },
+    {
+      "id": "t9-t10",
+      "s": 0.4616,
+      "lengthM": 128,
+      "widthM": 12
+    },
+    {
+      "id": "t10",
+      "s": 0.47865,
+      "lengthM": 57,
+      "widthM": 13.6
+    },
+    {
+      "id": "t10-exit",
+      "s": 0.49497,
+      "lengthM": 120,
+      "widthM": 12.7
+    },
+    {
+      "id": "t10-t11",
+      "s": 0.55516,
+      "lengthM": 533,
+      "widthM": 11.9
+    },
+    {
+      "id": "t11",
+      "s": 0.6312,
+      "lengthM": 292,
+      "widthM": 13.1
+    },
+    {
+      "id": "t12",
+      "s": 0.67839,
+      "lengthM": 220,
+      "widthM": 11.2
+    },
+    {
+      "id": "t13",
+      "s": 0.72356,
+      "lengthM": 270,
+      "widthM": 12.1
+    },
+    {
+      "id": "t13-t14",
+      "s": 0.80697,
+      "lengthM": 635,
+      "widthM": 13.2
+    },
+    {
+      "id": "t14-entry",
+      "s": 0.86947,
+      "lengthM": 43,
+      "widthM": 14.8
+    },
+    {
+      "id": "t14",
+      "s": 0.88467,
+      "lengthM": 122,
+      "widthM": 16.2
+    },
+    {
+      "id": "t15",
+      "s": 0.90888,
+      "lengthM": 140.6,
+      "widthM": 15.4
+    }
+  ]
+}
