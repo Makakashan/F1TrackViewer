@@ -56,6 +56,7 @@ import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { buildBarrierGeometry } from "@/lib/track/track-barriers";
 import { besidePitLane, buildPitLaneGeometry, opensToPitLane } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
+import { WALLED_CIRCUITS } from "@/data/walled-circuits";
 import { BAKED_MESH_COLORS } from "@/lib/env/diorama-palette";
 import { limitHalfWidth, sampleReachLimit } from "@/lib/track/track-reach-limit";
 import { ASPHALT_TILE_M, surfaceTextures } from "@/lib/track/surface-textures";
@@ -563,10 +564,11 @@ export default function TrackMesh({
     [newLook, surveyedBarriers, gl],
   );
 
+  const walled = WALLED_CIRCUITS.has(feature.properties.id);
   const barrierGeometry = useMemo(
     () => {
       if (surveyedBarriers) return buildSurveyedBarriers(surveyedBarriers);
-      if (!newLook || !(lookBarriers || lookFences)) return null;
+      if (!walled || !newLook || !(lookBarriers || lookFences)) return null;
       return buildBarrierGeometry(
         curve,
         halfWidth,
@@ -580,6 +582,7 @@ export default function TrackMesh({
     },
     [
       surveyedBarriers,
+      walled,
       newLook,
       lookBarriers,
       lookFences,
@@ -960,7 +963,7 @@ export default function TrackMesh({
             resolvedTheme={resolvedTheme}
             onBeltLoaded={onBeltLoaded}
             // A paved road buries the baked barrier, bar the odd stretch of its top coming through.
-            hideBarrier={raceView ? newLook && lookBarriers : paved}
+            hideBarrier={raceView ? !walled || (newLook && lookBarriers) : paved}
             terrainOnly={terrainOnly}
           />
           <CameraGroundClamp version={beltsLoaded} />
