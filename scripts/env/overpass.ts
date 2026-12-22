@@ -6,6 +6,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import type { BarrierKind } from "../../src/lib/track/surveyed-barriers";
 import type { RasterBBox } from "./raster";
 
 const ENDPOINTS = [
@@ -638,6 +639,55 @@ out geom tags;`);
     await writeFile(cachePath, JSON.stringify(ways));
   } else {
     console.warn(`  overpass: no surfaces came back for ${circuitId}, not cached`);
+  }
+  return ways;
+}
+
+/** What stands beside the lap, as mapped. */
+export interface BarrierWay {
+  id: string;
+  kind: BarrierKind;
+  points: [number, number][];
+}
+
+const BARRIER_KINDS: Record<string, BarrierKind> = {
+  wall: "concrete",
+  jersey_barrier: "concrete",
+  guard_rail: "guardrail",
+  crash_barrier: "guardrail",
+  tyres: "tyres",
+  fence: "fence",
+};
+
+export async function fetchBarrierWays(
+  circuitId: string,
+  bbox: RasterBBox,
+  refresh = false,
+): Promise<BarrierWay[]> {
+  const cachePath = join(CACHE_DIR, `${circuitId}-barriers.json`);
+  if (!refresh) {
+    try {
+      return JSON.parse(await readFile(cachePath, "utf8")) as BarrierWay[];
+    } catch {
+      // not cached yet
+    }
+  }
+
+  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+  const response = await run(`[out:json][timeout:120];
+way["barrier"~"^(${Object.keys(BARRIER_KINDS).join("|")})$"](${box});
+out geom tags;`);
+  const ways: BarrierWay[] = [];
+  for (const element of response?.elements ?? []) {
+    const kind = BARRIER_KINDS[element.tags?.barrier ?? ""];
+    if (!kind || element.type !== "way" || !element.geometry?.length) continue;
+    ways.push({ id: `way/${element.id}`, kind, points: element.geometry.map((p) => [p.lon, p.lat]) });
+  }
+  if (ways.length) {
+    await mkdir(CACHE_DIR, { recursive: true });
+    await writeFile(cachePath, JSON.stringify(ways));
+  } else {
+    console.warn(`  overpass: no barriers came back for ${circuitId}, not cached`);
   }
   return ways;
 }
