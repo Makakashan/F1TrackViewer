@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { sampleCurvature } from "@/lib/track/track-curvature";
 import { sampleCornerCoverage } from "@/lib/track/track-corners";
 import type { HalfWidth } from "@/lib/track/track-geometry";
-import { sampleReachLimit } from "@/lib/track/track-reach-limit";
+import { reachLimitAt, sampleReachLimit, type ReachLimit } from "@/lib/track/track-reach-limit";
 
 /** The apron — the paved strip just outside the white line, which the kerb is bolted to. */
 
@@ -243,6 +243,52 @@ export function buildTrackApronGeometry(
     new THREE.Float32BufferAttribute(positions, 3),
   );
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
+  geometry.computeBoundingSphere();
+  return geometry;
+}
+
+/** How far out the bank meets the ground, and how deep it digs in there. */
+const BANK_WIDTH_M = 6;
+const BANK_DIG_M = 0.3;
+
+/** The ground coming up to the road's edge: without a wall there, the raised ribbon shows its side. */
+export function buildBankGeometry(
+  curve: THREE.CatmullRomCurve3,
+  halfWidth: HalfWidth,
+  raise: number,
+  samples: number,
+  room: ApronRoom,
+  reach: ReachLimit | null,
+  hiddenAt?: (s: number, sign: number) => boolean,
+): THREE.BufferGeometry {
+  const up = new THREE.Vector3(0, 1, 0);
+  const positions: number[] = [];
+  const index: number[] = [];
+  for (const sign of [1, -1]) {
+    const first = positions.length / 3;
+    for (let i = 0; i <= samples; i++) {
+      const s = (i % samples) / samples;
+      const p = curve.getPointAt(s);
+      const across = curve.getTangentAt(s).cross(up).setY(0).normalize();
+      const inner = halfWidthAt(halfWidth, s) + apronRoomAt(room, s, sign);
+      const limit = reach ? reachLimitAt(reach, s, sign) : Infinity;
+      const outer = Math.max(inner, Math.min(inner + BANK_WIDTH_M, limit));
+      for (const [offset, y] of [[inner, raise], [outer, -BANK_DIG_M]]) {
+        positions.push(p.x + across.x * offset * sign, p.y + y, p.z + across.z * offset * sign);
+      }
+    }
+    for (let i = 0; i < samples; i++) {
+      if (hiddenAt?.((i + 0.5) / samples, sign)) continue;
+      const a = first + i * 2;
+      if (sign > 0) index.push(a, a + 1, a + 2, a + 1, a + 3, a + 2);
+      else index.push(a, a + 2, a + 1, a + 1, a + 2, a + 3);
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(index);
+  // Lit as the flat ground it joins: inside a tight corner it is steep, and its own slope shades as a stain.
+  geometry.setAttribute("normal", new THREE.Float32BufferAttribute(positions.map((_, k) => Number(k % 3 === 1)), 3));
   geometry.computeBoundingSphere();
   return geometry;
 }
