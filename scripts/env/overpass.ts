@@ -592,6 +592,56 @@ export async function fetchGreenWays(
   return ways;
 }
 
+/** Paving that is not a street: car parks, aprons, other racing tarmac. */
+export interface SurfaceWay {
+  id: string;
+  kind: "paved" | "raceway" | "kart";
+  points: [number, number][];
+}
+
+function surfaceKind(tags: Record<string, string>): SurfaceWay["kind"] | null {
+  if (tags.highway === "raceway") return tags.sport === "karting" ? "kart" : "raceway";
+  if (tags.amenity === "parking" || tags.aeroway === "apron") return "paved";
+  return null;
+}
+
+export async function fetchSurfaceWays(
+  circuitId: string,
+  bbox: RasterBBox,
+  refresh = false,
+): Promise<SurfaceWay[]> {
+  const cachePath = join(CACHE_DIR, `${circuitId}-surfaces.json`);
+  if (!refresh) {
+    try {
+      return JSON.parse(await readFile(cachePath, "utf8")) as SurfaceWay[];
+    } catch {
+      // not cached yet
+    }
+  }
+
+  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+  const response = await run(`[out:json][timeout:120];
+(
+  way["highway"="raceway"](${box});
+  way["amenity"="parking"](${box});
+  way["aeroway"="apron"](${box});
+);
+out geom tags;`);
+  const ways: SurfaceWay[] = [];
+  for (const element of response?.elements ?? []) {
+    const kind = surfaceKind(element.tags ?? {});
+    if (!kind || element.type !== "way" || !element.geometry?.length) continue;
+    ways.push({ id: `way/${element.id}`, kind, points: element.geometry.map((p) => [p.lon, p.lat]) });
+  }
+  if (ways.length) {
+    await mkdir(CACHE_DIR, { recursive: true });
+    await writeFile(cachePath, JSON.stringify(ways));
+  } else {
+    console.warn(`  overpass: no surfaces came back for ${circuitId}, not cached`);
+  }
+  return ways;
+}
+
 export async function fetchStructureWays(
   circuitId: string,
   bbox: RasterBBox,
