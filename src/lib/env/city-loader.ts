@@ -14,6 +14,23 @@ export interface CityBeltInfo {
   cellM: number;
 }
 
+/** The ground's paint from above, and the rectangle of the scene it covers. */
+export interface GroundMap {
+  minX: number;
+  minZ: number;
+  widthM: number;
+  depthM: number;
+  /** The files hold distances to an edge: a full channel is this far inside, half is the edge. */
+  rangeM: number;
+  /** Paint fades out over this much of the rectangle's own edge. */
+  fadeM: number;
+  /** Bare land, inside the rectangle and past it. */
+  base: string;
+  lawns: { file: string; color: string };
+  /** One kind to a colour channel, painted in this order. */
+  paving: { file: string; colors: [string, string, string] };
+}
+
 export interface CityManifest {
   schemaVersion: 2;
   circuitId: string;
@@ -31,6 +48,8 @@ export interface CityManifest {
     /** Fractions of lap length where the road runs under the ground. */
     buried?: [number, number][];
   };
+  /** Where the ground is painted; without one it is plain. */
+  ground?: GroundMap;
   attribution: string;
   generatedAt: string;
 }
