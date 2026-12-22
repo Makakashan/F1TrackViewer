@@ -68,6 +68,7 @@ import {
 import { measureBuildingHeights, type HeightStats } from "./building-heights";
 import { buildPiers, type PierResult } from "./piers";
 import { berthYachts, buildProps, type PropResult } from "./props";
+import { PALM_MODEL } from "./palm";
 import type { GroundMap } from "../../src/lib/env/city-loader";
 import { buildCoastline, type CoastlineStats } from "./coastline";
 import { buildShoreDistance } from "./shore-distance";
@@ -384,7 +385,9 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     // Kit house packs, switched off: a stretched model reads as a different city. The
     // list is the switch.
     kitHouses: await loadKitHouses(REPO_ROOT, []),
-    kitTrees: await loadKitPaths(REPO_ROOT, "assets/models/kenney-city-suburban", ["tree-"]),
+    kitTrees: paint
+      ? [PALM_MODEL]
+      : await loadKitPaths(REPO_ROOT, "assets/models/kenney-city-suburban", ["tree-"]),
     // Switched off for the same reason: a kit's painted speedboat among the
     // harbour's white yachts was a toy in somebody else's colours. The short
     // berths take the parametric yacht at their own length instead.
