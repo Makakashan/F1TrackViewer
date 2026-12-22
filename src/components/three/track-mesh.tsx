@@ -53,6 +53,7 @@ import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
 import { buildBarrierGeometry } from "@/lib/track/track-barriers";
+import { BAKED_MESH_COLORS } from "@/lib/env/diorama-palette";
 import { limitHalfWidth, sampleReachLimit } from "@/lib/track/track-reach-limit";
 import { ASPHALT_TILE_M, surfaceTextures } from "@/lib/track/surface-textures";
 import { useLookLab } from "@/lib/look-lab";
@@ -843,6 +844,12 @@ export default function TrackMesh({
   }, [overrides, editing, invalidate]);
 
   const isDark = resolvedTheme === "dark";
+  // On painted ground the strip past the white line is the concrete the ground goes on with,
+  // so it is lit as the ground is and takes the same dimming.
+  const ground = cityManifest?.ground;
+  const vergeColor =
+    ground &&
+    new THREE.Color(ground.paving.colors[1]).multiply(new THREE.Color(BAKED_MESH_COLORS[resolvedTheme].model));
   const colors = getSceneColors(isDark);
   const { camera, controls } = useThree();
 
@@ -1051,11 +1058,15 @@ export default function TrackMesh({
           receiveShadow={newLook}
           onClick={pickOnClick}
         >
-          <RoadMaterial
-            lit={newLook}
-            color={newLook ? LOOK_ASPHALT_COLOR : ASPHALT_COLOR}
-            map={newLook && lookAsphalt ? lookTextures?.asphalt : null}
-          />
+          {vergeColor ? (
+            <RoadMaterial lit color={vergeColor} />
+          ) : (
+            <RoadMaterial
+              lit={newLook}
+              color={newLook ? LOOK_ASPHALT_COLOR : ASPHALT_COLOR}
+              map={newLook && lookAsphalt ? lookTextures?.asphalt : null}
+            />
+          )}
         </mesh>
       )}
 
