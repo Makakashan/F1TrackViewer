@@ -13,6 +13,7 @@ import { PNG } from "pngjs";
 import type { HeightField } from "./heightfield";
 import { addFlatQuad, addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { PierResult } from "./piers";
+import { PALM_MODEL, palmModel } from "./palm";
 import type { ScenePlane } from "./plane";
 
 export type PropKind = "yacht" | "crane" | "grandstand";
@@ -673,7 +674,7 @@ export async function buildProps(
   const library = new Map<string, Mesh>();
   for (const placement of placements) {
     if (!placement.model || library.has(placement.model)) continue;
-    const mesh = await readModel(`${repoRoot}/${placement.model}`);
+    const mesh = placement.model === PALM_MODEL ? palmModel() : await readModel(`${repoRoot}/${placement.model}`);
     recolour?.(placement.model, mesh);
     library.set(placement.model, mesh);
   }
