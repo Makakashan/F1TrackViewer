@@ -68,6 +68,11 @@ one centreline smoothing moves decimetres; the bake burns 4 m of flat verge past
 own edge from the unsmoothed centreline, so the race paving still lands on flat ground
 and the bake carries no overrides.
 
+Where the dataset's centreline itself is wrong, `scripts/centreline-fixes/<circuitId>.json`
+holds a line taken from OSM with the same number of points, and `circuits:generate` lays it
+over the dataset's. The bake and the race audits read the result from `public/circuits`, so a
+fix reaches all of them; the city has to be baked again after one.
+
 ## Terrain
 
 Where a city is baked, the ground is the bake's: the belts carry it as geometry and
