@@ -32,6 +32,7 @@ import {
   fetchGreenWays,
   fetchBreaklineWays,
   fetchShoreWays,
+  fetchSurfaceWays,
   fetchStructureWays,
   type BreaklineWay,
   type BuildingWay,
@@ -39,7 +40,9 @@ import {
   type GreenWay,
   type ShoreWay,
   type StructureWay,
+  type SurfaceWay,
 } from "./overpass";
+import { bakeGroundMap, groundPaintFor } from "./ground-map";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
 import { buildBreaklines } from "./breaklines";
@@ -65,6 +68,7 @@ import {
 import { measureBuildingHeights, type HeightStats } from "./building-heights";
 import { buildPiers, type PierResult } from "./piers";
 import { berthYachts, buildProps, type PropResult } from "./props";
+import type { GroundMap } from "../../src/lib/env/city-loader";
 import { buildCoastline, type CoastlineStats } from "./coastline";
 import { buildShoreDistance } from "./shore-distance";
 import {
@@ -344,6 +348,8 @@ export interface BakeInputs {
   kitHouses: KitModel[];
   /** Boat model paths, as the props pass wants them. */
   kitBoats: string[];
+  /** Sand, car parks and other racing tarmac, for circuits whose ground is painted. */
+  surfaceWays: SurfaceWay[];
   /** Kit trees, planted at the survey's own tree nodes. */
   kitTrees: string[];
 }
@@ -359,6 +365,8 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     ? await fetchElevationRaster({ kind: "mnh", bbox, refresh })
     : null;
 
+  const paint = groundPaintFor(circuitId);
+
   return {
     circuitId,
     coords,
@@ -371,6 +379,7 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     greenWays: await fetchGreenWays(circuitId, bbox, refresh),
     breaklineWays: await fetchBreaklineWays(circuitId, bbox, refresh),
     streetWays: await fetchStreetWays(circuitId, bbox, refresh),
+    surfaceWays: paint ? await fetchSurfaceWays(circuitId, bbox, refresh) : [],
     overrides: await loadOverrides(circuitId),
     // Kit house packs, switched off: a stretched model reads as a different city. The
     // list is the switch.
@@ -673,6 +682,16 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const outDir = options.outDir ?? join(OUTPUT_ROOT, circuitId);
   await mkdir(outDir, { recursive: true });
 
+  const paint = groundPaintFor(circuitId);
+  const groundMap = paint
+    ? await bakeGroundMap(outDir, paint, inputs.bbox, plane, corridor, {
+        green: greenWays,
+        streets: streetWays,
+        surfaces: inputs.surfaceWays,
+        masks: overrides?.masks ?? [],
+      })
+    : undefined;
+
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {
     core: [
       { kind: "terrain", mesh: terrain.meshes.core },
@@ -702,7 +721,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       { kind: "model", mesh: props.models },
       // Parks are ground cover and reach well past the core's 150 m, so they
       // ship with the belt that covers the city rather than with the track.
-      { kind: "park", mesh: greenery.parks },
+      // On painted ground the picture already has them.
+      ...(groundMap ? [] : [{ kind: "park" as const, mesh: greenery.parks }]),
     ],
     far: [
       { kind: "terrain", mesh: terrain.meshes.far },
@@ -749,7 +769,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     slopeShaded,
     overrides: overrideStats,
   };
-  await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults));
+  await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), groundMap);
   return report;
 }
 
@@ -761,6 +781,7 @@ async function writeManifest(
   report: BakeReport,
   trackElevationProfile: number[],
   buried: [number, number][],
+  ground: GroundMap | undefined,
 ): Promise<void> {
   const manifest = {
     schemaVersion: 2,
@@ -794,6 +815,7 @@ async function writeManifest(
       /** Fractions of lap length where the road runs under the ground. */
       buried,
     },
+    ground,
     sources: {
       elevation: "ign-geoplateforme",
       buildings: "openstreetmap",
