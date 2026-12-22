@@ -279,8 +279,8 @@ export function buildTrackEdgeLineGeometry(
   raise: number,
   samples: number,
   lineWidthMeters = 0.18,
-  /** Stretches the ribbon is not drawn on; see `buildExtrudedTrack`. */
-  hiddenAt?: (s: number) => boolean,
+  /** Stretches with no line on that side: underground, or where the pit lane joins. */
+  hiddenAt?: (s: number, sign: number) => boolean,
 ): THREE.BufferGeometry {
   const n = samples;
   const pts = curve.getSpacedPoints(n);
@@ -306,7 +306,7 @@ export function buildTrackEdgeLineGeometry(
 
   for (const edgeSign of [1, -1]) {
     for (let i = 0; i < n; i++) {
-      if (hiddenAt?.((i + 0.5) / n)) continue;
+      if (hiddenAt?.((i + 0.5) / n, edgeSign)) continue;
       const j = i + 1;
       const o0 = halfWidthAt(halfWidth, i / n) * edgeSign;
       const o1 = halfWidthAt(halfWidth, j / n) * edgeSign;

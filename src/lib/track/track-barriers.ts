@@ -117,8 +117,8 @@ export function buildBarrierGeometry(
   raise: number,
   samples: number,
   room: ApronRoom | null,
-  /** Stretches the ribbon is not drawn on; see `buildExtrudedTrack`. */
-  hiddenAt?: (s: number) => boolean,
+  /** Stretches with no barrier on that side: underground, or along the pit lane. */
+  hiddenAt?: (s: number, sign: number) => boolean,
   reach?: ReachLimit | null,
 ): BarrierGeometry | null {
   const n = samples;
@@ -147,7 +147,7 @@ export function buildBarrierGeometry(
     for (let i = 0; i <= n; i++) offsets.push(barrierOffsetAt(halfWidth, room, i / n, sign, reach));
 
     for (let i = 0; i < n; i++) {
-      if (hiddenAt?.((i + 0.5) / n)) continue;
+      if (hiddenAt?.((i + 0.5) / n, sign)) continue;
       const j = i + 1;
       const pi = points[i];
       const pj = points[j];
@@ -215,7 +215,7 @@ export function buildBarrierGeometry(
     const v = new THREE.Vector3();
     for (let d = 0; d < totalLength; d += POST_SPACING_M) {
       const s = d / totalLength;
-      if (hiddenAt?.(s)) continue;
+      if (hiddenAt?.(s, sign)) continue;
       const p = curve.getPointAt(s);
       tangent.copy(curve.getTangentAt(s)).setY(0).normalize();
       v.crossVectors(tangent, up).normalize().multiplyScalar(sign);
