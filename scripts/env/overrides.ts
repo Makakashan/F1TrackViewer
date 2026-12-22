@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { BuildingFeature, BuildingsFile } from "../../src/lib/env/environment-types";
+import type { BarrierKind } from "../../src/lib/track/surveyed-barriers";
 import type { HeightField } from "./heightfield";
 import type { ShoreWay } from "./overpass";
 import type { ScenePlane } from "./plane";
@@ -29,6 +30,12 @@ export interface CityOverrides {
     points?: { lon: number; lat: number; elevation: number; radiusM: number }[];
   };
   masks?: { kind: MaskKind; polygon: [number, number][]; note?: string }[];
+  barriers?: {
+    /** What the map's tags stand for here, where they are known to be loose. */
+    kinds?: Partial<Record<BarrierKind, BarrierKind>>;
+    /** Barriers the map lacks. */
+    add?: { kind: BarrierKind; fence?: boolean; rows?: number; points: [number, number][]; note?: string }[];
+  };
   tunnels?: {
     /** Ways the matcher found that are not tunnels the circuit drives through. */
     ignoreWays?: string[];
