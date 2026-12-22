@@ -65,6 +65,13 @@ export function sideKey(kind: "barrier" | "kerb", sign: number): OverrideKey {
   return sign > 0 ? "kerbPlusM" : "kerbMinusM";
 }
 
+/** How strongly a point holds at `s`: 1 over its stretch, falling to 0 across the taper. */
+function weightAt(point: TrackOverridePoint, s: number, lapLengthM: number): number {
+  const apart = Math.abs((((s - point.s) % 1) + 1) % 1);
+  const past = Math.min(apart, 1 - apart) * lapLengthM - point.lengthM / 2;
+  return past <= 0 ? 1 : Math.max(0, 1 - past / OVERRIDE_TAPER_M);
+}
+
 /** The nearest point that sets `key` at `s`, with how strongly it holds there. */
 export function overrideAt(
   overrides: TrackOverrides | null | undefined,
@@ -77,9 +84,7 @@ export function overrideAt(
   for (const point of overrides.points) {
     const value = point[key];
     if (value === undefined) continue;
-    const apart = Math.abs((((s - point.s) % 1) + 1) % 1);
-    const past = Math.min(apart, 1 - apart) * lapLengthM - point.lengthM / 2;
-    const weight = past <= 0 ? 1 : Math.max(0, 1 - past / OVERRIDE_TAPER_M);
+    const weight = weightAt(point, s, lapLengthM);
     if (weight > 0 && (!best || weight > best.weight)) best = { value, weight };
   }
   return best;
@@ -101,8 +106,17 @@ export function withWidthOverrides(
 ): HalfWidth {
   if (!sets(overrides, ["widthM"])) return halfWidth;
   return (s: number) => {
-    const override = overrideAt(overrides, "widthM", s, lapLengthM);
-    const half = override ? { value: override.value / 2, weight: override.weight } : null;
+    // Neighbouring stretches mix where their tapers cross: the nearest alone would step the road's edge.
+    let total = 0;
+    let sum = 0;
+    for (const point of overrides?.points ?? []) {
+      if (point.widthM === undefined) continue;
+      // Eased, so the edge bends into the new width; two eased tapers still add up to one.
+      const weight = THREE.MathUtils.smoothstep(weightAt(point, s, lapLengthM), 0, 1);
+      total += weight;
+      sum += (weight * point.widthM) / 2;
+    }
+    const half = total > 0 ? { value: sum / total, weight: Math.min(1, total) } : null;
     return blendOverride(halfWidthAt(halfWidth, s), half);
   };
 }

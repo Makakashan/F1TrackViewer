@@ -45,6 +45,21 @@ describe("applying overrides", () => {
     expect(halfWidthAt(halfWidth, 0.1)).toBe(7);
   });
 
+  test("two stretches a taper apart hand the width over without a step", () => {
+    const halfWidth = withWidthOverrides(
+      7,
+      overrides([
+        { id: "p1", s: 0.4, lengthM: 40, widthM: 12 },
+        { id: "p2", s: 0.4 + (40 + OVERRIDE_TAPER_M) / LAP_M, lengthM: 40, widthM: 18 },
+      ]),
+      LAP_M,
+    );
+    expect(halfWidthAt(halfWidth, 0.42 + OVERRIDE_TAPER_M / 2 / LAP_M)).toBeCloseTo(7.5, 5);
+    for (let m = 400; m < 450; m++) {
+      expect(halfWidthAt(halfWidth, (m + 1) / LAP_M) - halfWidthAt(halfWidth, m / LAP_M)).toBeLessThan(0.35);
+    }
+  });
+
   test("the paving reaches to where the barrier was put, less the barrier's setback", () => {
     const room = withBarrierOverrides(
       fullApronRoom(100, 4),
