@@ -55,7 +55,8 @@ Everything downstream of the centerline reads one curvature profile
 `src/data/track-overrides/<circuitId>.json` holds corrections placed along the lap:
 road width, barrier distance from the road edge, and kerb width, per side. A point holds
 its values over a stretch and fades back to the automatic ones over 15 m
-(`lib/track/track-overrides`). They ship in every build.
+(`lib/track/track-overrides`). They ship in every build. With
+`"kerbs": "surveyed"` the points name every kerb there is, and corners get none of their own.
 
 They are made with the track editor, a local tool: `/admin` → Track editor under
 `bun run dev`, which opens race view with `edit=1`. Save writes the JSON and its
