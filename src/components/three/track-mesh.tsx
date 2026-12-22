@@ -52,6 +52,7 @@ import { buildStartLightsGeometry } from "@/lib/race/start-lights";
 import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
+import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { buildBarrierGeometry } from "@/lib/track/track-barriers";
 import { besidePitLane, buildPitLaneGeometry, opensToPitLane } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
@@ -556,26 +557,29 @@ export default function TrackMesh({
 
   // What the look spike adds along the track; nothing is built while it is off.
   const gl = useThree((state) => state.gl);
+  const surveyedBarriers = paved ? cityManifest?.barriers : undefined;
   const lookTextures = useMemo(
-    () => (newLook ? surfaceTextures(gl.capabilities.getMaxAnisotropy()) : null),
-    [newLook, gl],
+    () => (newLook || surveyedBarriers ? surfaceTextures(gl.capabilities.getMaxAnisotropy()) : null),
+    [newLook, surveyedBarriers, gl],
   );
 
   const barrierGeometry = useMemo(
-    () =>
-      newLook && (lookBarriers || lookFences)
-        ? buildBarrierGeometry(
-            curve,
-            halfWidth,
-            TRACK_SURFACE_RAISE,
-            samples,
-            apronRoom,
-            (s, sign) =>
-              !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
-            reachLimit,
-          )
-        : null,
+    () => {
+      if (surveyedBarriers) return buildSurveyedBarriers(surveyedBarriers);
+      if (!newLook || !(lookBarriers || lookFences)) return null;
+      return buildBarrierGeometry(
+        curve,
+        halfWidth,
+        TRACK_SURFACE_RAISE,
+        samples,
+        apronRoom,
+        (s, sign) =>
+          !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
+        reachLimit,
+      );
+    },
     [
+      surveyedBarriers,
       newLook,
       lookBarriers,
       lookFences,
