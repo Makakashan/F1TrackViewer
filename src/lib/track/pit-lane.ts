@@ -38,6 +38,9 @@ const ISLAND_HEIGHT_M = 0.15;
 const STAND_COUNT = 11;
 const STAND = { lengthM: 7, depthM: 1.8, deskM: 1.1, roofM: 2.6, slabM: 0.15 };
 
+/** Bays in front of the building's face: what is baked there is a blank wall. */
+const GARAGE = { pitchM: 7.6, pierM: 1, depthM: 1.8, openM: 3.3, topM: 4.5, lampM: 0.25 };
+
 const ASPHALT = new THREE.Color("#3a3a3d");
 /** Where the cars are worked on: concrete, not asphalt. */
 const WORKING_LANE = new THREE.Color("#58585b");
@@ -46,11 +49,13 @@ const ISLAND = new THREE.Color("#b9aa9a");
 const WALL = new THREE.Color("#d9dadc");
 const STAND_BODY = new THREE.Color("#6a7079");
 const STAND_ROOF = new THREE.Color("#c9ccd1");
+const GARAGE_BACK = new THREE.Color("#f4f6f8");
+const GARAGE_LAMP = new THREE.Color("#ffffff");
 
 export interface PitLaneGeometry {
   /** The lane and its paint, drawn as the road is. */
   surface: THREE.BufferGeometry;
-  /** What stands beside it: the island, the wall and the teams' stands. */
+  /** What stands beside it: the island, the wall, the teams' stands and the garages. */
   solids: THREE.BufferGeometry;
 }
 
@@ -277,6 +282,24 @@ export function buildPitLaneGeometry(
       box(atM + end * (STAND.lengthM / 2 - 0.1), 0.15, near, near + 0.15, STAND.deskM, STAND.roofM, STAND_BODY);
     }
   }
+
+  const bays = Math.floor(spanM / GARAGE.pitchM);
+  const pitchM = spanM / bays;
+  const back = garages.offsetM;
+  const front = back - GARAGE.depthM;
+  for (let bay = 0; bay < bays; bay++) {
+    const atM = garages.fromM + (bay + 0.5) * pitchM;
+    const [m0, m1] = [atM - pitchM / 2, atM + pitchM / 2];
+    const facing = frame(atM).side.clone().negate();
+    const lampAt = GARAGE.openM - GARAGE.lampM;
+    const panel = (bottom: number, top: number, color: THREE.Color) =>
+      solids.quad([at(m0, back, bottom), at(m1, back, bottom), at(m1, back, top), at(m0, back, top)], color, facing);
+    panel(0, lampAt, GARAGE_BACK);
+    panel(lampAt, GARAGE.openM, GARAGE_LAMP);
+    box(atM, pitchM, front, back, GARAGE.openM, GARAGE.topM, WALL);
+    box(m0, GARAGE.pierM, front, back, 0, GARAGE.openM, WALL);
+  }
+  box(garages.toM, GARAGE.pierM, front, back, 0, GARAGE.openM, WALL);
 
   return { surface: surface.build(), solids: solids.build() };
 }
