@@ -11,7 +11,7 @@ import type { PropPlacement } from "./props";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 
-export type MaskKind = "water" | "no-build" | "tunnel";
+export type MaskKind = "water" | "no-build" | "tunnel" | "paved" | "concrete" | "no-runoff";
 
 export interface CityOverrides {
   schemaVersion: 1;
