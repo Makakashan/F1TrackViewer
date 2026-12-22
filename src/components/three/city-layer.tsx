@@ -10,7 +10,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 
 import { BAKED_MESH_COLORS, type BakedMeshKind } from "@/lib/env/diorama-palette";
 import { paintGround, type GroundTextures } from "@/lib/env/ground-paint";
-import { buildHorizon } from "@/lib/env/horizon";
+import { buildHorizon, SKY, skyTexture } from "@/lib/env/horizon";
 import {
   CITY_BELT_ORDER,
   cityBeltUrl,
@@ -166,6 +166,7 @@ export default function CityLayer({
 }: CityLayerProps) {
   const invalidate = useThree((state) => state.invalidate);
   const gl = useThree((state) => state.gl);
+  const get = useThree((state) => state.get);
   const rootRef = useRef<THREE.Group>(null);
   // A belt lands between renders and has to arrive already painted, so the
   // loader reads the theme through a ref rather than depending on it — a
@@ -261,6 +262,20 @@ export default function CityLayer({
     if (!terrainOnly) setBarrierVisible(root, !hideBarrierRef.current);
     invalidate();
   }, [terrainOnly, invalidate]);
+
+  const hasHorizon = !!manifest.ground;
+  useEffect(() => {
+    if (!hasHorizon) return;
+    const sky = skyTexture(SKY[resolvedTheme]);
+    const { scene } = get();
+    scene.background = sky;
+    invalidate();
+    return () => {
+      scene.background = null;
+      sky.dispose();
+      invalidate();
+    };
+  }, [hasHorizon, resolvedTheme, get, invalidate]);
 
   useEffect(() => {
     if (error) console.warn(`city layer: ${error}`);

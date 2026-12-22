@@ -2,7 +2,7 @@ import * as THREE from "three";
 
 /**
  * Painted ground does not end at the edge of the block: past the rim the land runs on
- * in its bare colour and dissolves into haze.
+ * in its bare colour and dissolves into haze, and the sky above it is the same haze.
  */
 
 /** Each ring's distance past the rim, as a share of the rim's own distance from the centre. */
@@ -13,6 +13,16 @@ const FADE_M = { from: 2600, to: 7200 };
 const LEVEL_BY = 0.6;
 /** Height of the far dunes, which is what gives the skyline a line. */
 const DUNE_M = 9;
+
+export interface SkyColors {
+  haze: string;
+  zenith: string;
+}
+
+export const SKY: Record<"light" | "dark", SkyColors> = {
+  light: { haze: "#D8CDBD", zenith: "#A9BFD3" },
+  dark: { haze: "#2F2925", zenith: "#080A11" },
+};
 
 const smooth = (t: number) => t * t * (3 - 2 * t);
 
@@ -82,4 +92,23 @@ export function buildHorizon(plinth: THREE.Mesh, base: string): THREE.BufferGeom
     new THREE.Float32BufferAttribute(positions.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3),
   );
   return geometry;
+}
+
+/** Haze to a little above the horizon, sky over it, haze below: what the land dissolves into. */
+export function skyTexture({ haze, zenith }: SkyColors): THREE.Texture {
+  const canvas = document.createElement("canvas");
+  canvas.width = 4;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d")!;
+  const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+  gradient.addColorStop(0, zenith);
+  gradient.addColorStop(0.3, zenith);
+  gradient.addColorStop(0.49, haze);
+  gradient.addColorStop(1, haze);
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.mapping = THREE.EquirectangularReflectionMapping;
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
