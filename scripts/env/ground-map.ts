@@ -27,8 +27,17 @@ interface GroundPaint {
   tarmac: string;
 }
 
+/** The greys lean warm because the viewer's rim lights lean violet. */
+const DESERT: GroundPaint = {
+  base: "#D3BA93",
+  green: "#A3AB79",
+  paved: "#A29A89",
+  concrete: "#E9DDC3",
+  tarmac: "#857D70",
+};
+
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = {};
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 
