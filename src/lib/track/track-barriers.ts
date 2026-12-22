@@ -36,14 +36,14 @@ export interface BarrierGeometry {
   wire: THREE.BufferGeometry;
 }
 
-interface Buffers {
+export interface Buffers {
   positions: number[];
   normals: number[];
   colors: number[];
   uvs: number[];
 }
 
-function buffers(): Buffers {
+export function buffers(): Buffers {
   return { positions: [], normals: [], colors: [], uvs: [] };
 }
 
@@ -62,7 +62,7 @@ function vertex(
 }
 
 /** Two triangles over a strip cell: a0–a1 along the bottom, b0–b1 along the top. */
-function quad(
+export function quad(
   b: Buffers,
   corners: [THREE.Vector3, THREE.Vector3, THREE.Vector3, THREE.Vector3],
   normals: [THREE.Vector3, THREE.Vector3],
@@ -80,7 +80,7 @@ function quad(
   vertex(b, b1, n1, color, u1, v1);
 }
 
-function toGeometry(b: Buffers): THREE.BufferGeometry {
+export function toGeometry(b: Buffers): THREE.BufferGeometry {
   const geometry = new THREE.BufferGeometry();
   geometry.setAttribute("position", new THREE.Float32BufferAttribute(b.positions, 3));
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(b.normals, 3));
