@@ -22,6 +22,7 @@ describe("buildSurveyedBarriers", () => {
 
   test("every face is wound the way its normal points", () => {
     const { wall } = buildSurveyedBarriers([
+      { kind: "guardrail", points: LINE },
       { kind: "concrete", points: LINE },
     ]);
     for (const { wound, normal } of faces(wall)) expect(wound.dot(normal)).toBeGreaterThan(0);
@@ -33,5 +34,14 @@ describe("buildSurveyedBarriers", () => {
     const ends = faces(wall).map(({ normal }) => Math.round(normal.x));
     expect(ends).toContain(1);
     expect(ends).toContain(-1);
+  });
+
+  test("a guardrail's beams stand out toward the road, its posts behind", () => {
+    const { wall } = buildSurveyedBarriers([{ kind: "guardrail", points: LINE.slice(0, 2) }]);
+    const { min, max } = new THREE.Box3().setFromBufferAttribute(wall.getAttribute("position") as THREE.BufferAttribute);
+    // Along +x the road is on +z.
+    expect(max.z).toBeCloseTo(0.08);
+    expect(min.z).toBeCloseTo(-0.14);
+    expect(max.y).toBeCloseTo(5 + 1.01);
   });
 });

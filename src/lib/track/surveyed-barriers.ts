@@ -9,7 +9,7 @@ import {
 } from "@/lib/track/track-barriers";
 import { TRACK_SURFACE_RAISE } from "@/lib/scene-config";
 
-export type BarrierKind = "concrete";
+export type BarrierKind = "concrete" | "guardrail";
 
 /** One run of barrier where it really stands, in scene metres. */
 export interface SurveyedBarrier {
@@ -22,6 +22,16 @@ const CONCRETE = new THREE.Color("#c9ccd0");
 const CONCRETE_M = 1.1;
 /** Sunk past the lift the bake gives a wall beside the road, down to the ground there. */
 const FOOT_M = TRACK_SURFACE_RAISE + 0.4;
+
+/** A triple guardrail: three W-beams one above another, on posts behind them. */
+const BEAM_FEET_M = [0.04, 0.37, 0.7];
+/** The W from its bottom edge up: height, and how far it stands out toward the road. */
+const BEAM: [number, number][] = [[0, 0], [0.08, 0.08], [0.155, 0.015], [0.23, 0.08], [0.31, 0]];
+const STEEL = new THREE.Color("#c3c8cd");
+const RAIL_POST = { color: new THREE.Color("#8b9197"), heightM: 1, halfWidthM: 0.05, nearM: 0.01, farM: 0.14 };
+/** What fills the drop where a rail is level with the raised road. */
+const PLINTH = new THREE.Color("#a39e95");
+const POST_SPACING_M = 4;
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -72,6 +82,19 @@ class Run {
     const normal = UP.clone().cross(this.across[i]).multiplyScalar(Math.sign(out));
     quad(b, [this.at(i, out, fromM), this.at(i, -out, fromM), this.at(i, out, toM), this.at(i, -out, toM)], [normal, normal], color, uv);
   }
+
+  /** Every `spacingM`, and at the far end: the place, and the way along and across there. */
+  *posts(spacingM: number) {
+    for (const { i, fromM, toM } of this.segments) {
+      const along = new THREE.Vector3().subVectors(this.path[i + 1], this.path[i]).setY(0).normalize();
+      const across = this.across[i];
+      const lengthM = toM - fromM;
+      for (let d = Math.ceil(fromM / spacingM) * spacingM; d < toM; d += spacingM) {
+        yield { foot: this.path[i].clone().lerp(this.path[i + 1], (d - fromM) / lengthM), along, across };
+      }
+      if (i === this.segments.length - 1) yield { foot: this.path[i + 1], along, across };
+    }
+  }
 }
 
 function addConcrete(b: Buffers, run: Run) {
@@ -84,6 +107,33 @@ function addConcrete(b: Buffers, run: Run) {
   for (const end of ["first", "last"] as const) run.cap(b, end, half, -FOOT_M, CONCRETE_M, CONCRETE);
 }
 
+function addGuardrail(b: Buffers, run: Run) {
+  for (const { i } of run.segments) {
+    run.strip(b, i, [0, -FOOT_M], [0, BEAM_FEET_M[0]], PLINTH);
+    for (const footM of BEAM_FEET_M) {
+      for (let k = 1; k < BEAM.length; k++) {
+        const [[y0, out0], [y1, out1]] = [BEAM[k - 1], BEAM[k]];
+        run.strip(b, i, [out0, footM + y0], [out1, footM + y1], STEEL);
+      }
+    }
+  }
+  const { color, heightM, halfWidthM, nearM, farM } = RAIL_POST;
+  for (const { foot, along, across } of run.posts(POST_SPACING_M)) {
+    const corner = (a: number, out: number, up: number) =>
+      foot.clone().addScaledVector(along, a).addScaledVector(across, -out).addScaledVector(UP, up);
+    // Behind the beams nobody sees its front.
+    for (const [a0, o0, a1, o1] of [
+      [halfWidthM, nearM, halfWidthM, farM],
+      [halfWidthM, farM, -halfWidthM, farM],
+      [-halfWidthM, farM, -halfWidthM, nearM],
+    ]) {
+      const corners: Corners = [corner(a0, o0, -FOOT_M), corner(a1, o1, -FOOT_M), corner(a0, o0, heightM), corner(a1, o1, heightM)];
+      const normal = corners[1].clone().sub(corners[0]).cross(UP).normalize();
+      quad(b, corners, [normal, normal], color);
+    }
+  }
+}
+
 /** The survey as a few meshes, whatever the number of runs. */
 export function buildSurveyedBarriers(barriers: SurveyedBarrier[]): BarrierGeometry {
   const wall = buffers();
@@ -92,6 +142,7 @@ export function buildSurveyedBarriers(barriers: SurveyedBarrier[]): BarrierGeome
   for (const { kind, points } of barriers) {
     const run = new Run(points);
     if (kind === "concrete") addConcrete(wall, run);
+    if (kind === "guardrail") addGuardrail(wall, run);
   }
   return { wall: toGeometry(wall), frame: toGeometry(frame), wire: toGeometry(wire) };
 }
