@@ -25,6 +25,7 @@ export interface CircuitMarkerSchema {
 export const START_FINISH_OVERRIDES: Record<string, number> = {
   // Position values are normalized along the rendered closed curve.
   "mc-1929": 0.74108,
+  "bh-2002": 0.0142,
   "br-1940": 0,
   "be-1925": 0,
   "ca-1978": 0,
