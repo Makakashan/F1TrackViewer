@@ -225,7 +225,7 @@ export default function TrackMesh({
   raceLaps = 1,
   cameraFollow,
   onCameraDetach,
-  overrides,
+  overrides: givenOverrides,
   onTrackPick,
   editing,
   terrainOnly = false,
@@ -241,6 +241,10 @@ export default function TrackMesh({
 
   // Race view is the "what it actually looks like" mode.
   const raceView = viewMode === "realistic";
+  // On painted ground the map view is a model of the circuit too, so its road is a road.
+  const paved = raceView || (viewMode === "normal" && !!cityManifest?.ground);
+  // Corrections are made to the road; the schematic ribbon keeps the width it was asked for.
+  const overrides = paved ? givenOverrides : null;
 
   // The scene-look spike, switched from the look lab.
   const lookEnabled = useLookLab((s) => s.enabled);
@@ -927,7 +931,8 @@ export default function TrackMesh({
             manifest={cityManifest!}
             resolvedTheme={resolvedTheme}
             onBeltLoaded={onBeltLoaded}
-            hideBarrier={newLook && lookBarriers}
+            // A paved road buries the baked barrier, bar the odd stretch of its top coming through.
+            hideBarrier={raceView ? newLook && lookBarriers : paved}
             terrainOnly={terrainOnly}
           />
           <CameraGroundClamp version={beltsLoaded} />
@@ -1010,7 +1015,7 @@ export default function TrackMesh({
                 color={
                   widthColorAt
                     ? "#ffffff"
-                    : raceView
+                    : paved
                       ? ASPHALT_COLOR
                       : colors.trackColor
                 }
@@ -1035,11 +1040,11 @@ export default function TrackMesh({
         </mesh>
       )}
 
-      {/* Paved verge and kerbs belong to the race view. The map view is a
+      {/* Paved verge and kerbs belong to the paved road. The plain map view is a
           schematic — there the ribbon is the circuit's shape, and a second
           strip traced around it in the sector colour reads as an outline
           somebody forgot to turn off. */}
-      {raceView && apronGeometry && (
+      {paved && apronGeometry && (
         <mesh
           geometry={apronGeometry}
           renderOrder={TRACK_APRON_RENDER_ORDER}
@@ -1054,7 +1059,7 @@ export default function TrackMesh({
         </mesh>
       )}
 
-      {raceView && kerbGeometry && (
+      {paved && kerbGeometry && (
         <mesh
           geometry={kerbGeometry}
           renderOrder={TRACK_OVERLAY_RENDER_ORDER}
@@ -1130,8 +1135,8 @@ export default function TrackMesh({
       )}
 
       {/* A schematic outline of the map. On asphalt with kerbs it reads as a
-          stray white thread along the edge, so race view drops it. */}
-      {!raceView && (
+          stray white thread along the edge, so a paved road drops it. */}
+      {!paved && (
         <lineSegments
           geometry={outlineGeometry}
           renderOrder={TRACK_OVERLAY_RENDER_ORDER}
