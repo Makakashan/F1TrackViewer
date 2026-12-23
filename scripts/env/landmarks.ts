@@ -18,6 +18,7 @@ interface Straight {
 export type Landmark = { note?: string } & (
   | (Straight & { kind: "tent-stand"; bays: number; /** Lantern towers behind the roof, one to a bay. */ lanterns?: boolean })
   | (Straight & { kind: "truss-stand" })
+  | (Straight & { kind: "scaffold-stand" })
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
   | (Straight & { kind: "block"; heightM: number })
   | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
@@ -31,6 +32,7 @@ const GLASS = "#5b6874";
 const STEEL = "#eceae4";
 const SEATS = ["#a3aec4", "#8f9cb6"];
 const SEATS_NAVY = ["#5a6a90", "#4c5b80"];
+const SEATS_BLUE = ["#3f66ad", "#36599a"];
 const FLAG_RED = "#ce1126";
 
 type Point = [number, number, number];
@@ -247,6 +249,17 @@ function trussStand(b: Builder, f: Frame, length: number, depth: number) {
   }
 }
 
+/** Open seats on scaffolding, put up for the race. */
+function scaffoldStand(b: Builder, f: Frame, length: number, depth: number) {
+  const p = f.at;
+  const rows = Math.max(3, Math.round(depth / 0.9));
+  const top = 1.4 + depth * 0.45;
+  rake(b, f, length, 0, depth, 1.4, top, rows, SEATS_BLUE);
+  // A cloth all over the back, and the rail of the last row above it.
+  b.quad(p(0, depth, 0), p(length, depth, 0), p(length, depth, top + 1.1), p(0, depth, top + 1.1), f.back, STEEL);
+  b.quad(p(0, depth - 0.05, top), p(length, depth - 0.05, top), p(length, depth - 0.05, top + 1.1), p(0, depth - 0.05, top + 1.1), minus(f.back), STEEL);
+}
+
 /** Rooms under stretched roofs, bay after bay, with a plain block between two of them. */
 function tentHall(b: Builder, f: Frame, length: number, depth: number, height: number, bays: number, masts: number, block: number) {
   const p = f.at;
@@ -374,6 +387,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     };
     if (landmark.kind === "tent-stand") tentStand(b, frame, length, depthM, landmark.bays, !!landmark.lanterns);
     else if (landmark.kind === "truss-stand") trussStand(b, frame, length, depthM);
+    else if (landmark.kind === "scaffold-stand") scaffoldStand(b, frame, length, depthM);
     else if (landmark.kind === "tent-hall") tentHall(b, frame, length, depthM, landmark.heightM, landmark.bays, landmark.masts, landmark.blockM);
     else b.box(frame, [0, length], [0, depthM], [0, landmark.heightM], STONE);
   }
