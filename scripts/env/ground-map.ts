@@ -64,7 +64,8 @@ const RIVIERA: GroundPaint = {
   base: "#D6CDBD",
   green: "#74875A",
   paved: "#B9B0A2",
-  concrete: "#DDD3C2",
+  // Grey and dull red tiles, before the chapel of Sainte Dévote.
+  concrete: "#ADA097",
   painted: "#96847A",
   tarmac: "#85827D",
   asphalt: "#5F5E5B",
