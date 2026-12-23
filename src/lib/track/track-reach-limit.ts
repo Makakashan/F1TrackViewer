@@ -98,8 +98,11 @@ export function reachLimitAt(limit: ReachLimit, s: number, sign: number): number
   const values = sign > 0 ? limit.plus : limit.minus;
   const n = values.length;
   if (n === 0) return Infinity;
-  const i = Math.floor((((s % 1) + 1) % 1) * n);
-  return Math.min(values[i % n], values[(i + 1) % n]);
+  const at = (((s % 1) + 1) % 1) * n;
+  const i = Math.floor(at);
+  const from = values[i % n];
+  const to = values[(i + 1) % n];
+  return from === to ? from : from + (to - from) * (at - i);
 }
 
 /** The half width a ribbon can have without folding or landing on another leg; untouched elsewhere. */
