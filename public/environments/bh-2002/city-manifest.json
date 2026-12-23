@@ -16,9 +16,9 @@
   "belts": {
     "core": {
       "file": "core.glb",
-      "bytes": 818128,
-      "triangles": 188220,
-      "drawCalls": 2,
+      "bytes": 831640,
+      "triangles": 188859,
+      "drawCalls": 5,
       "radiusM": 150,
       "cellM": 4
     },
@@ -41,8 +41,8 @@
   },
   "counts": {
     "buildings": 298,
-    "triangles": 480030,
-    "drawCalls": 9
+    "triangles": 480669,
+    "drawCalls": 12
   },
   "track": {
     "elevations": [
@@ -151,18 +151,26 @@
     "rangeM": 8,
     "fadeM": 260,
     "base": "#D3BA93",
-    "lawns": {
-      "file": "ground-lawns.webp",
-      "color": "#A3AB79"
-    },
-    "paving": {
-      "file": "ground-paving.webp",
-      "colors": [
-        "#A29A89",
-        "#E9DDC3",
-        "#857D70"
-      ]
-    }
+    "verge": "#E9DDC3",
+    "asphalt": "#605E58",
+    "layers": [
+      {
+        "file": "ground-broad.webp",
+        "colors": [
+          "#A29A89",
+          "#E9DDC3",
+          "#A3AB79"
+        ]
+      },
+      {
+        "file": "ground-fine.webp",
+        "colors": [
+          "#84BDC5",
+          "#857D70",
+          "#605E58"
+        ]
+      }
+    ]
   },
   "barriers": [
     {
@@ -13187,5 +13195,5 @@
     "centreline": "bacinger/f1-circuits"
   },
   "attribution": "© OpenStreetMap contributors",
-  "generatedAt": "2026-12-22"
+  "generatedAt": "2026-12-23"
 }
