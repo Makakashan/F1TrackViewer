@@ -105,7 +105,7 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     // A tint over the kit house's own vertex colour, not a colour of its own.
     model: "#96999D",
     pool: "#146282",
-    pitch: "#306A29",
+    pitch: "#4C6340",
     plinth: "#51565E",
     boreRoad: "#282C32",
     park: "#8FA398",
