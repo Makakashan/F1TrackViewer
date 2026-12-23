@@ -25,7 +25,7 @@ export interface CircuitMarkerSchema {
 export const START_FINISH_OVERRIDES: Record<string, number> = {
   // Position values are normalized along the rendered closed curve.
   // On the official plan, and in the paint left on the road after the race.
-  "mc-1929": 0.7308,
+  "mc-1929": 0.73059,
   "bh-2002": 0.0142,
   "br-1940": 0,
   "be-1925": 0,

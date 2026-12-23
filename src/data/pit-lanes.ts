@@ -1,7 +1,7 @@
 import type { PitLane } from "@/lib/track/pit-lane";
 
 /** Metres from Monaco's start line: its lap is counted from Casino square, three quarters of the way back. */
-const monaco = (m: number) => m - 897;
+export const monaco = (m: number) => m - 891.5;
 
 /**
  * Pit lanes, by circuit. The lane follows OSM's way and the garages OSM's building; widths,
