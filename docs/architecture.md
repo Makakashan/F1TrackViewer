@@ -254,19 +254,56 @@ the light and the painted ground, so grass, streets and tarmac still cut it with
 The manifest's `ground` says which rectangle of the scene they cover and holds the
 colours, and `city-layer` lays them over the terrain in its own material, which costs no draw
 call. The same list swaps the kit's trees for palms and leaves out the park lids, which the
-picture already has. Paving OSM lacks goes in `overrides.json` as masks of kind `paved`. The
+picture already has. Paving OSM lacks goes in `overrides.json` as masks of kind `paved`,
+and pale ground no garden may be guessed on as `bare`; within 7 m of a coastline nothing is green either. The
 map view with sectors off draws asphalt and kerbs there instead of the red ribbon, lit as the
 ground is and in the run-off's own colour, so the two read as one surface.
 
-Such a circuit has no block edge either. `city-layer` swaps the plinth for `buildHorizon`
+Nobody maps a villa's garden, and the satellite calls it built-up, so it came out as paving. With
+`hasGardens` in the paint (`scripts/env/gardens.ts`), ground less than 42 % under roofs and roads is
+green, in the block only near green that is known and away from the sea, the lap and mapped paving.
+
+A paint may carry a `daylight`: the colours of the sky's fill, of the bounce, the sun and the sea.
+Monaco's does. `look-sun` then lights the map view too, in either theme, since the race is run by
+day, and draws through three's neutral curve. The film curve greyed the pale walls, and turning the
+exposure up only bleached them. The knobs of the look panel multiply these values.
+
+Its sea pales over the shoals: the spare channel of `outskirts.webp` says how shallow it is, from how
+much more green than red the Sentinel-2 scene has off the beaches, and as a narrow strip along the
+shore as the block draws it. Harbours have none. It costs one texture read on the water.
+
+Such a circuit has no block edge either. `scripts/env/beyond.ts` bakes the country round it, 9 km
+each way: `beyond.bin` is its relief at 100 m a cell, `beyond.webp` what covers it, with the
+sea left out of the alpha. ESA WorldCover says what each pixel is and the paint's palette what
+colour that kind is on the whole; a clear day's Sentinel-2 scene, named in the paint, adds how the
+pixel differs from the rest of its kind. OSM's roads and airfields go over that, so a road that
+leaves the block runs on. `city-layer` swaps the plinth for `buildHorizon`
 (`src/lib/env/horizon.ts`): land grown outward from the wall's own top edge, so it meets the
-terrain without a seam, dissolving into the haze of the sky it sets as the background. The
-paint fades to bare land over its last 260 m, and the land past the rim has one colour, the
-paint's `beyond`. Where the rim is the sea's, the sea runs on instead, in a mesh of its own named
-`water` so that it takes the sea's colour in either theme. It costs one draw call, about 9k triangles and the sky's.
+terrain without a seam, and settling to the real relief over 400 m. The paint cuts the coast, being
+five times as fine as the heights, which run on a little under the water for it. The sea is a flat
+sheet under all of it, as glossy as the block's own, or the sun would whiten one and not the other.
+Both dissolve into the haze of the sky, and the camera stops 5 km out, before the map does. It
+costs two draw calls and the sky's. The land's normals are read off the relief, not off its own
+long triangles, which streaked the hillsides, and at the rim they are the block's own: once every
+belt is in, `meetLight` eases one into the other over 380 m, or the light changes on a line.
+
+The satellite's ten metres to a pixel are a smear beside the model, so for 2.3 km past the rim
+`scripts/env/outskirts.ts` draws the ground as the block's is drawn: `outskirts.webp` holds the
+distances to the edge of what is green and what is land, `outskirts-roads.webp` those of the roads,
+four times as fine and one channel, and the shader (`src/lib/env/outskirts.ts`)
+lays that over the picture and lets go of it over the last 500 m. Roads are as wide as OSM's lanes
+make them; drives and the lanes of car parks are left out. OSM's houses stand on it out to
+2.5 km as boxes of their own area and turn, seven numbers each in `outskirts.bin`: two instanced
+draw calls, ten triangles a house, 5,200 houses round Monaco. Few of them are tagged with a height;
+the rest get one by their size, and their colours are the palette's, not a survey's.
 
 The scene's blue and red rim lights are replaced there by one pale fill: on sand and asphalt
-that have colours of their own they read as a pink cast.
+that have colours of their own they read as a pink cast. The hemisphere light's lower half is the
+pale ground's own bounce (`PAINTED_BOUNCE`), or every wall turned from the sun is black, and the
+sun is stronger than over the plain model in both themes. In the race view the afternoon sun stands
+in the south-west, north-west south of the equator (`look-sun.tsx`). Its one shadow map covers a box
+round what the camera looks at, which grows as the camera backs off, about a texel to a pixel, and
+shadows fade over the box's last quarter: a fixed box ended them on a line in the middle of the pits.
 
 A road that dives under the lap is an entry in `overrides.json` → `underpasses`
 (`scripts/env/underpass.ts`). Its two ramps are cut out of the core belt the way the ribbon's
