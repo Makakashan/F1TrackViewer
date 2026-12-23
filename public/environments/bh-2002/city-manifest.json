@@ -16,17 +16,17 @@
   "belts": {
     "core": {
       "file": "core.glb",
-      "bytes": 831640,
-      "triangles": 188859,
+      "bytes": 814032,
+      "triangles": 188102,
       "drawCalls": 5,
       "radiusM": 150,
       "cellM": 4
     },
     "city": {
       "file": "city.glb",
-      "bytes": 3787472,
-      "triangles": 246835,
-      "drawCalls": 3,
+      "bytes": 4137820,
+      "triangles": 283553,
+      "drawCalls": 4,
       "radiusM": 600,
       "cellM": 8
     },
@@ -40,9 +40,9 @@
     }
   },
   "counts": {
-    "buildings": 298,
-    "triangles": 480669,
-    "drawCalls": 12
+    "buildings": 282,
+    "triangles": 516630,
+    "drawCalls": 13
   },
   "track": {
     "elevations": [
@@ -152,7 +152,7 @@
     "fadeM": 260,
     "base": "#D3BA93",
     "verge": "#E9DDC3",
-    "asphalt": "#605E58",
+    "asphalt": "#5F5E5B",
     "layers": [
       {
         "file": "ground-broad.webp",
@@ -167,7 +167,7 @@
         "colors": [
           "#84BDC5",
           "#857D70",
-          "#605E58"
+          "#5F5E5B"
         ]
       }
     ]
