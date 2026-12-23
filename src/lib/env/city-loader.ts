@@ -1,5 +1,6 @@
 /** Browser-side loader for the baked city. */
 
+import type { VergeRoom } from "@/lib/track/track-reach-limit";
 import type { SurveyedBarrier } from "@/lib/track/surveyed-barriers";
 
 export type CityBelt = "far" | "city" | "core";
@@ -104,6 +105,8 @@ export interface CityManifest {
     halfWidthM: number;
     /** Fractions of lap length where the road runs under the ground. */
     buried?: [number, number][];
+    /** How far the verge may reach before a house or a drop, where there is a verge. */
+    verge?: VergeRoom;
   };
   /** Where the ground is painted; without one it is plain. */
   ground?: GroundMap;

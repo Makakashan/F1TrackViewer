@@ -65,6 +65,7 @@ export function sampleApronRoom(
   clearance: ApronClearance | null,
   widthMeters = APRON_WIDTH_M,
   straightWidthMeters = APRON_STRAIGHT_WIDTH_M,
+  reach: ReachLimit = sampleReachLimit(curve, samples),
 ): ApronRoom {
   const room = fullApronRoom(samples, widthMeters);
   const total = curve.getLength();
@@ -121,7 +122,6 @@ export function sampleApronRoom(
   const minus = smoothCircular(room.minus, spanSamples);
 
   // Smoothing spreads room back into a pinch; the reach limit has the last word.
-  const reach = sampleReachLimit(curve, samples);
   for (let i = 0; i < samples; i++) {
     const edge = halfWidthAt(halfWidth, i / samples);
     const fitPlus = Math.max(0, reach.plus[i] - edge - FOLD_MARGIN_M) / widthMeters;

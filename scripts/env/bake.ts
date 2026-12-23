@@ -54,6 +54,8 @@ import { bakeGroundMap, groundPaintFor } from "./ground-map";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
 import { buildTownBenches, NO_BENCHES } from "./benches";
+import { buildVergeRoom } from "./verge-room";
+import type { VergeRoom } from "../../src/lib/track/track-reach-limit";
 import { buildBreaklines } from "./breaklines";
 import { buildRibbon } from "./ribbon";
 import { buildGround } from "./ground";
@@ -802,7 +804,11 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     slopeShaded,
     overrides: overrideStats,
   };
-  await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), groundMap, surveyed);
+  // Painted ground has a verge laid over it; elsewhere there is none to hold back.
+  const verge = groundMap
+    ? buildVergeRoom(ribbon, standOn, prepared.flatMap(({ ring, onRoof }) => (onRoof ? [] : [ring])), (x, z) => vaults.under(plane.lon(x), plane.lat(z)))
+    : undefined;
+  await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), verge, groundMap, surveyed);
   return report;
 }
 
@@ -814,6 +820,7 @@ async function writeManifest(
   report: BakeReport,
   trackElevationProfile: number[],
   buried: [number, number][],
+  verge: VergeRoom | undefined,
   ground: GroundMap | undefined,
   barriers: SurveyedBarrier[] | undefined,
 ): Promise<void> {
@@ -848,6 +855,7 @@ async function writeManifest(
       halfWidthM: DEFAULT_TRACK_HALF_WIDTH_M,
       /** Fractions of lap length where the road runs under the ground. */
       buried,
+      verge,
     },
     ground,
     barriers,

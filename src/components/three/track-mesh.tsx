@@ -61,7 +61,7 @@ import { besidePitLane, buildPitLaneGeometry, opensToPitLane, paintTeamBoards } 
 import { PIT_LANES } from "@/data/pit-lanes";
 import { WALLED_CIRCUITS } from "@/data/walled-circuits";
 import { BAKED_MESH_COLORS } from "@/lib/env/diorama-palette";
-import { limitHalfWidth, sampleReachLimit } from "@/lib/track/track-reach-limit";
+import { limitHalfWidth, sampleReachLimit, withVergeRoom } from "@/lib/track/track-reach-limit";
 import { ASPHALT_TILE_M, ASPHALT_TILE_TONE, surfaceTextures } from "@/lib/track/surface-textures";
 import { useLookLab } from "@/lib/look-lab";
 import {
@@ -493,17 +493,23 @@ export default function TrackMesh({
     };
   }, [bounds, environmentBundle, terrainSampler]);
 
+  // The verge stops at a house and at a drop, where the bake found one.
+  const vergeLimit = useMemo(
+    () => withVergeRoom(reachLimit, cityManifest?.track.verge),
+    [reachLimit, cityManifest],
+  );
+
   // Always sampled, even with nothing to bump into. The editor's barriers move its edge.
   const apronRoom = useMemo(
     () =>
       withBarrierOverrides(
-        sampleApronRoom(curve, halfWidth, samples, apronClearance),
+        sampleApronRoom(curve, halfWidth, samples, apronClearance, undefined, undefined, vergeLimit),
         overrides,
         curve.getLength(),
         halfWidth,
-        reachLimit,
+        vergeLimit,
       ),
-    [apronClearance, curve, halfWidth, samples, overrides, reachLimit],
+    [apronClearance, curve, halfWidth, samples, overrides, vergeLimit],
   );
 
   // Asphalt beyond the white line, so the kerb has something to lie on.
@@ -619,7 +625,7 @@ export default function TrackMesh({
       TRACK_SURFACE_RAISE - 0.03,
       samples,
       apronRoom,
-      reachLimit,
+      vergeLimit,
       (s, sign) =>
         !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
     );
