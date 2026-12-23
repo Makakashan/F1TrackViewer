@@ -3,6 +3,7 @@
 import { useMemo, useEffect, useCallback, useRef, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
   buildTrackCurveWithY,
   buildTrackCurve,
@@ -56,9 +57,10 @@ import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
 import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
-import { buildBarrierGeometry } from "@/lib/track/track-barriers";
+import { buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
 import { besidePitLane, buildPitLaneGeometry, opensToPitLane, paintTeamBoards } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
+import { RUN_OFFS } from "@/data/run-offs";
 import { WALLED_CIRCUITS } from "@/data/walled-circuits";
 import { BAKED_MESH_COLORS } from "@/lib/env/diorama-palette";
 import { limitHalfWidth, sampleReachLimit, withVergeRoom } from "@/lib/track/track-reach-limit";
@@ -108,6 +110,7 @@ import {
 
 /** The map view's markings lie on the sector band, not under it, or they showed through it in shards. */
 const MAP_PAINT_RAISE = TRACK_OVERLAY_RAISE + 0.02;
+const RUN_OFF_PAINT_COLOR = "#e9e6df";
 /** Asphalt in race view. Warm-neutral rather than pure grey, which reads blue. */
 const ASPHALT_COLOR = "#3a3a3d";
 
@@ -585,6 +588,7 @@ export default function TrackMesh({
   );
 
   const walled = WALLED_CIRCUITS.has(feature.properties.id);
+  const runOffs = RUN_OFFS[feature.properties.id];
   const barrierGeometry = useMemo(
     () => {
       if (surveyedBarriers) return buildSurveyedBarriers(surveyedBarriers);
@@ -595,9 +599,12 @@ export default function TrackMesh({
         TRACK_SURFACE_RAISE,
         samples,
         apronRoom,
-        (s, sign) =>
-          !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
-        reachLimit,
+        {
+          hiddenAt: (s, sign) => sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength()),
+          reach: vergeLimit,
+          roofedAt: hiddenAt,
+          runOffs,
+        },
       );
     },
     [
@@ -610,16 +617,23 @@ export default function TrackMesh({
       halfWidth,
       samples,
       apronRoom,
-      hiddenAt,
       pitLane,
-      reachLimit,
+      vergeLimit,
+      hiddenAt,
+      runOffs,
     ],
   );
+
+  const runOffPaint = useMemo(
+    () => (paved && runOffs ? buildRunOffPaint(curve, runOffs, TRACK_SURFACE_RAISE) : null),
+    [paved, runOffs, curve],
+  );
+  useEffect(() => () => runOffPaint?.dispose(), [runOffPaint]);
 
   const banked = cityActive && paved && (!walled || !!ground);
   const bankGeometry = useMemo(() => {
     if (!banked) return null;
-    const geometry = buildBankGeometry(
+    const bank = buildBankGeometry(
       curve,
       halfWidth,
       TRACK_SURFACE_RAISE - 0.03,
@@ -629,8 +643,15 @@ export default function TrackMesh({
       (s, sign) =>
         !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
     );
+    // On the bank's mesh and under its paint.
+    const geometry = runOffs
+      ? mergeGeometries([
+          bank,
+          buildRunOffFloor(curve, halfWidth, TRACK_SURFACE_RAISE - 0.05, apronRoom, vergeLimit, runOffs),
+        ])
+      : bank;
     return ground ? drapeUv(geometry, ground) : geometry;
-  }, [banked, curve, halfWidth, samples, apronRoom, reachLimit, hiddenAt, pitLane, ground]);
+  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs]);
   useEffect(() => () => bankGeometry?.dispose(), [bankGeometry]);
 
   const rubberGeometry = useMemo(() => {
@@ -1167,6 +1188,12 @@ export default function TrackMesh({
           {...(vergeMaterial && { material: vergeMaterial })}
         >
           {!vergeMaterial && <meshStandardMaterial color={BAKED_MESH_COLORS[resolvedTheme].terrain} roughness={1} />}
+        </mesh>
+      )}
+
+      {runOffPaint && (
+        <mesh geometry={runOffPaint} renderOrder={TRACK_OVERLAY_RENDER_ORDER} receiveShadow={newLook}>
+          <RoadMaterial lit={newLook || !!ground} color={asGround(RUN_OFF_PAINT_COLOR)} vertexColors />
         </mesh>
       )}
 
