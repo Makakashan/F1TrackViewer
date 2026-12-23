@@ -10,7 +10,7 @@ import type { HeightField } from "./heightfield";
 import type { Landmark } from "./landmarks";
 import type { ShoreWay } from "./overpass";
 import type { ScenePlane } from "./plane";
-import type { PropPlacement } from "./props";
+import type { PropPlacement, Quay } from "./props";
 import type { Underpass } from "./underpass";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
@@ -65,6 +65,8 @@ export interface CityOverrides {
    * come from the harbour survey instead.
    */
   props?: PropPlacement[];
+  /** Quays with boats along them, where the map has no pontoon. */
+  quays?: Quay[];
 }
 
 export interface OverrideStats {

@@ -627,7 +627,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   overrideStats.props = overrideProps.length;
   const props = await buildProps(
     [
-      ...berthYachts(piers, field, plane, kitBoats),
+      ...berthYachts(piers, overrides?.quays ?? [], field, plane, kitBoats),
       ...plantTrees(greenWays, kitTrees, plane, (x, z) => corridor.distance(x, z) >= TREE_CLEARANCE_M),
       ...kit.placements,
       ...overrideProps,
@@ -642,7 +642,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       if (kitHousePaths.has(path)) repaintKitHouse(mesh);
     },
   );
-  props.stats.berthed = props.stats.byKind.yacht ?? 0;
+  props.stats.berthed = (props.stats.byKind.yacht ?? 0) + (props.stats.byKind.sailboat ?? 0);
   props.stats.fromOverrides = overrideProps.length;
 
   const landmarks = buildLandmarks(overrides?.landmarks ?? [], plane, standOn);
@@ -945,7 +945,7 @@ async function main() {
       + `${report.kit.plinths} on a plinth`,
   );
   console.log(
-    `  props ${report.props.placed} placed — ${report.props.berthed} yachts berthed along the pontoons`
+    `  props ${report.props.placed} placed — ${report.props.berthed} boats berthed along the pontoons`
       + `, ${report.props.fromOverrides} from overrides, ${report.props.fromModels} from models`
       + (report.props.skippedAground ? `, ${report.props.skippedAground} with no ground under them` : ""),
   );
