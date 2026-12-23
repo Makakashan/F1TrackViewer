@@ -1284,7 +1284,7 @@ export default function TrackMesh({
           renderOrder={TRACK_OVERLAY_RENDER_ORDER}
         >
           <meshBasicMaterial
-            color={MARKER_COLORS.startFinish}
+            vertexColors
             side={THREE.DoubleSide}
             depthTest
             depthWrite={false}
