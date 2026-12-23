@@ -73,7 +73,6 @@ import {
 import { measureBuildingHeights, type HeightStats } from "./building-heights";
 import { buildPiers, type PierResult } from "./piers";
 import { berthYachts, buildProps, type PropResult } from "./props";
-import { PALM_MODEL } from "./palm";
 import type { GroundMap } from "../../src/lib/env/city-loader";
 import { buildCoastline, type CoastlineStats } from "./coastline";
 import { buildShoreDistance } from "./shore-distance";
@@ -396,7 +395,7 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     // list is the switch.
     kitHouses: await loadKitHouses(REPO_ROOT, []),
     kitTrees: paint
-      ? [PALM_MODEL]
+      ? paint.trees
       : await loadKitPaths(REPO_ROOT, "assets/models/kenney-city-suburban", ["tree-"]),
     // Switched off for the same reason: a kit's painted speedboat among the
     // harbour's white yachts was a toy in somebody else's colours. The short
@@ -663,7 +662,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     applyAmbientOcclusion(mesh, occluders);
   }
   // AO writes `colors` from nothing, so a model's palette is multiplied in after it.
-  applyAlbedo(props.models, MODEL_TONE);
+  if (groundPaintFor(circuitId)) applyAlbedo(props.models, [1, 1, 1], 1);
+  else applyAlbedo(props.models, MODEL_TONE);
   applyAlbedo(landmarks, [1, 1, 1], 1);
   // The walls' own bands, over the occlusion that shares the array.
   for (const belt of BELT_ORDER) applyAlbedo(buildings.meshes[belt], [1, 1, 1], 1);

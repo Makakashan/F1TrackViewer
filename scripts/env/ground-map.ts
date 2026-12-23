@@ -12,6 +12,8 @@ import type { GroundMap } from "../../src/lib/env/city-loader";
 import { DistanceField, type Point } from "./distance-field";
 import { pointInPolygon, type CityOverrides } from "./overrides";
 import type { GreenWay, StreetWay, SurfaceWay } from "./overpass";
+import { PALM_MODEL } from "./palm";
+import { PINE_MODEL } from "./pine";
 import type { ScenePlane } from "./plane";
 import type { RasterBBox } from "./raster";
 
@@ -29,6 +31,10 @@ interface GroundPaint {
   tarmac: string;
   /** Run-off and other racing tarmac; the road is drawn in it too. */
   asphalt: string;
+  /** Land and shore run on past the block's edge in these. */
+  beyond: string;
+  /** What stands for its trees. */
+  trees: string[];
 }
 
 /** Matched by eye to the satellite picture, under the light painted ground gets. */
@@ -40,10 +46,25 @@ const DESERT: GroundPaint = {
   painted: "#84BDC5",
   tarmac: "#857D70",
   asphalt: "#5F5E5B",
+  beyond: "#D3BA93",
+  trees: [PALM_MODEL],
+};
+
+/** Pale stone and paving between the houses, dry scrub on the slopes. */
+const RIVIERA: GroundPaint = {
+  base: "#D6CDBD",
+  green: "#8A9A6B",
+  paved: "#B9B0A2",
+  concrete: "#DDD3C2",
+  painted: "#96847A",
+  tarmac: "#85827D",
+  asphalt: "#5F5E5B",
+  beyond: "#A3A67F",
+  trees: [PINE_MODEL, PINE_MODEL, PALM_MODEL],
 };
 
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT };
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "mc-1929": RIVIERA };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 
@@ -142,7 +163,10 @@ export async function bakeGroundMap(
 
   // Many colours, so it is drawn as colour. Its background is the light ground it is painted on.
   const writeArt = async (file: string) => {
-    const art = survey.art.map(({ color, rings }) => ({ color, rings: rings.map(onPlane) }));
+    const art = [{ color: paint.painted, rings: survey.paint }, ...survey.art].map(({ color, rings }) => ({
+      color,
+      rings: rings.map(onPlane),
+    }));
     const points = art.flatMap(({ rings }) => rings.flat());
     const span = (axis: "x" | "z") => {
       const values = points.map((point) => point[axis]);
@@ -155,7 +179,7 @@ export async function bakeGroundMap(
       rings
         .map((ring) => `M${ring.map((p) => `${((p.x - x.from) / ART_TEXEL_M).toFixed(2)},${((p.z - z.from) / ART_TEXEL_M).toFixed(2)}`).join("L")}Z`)
         .join("");
-    const shapes = [{ color: paint.painted, rings: surveyed("paint") }, ...art]
+    const shapes = art
       .map(({ color, rings }) => `<path fill="${color}" fill-rule="evenodd" d="${path(rings)}"/>`)
       .join("");
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${x.pixels}" height="${z.pixels}"><rect width="100%" height="100%" fill="${paint.concrete}"/>${shapes}</svg>`;
@@ -202,6 +226,7 @@ export async function bakeGroundMap(
     rangeM: EDGE_RANGE_M,
     fadeM: EDGE_FADE_M,
     base: paint.base,
+    beyond: paint.beyond,
     asphalt: paint.asphalt,
     layers: [
       { file: await write("ground-broad.webp", [paved, concrete, lawns]), colors: [paint.paved, paint.concrete, paint.green] },
