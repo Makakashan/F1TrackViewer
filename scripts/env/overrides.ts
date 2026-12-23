@@ -9,6 +9,7 @@ import type { HeightField } from "./heightfield";
 import type { ShoreWay } from "./overpass";
 import type { ScenePlane } from "./plane";
 import type { PropPlacement } from "./props";
+import type { Underpass } from "./underpass";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 
@@ -40,6 +41,8 @@ export interface CityOverrides {
     /** Ways the matcher found that are not tunnels the circuit drives through. */
     ignoreWays?: string[];
   };
+  /** Roads that dive under the lap in ramps of their own. */
+  underpasses?: Underpass[];
   splines?: {
     kind: "quay" | "breakwater";
     points: [number, number][];

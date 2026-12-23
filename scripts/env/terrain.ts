@@ -6,8 +6,9 @@ import { DEFAULT_VERGE_M, type HeightField } from "./heightfield";
 import { addFlatQuad, createMesh, GridMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import type { Breaklines } from "./breaklines";
+import { pointInPolygon } from "./overrides";
 import cdt2d from "cdt2d";
-import { clipToCell, type Ribbon } from "./ribbon";
+import { clipToCell, type Ribbon, type RibbonPoint } from "./ribbon";
 import { SHORE_LIP_M, splitsOnMain, type Ground } from "./ground";
 import type { PierResult } from "./piers";
 import type { Coastline } from "./coastline";
@@ -549,6 +550,8 @@ export function bakeTerrain(
   breaklines: Breaklines,
   /** Where the viewer draws the road; its edges are edges of the core belt's mesh. */
   ribbon: Ribbon | null,
+  /** Closed rings with no ground in them: a ramp stands there instead. */
+  cuts: RibbonPoint[][],
 ): TerrainResult {
   let conformed = 0;
   let worstConform = 0;
@@ -556,6 +559,8 @@ export function bakeTerrain(
   let conformOver1 = 0;
   let conformOver2 = 0;
   let holesFilled = 0;
+  const rings = cuts.map((ring) => ring.map(({ x, z }): [number, number] => [x, z]));
+  const inCut = (x: number, z: number) => rings.some((ring) => pointInPolygon(x, z, ring));
   const meshes = {} as Record<Belt, Mesh>;
   const litByBelt = {} as Record<Belt, Uint8Array>;
   const plinth = createMesh();
@@ -715,8 +720,8 @@ export function bakeTerrain(
     // grid splits on its diagonal cannot hold an edge that runs through it, and
     // the hillside beside the road ramped onto the tarmac within one cell.
     const roadInCell = new Map<number, number[][]>();
-    if (ribbon && belt === "core") {
-      for (const edge of ribbon.edges) {
+    if (belt === "core") {
+      for (const edge of [...(ribbon?.edges ?? []), ...cuts]) {
         for (let i = 1; i < edge.length; i++) {
           const a = edge[i - 1];
           const b = edge[i];
@@ -807,6 +812,7 @@ export function bakeTerrain(
           (points[b][0] - points[a][0]) * (points[c][1] - points[a][1])
           - (points[b][1] - points[a][1]) * (points[c][0] - points[a][0]);
         if (Math.abs(area) < 1e-9) continue;
+        if (inCut((points[a][0] + points[b][0] + points[c][0]) / 3, (points[a][1] + points[b][1] + points[c][1]) / 3)) continue;
         // The grid's own winding, (x0,z0) → (x0,z1) → (x1,z1), is negative here.
         if (area < 0) grid.triangle(ids[a], ids[b], ids[c]);
         else grid.triangle(ids[a], ids[c], ids[b]);
@@ -995,6 +1001,7 @@ export function bakeTerrain(
         // A cell on a seam is drawn on the coarse belt's chord; splitting it
         // would put points on that chord the coarse side does not have.
         const onSeam = pieces && walk.some(([dr, dc]) => blocks.conformsAt(minX + (col + dc) * cell, minZ + (row + dr) * cell));
+        if (!pieces && inCut(minX + (col + 0.5) * cell, minZ + (row + 0.5) * cell)) continue;
         if (!pieces || onSeam || !splitByRoad(row, col, pieces)) {
           const a = vertexAt(row, col), b = vertexAt(row + 1, col);
           const c = vertexAt(row + 1, col + 1), d = vertexAt(row, col + 1);

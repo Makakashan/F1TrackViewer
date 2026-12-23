@@ -87,6 +87,7 @@ import {
   type OverrideStats,
 } from "./overrides";
 import { buildTunnelMask, type TunnelMask } from "./tunnels";
+import { buildUnderpasses } from "./underpass";
 import { circuitBBox, circuitLengthM, loadCircuitCoords } from "./circuit";
 import {
   bakePortals,
@@ -541,7 +542,10 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       sum + Math.hypot(plane.x(lon) - plane.x(coords[i][0]), plane.z(lat) - plane.z(coords[i][1])), 0);
   const ribbon = buildRibbon(coords, elevations, plane, lapLengthM, (x, z) =>
     tunnels.buried(plane.lon(x), plane.lat(z)));
-  const terrain = bakeTerrain(field, ground, plane, corridor, terrainLand, coast.corners, hollow, breaklines, ribbon);
+  const underpass = buildUnderpasses(overrides?.underpasses ?? [], plane, (x, z) => ground.at(x, z, "core"));
+  const terrain = bakeTerrain(
+    field, ground, plane, corridor, terrainLand, coast.corners, hollow, breaklines, ribbon, underpass.cuts,
+  );
   const water = bakeWater(field, plane);
 
   const buildingsFile = applyBuildingOverrides(
@@ -712,6 +716,9 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       { kind: "tunnel", mesh: bore.lining },
       { kind: "boreRoad", mesh: bore.road },
       { kind: "boreRoad", mesh: portals.road },
+      { kind: "tunnel", mesh: underpass.bore },
+      { kind: "boreRoad", mesh: underpass.road },
+      { kind: "portal", mesh: underpass.walls },
       // Its own mesh, not merged into the buildings: a headwall stands over the
       // road on purpose, and the corridor check would read it as a wall in the
       // way.

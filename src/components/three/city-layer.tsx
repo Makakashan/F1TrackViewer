@@ -50,12 +50,15 @@ async function loadGround(circuitId: string, map: GroundMap): Promise<GroundText
   return Promise.all(groundUrls(circuitId, map).map((url) => loader.loadAsync(url)));
 }
 
+/** What the paint lies on: the ground, and a road that dives under it. */
+const PAINTED_MESHES = new Set(["terrain", "boreRoad"]);
+
 /** Lay the ground's paint over it, straight down. */
 function drapeGround(group: THREE.Group, map: GroundMap, textures: GroundTextures) {
   group.updateMatrixWorld(true);
   const point = new THREE.Vector3();
   group.traverse((node) => {
-    if (!(node instanceof THREE.Mesh) || node.name !== "terrain") return;
+    if (!(node instanceof THREE.Mesh) || !PAINTED_MESHES.has(node.name)) return;
     const position = node.geometry.getAttribute("position");
     const uv = new Float32Array(position.count * 2);
     for (let i = 0; i < position.count; i++) {
