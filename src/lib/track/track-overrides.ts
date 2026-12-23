@@ -231,5 +231,5 @@ export function kerbOverrides(
   lapLengthM: number,
 ): ((s: number, sign: number) => OverrideWeight | null) | undefined {
   if (!sets(overrides, ["kerbPlusM", "kerbMinusM"])) return undefined;
-  return (s, sign) => overrideAt(overrides, sideKey("kerb", sign), s, lapLengthM);
+  return (s, sign) => mixAt(overrides, sideKey("kerb", sign), s, lapLengthM);
 }
