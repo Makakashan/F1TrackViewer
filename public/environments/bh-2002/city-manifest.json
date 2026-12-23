@@ -151,7 +151,6 @@
     "rangeM": 8,
     "fadeM": 260,
     "base": "#D3BA93",
-    "verge": "#E9DDC3",
     "asphalt": "#5F5E5B",
     "layers": [
       {
@@ -159,7 +158,7 @@
         "colors": [
           "#A29A89",
           "#E9DDC3",
-          "#A3AB79"
+          "#93A667"
         ]
       },
       {
