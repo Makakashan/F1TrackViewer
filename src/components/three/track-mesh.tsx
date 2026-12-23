@@ -611,7 +611,7 @@ export default function TrackMesh({
     ],
   );
 
-  const banked = cityActive && paved && !walled;
+  const banked = cityActive && paved && (!walled || !!ground);
   const bankGeometry = useMemo(() => {
     if (!banked) return null;
     const geometry = buildBankGeometry(
