@@ -16,7 +16,7 @@ import {
   buildCorridor,
   type Belt,
 } from "./belts";
-import { buildHeightField, type HeightField } from "./heightfield";
+import { buildHeightField, DEFAULT_TRACK_HALF_WIDTH_M, type HeightField } from "./heightfield";
 import { addFlatQuad, createMesh, isEmpty, triangleCount, type Mesh } from "./mesh";
 import { scenePlaneFor, type ScenePlane } from "./plane";
 import {
@@ -53,6 +53,7 @@ import { HOUSES_M } from "./outskirts";
 import { bakeGroundMap, groundPaintFor } from "./ground-map";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
+import { buildTownBenches, NO_BENCHES } from "./benches";
 import { buildBreaklines } from "./breaklines";
 import { buildRibbon } from "./ribbon";
 import { buildGround } from "./ground";
@@ -110,7 +111,6 @@ import {
   bakeTerrain,
   bakeWater,
   buildLandAt,
-  DEFAULT_TRACK_HALF_WIDTH_M,
   modelRim,
   roadLevel,
   type TerrainResult,
@@ -534,9 +534,12 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     landAt,
   );
   const terrainLand = buildLandAt(field, plane, coast, piers);
+  const benches = groundPaintFor(circuitId)
+    ? buildTownBenches(streetWays, inputs.surfaceWays, field, plane, corridor, vaults.under, terrainLand)
+    : NO_BENCHES;
   const ground = buildGround(
     field, plane, breaklines, streets,
-    roadLevel(corridor, field, plane, (x, z) => tunnels.buried(plane.lon(x), plane.lat(z))),
+    roadLevel(corridor, field, plane, (x, z) => vaults.under(plane.lon(x), plane.lat(z)), benches),
     terrainLand,
   );
   const hollow = galleryHollow(vaults, hill, plane, overrides?.tunnels?.gallery);
@@ -548,7 +551,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     vaults.under(plane.lon(x), plane.lat(z)));
   const underpass = buildUnderpasses(overrides?.underpasses ?? [], plane, (x, z) => ground.at(x, z, "core"));
   const terrain = bakeTerrain(
-    field, ground, plane, corridor, terrainLand, coast.corners, hollow, breaklines, ribbon, underpass.cuts,
+    field, ground, plane, corridor, terrainLand, coast.corners, hollow, breaklines, ribbon, underpass.cuts, benches,
   );
   const water = bakeWater(field, plane);
 

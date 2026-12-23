@@ -64,6 +64,8 @@ export interface HeightField {
 }
 
 // constants
+/** Half the racing surface where no width profile exists. */
+export const DEFAULT_TRACK_HALF_WIDTH_M = 6;
 /**
  * Paved shoulder the ground meets flush: one terrain cell, so the slope starts
  * outside the ribbon.
@@ -78,7 +80,7 @@ const DEFAULT_BLEND_M = 6;
 const TRACK_SAMPLE_M = 3;
 /** Profile smoothing: enough to remove DEM cell steps, not enough to flatten the climb. */
 /** Lowest a road outside a tunnel is laid: clear of the land held 0.25 m over the sea plane. */
-const ROAD_FLOOR_M = 0.5;
+export const ROAD_FLOOR_M = 0.5;
 const TRACK_SMOOTH_RADIUS_M = 25;
 
 const METERS_PER_DEG_LAT = 111_320;

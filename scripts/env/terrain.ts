@@ -2,9 +2,10 @@
 
 import { DEFAULT_HALF_WIDTH_M as RIBBON_HALF_WIDTH_M } from "../../src/lib/track/track-geometry";
 import { BELT_CELL_M, BELT_ORDER, beltAtDistance, type Belt, type Corridor } from "./belts";
-import { DEFAULT_VERGE_M, type HeightField } from "./heightfield";
+import { DEFAULT_TRACK_HALF_WIDTH_M, DEFAULT_VERGE_M, type HeightField } from "./heightfield";
 import { addFlatQuad, createMesh, GridMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
+import { benchEdges, benchLevelAt, type Benches } from "./benches";
 import type { Breaklines } from "./breaklines";
 import { pointInPolygon } from "./overrides";
 import cdt2d from "cdt2d";
@@ -16,8 +17,6 @@ import { buildShoreDistance } from "./shore-distance";
 import type { GalleryHollow } from "./gallery";
 import { extrude } from "./buildings";
 
-/** Half the racing surface where no width profile exists. */
-export const DEFAULT_TRACK_HALF_WIDTH_M = 6;
 
 /** How far a terrain edge drops where its neighbour is missing, to hide the seam. */
 const SKIRT_M = 3;
@@ -410,15 +409,20 @@ const TERRAIN_CREASE_DEG = 15;
 /** The road's own ground. A tunnel's hill is not level across, so the vault is left out. */
 const ROAD_HELD_M = DEFAULT_TRACK_HALF_WIDTH_M + DEFAULT_VERGE_M;
 /**
- * The road level at a node, or NaN off it. Banks left under the ribbon poked through the tarmac.
+ * The level of the lap or a street at a node, or NaN off them. Banks left under the ribbon poked
+ * through the tarmac.
  */
 export function roadLevel(
   corridor: Corridor,
   field: HeightField,
   plane: ScenePlane,
   buried: (x: number, z: number) => boolean,
-): (x: number, z: number) => number {
-  return (x, z) => {
+  benches: Benches,
+): (x: number, z: number, belt: Belt) => number {
+  return (x, z, belt) => {
+    // The far belt's cell is wider than a street.
+    const bench = belt === "far" ? null : benches.at(x, z);
+    if (bench && bench.insideM > 0) return bench.level;
     const { distanceM, footX, footZ } = corridor.measure(x, z);
     if (distanceM > ROAD_HELD_M) return Number.NaN;
     const here = field.heightAt(plane.lon(x), plane.lat(z));
@@ -447,14 +451,23 @@ export function atSurveyedWall(
 /** Faces flatter than this count toward a vertex's light; steeper ones are a step, a skirt or a wall. */
 const LIT_FACE_MIN_NY = 0.3;
 /** Passes of averaging each lit place's normal with its neighbours'. */
-const LIGHT_SMOOTH_PASSES = 3;
+const LIGHT_SMOOTH_PASSES = 4;
+
+/** How a vertex takes its light: as its own faces have it, from the faces around it, or that on a bench's edge. */
+const OWN_LIGHT = 0;
+const LIT_AROUND = 1;
+const ON_BENCH = 2;
+/** A face between bench vertices this flat is the bench itself, and its light is its own. */
+const BENCH_MIN_NY = 0.95;
+/** A bank's faces count down to a wall, short of one that is quite upright. */
+const BANK_MIN_NY = 0.02;
 
 /** Area-weighted normals summed across belts, so both sides of a seam light the same. */
 function smoothLight(parts: [Mesh, Uint8Array][]): void {
   const key = (x: number, z: number) => `${Math.round(x * 100)},${Math.round(z * 100)}`;
   const sums = new Map<string, [number, number, number]>();
   const neighbours = new Map<string, Set<string>>();
-  for (const [mesh] of parts) {
+  for (const [mesh, lit] of parts) {
     const p = mesh.positions;
     for (let t = 0; t < mesh.indices.length; t += 3) {
       const [a, b, c] = [mesh.indices[t], mesh.indices[t + 1], mesh.indices[t + 2]];
@@ -465,7 +478,9 @@ function smoothLight(parts: [Mesh, Uint8Array][]): void {
       if (length < 1e-9) continue;
       // Wound either way, the ground faces up.
       if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
-      if (ny / length < LIT_FACE_MIN_NY) continue;
+      const onBench = [a, b, c].filter((v) => lit[v] === ON_BENCH).length;
+      if (onBench === 3 && ny / length > BENCH_MIN_NY) continue;
+      if (ny / length < (onBench ? BANK_MIN_NY : LIT_FACE_MIN_NY)) continue;
       if (Math.max(p[a * 3 + 1], p[b * 3 + 1], p[c * 3 + 1]) < 0) continue;
       const keys = [a, b, c].map((v) => key(p[v * 3], p[v * 3 + 2]));
       for (let i = 0; i < 3; i++) {
@@ -503,7 +518,8 @@ function smoothLight(parts: [Mesh, Uint8Array][]): void {
   for (const [mesh, lit] of parts) {
     const p = mesh.positions;
     for (let v = 0; v < lit.length; v++) {
-      if (!lit[v] || p[v * 3 + 1] < 0) continue;
+      if (lit[v] === OWN_LIGHT || p[v * 3 + 1] < 0) continue;
+      if (lit[v] === ON_BENCH && mesh.normals[v * 3 + 1] > BENCH_MIN_NY) continue;
       const normal = normals.get(key(p[v * 3], p[v * 3 + 2]));
       if (normal) [mesh.normals[v * 3], mesh.normals[v * 3 + 1], mesh.normals[v * 3 + 2]] = normal;
     }
@@ -552,6 +568,8 @@ export function bakeTerrain(
   ribbon: Ribbon | null,
   /** Closed rings with no ground in them: a ramp stands there instead. */
   cuts: RibbonPoint[][],
+  /** Streets cut level into the slope; their edges are edges of the mesh too. */
+  benches: Benches,
 ): TerrainResult {
   let conformed = 0;
   let worstConform = 0;
@@ -771,7 +789,15 @@ export function bakeTerrain(
         for (const [cx, cz, id] of corners) {
           if (Math.abs(cx - x) < 0.05 && Math.abs(cz - z) < 0.05) return addLocal(cx, cz, id);
         }
-        return addLocal(x, z, roadVertex(x, y, z));
+        return addLocal(x, z, roadVertex(x, blocks.conformsAt(x, z) ? onRim(x, z) : y, z));
+      };
+      // On a seam the point lies on the line between the corners, which is where the other belt has it.
+      const onRim = (x: number, z: number): number => {
+        const y = (corner: number) => grid.mesh.positions[corners[corner][2] * 3 + 1];
+        const [u, v] = [(x - x0) / cell, (z - z0) / cell];
+        const isUpright = Math.min(u, 1 - u) < Math.min(v, 1 - v);
+        const [from, to, t] = isUpright ? (u < 0.5 ? [0, 1, v] : [3, 2, v]) : v < 0.5 ? [0, 3, u] : [1, 2, u];
+        return y(from) + (y(to) - y(from)) * t;
       };
       const addLocal = (x: number, z: number, id: number): number => {
         const found = ids.indexOf(id);
@@ -988,12 +1014,15 @@ export function bakeTerrain(
 
         // The road is land's: a ribbon edge over the sea is a chord the
         // centreline closes across a window, not a road.
-        const pieces = lands.every((s) => s > 0) ? roadInCell.get(row * (cols + 2) + col) : undefined;
-        // A cell on a seam is drawn on the coarse belt's chord; splitting it
-        // would put points on that chord the coarse side does not have.
-        const onSeam = pieces && walk.some(([dr, dc]) => blocks.conformsAt(minX + (col + dc) * cell, minZ + (row + dr) * cell));
-        if (!pieces && inCut(minX + (col + 0.5) * cell, minZ + (row + 0.5) * cell)) continue;
-        if (!pieces || onSeam || !splitByRoad(row, col, pieces)) {
+        const isDry = lands.every((s) => s > 0);
+        const pieces = isDry
+          ? [
+              ...(roadInCell.get(row * (cols + 2) + col) ?? []),
+              ...(belt === "far" ? [] : benchEdges(benches, minX + col * cell, minZ + row * cell, cell)),
+            ]
+          : [];
+        if (!pieces.length && inCut(minX + (col + 0.5) * cell, minZ + (row + 0.5) * cell)) continue;
+        if (!pieces.length || !splitByRoad(row, col, pieces)) {
           const a = vertexAt(row, col), b = vertexAt(row + 1, col);
           const c = vertexAt(row + 1, col + 1), d = vertexAt(row, col + 1);
           const y = (id: number) => grid.mesh.positions[id * 3 + 1];
@@ -1017,7 +1046,10 @@ export function bakeTerrain(
     for (let v = 0; v < vertices; v++) {
       const x = mesh.positions[v * 3];
       const z = mesh.positions[v * 3 + 2];
-      if (!atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core)) lit[v] = 1;
+      // A bench keeps its own too, or the bank beside it lights a level street as a rounded one.
+      const onBench = belt !== "far" && !Number.isNaN(benchLevelAt(benches, x, z));
+      if (onBench) lit[v] = ON_BENCH;
+      else if (!atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core)) lit[v] = LIT_AROUND;
     }
     litByBelt[belt] = lit;
     addTerrainSkirts(mesh, surfaceHeightAt, beltOfCell, belt, minX, minZ, cell, rows, cols);
