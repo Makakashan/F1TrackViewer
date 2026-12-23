@@ -56,8 +56,8 @@ async function loadCircuit(id: string): Promise<CircuitGeoJSON> {
 }
 
 /**
- * Lay a corrected line over the dataset's. It keeps the vertex count, because elevations are
- * stored one per vertex.
+ * Lay a corrected line over the dataset's. Elevations are stored one per vertex, so a line with
+ * another vertex count wants `elevations:generate <id>` after it.
  */
 async function applyFix(id: string, geojson: CircuitGeoJSON): Promise<void> {
   let raw: string;
@@ -68,9 +68,6 @@ async function applyFix(id: string, geojson: CircuitGeoJSON): Promise<void> {
   }
   const { coordinates } = JSON.parse(raw) as { coordinates: [number, number][] };
   const feature = geojson.features[0];
-  if (coordinates.length !== feature.geometry.coordinates.length) {
-    throw new Error(`${id}: the corrected line has ${coordinates.length} points, the dataset ${feature.geometry.coordinates.length}`);
-  }
   feature.geometry.coordinates = coordinates;
   const lons = coordinates.map(([lon]) => lon);
   const lats = coordinates.map(([, lat]) => lat);
