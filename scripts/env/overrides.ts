@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { BuildingFeature, BuildingsFile } from "../../src/lib/env/environment-types";
 import type { BarrierKind } from "../../src/lib/track/surveyed-barriers";
 import type { HeightField } from "./heightfield";
+import type { Landmark } from "./landmarks";
 import type { ShoreWay } from "./overpass";
 import type { ScenePlane } from "./plane";
 import type { PropPlacement } from "./props";
@@ -41,6 +42,8 @@ export interface CityOverrides {
     /** Ways the matcher found that are not tunnels the circuit drives through. */
     ignoreWays?: string[];
   };
+  /** Buildings drawn as themselves; the boxes they replace are listed in `buildings.remove`. */
+  landmarks?: Landmark[];
   /** Roads that dive under the lap in ramps of their own. */
   underpasses?: Underpass[];
   splines?: {

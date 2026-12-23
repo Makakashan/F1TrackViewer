@@ -322,7 +322,7 @@ export function paintGround(
 }
 
 /** Multiply a model's own colour back in after AO, which writes `colors` from scratch. */
-export function applyAlbedo(mesh: Mesh, tone: [number, number, number]): number {
+export function applyAlbedo(mesh: Mesh, tone: [number, number, number], chromaKept = CHROMA_KEPT): number {
   if (!mesh.colors || !mesh.albedo) return 0;
   const count = Math.min(mesh.colors.length, mesh.albedo.length) / 3;
   for (let i = 0; i < count; i++) {
@@ -331,9 +331,9 @@ export function applyAlbedo(mesh: Mesh, tone: [number, number, number]): number 
     const b = mesh.albedo[i * 3 + 2];
     // Keep the tone (roof versus wall), drop most of the kit's chroma toward the city's hue.
     const grey = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-    mesh.colors[i * 3] *= (grey + (r - grey) * CHROMA_KEPT) * tone[0];
-    mesh.colors[i * 3 + 1] *= (grey + (g - grey) * CHROMA_KEPT) * tone[1];
-    mesh.colors[i * 3 + 2] *= (grey + (b - grey) * CHROMA_KEPT) * tone[2];
+    mesh.colors[i * 3] *= (grey + (r - grey) * chromaKept) * tone[0];
+    mesh.colors[i * 3 + 1] *= (grey + (g - grey) * chromaKept) * tone[1];
+    mesh.colors[i * 3 + 2] *= (grey + (b - grey) * chromaKept) * tone[2];
   }
   return count;
 }

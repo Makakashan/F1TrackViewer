@@ -1,0 +1,381 @@
+/**
+ * Buildings a circuit is recognised by, built instead of the boxes the map gives them:
+ * grandstands with a rake and a roof, pit buildings under a tensile roof, a round tower.
+ */
+
+import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
+import type { ScenePlane } from "./plane";
+import { toLinear } from "./props";
+
+type LonLat = [number, number];
+
+interface Straight {
+  /** The face towards the track, walked with the building on the right. */
+  front: [LonLat, LonLat];
+  depthM: number;
+}
+
+export type Landmark = { note?: string } & (
+  | (Straight & { kind: "tent-stand"; bays: number; /** Lantern towers behind the roof, one to a bay. */ lanterns?: boolean })
+  | (Straight & { kind: "truss-stand" })
+  | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
+  | (Straight & { kind: "block"; heightM: number })
+  | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
+);
+
+const CREAM = "#fbf5e8";
+const CREAM_UNDER = "#f3e3c2";
+const STONE = "#e2d3b6";
+const STONE_SHADE = "#a8957a";
+const GLASS = "#5b6874";
+const STEEL = "#eceae4";
+const SEATS = ["#a3aec4", "#8f9cb6"];
+const SEATS_NAVY = ["#5a6a90", "#4c5b80"];
+const FLAG_RED = "#ce1126";
+
+type Point = [number, number, number];
+type Facing = [number, number, number];
+
+/** Where along, how far back and how high, in a building's own terms. */
+interface Frame {
+  at(u: number, v: number, y: number): Point;
+  along: Facing;
+  back: Facing;
+}
+
+const UP: Facing = [0, 1, 0];
+const minus = ([x, y, z]: Facing): Facing => [-x, -y, -z];
+
+class Builder {
+  readonly mesh: Mesh = { ...createMesh(), albedo: [] };
+
+  paint(hex: string) {
+    const value = Number.parseInt(hex.slice(1), 16);
+    const color = [value >> 16, (value >> 8) & 255, value & 255].map(toLinear);
+    const { albedo, positions } = this.mesh;
+    while (albedo!.length < positions.length) albedo!.push(...color);
+  }
+
+  /** Corners in order round the face, drawn on the side `toward` looks from. */
+  quad(a: Point, b: Point, c: Point, d: Point, toward: Facing, color: string) {
+    const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const v = [d[0] - a[0], d[1] - a[1], d[2] - a[2]];
+    const facing =
+      (u[1] * v[2] - u[2] * v[1]) * toward[0] + (u[2] * v[0] - u[0] * v[2]) * toward[1] + (u[0] * v[1] - u[1] * v[0]) * toward[2];
+    const [q, s] = facing >= 0 ? [b, d] : [d, b];
+    addFlatTriangle(this.mesh, ...a, ...q, ...c);
+    addFlatTriangle(this.mesh, ...a, ...c, ...s);
+    this.paint(color);
+  }
+
+  box(f: Frame, [u0, u1]: number[], [v0, v1]: number[], [y0, y1]: number[], color: string, top = color) {
+    const p = f.at;
+    this.quad(p(u0, v0, y1), p(u1, v0, y1), p(u1, v1, y1), p(u0, v1, y1), UP, top);
+    this.quad(p(u0, v0, y0), p(u1, v0, y0), p(u1, v0, y1), p(u0, v0, y1), minus(f.back), color);
+    this.quad(p(u0, v1, y0), p(u1, v1, y0), p(u1, v1, y1), p(u0, v1, y1), f.back, color);
+    this.quad(p(u0, v0, y0), p(u0, v1, y0), p(u0, v1, y1), p(u0, v0, y1), minus(f.along), color);
+    this.quad(p(u1, v0, y0), p(u1, v1, y0), p(u1, v1, y1), p(u1, v0, y1), f.along, color);
+  }
+
+  /** A square bar between two points; which way it is turned does not show at this size. */
+  bar(a: Point, b: Point, half: number, color: string) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const length = Math.hypot(...d);
+    const flat = Math.hypot(d[0], d[2]);
+    const side: Facing = flat > 1e-6 ? [-d[2] / flat, 0, d[0] / flat] : [1, 0, 0];
+    const lift: Facing = [
+      (d[1] * side[2] - d[2] * side[1]) / length,
+      (d[2] * side[0] - d[0] * side[2]) / length,
+      (d[0] * side[1] - d[1] * side[0]) / length,
+    ];
+    const off = (p: Point, s: number, l: number): Point => [
+      p[0] + (side[0] * s + lift[0] * l) * half,
+      p[1] + (side[1] * s + lift[1] * l) * half,
+      p[2] + (side[2] * s + lift[2] * l) * half,
+    ];
+    for (const [s0, l0, s1, l1] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) {
+      const out: Facing = [0, 1, 2].map((i) => side[i] * (s0 + s1) + lift[i] * (l0 + l1)) as Facing;
+      this.quad(off(a, s0, l0), off(a, s1, l1), off(b, s1, l1), off(b, s0, l0), out, color);
+    }
+  }
+
+  /** Stretched cloth: a grid of points with smooth light, seen from above and from under. */
+  cloth(rows: Point[][], closed = false) {
+    const { mesh } = this;
+    const [n, m] = [rows.length, rows[0].length];
+    const normals = rows.map((row, i) =>
+      row.map((_, j) => {
+        const i0 = closed ? (i + n - 1) % n : Math.max(0, i - 1);
+        const i1 = closed ? (i + 1) % n : Math.min(n - 1, i + 1);
+        const [a, b] = [rows[i0][j], rows[i1][j]];
+        const [c, d] = [row[Math.max(0, j - 1)], row[Math.min(m - 1, j + 1)]];
+        const [ux, uy, uz] = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+        const [vx, vy, vz] = [d[0] - c[0], d[1] - c[1], d[2] - c[2]];
+        const normal = [uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx];
+        const length = Math.hypot(...normal) * (normal[1] < 0 ? -1 : 1) || 1;
+        return normal.map((value) => value / length);
+      }),
+    );
+    for (const side of [1, -1]) {
+      const base = mesh.positions.length / 3;
+      rows.forEach((row, i) =>
+        row.forEach((point, j) => {
+          // A hand's breadth apart, or the two skins flicker.
+          mesh.positions.push(point[0], point[1] + (side > 0 ? 0.08 : 0), point[2]);
+          mesh.normals.push(...normals[i][j].map((value) => value * side));
+        }),
+      );
+      this.paint(side > 0 ? CREAM : CREAM_UNDER);
+      for (let i = 0; i < (closed ? n : n - 1); i++) {
+        for (let j = 0; j + 1 < m; j++) {
+          const [a, b, c, d] = [base + i * m + j, base + ((i + 1) % n) * m + j, base + ((i + 1) % n) * m + j + 1, base + i * m + j + 1];
+          this.cell(a, b, c, side);
+          this.cell(a, c, d, side);
+        }
+      }
+    }
+  }
+
+  private cell(a: number, b: number, c: number, side: number) {
+    const p = this.mesh.positions;
+    const up = (p[b * 3 + 2] - p[a * 3 + 2]) * (p[c * 3] - p[a * 3]) - (p[b * 3] - p[a * 3]) * (p[c * 3 + 2] - p[a * 3 + 2]);
+    if (up * side >= 0) this.mesh.indices.push(a, b, c);
+    else this.mesh.indices.push(a, c, b);
+  }
+}
+
+const ease = (t: number) => t * t * (3 - 2 * t);
+/** Cloth hung from a mast: steep at the mast, flat away from it. */
+const mast = (d: number, reach: number) => Math.max(0, 1 - d / reach) ** 2.4;
+/** 0 at the ends of each of `count` spans, 1 in the middle. */
+const span = (t: number, count: number) => Math.abs(Math.sin(Math.PI * t * count));
+
+const grid = (n: number, m: number, at: (s: number, t: number) => Point) =>
+  Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => at(i / n, j / m)));
+
+/** The seats, their end walls, and the wall under the first row. */
+function rake(b: Builder, f: Frame, length: number, v0: number, v1: number, y0: number, y1: number, rows: number, colors: string[]) {
+  const p = f.at;
+  b.quad(p(0, v0, 0), p(length, v0, 0), p(length, v0, y0), p(0, v0, y0), minus(f.back), STONE);
+  for (let row = 0; row < rows; row++) {
+    const [va, vb] = [row, row + 1].map((i) => v0 + ((v1 - v0) * i) / rows);
+    const [ya, yb] = [row, row + 1].map((i) => y0 + ((y1 - y0) * i) / rows);
+    const color = colors[row % colors.length];
+    b.quad(p(0, va, ya), p(length, va, ya), p(length, va, yb), p(0, va, yb), minus(f.back), color);
+    b.quad(p(0, va, yb), p(length, va, yb), p(length, vb, yb), p(0, vb, yb), UP, color);
+    b.quad(p(0, va, 0), p(0, vb, 0), p(0, vb, yb), p(0, va, yb), minus(f.along), STONE);
+    b.quad(p(length, va, 0), p(length, vb, 0), p(length, vb, yb), p(length, va, yb), f.along, STONE);
+  }
+}
+
+/** A stand under one long tent: seats, a glazed level behind them, arched beams, lantern towers. */
+function tentStand(b: Builder, f: Frame, length: number, depth: number, bays: number, lanterns: boolean) {
+  const bay = length / bays;
+  const [seats, rooms] = [depth * 0.5, depth * 0.84];
+  const deck = 9.4;
+  const roomTop = 15;
+  rake(b, f, length, 1, seats, 2, deck, 14, SEATS);
+  b.box(f, [0, length], [seats, depth], [0, deck], STONE);
+  b.box(f, [1, length - 1], [seats + 1.2, rooms], [deck, roomTop], STEEL);
+  const p = f.at;
+  for (let i = 0; i < bays; i++) {
+    const [u0, u1] = [i * bay + 1.4, (i + 1) * bay - 1.4];
+    for (const [y0, y1] of [[deck + 0.3, deck + 2.6], [deck + 3.2, roomTop - 0.4]]) {
+      b.quad(p(u0, seats + 1.15, y0), p(u1, seats + 1.15, y0), p(u1, seats + 1.15, y1), p(u0, seats + 1.15, y1), minus(f.back), GLASS);
+    }
+    // The concourse behind is an arcade.
+    const arches = 3;
+    for (let k = 0; k < arches; k++) {
+      const mid = i * bay + ((k + 0.5) * bay) / arches;
+      const half = bay / arches / 2 - 1.6;
+      for (const [y0, y1] of [[0, 3.6], [4.8, 8.4]]) {
+        b.quad(p(mid - half, depth + 0.05, y0), p(mid + half, depth + 0.05, y0), p(mid + half, depth + 0.05, y1), p(mid - half, depth + 0.05, y1), f.back, STONE_SHADE);
+      }
+    }
+  }
+
+  const tower = depth * 0.95;
+  const backEdge = depth + 8;
+  const roofAt = (u: number, t: number): Point => {
+    const s = u / length;
+    // Arched beams push the front edge out between the points they stand on.
+    const lip = -1.5 - 2 * span(s, bays * 3);
+    const tail = backEdge - 3.2 * span(s, bays);
+    const v = lip + (tail - lip) * t;
+    const cone = lanterns ? 6 * mast(Math.hypot(((u / bay) % 1) * bay - bay / 2, v - tower), 13) : 0;
+    const ridge = t < 0.5 ? 17.5 + 3 * ease(t / 0.5) : 20.5 - 6.5 * ease((t - 0.5) / 0.5);
+    return p(u, v, ridge + 0.9 * span(s, bays * 3) * (1 - t) + cone);
+  };
+  b.cloth(grid(bays * 18, 14, (s, t) => roofAt(s * length, t)));
+  for (let i = 0; i <= bays * 3; i++) {
+    const u = (i / (bays * 3)) * length;
+    const inside = Math.min(length - 0.01, Math.max(0.01, u));
+    for (let k = 0; k < 6; k++) {
+      const [q, r] = [roofAt(inside, k / 8), roofAt(inside, (k + 1) / 8)];
+      b.bar([q[0], q[1] - 0.35, q[2]], [r[0], r[1] - 0.35, r[2]], 0.18, STEEL);
+    }
+    if (i % 3 === 0) b.bar(p(inside, rooms + 0.6, deck), p(inside, rooms + 0.6, 19), 0.4, STEEL);
+  }
+  if (!lanterns) return;
+  for (let i = 0; i < bays; i++) {
+    const [u, half] = [(i + 0.5) * bay, 2.8];
+    const corners = [[-half, -half], [half, -half], [half, half], [-half, half]];
+    corners.forEach(([du, dv], k) => {
+      const [eu, ev] = corners[(k + 1) % 4];
+      b.bar(p(u + du, tower + dv, 17), p(u + du, tower + dv, 33), 0.32, STEEL);
+      for (const y of [25.5, 28.6, 31.8]) b.bar(p(u + du, tower + dv, y), p(u + eu, tower + ev, y), y > 31 ? 0.45 : 0.16, STEEL);
+    });
+  }
+}
+
+/** Seats under a flat roof hung from masts leaning out behind it. */
+function trussStand(b: Builder, f: Frame, length: number, depth: number) {
+  const p = f.at;
+  const top = 8.5;
+  rake(b, f, length, 0.5, depth * 0.8, 1.8, top, 12, SEATS_NAVY);
+  b.quad(p(0, depth * 0.8, 0), p(length, depth * 0.8, 0), p(length, depth * 0.8, top + 1.2), p(0, depth * 0.8, top + 1.2), f.back, STEEL);
+  const [front, back] = [12.6, 11.2];
+  b.quad(p(-1, -1.5, front), p(length + 1, -1.5, front), p(length + 1, depth, back), p(-1, depth, back), UP, CREAM);
+  b.quad(p(-1, -1.5, front - 0.3), p(length + 1, -1.5, front - 0.3), p(length + 1, depth, back - 0.3), p(-1, depth, back - 0.3), [0, -1, 0], CREAM_UNDER);
+  b.quad(p(-1, -1.5, front - 0.3), p(length + 1, -1.5, front - 0.3), p(length + 1, -1.5, front), p(-1, -1.5, front), minus(f.back), STEEL);
+  const count = Math.max(2, Math.round(length / 9));
+  for (let i = 0; i <= count; i++) {
+    const u = (i / count) * length;
+    b.bar(p(u, depth * 0.8 + 0.4, 0), p(u, depth + 2.5, 15.5), 0.22, STEEL);
+    b.bar(p(u, depth + 2.5, 15.5), p(u, 1, front + 0.2), 0.12, STEEL);
+    b.bar(p(u, depth + 2.5, 15.5), p(u, depth + 5.5, 0), 0.14, STEEL);
+  }
+}
+
+/** Rooms under stretched roofs, bay after bay, with a plain block between two of them. */
+function tentHall(b: Builder, f: Frame, length: number, depth: number, height: number, bays: number, masts: number, block: number) {
+  const p = f.at;
+  b.box(f, [0, length], [0, depth], [0, height * 0.42], STONE);
+  b.box(f, [0, length], [2.4, depth], [height * 0.42, height], STONE);
+  // A gallery all along the upper floor, over the garages.
+  b.quad(p(0.6, 2.35, height * 0.42 + 0.5), p(length - 0.6, 2.35, height * 0.42 + 0.5), p(length - 0.6, 2.35, height - 0.7), p(0.6, 2.35, height - 0.7), minus(f.back), GLASS);
+  b.box(f, [0, length], [0, 0.12], [height * 0.42, height * 0.42 + 1], STEEL);
+  b.quad(p(0.6, depth + 0.05, height * 0.5), p(length - 0.6, depth + 0.05, height * 0.5), p(length - 0.6, depth + 0.05, height - 0.8), p(0.6, depth + 0.05, height - 0.8), f.back, GLASS);
+
+  const pitch = (length + block) / bays;
+  for (let i = 0; i < bays; i++) {
+    const from = i * pitch;
+    const wide = pitch - block;
+    if (block > 0 && i + 1 < bays) b.box(f, [from + wide, from + pitch], [3.5, depth * 0.68], [height, height + 2.4], STONE);
+    const cell = wide / masts;
+    b.cloth(
+      grid(masts * 8, 10, (s, t) => {
+        const front = -3.4 + 1.1 * span(s, masts);
+        const rear = depth + 1.6 - 0.8 * span(s, masts);
+        const v = front + (rear - front) * t;
+        const u = s * wide;
+        const cone = 4.6 * mast(Math.hypot((((u / cell) % 1) - 0.5) * cell, v - depth * 0.42), Math.min(cell, depth) * 0.62);
+        return p(from + u, v, height + 0.7 + 1.1 * span(t, 1) + cone);
+      }),
+    );
+    for (let k = 0; k < masts; k++) {
+      const u = from + (k + 0.5) * cell;
+      b.bar(p(u, depth * 0.42, height + 5), p(u, depth * 0.42, height + 7.6), 0.14, STEEL);
+      b.bar(p(from + k * cell + 0.2, -3.1, height + 0.7), p(from + k * cell + 0.2, 0.4, height * 0.7), 0.12, STEEL);
+    }
+  }
+}
+
+/** Glass floors between light rings, a crown of tents, and the flag. */
+function roundTower(b: Builder, f: Frame, radius: number, floors: number) {
+  const storey = 4.1;
+  const sides = 32;
+  const p = (angle: number, r: number, y: number) => f.at(Math.cos(angle) * r, Math.sin(angle) * r, y);
+  const out = (angle: number): Facing => {
+    const [a, c] = [p(angle, 1, 0), p(angle, 0, 0)];
+    return [a[0] - c[0], 0, a[2] - c[2]];
+  };
+  const top = floors * storey;
+  for (let k = 0; k < sides; k++) {
+    const [a0, a1] = [(k / sides) * Math.PI * 2, ((k + 1) / sides) * Math.PI * 2];
+    const mid = out((a0 + a1) / 2);
+    // Wider towards the top, as the real one is.
+    const wide = (y: number) => radius * (0.86 + 0.1 * (y / top));
+    b.quad(p(a0, wide(0), 0), p(a1, wide(0), 0), p(a1, wide(top), top), p(a0, wide(top), top), mid, GLASS);
+    for (let floor = 1; floor <= floors; floor++) {
+      const y = floor * storey;
+      const [r0, r1] = [wide(y) - 0.1, wide(y) + 1.5];
+      b.quad(p(a0, r1, y - 0.5), p(a1, r1, y - 0.5), p(a1, r1, y), p(a0, r1, y), mid, STEEL);
+      b.quad(p(a0, r0, y), p(a1, r0, y), p(a1, r1, y), p(a0, r1, y), UP, STEEL);
+      b.quad(p(a0, r0, y - 0.5), p(a1, r0, y - 0.5), p(a1, r1, y - 0.5), p(a0, r1, y - 0.5), [0, -1, 0], STONE_SHADE);
+    }
+    b.quad(p(a0, 0, top), p(a1, wide(top), top), p(a0, wide(top), top), p(a0, 0, top), UP, STONE);
+  }
+  const spikes = 14;
+  const crown = top + 3;
+  b.cloth(
+    grid(spikes * 6 - 1, 6, (s, t) => {
+      const angle = ((s * (spikes * 6 - 1)) / (spikes * 6)) * Math.PI * 2;
+      const petal = span(angle / (Math.PI * 2), spikes);
+      const r = radius * (0.58 + (0.52 - 0.07 * petal) * t);
+      const turn = (((angle / (Math.PI * 2)) * spikes) % 1) - 0.5;
+      const away = Math.hypot(((turn + (turn < 0 ? 0.5 : -0.5)) * Math.PI * 2 * radius * 0.84) / spikes, r - radius * 0.84);
+      return p(angle, r, crown + 0.4 - 0.8 * t + 3.4 * mast(away, 5));
+    }),
+    true,
+  );
+  for (let k = 0; k < spikes; k++) {
+    const angle = (k / spikes) * Math.PI * 2;
+    b.bar(p(angle, radius * 0.84, top), p(angle, radius * 0.84, crown + 6.5), 0.14, STEEL);
+  }
+  const pole = top + 17;
+  b.bar(f.at(0, 0, top), f.at(0, 0, pole), 0.22, STEEL);
+  const [fly, drop, teeth] = [9, 5.4, 5];
+  for (const side of [f.back, minus(f.back)]) {
+    b.quad(f.at(0, 0, pole), f.at(fly * 0.3, 0, pole), f.at(fly * 0.3, 0, pole - drop), f.at(0, 0, pole - drop), side, STEEL);
+    b.quad(f.at(fly * 0.42, 0, pole), f.at(fly, 0, pole), f.at(fly, 0, pole - drop), f.at(fly * 0.42, 0, pole - drop), side, FLAG_RED);
+    for (let k = 0; k < teeth; k++) {
+      const [y0, y1] = [pole - (drop * k) / teeth, pole - (drop * (k + 1)) / teeth];
+      const tip = f.at(fly * 0.42, 0, (y0 + y1) / 2);
+      const [a, c] = [f.at(fly * 0.3, 0, y0), f.at(fly * 0.3, 0, y1)];
+      b.quad(a, tip, c, a, side, STEEL);
+      b.quad(a, f.at(fly * 0.42, 0, y0), tip, a, side, FLAG_RED);
+      b.quad(c, tip, f.at(fly * 0.42, 0, y1), c, side, FLAG_RED);
+    }
+  }
+}
+
+export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundAt: (x: number, z: number) => number): Mesh {
+  const b = new Builder();
+  const scene = ([lon, lat]: LonLat) => ({ x: plane.x(lon), z: plane.z(lat) });
+  for (const landmark of landmarks) {
+    if (landmark.kind === "round-tower") {
+      const { x, z } = scene(landmark.centre);
+      const base = groundAt(x, z);
+      roundTower(
+        b,
+        { at: (u, v, y) => [x + u, base + y, z + v], along: [1, 0, 0], back: [0, 0, 1] },
+        landmark.radiusM,
+        landmark.floors,
+      );
+      continue;
+    }
+    const [from, to] = landmark.front.map(scene);
+    const length = Math.hypot(to.x - from.x, to.z - from.z);
+    const [ux, uz] = [(to.x - from.x) / length, (to.z - from.z) / length];
+    const at = (u: number, v: number) => ({ x: from.x + ux * u - uz * v, z: from.z + uz * u + ux * v });
+    const { depthM } = landmark;
+    // Stands on the lowest ground under it, and a little in it.
+    const base = Math.min(
+      ...[0, 0.5, 1].flatMap((s) => [0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z))),
+    ) - 0.1;
+    const frame: Frame = {
+      at: (u, v, y) => {
+        const { x, z } = at(u, v);
+        return [x, base + y, z];
+      },
+      along: [ux, 0, uz],
+      back: [-uz, 0, ux],
+    };
+    if (landmark.kind === "tent-stand") tentStand(b, frame, length, depthM, landmark.bays, !!landmark.lanterns);
+    else if (landmark.kind === "truss-stand") trussStand(b, frame, length, depthM);
+    else if (landmark.kind === "tent-hall") tentHall(b, frame, length, depthM, landmark.heightM, landmark.bays, landmark.masts, landmark.blockM);
+    else b.box(frame, [0, length], [0, depthM], [0, landmark.heightM], STONE);
+  }
+  return b.mesh;
+}

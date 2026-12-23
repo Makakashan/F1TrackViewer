@@ -88,6 +88,7 @@ import {
 } from "./overrides";
 import { buildTunnelMask, type TunnelMask } from "./tunnels";
 import { buildUnderpasses } from "./underpass";
+import { buildLandmarks } from "./landmarks";
 import { circuitBBox, circuitLengthM, loadCircuitCoords } from "./circuit";
 import {
   bakePortals,
@@ -632,8 +633,11 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   props.stats.berthed = props.stats.byKind.yacht ?? 0;
   props.stats.fromOverrides = overrideProps.length;
 
+  const landmarks = buildLandmarks(overrides?.landmarks ?? [], plane, standOn);
+
   // Occlusion last: everything that casts it has to exist first.
   const standing = [
+    landmarks,
     buildings.meshes.core,
     buildings.meshes.city,
     buildings.meshes.far,
@@ -659,6 +663,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   }
   // AO writes `colors` from nothing, so a model's palette is multiplied in after it.
   applyAlbedo(props.models, MODEL_TONE);
+  applyAlbedo(landmarks, [1, 1, 1], 1);
   // The walls' own bands, over the occlusion that shares the array. Neutral
   // tone: a band is a shade of the colour the building already is.
   for (const belt of BELT_ORDER) applyAlbedo(buildings.meshes[belt], [1, 1, 1]);
@@ -738,6 +743,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       { kind: "propDark", mesh: props.dark },
       { kind: "prop", mesh: props.light },
       { kind: "model", mesh: props.models },
+      { kind: "model", mesh: landmarks },
       // Parks are ground cover and reach well past the core's 150 m, so they
       // ship with the belt that covers the city rather than with the track.
       // On painted ground the picture already has them.
