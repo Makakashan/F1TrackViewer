@@ -15,10 +15,12 @@ const MIN_GAP_M = 6;
 const HEADWAY_S = 0.35;
 /** Share of the braking limit a car plans to use when closing on another. */
 const CLOSING_BRAKE_MARGIN = 0.45;
-/** Sideways travel rate when moving off the line, in meters per second. */
+/** Sideways travel rate when moving off the line or back to it, in meters per second. */
 const LATERAL_RATE_MS = 2.4;
 /** Cap on sideways travel as a share of forward travel. */
 const MAX_LATERAL_SLOPE = 0.2;
+/** A car turns its nose into a sideways move over this long. */
+const HEADING_EASE_S = 0.15;
 /** Clear space a car needs beside another before it will pull alongside. */
 const SIDE_CLEARANCE_M = CAR_WIDTH_M + 0.6;
 /** How far back, and how many places up, a car looks for the one ahead. */
@@ -50,6 +52,10 @@ export interface RaceCar {
   speed: number;
   /** Lateral offset from the centerline, in meters. */
   lateral: number;
+  /** Where the racing line is here: cars are compared by how far off it they are. */
+  line: number;
+  /** Which way the nose points off the road's own direction, in radians, + toward +lateral. */
+  heading: number;
   /** Where the car was before the most recent step; the renderer tweens. */
   prevS: number;
   prevLateral: number;
@@ -170,6 +176,8 @@ export function createRaceSim(setup: RaceSimSetup): RaceSimState {
     distance: -gridSetbackMeters(slot.place),
     speed: 0,
     lateral: slot.lateralOffset,
+    line: racingLineOffsetAt(setup.racingLine, slot.s),
+    heading: 0,
     prevLateral: slot.lateralOffset,
     // Drawn per car, not from grid position, so the field changes shape.
     pace: 1 + (random() * 2 - 1) * PACE_SPREAD,
@@ -199,6 +207,7 @@ export function stepRace(
   for (const car of state.cars) {
     car.prevS = car.s;
     car.prevLateral = car.lateral;
+    car.line = racingLineOffsetAt(setup.racingLine, car.s);
   }
 
   const { speedProfile, racingLine, lapLengthMeters, halfWidthAtS } = setup;
@@ -228,12 +237,21 @@ export function stepRace(
       const candidate = order[j];
       const candidateGap = candidate.distance - car.distance - CAR_LENGTH_M;
       if (candidateGap > LOOKAHEAD_M) break;
-      if (Math.abs(candidate.lateral - car.lateral) >= SIDE_CLEARANCE_M) continue;
+      // Close up it is where the bodies are that counts, and not only the lanes they keep to.
+      const lanes = Math.abs(offLine(candidate) - offLine(car));
+      const bodies = Math.abs(candidate.lateral - car.lateral);
+      if ((candidateGap < CAR_LENGTH_M * 1.5 ? Math.min(lanes, bodies) : lanes) >= SIDE_CLEARANCE_M) continue;
       if (candidateGap < blockerGap) {
         blocker = candidate;
         blockerGap = candidateGap;
       }
     }
+
+    // The line swings across the road as it goes: a car goes with it, and only what
+    // it is off the line by is a move of its own.
+    const swing = racingLineOffsetAt(racingLine, car.s + (car.speed * dt) / lapLengthMeters) - car.line;
+    const bound = Math.max(0, halfWidthAtS(car.s) - CAR_WIDTH_M / 2 - 0.5);
+    let move = clamp(-offLine(car), -lateralStep(car.speed, dt), lateralStep(car.speed, dt));
 
     let blocked = false;
     if (blocker) {
@@ -250,23 +268,16 @@ export function stepRace(
         target = Math.min(target, blocker.speed * closeness);
 
         const room = sideRoom(car, blocker, order, halfWidthAtS);
-        if (room !== 0) {
-          const bound = Math.max(0, halfWidthAtS(car.s) - CAR_WIDTH_M / 2 - 0.5);
-          const drift = lateralStep(car.speed, dt);
-          const moved = clamp(car.lateral + room * drift, -bound, bound);
-          if (!alongsideOccupied(car, moved, order)) car.lateral = moved;
-        }
+        move = room * lateralStep(car.speed, dt);
       }
     }
 
     // Back to the racing line whenever nothing is in the way — which is also how cars merge off the grid.
-    const lineOffset = racingLineOffsetAt(racingLine, car.s);
-    if (!blocked) {
-      const drift = lateralStep(car.speed, dt);
-      const delta = clamp(lineOffset - car.lateral, -drift, drift);
-      if (!alongsideOccupied(car, car.lateral + delta, order)) {
-        car.lateral += delta;
-      }
+    const moved = clamp(car.lateral + swing + move, -bound, bound);
+    if (!alongsideOccupied(car, moved, order)) car.lateral = moved;
+    if (car.speed > 0) {
+      const slope = Math.atan((car.lateral - car.prevLateral) / (car.speed * dt));
+      car.heading += (slope - car.heading) * Math.min(1, dt / HEADING_EASE_S);
     }
 
     // Gentle deceleration is for the slowing-down lap alone.
@@ -346,7 +357,7 @@ function sideRoom(
     );
     // Clamped back onto itself: the edge of the track is there.
     if (Math.abs(candidate - car.lateral) < SIDE_CLEARANCE_M * 0.5) continue;
-    if (Math.abs(candidate - ahead.lateral) < SIDE_CLEARANCE_M) continue;
+    if (Math.abs(candidate - car.line - offLine(ahead)) < SIDE_CLEARANCE_M) continue;
     if (alongsideOccupied(car, candidate, order, ahead)) continue;
     return side;
   }
@@ -363,9 +374,16 @@ function alongsideOccupied(
   for (const other of order) {
     if (other === car || other === ignore) continue;
     if (Math.abs(other.distance - car.distance) > CAR_LENGTH_M * 1.5) continue;
-    if (Math.abs(other.lateral - lateral) < SIDE_CLEARANCE_M) return true;
+    // Moving apart is allowed however close they are.
+    const apart = Math.abs(other.lateral - lateral);
+    if (apart < SIDE_CLEARANCE_M && apart < Math.abs(other.lateral - car.lateral)) return true;
   }
   return false;
+}
+
+/** How far a car is from the racing line where it stands. Two cars on it share a lane, wherever it runs. */
+function offLine(car: RaceCar): number {
+  return car.lateral - car.line;
 }
 
 /** How far sideways a car may move this step, given how fast it is going. */
@@ -386,7 +404,7 @@ function wrap01(s: number): number {
 export function interpolateCarPose(
   car: RaceCar,
   alpha: number,
-): { s: number; lateral: number } {
+): { s: number; lateral: number; heading: number } {
   let ds = car.s - car.prevS;
   // The seam: a car crossing s=1 has prevS near one and s near zero.
   if (ds < -0.5) ds += 1;
@@ -394,6 +412,7 @@ export function interpolateCarPose(
   return {
     s: wrap01(car.prevS + ds * alpha),
     lateral: car.prevLateral + (car.lateral - car.prevLateral) * alpha,
+    heading: car.heading,
   };
 }
 
