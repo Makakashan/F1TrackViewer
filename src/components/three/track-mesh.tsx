@@ -41,6 +41,7 @@ import { PIT_ORDER } from "@/lib/race/f1-teams";
 import { buildStartGridGeometry, startGridSlots } from "@/lib/race/start-grid";
 import StartGridCars from "@/components/three/start-grid-cars";
 import RaceCameraRig from "@/components/three/race-camera-rig";
+import RoadHoarding from "@/components/three/road-hoarding";
 import type { GridEntry } from "@/lib/race/f1-teams";
 import {
   bannerPlace,
@@ -60,6 +61,7 @@ import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
 import { besidePitLane, buildPitLaneGeometry, opensToPitLane, paintTeamBoards } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
+import { HOARDINGS } from "@/data/hoardings";
 import { RUN_OFFS } from "@/data/run-offs";
 import { WALLED_CIRCUITS } from "@/data/walled-circuits";
 import { BAKED_MESH_COLORS } from "@/lib/env/diorama-palette";
@@ -1434,6 +1436,10 @@ export default function TrackMesh({
         />
       </mesh>
 
+      {paved &&
+        HOARDINGS[feature.properties.id]?.map((hoarding) => (
+          <RoadHoarding key={hoarding.atM} curve={curve} halfWidth={halfWidth} hoarding={hoarding} />
+        ))}
     </group>
   );
 }
