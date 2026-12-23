@@ -19,21 +19,35 @@ uniform sampler2D nearMap;
 uniform sampler2D nearRoads;
 uniform vec2 nearFrom;
 uniform vec2 nearSize;
-uniform vec3 nearColors[3];
+uniform vec3 nearColors[2];
 uniform float edgeRange;
-uniform float reach;`;
+uniform float reach;
+
+float treeAt(vec2 cell) {
+  return fract(sin(dot(mod(cell, 911.0), vec2(12.9898, 78.233))) * 43758.5453);
+}
+float canopy(vec2 x) {
+  vec2 cell = floor(x);
+  vec2 t = smoothstep(0.0, 1.0, fract(x));
+  return mix(mix(treeAt(cell), treeAt(cell + vec2(1, 0)), t.x), mix(treeAt(cell + vec2(0, 1)), treeAt(cell + 1.0), t.x), t.y);
+}`;
 
 const PAINT = /* glsl */ `#include <map_fragment>
 vec2 onGround = vMapUv * 2.0 * reach - nearFrom;
+float seen = 0.5 * max(length(dFdx(onGround)), length(dFdy(onGround)));
 // No wider than the distances go: on a slope seen edge on, the land would let the sea through.
-float pixel = clamp(0.5 * max(length(dFdx(onGround)), length(dFdy(onGround))), 0.05, edgeRange);
+float pixel = clamp(seen, 0.05, edgeRange);
 vec2 nearUv = onGround / nearSize;
 vec3 near = vec3(texture2D(nearMap, nearUv).rg, texture2D(nearRoads, nearUv).r);
 near = smoothstep(-pixel, pixel, (near * 2.0 - 1.0) * edgeRange);
 vec2 fromEdge = min(onGround, nearSize - onGround);
 float drawn = smoothstep(0.0, ${GIVE_WAY_M.toFixed(1)}, min(fromEdge.x, fromEdge.y));
-vec3 ground = mix(mix(nearColors[0], nearColors[1], near.r), nearColors[2], near.b);
-diffuseColor.rgb = mix(diffuseColor.rgb, ground * diffuse, drawn);
+// A wooded hillside has no edges to smear, so the picture keeps it: pines, scrub and cliffs.
+// Its pixels are ten metres; crowns and boulders are ours, gone before they are too small to draw.
+float rough = (canopy(onGround / 7.0) - 0.5) * (1.0 - smoothstep(2.0, 5.0, seen)) + (canopy(onGround / 29.0) - 0.5) * (1.0 - smoothstep(8.0, 20.0, seen));
+diffuseColor.rgb *= 1.0 + 0.55 * rough * near.r;
+vec3 ground = mix(mix(nearColors[0] * diffuse, diffuseColor.rgb, near.r), nearColors[1] * diffuse, near.b);
+diffuseColor.rgb = mix(diffuseColor.rgb, ground, drawn);
 diffuseColor.a = mix(diffuseColor.a, near.g, drawn);`;
 
 /** Lays the drawn ground over the middle of the picture the material shows. */
@@ -45,7 +59,7 @@ export function paintOutskirts(
   roads: THREE.Texture,
 ) {
   const { minX, minZ, widthM, depthM, rangeM } = outskirts;
-  const colors = [ground.base, ground.layers[0].colors[2], ground.layers[1].colors[1]].map((color) => new THREE.Color(color));
+  const colors = [ground.base, ground.layers[1].colors[1]].map((color) => new THREE.Color(color));
   material.onBeforeCompile = (shader) => {
     shader.uniforms.nearMap = { value: paint };
     shader.uniforms.nearRoads = { value: roads };

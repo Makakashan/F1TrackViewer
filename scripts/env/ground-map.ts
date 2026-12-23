@@ -62,7 +62,7 @@ const DESERT: GroundPaint = {
 /** Pale stone and paving between the houses, dry scrub on the slopes. */
 const RIVIERA: GroundPaint = {
   base: "#D6CDBD",
-  green: "#74875A",
+  green: "#59654A",
   paved: "#B9B0A2",
   // Grey and dull red tiles, before the chapel of Sainte Dévote.
   concrete: "#ADA097",
@@ -71,7 +71,7 @@ const RIVIERA: GroundPaint = {
   asphalt: "#5F5E5B",
   beyond: {
     hasShoals: true,
-    trees: "#566E4B", scrub: "#74875A", grass: "#93A070", bare: "#BDB6A6", built: "#B59A84", roads: "#85827D",
+    trees: "#465039", scrub: "#5E6447", grass: "#7C8159", bare: "#BDB6A6", built: "#B59A84", roads: "#85827D", rock: "#9A9791",
     easeM: 20, scene: "32/T/LP/2023/9/S2A_32TLP_20230926_0_L2A",
     houses: {
       roofs: { small: ["#CE8564", "#CE8564", "#D8AA8A", "#C57B5C", "#D9CFBC"], large: ["#D9CFBC", "#B3AEA3", "#CE8564", "#F3EEE6"] },
@@ -80,9 +80,9 @@ const RIVIERA: GroundPaint = {
       hasGardens: true,
     },
   },
-  sky: { light: { haze: "#D2E3EF", zenith: "#5B9BD6" }, dark: { haze: "#20272E", zenith: "#070A12" } },
+  sky: { light: { haze: "#C6DCEE", zenith: "#4C8FD0" }, dark: { haze: "#20272E", zenith: "#070A12" } },
   // By eye beside photographs of the 2024 race from La Rascasse and the chicane.
-  daylight: { sky: "#E6EEF7", bounce: "#D2CABB", sun: "#FFF8EC", sea: "#14639A", shoal: "#35B4B8", fill: 1.7, exposure: 1.2 },
+  daylight: { sky: "#E6EEF7", bounce: "#D2CABB", sun: "#FFF8EC", sea: "#135887", shoal: "#35B4B8", fill: 1.7, exposure: 1.2 },
   trees: [PINE_MODEL, PINE_MODEL, PALM_MODEL],
 };
 
