@@ -76,10 +76,13 @@ fix reaches all of them; the city has to be baked again after one. Hand correcti
 the map view where it draws a real road, on painted ground with sectors off.
 
 A pit lane is an entry in `src/data/pit-lanes.ts`: its edges, lines and garages in metres along
-the lap and off the centreline. `buildPitLaneGeometry` turns it into two meshes, the paved
-surface and what stands beside it, wherever the road is drawn paved. The barrier leaves the
-road's pit side alone along it, and the edge line opens where the lane joins. The race does
-not use it yet.
+the lap and off the centreline. `buildPitLaneGeometry` turns it into three meshes, the paved
+surface, what stands beside it and the teams' name boards, wherever the road is drawn paved.
+Garages and pit wall stands go to `PIT_ORDER` in `lib/race/f1-teams`, last year's champions
+nearest the entry. The same entry holds the start zone: the chequered finish line, the gantry's
+two feet, and how many boxes the grid has and which side pole is on. The barrier leaves the
+road's pit side alone along the lane, and the edge line opens where it joins. The race does
+not use the lane yet.
 
 ## Barriers
 
@@ -93,7 +96,8 @@ lines cover less than half of the lap's two sides the map is too thin to trust, 
 manifest has none. Race view then stands a generic wall and fence beside the road only on
 `src/data/walled-circuits.ts`, the circuits that do run between walls; the rest get nothing.
 A road without a wall gets a bank of ground up to its edge (`buildBankGeometry`), or the raised
-ribbon would show its side. OSM's tags can be loose, so
+ribbon would show its side. On painted ground the bank and the strip next to the road read the
+same paint as the terrain, so grass and run-off reach the white line. OSM's tags can be loose, so
 `barriers.kinds` says what they stand for on one circuit: Bahrain's walls and fences are guardrail. Its
 tyre walls are not mapped at all: they were read off satellite imagery unrolled along each rail, with
 their depth in rows, and drawn into `barriers.add`.
@@ -259,7 +263,11 @@ air and counts footprints crossing a retaining wall.
 
 `lib/race/race-sim` is pure and deterministic: a fixed `dt`, a seed per circuit, no
 allocation per step. Cars follow the racing line at their own pace; a car that catches
-another either finds room beside it or queues behind it. Each car keeps a ring of
+another either finds room beside it or queues behind it. The line (`lib/track/racing-line`) is
+the path that bends least within the road, pulled back to the middle over 40 m. That figure was
+fitted to car positions from qualifying at Sakhir in 2024 (openf1.org): half of the lap lies
+within 1.2 m of them. A lane is a distance off that line, not off the centreline, so two cars
+keep theirs while the line swings across the road. Each car keeps a ring of
 (distance, time) samples so gaps are timed — how long ago the car ahead stood where
 this car stands now — rather than estimated from distance over speed.
 
