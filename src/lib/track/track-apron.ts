@@ -248,7 +248,7 @@ export function buildTrackApronGeometry(
 }
 
 /** How far out the bank meets the ground, and how deep it digs in there. */
-const BANK_WIDTH_M = 6;
+const BANK_WIDTH_M = 3;
 const BANK_DIG_M = 0.3;
 
 /** The ground coming up to the road's edge: without a wall there, the raised ribbon shows its side. */
