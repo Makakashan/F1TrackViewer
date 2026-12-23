@@ -112,7 +112,7 @@
       "way/686696686",
       "relation/19530400"
     ],
-    "top": { "relation/2093796": 31.5 },
+    "top": {"relation/2093796": 31.5, "way/447008627": 40, "way/160004394": 43, "relation/8269572": 30},
     "add": [
       {
         "id": "override/lexotique-plein-sud",
