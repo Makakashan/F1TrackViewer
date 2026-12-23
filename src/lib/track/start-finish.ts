@@ -360,6 +360,13 @@ export interface GantryFrame {
 /** "checkered" is the map symbol: a tall beam in start/finish squares. */
 export type GantryStyle = "checkered" | "plain";
 
+/** A gantry as it stands: where its feet are across the road, clear of the asphalt. */
+export interface BuiltGantry {
+  fromM: number;
+  toM: number;
+  color: string;
+}
+
 export function gantryFrame(
   curve: THREE.CatmullRomCurve3,
   s: number,
@@ -412,7 +419,14 @@ export function buildStartFinishGantryGeometry(
   halfWidth: HalfWidth,
   topRaise: number,
   style: GantryStyle = "checkered",
+  built?: BuiltGantry,
 ): StartFinishGantryGeometries {
+  const frame = gantryFrame(curve, s, halfWidth, topRaise, style);
+  if (built) {
+    frame.center.addScaledVector(frame.across, (built.fromM + built.toM) / 2);
+    frame.span = built.toM - built.fromM;
+  }
+  const plain = new THREE.Color(built?.color ?? "#3f3f43");
   const {
     center,
     tangent,
@@ -425,7 +439,7 @@ export function buildStartFinishGantryGeometry(
     beamDepth,
     baseY,
     beamCenterY,
-  } = gantryFrame(curve, s, halfWidth, topRaise, style);
+  } = frame;
 
   function createBoxGeometry(
     boxCenter: THREE.Vector3,
@@ -528,7 +542,7 @@ export function buildStartFinishGantryGeometry(
     // Colours are always written so both styles share one material.
     const color: [number, number, number] =
       style === "plain"
-        ? [0.05, 0.05, 0.058]
+        ? [plain.r, plain.g, plain.b]
         : i % 2 === 0
           ? [0.96, 0.96, 0.92]
           : [0.015, 0.015, 0.018];

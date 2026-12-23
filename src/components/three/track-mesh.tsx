@@ -660,15 +660,15 @@ export default function TrackMesh({
     onStartFinishPlacement?.(startFinishPlacement);
   }, [onStartFinishPlacement, onStartFinishResolved, startFinishPlacement]);
 
-  // Race view paints the line the way it exists on the circuit.
+  // A paved road gets the line the way it exists on the circuit; the map gets a symbol.
   const startFinishGeometry = useMemo(
     () =>
-      raceView
+      paved
         ? buildStartLineGeometry(
             curve,
             startFinishPlacement.s,
             halfWidth,
-            TRACK_PAINT_RAISE,
+            raceView ? TRACK_PAINT_RAISE : MAP_PAINT_RAISE,
           )
         : buildStartFinishGeometry(
             curve,
@@ -676,7 +676,7 @@ export default function TrackMesh({
             markerHalfWidth,
             MAP_PAINT_RAISE,
           ),
-    [raceView, curve, startFinishPlacement.s, halfWidth, markerHalfWidth],
+    [paved, raceView, curve, startFinishPlacement.s, halfWidth, markerHalfWidth],
   );
 
   const startGridGeometry = useMemo(
@@ -1268,9 +1268,9 @@ export default function TrackMesh({
 
       <mesh geometry={startFinishGeometry} renderOrder={TRACK_OVERLAY_RENDER_ORDER}>
         <meshBasicMaterial
-          key={raceView ? "start-line" : "start-finish-checkered"}
-          vertexColors={!raceView}
-          color={raceView ? "#f2f4f7" : "#ffffff"}
+          key={paved ? "start-line" : "start-finish-checkered"}
+          vertexColors={!paved}
+          color={paved ? "#f2f4f7" : "#ffffff"}
           side={THREE.DoubleSide}
           depthTest
           depthWrite={false}
