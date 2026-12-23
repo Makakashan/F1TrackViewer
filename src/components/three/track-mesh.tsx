@@ -565,7 +565,8 @@ export default function TrackMesh({
       curve,
       halfWidth,
       TRACK_SURFACE_RAISE + 0.02,
-      samples,
+      // A thin bright line shows every corner of a coarse bend.
+      samples * 3,
       undefined,
       (s, sign) =>
         !!hiddenAt?.(s) || (sign > 0 && !!pitLane && opensToPitLane(pitLane, s, lapLengthM)),
