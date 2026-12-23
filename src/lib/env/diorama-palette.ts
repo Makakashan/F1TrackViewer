@@ -79,7 +79,7 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     prop: DIORAMA_COLORS.building,
     model: "#FFFFFF",
     pool: DIORAMA_COLORS.waterTop,
-    pitch: DIORAMA_COLORS.landuseGrass,
+    pitch: "#7BA562",
     // Barely green: a quarter of the way from ground to wood, enough to say "not pavement".
     park: "#CEDBD2",
     plinth: DIORAMA_COLORS.plinth,
