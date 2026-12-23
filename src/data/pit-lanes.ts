@@ -70,65 +70,94 @@ export const PIT_LANES: Record<string, PitLane> = {
     // Counted on the imagery. The front box is on the left, where the racing line is.
     grid: { poleSide: -1, boxes: 35 },
   },
-  // Measured on the FIA's own plan of the pits, laid over satellite imagery by its buildings:
+  // Measured on the FIA's own plan of the pits, laid over satellite imagery by the pool's corner and the road:
   // fia.com, 2024 Monaco Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing and Red Zone".
   // The way out and the start line are off the plan in the 2026 media kit.
   // The garages back on to the road, and the lane runs behind them along the harbour.
   "mc-1929": {
     lane: [
-      { atM: monaco(-284), inner: 24.3, outer: 36.4 },
-      { atM: monaco(-266), inner: 24.3, outer: 33.6 },
-      { atM: monaco(-236), inner: 24.3, outer: 34.3 },
-      { atM: monaco(-211), inner: 24.3, outer: 36.3 },
-      { atM: monaco(-176), inner: 24.3, outer: 35 },
-      { atM: monaco(-131), inner: 24.3, outer: 35 },
-      { atM: monaco(-91), inner: 24.3, outer: 36 },
-      { atM: monaco(-46), inner: 24.3, outer: 36 },
-      { atM: monaco(-36), inner: 26, outer: 33 },
-      { atM: monaco(-24), inner: 23.5, outer: 29.5 },
-      { atM: monaco(-10), inner: 16.8, outer: 22 },
-      { atM: monaco(0), inner: 11.5, outer: 16.5 },
-      { atM: monaco(5), inner: null, outer: 14.8 },
-      { atM: monaco(14), inner: null, outer: 9.4 },
-      { atM: monaco(19), inner: null, outer: null },
+      { atM: monaco(-281), inner: 27, outer: 40 },
+      { atM: monaco(-277), inner: 25, outer: 37.6 },
+      { atM: monaco(-270), inner: 24, outer: 36 },
+      { atM: monaco(-260), inner: 23, outer: 35 },
+      { atM: monaco(-233), inner: 23, outer: 34.6 },
+      { atM: monaco(-176), inner: 23, outer: 34.1 },
+      { atM: monaco(-100), inner: 23, outer: 33.8 },
+      { atM: monaco(-70), inner: 23, outer: 33.4 },
+      { atM: monaco(-60), inner: 23, outer: 31.5 },
+      { atM: monaco(-52), inner: 22.8, outer: 29 },
+      { atM: monaco(-45), inner: 20.5, outer: 26.3 },
+      { atM: monaco(-40), inner: 19, outer: 24.7 },
+      { atM: monaco(-30), inner: 16.3, outer: 21.8 },
+      { atM: monaco(-20), inner: 13.4, outer: 18.8 },
+      { atM: monaco(-10), inner: 11.2, outer: 16.6 },
+      { atM: monaco(0), inner: 8.9, outer: 14.6 },
+      { atM: monaco(5), inner: 7, outer: 12.4 },
+      { atM: monaco(6), inner: null, outer: 12 },
+      { atM: monaco(16), inner: null, outer: 9.4 },
+      { atM: monaco(28), inner: null, outer: 7.6 },
+      { atM: monaco(46), inner: null, outer: 6.7 },
     ],
-    // Off the lap between La Rascasse and the last corner, then left into the lane.
+    // Off the lap between La Rascasse and the last corner, then left into the lane; the turn-in is OpenF1's.
     entry: {
       points: [
-        [monaco(-349), 4],
-        [monaco(-348.5), 12.3],
-        [monaco(-345.5), 24.8],
-        [monaco(-287.2), 29.6],
-        [monaco(-277.5), 30],
+        [monaco(-349.5), 4.7], [monaco(-345.8), 9.8], [monaco(-343.2), 16], [monaco(-341.8), 23.8], [monaco(-341.6), 29],
+        [monaco(-341.9), 35.7], [monaco(-285.7), 36.8], [monaco(-279.5), 35.3], [monaco(-274.5), 34.1],
       ],
       widthM: 9,
     },
+    // Where cars leaving the pits drove in 2025 practice, by OpenF1's positions: they rejoin past Sainte Dévote.
+    exit: {
+      points: [
+        [monaco(154.1), 4.1], [monaco(161.9), 4.1], [monaco(169.7), 4.9], [monaco(177.5), 6.1],
+        [monaco(184.3), 8.3], [monaco(191.4), 11.4], [monaco(199.6), 14.8], [monaco(223.8), 14.3],
+        [monaco(232.7), 10.5], [monaco(241.3), 6.5], [monaco(248.5), 3.5], [monaco(256.3), 2.4],
+      ],
+      widthM: 5.2,
+      // Bare concrete behind the kerb: commons.wikimedia.org/wiki/File:2013_Monaco_Grand_Prix_-_Sunday_(15272209777).jpg
+      island: { fromM: monaco(195.4), toM: monaco(231.8), reach: 0.62 },
+    },
     garages: {
-      offsetM: 24.3,
+      // Their front is 2.2 m before it, on the drawing's line at 23.
+      offsetM: 20.8,
       facesAway: true,
       rows: [
-        { fromM: monaco(-237), toM: monaco(-114.5), teams: 7 },
-        { fromM: monaco(-100.5), toM: monaco(-49), teams: 3 },
+        { fromM: monaco(-245), toM: monaco(-128.5), teams: 7 },
+        { fromM: monaco(-115.5), toM: monaco(-67.5), teams: 3 },
       ],
     },
     building: {
-      backM: 12.3,
+      backM: 11,
       heightM: 10,
       spans: [
-        [monaco(-284), monaco(-114.5)],
-        [monaco(-100.5), monaco(-31)],
+        [monaco(-278), monaco(-245)],
+        [monaco(-245), monaco(-128.5)],
+        [monaco(-115.5), monaco(-67.5)],
+        [monaco(-67.5), monaco(-51)],
       ],
     },
     paving: "#6e625b",
-    outerWall: true,
-    // Teams watch from the start straight, across the building from their cars.
-    wall: { fromM: monaco(-284), toM: monaco(0) },
+    outerRail: true,
+    // The edge is off the same plan; lamps and scaffolds stand about where 2022's photographs have them:
+    // commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Pit_Lane_(54799715330).jpg
+    terrace: {
+      edge: [
+        [monaco(-276), 42.3], [monaco(-270), 40.6], [monaco(-260), 39.9], [monaco(-230), 39.6], [monaco(-200), 39.7],
+        [monaco(-170), 39.5], [monaco(-150), 39.3], [monaco(-124), 39.2],
+      ],
+      onward: [[monaco(-114), 37.6], [monaco(-72), 37], [monaco(-64), 34], [monaco(-56), 31.2]],
+      lamps: [monaco(-262), monaco(-232), monaco(-202), monaco(-172), monaco(-142)],
+      decks: [monaco(-247), monaco(-198), monaco(-166)],
+    },
+    // No stands on it: they are inside, a floor over the garages, and look out on the lane.
+    // williamsf1.com, "Five things to know ahead of the Monaco Grand Prix".
+    wall: { fromM: monaco(-281), toM: monaco(5) },
     lines: [
       // Where the speed limit starts and ends.
-      { points: [[monaco(-282), 24.5], [monaco(-282), 36]] },
-      { points: [[monaco(0), 11.6], [monaco(0), 16.4]] },
-      // Pit exit keeps right of this line down to Sainte Dévote.
-      { points: [[monaco(5), 5.6], [monaco(34), 4], [monaco(94), 3.2], [monaco(154), 3], [monaco(204), 3]] },
+      { points: [[monaco(-289), 31], [monaco(-290), 41]] },
+      { points: [[monaco(0), 8.9], [monaco(0), 14.6]] },
+      // Cars from the pits keep right of this one until they are round Sainte Dévote.
+      { points: [[monaco(6), 6], [monaco(16), 4], [monaco(30), 2.6], [monaco(50), 2], [monaco(140), 1.8], [monaco(154), 1.6]], yellow: true },
     ],
     // The footbridge's shape: commons.wikimedia.org/wiki/File:Grid_de_largada_(3530968433).jpg
     // Its black hoarding, and the lights on an arm before it: the 2025 pole lap's onboard, formula1.com.
