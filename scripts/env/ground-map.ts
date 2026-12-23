@@ -179,7 +179,10 @@ export async function bakeGroundMap(
   const onPlane = (points: [number, number][]) => points.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
   const surveyed = (kind: Exclude<keyof GroundSurvey, "art">) => survey[kind].map(onPlane);
   const surfaces = (kind: SurfaceWay["kind"]) => ways.surfaces.filter((way) => way.kind === kind);
-  const streets = drawnStreets(ways.streets, ways.surfaces, plane);
+  const drawnWays = drawnStreets(ways.streets, ways.surfaces, plane);
+  // A promenade is paved in pale stone, not tarmac.
+  const isWalk = (way: StreetWay) => way.highway === "pedestrian" && !way.area;
+  const [walks, streets] = [drawnWays.filter(isWalk), drawnWays.filter((way) => !isWalk(way))];
 
   const field = (longest: number) => {
     const scale = longest / Math.max(widthM, depthM);
@@ -245,6 +248,7 @@ export async function bakeGroundMap(
   const bare = field(BROAD_PX);
   for (const mask of ways.masks) if (mask.kind === "bare") bare.add([onPlane(mask.polygon)]);
   for (const way of ways.shore) if (way.kind === "coastline") bare.line(onPlane(way.points), 2 * SHORE_BARE_M);
+  for (const way of walks) bare.line(onPlane(way.points), way.lanes);
   bare.values.forEach((metres, i) => {
     lawns.values[i] = Math.min(lawns.values[i], -metres);
   });
