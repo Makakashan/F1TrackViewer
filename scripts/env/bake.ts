@@ -617,7 +617,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     Math.round(BELT_BUDGET.city.triangles * KIT_BUDGET_SHARE),
   );
   const kitHousePaths = new Set(kitHouses.map((model) => model.path));
-  bakeBuildings(prepared, buildings, kit.taken, await loadCityColors(circuitId));
+  const tags = new Map(buildingWays.map(({ id, tags }) => [id, tags.building ?? "yes"]));
+  bakeBuildings(prepared, buildings, kit.taken, await loadCityColors(circuitId), (id) => tags.get(id) ?? "yes");
   const kitPlinths = bakeKitPlinths(kit, buildings.meshes, standOn, corridor);
 
   // Berthed from the harbour survey, the kit's houses, then whatever the

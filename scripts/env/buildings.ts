@@ -10,6 +10,7 @@ import type { BuildingWay } from "./overpass";
 import type { Ground } from "./ground";
 import type { KitResult } from "./kit";
 import type { PierDeck } from "./piers";
+import { baysAlong, dressWall, type Facade, facadeFor } from "./facades";
 import { type GalleryCut, type GalleryHollow, MOUTH_FRONT_M } from "./gallery";
 
 /** Ground the track corridor owns; a footprint inside it is pushed out. */
@@ -489,6 +490,8 @@ export function bakeBuildings(
   /** Footprints a kit model has already taken; their roofs come with it. */
   taken: Set<string>,
   colorsOf: ((id: string) => BuildingColors) | null = null,
+  /** The map's `building` tag, by id. */
+  tagOf: (id: string) => string = () => "yes",
 ): void {
   const meshes = result.meshes;
   const tops = prepared.map((building) => building.base + building.heightM);
@@ -513,7 +516,9 @@ export function bakeBuildings(
     let seed = 0;
     for (let i = 0; i < id.length; i++) seed = (seed * 31 + id.charCodeAt(i)) % 1_000_003;
     const roofTone = ROOF_TONE.low + (ROOF_TONE.high - ROOF_TONE.low) * hashAt(seed, 0);
-    extrude(meshes[belt], wallRing, footAt, top, near ? PARAPET_M : 0, roofTone, inside, colorsOf?.(id));
+    const colors = colorsOf?.(id);
+    const facade = colors && facadeFor({ building: tagOf(id), surveyed: colors.facade, isTiled: colors.isTiled, heightM, baseM: base, seed });
+    extrude(meshes[belt], wallRing, footAt, top, near ? PARAPET_M : 0, roofTone, inside, colors, facade);
     result.built++;
   }
 }
@@ -905,6 +910,7 @@ export function extrude(
   /** Per ring edge (point i to i + 1): inside a roof another piece continues, so no rim. */
   inside?: boolean[],
   colors?: BuildingColors,
+  facade?: Facade | null,
 ): void {
   mesh.tint = colors?.wall;
   const contour = ring.map((point) => new Vector2(point.x, -point.z));
@@ -917,6 +923,7 @@ export function extrude(
   const orderedInside = (i: number): boolean =>
     !!inside && (clockwise ? inside[(2 * ring.length - 2 - i) % ring.length] : inside[i]);
 
+  const bays = facade && baysAlong(ordered, facade.bayM);
   const wallTop = top + parapetM;
   for (let i = 0; i < ordered.length; i++) {
     const j = (i + 1) % ordered.length;
@@ -925,7 +932,11 @@ export function extrude(
     const rim = parapetM > 0 && !orderedInside(i);
     const wall = rim ? wallTop : top;
     mesh.tone = 1;
+    const first = mesh.positions.length / 3;
     addFlatQuad(mesh, a.x, orderedBase[i], a.z, b.x, orderedBase[j], b.z, b.x, wall, b.z, a.x, wall, a.z);
+    // Nobody sees a wall inside the block, so it is not worth its bytes.
+    const along = orderedInside(i) ? null : bays?.[i];
+    if (facade && along) dressWall(mesh, first, a, b, along, facade);
     if (rim) {
       // Inside face of the rim, seen from anywhere above the roof.
       mesh.tone = RIM_TONE;

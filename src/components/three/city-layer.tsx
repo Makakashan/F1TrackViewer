@@ -9,6 +9,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 import { BAKED_MESH_COLORS, WATER_ROUGHNESS, type BakedMeshKind } from "@/lib/env/diorama-palette";
+import { paintFacades } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts, paintShoals } from "@/lib/env/outskirts";
@@ -279,6 +280,9 @@ export default function CityLayer({
               if (node instanceof THREE.Mesh && node.name === "water") paintShoals(node.material, around.outskirts, nearPaint, daylight.shoal);
             });
           }
+          gltf.scene.traverse((node) => {
+            if (node instanceof THREE.Mesh && node.name === "building" && node.geometry.hasAttribute("uv")) paintFacades(node.material);
+          });
           paintForTheme(gltf.scene, themeRef.current, manifest.ground?.daylight?.sea);
           liftDecals(gltf.scene);
           setTerrainOnly(gltf.scene, terrainOnlyRef.current);

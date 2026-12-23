@@ -1,20 +1,25 @@
 /**
  * A city painted in its own colours: each roof as a survey read it from above, and walls
- * that go with it. A circuit without a survey keeps the one pale building colour.
+ * that go with it, or as a photograph has them. A circuit without a survey keeps the one pale building colour.
  */
 
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Color } from "three";
 
+import type { FacadeKind } from "../../src/lib/env/facade-paint";
+
 type Rgb = [number, number, number];
 
 export interface BuildingColors {
   roof: Rgb;
   wall: Rgb;
+  isTiled: boolean;
+  /** Where somebody has seen the wall. */
+  facade?: FacadeKind;
 }
 
-const SURVEYS_DIR = join(new URL("../..", import.meta.url).pathname, "scripts", "roof-surveys");
+const SCRIPTS_DIR = join(new URL("../..", import.meta.url).pathname, "scripts");
 
 /** Under the light the scene gives them, not as the picture has them: that one is in the sun. */
 const ROOFS = {
@@ -45,15 +50,23 @@ function hash(id: string): number {
 
 /** Colours by building id, or null where nobody surveyed the roofs. */
 export async function loadCityColors(circuitId: string): Promise<((id: string) => BuildingColors) | null> {
-  const text = await readFile(join(SURVEYS_DIR, `${circuitId}.json`), "utf8").catch(() => null);
+  const survey = (of: string) => readFile(join(SCRIPTS_DIR, `${of}-surveys`, `${circuitId}.json`), "utf8").catch(() => null);
+  const [text, walls] = await Promise.all([survey("roof"), survey("facade")]);
   if (!text) return null;
+  const seen: Record<string, { kind: FacadeKind; wall: string }> = walls ? JSON.parse(walls).walls : {};
   const { roofs } = JSON.parse(text) as { roofs: Record<RoofKind, string[]> };
   const kinds = new Map(
     Object.entries(roofs).flatMap(([kind, ids]) => ids.map((id) => [id, kind as RoofKind] as const)),
   );
   return (id) => {
     const kind = kinds.get(id) ?? "stone";
-    const walls = kind === "tile" || kind === "paleTile" ? WALLS.tiled : WALLS.flat;
-    return { roof: linear(ROOFS[kind]), wall: linear(walls[hash(id) % walls.length]) };
+    const isTiled = kind === "tile" || kind === "paleTile";
+    const washes = isTiled ? WALLS.tiled : WALLS.flat;
+    return {
+      isTiled,
+      facade: seen[id]?.kind,
+      roof: linear(ROOFS[kind]),
+      wall: linear(seen[id]?.wall ?? washes[hash(id) % washes.length]),
+    };
   };
 }
