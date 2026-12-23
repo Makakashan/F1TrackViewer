@@ -13,11 +13,13 @@ import { paintFacades } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts, paintShoals } from "@/lib/env/outskirts";
+import { buildTrees } from "@/lib/env/trees";
 import {
   beyondUrls,
   CITY_BELT_ORDER,
   cityBeltUrl,
   groundUrls,
+  treesUrl,
   type BeyondMap,
   type CityBelt,
   type CityManifest,
@@ -77,13 +79,14 @@ interface Beyond {
   houses: Int16Array;
 }
 
+async function numbers(url: string): Promise<Int16Array> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  return new Int16Array(await res.arrayBuffer());
+}
+
 async function loadBeyond(circuitId: string, beyond: BeyondMap): Promise<Beyond> {
   const urls = beyondUrls(circuitId, beyond);
-  const numbers = async (url: string) => {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`${url}: ${res.status}`);
-    return new Int16Array(await res.arrayBuffer());
-  };
   const loader = new THREE.TextureLoader();
   const [heights, houses, paint, nearPaint, nearRoads] = await Promise.all([
     numbers(urls.heights),
@@ -297,6 +300,21 @@ export default function CityLayer({
         } catch (err) {
           if (!cancelled) setError(`${belt}: ${String(err)}`);
           return;
+        }
+      }
+      if (manifest.ground?.trees) {
+        const trees = await numbers(treesUrl(manifest.circuitId, manifest.ground.trees)).catch((err) => {
+          console.warn(`city layer: no trees: ${String(err)}`);
+          return null;
+        });
+        if (cancelled) return;
+        if (trees) {
+          const group = new THREE.Group().add(...buildTrees(trees));
+          group.name = "trees";
+          paintForTheme(group, themeRef.current);
+          setTerrainOnly(group, terrainOnlyRef.current);
+          root.add(group);
+          loaded.push(group);
         }
       }
       meetLight?.(root.getObjectsByProperty("name", "terrain").filter((node) => node instanceof THREE.Mesh));

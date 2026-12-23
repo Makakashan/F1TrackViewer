@@ -166,6 +166,8 @@ export async function bakeGroundMap(
     streets: StreetWay[];
     surfaces: SurfaceWay[];
     houses: BuildingWay[];
+    /** Ground under the trees of a wood: a round of it to a tree. */
+    woods: (Point & { acrossM: number })[];
     /** Paving and bare ground nobody has mapped, drawn by hand in `overrides.json`. */
     masks: NonNullable<CityOverrides["masks"]>;
   },
@@ -245,6 +247,7 @@ export async function bakeGroundMap(
   if (paint.beyond.houses.hasGardens) {
     await plantGardens(lawns, { minX, minZ, widthM, depthM }, plane, ways.houses, streets, paved, onPlane(coords), LAP_CLEAR_M);
   }
+  for (const tree of ways.woods) lawns.line([tree, tree], tree.acrossM);
   const bare = field(BROAD_PX);
   for (const mask of ways.masks) if (mask.kind === "bare") bare.add([onPlane(mask.polygon)]);
   for (const way of ways.shore) if (way.kind === "coastline") bare.line(onPlane(way.points), 2 * SHORE_BARE_M);

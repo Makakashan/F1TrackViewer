@@ -77,6 +77,8 @@ export interface GroundMap {
   base: string;
   /** The country past the rectangle; without it the block ends at its cut face. */
   beyond?: BeyondMap;
+  /** Int16, five to a tree, the ones by the lap first; see `buildTrees`. */
+  trees?: string;
   /** Haze is what the land dissolves into, and the sky down to the horizon. */
   sky: Record<"light" | "dark", { haze: string; zenith: string }>;
   /** Where it is day whatever the theme. */
@@ -126,6 +128,10 @@ export function cityBeltUrl(circuitId: string, belt: CityBelt): string {
 
 export function groundUrls(circuitId: string, ground: GroundMap) {
   return [...ground.layers, ground.art].map(({ file }) => `${cityBaseUrl(circuitId)}/${file}`);
+}
+
+export function treesUrl(circuitId: string, file: string): string {
+  return `${cityBaseUrl(circuitId)}/${file}`;
 }
 
 export function beyondUrls(circuitId: string, { heights, paint, outskirts }: BeyondMap) {
