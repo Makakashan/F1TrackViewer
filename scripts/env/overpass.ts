@@ -595,16 +595,20 @@ export async function fetchGreenWays(
   return ways;
 }
 
-/** Paving that is not a street: car parks, aprons, other racing tarmac. */
+/** Metres across, runway shoulders and all, where OSM only draws the middle. */
+export const AIRFIELD_WIDTH_M = { runway: 60, taxiway: 25 };
+
+/** Paving that is not a street: car parks, airfields, other racing tarmac. */
 export interface SurfaceWay {
   id: string;
-  kind: "paved" | "raceway" | "kart";
+  kind: "paved" | "raceway" | "kart" | "runway" | "taxiway";
   points: [number, number][];
 }
 
 function surfaceKind(tags: Record<string, string>): SurfaceWay["kind"] | null {
   if (tags.highway === "raceway") return tags.sport === "karting" ? "kart" : "raceway";
   if (tags.amenity === "parking" || tags.aeroway === "apron") return "paved";
+  if (tags.aeroway === "runway" || tags.aeroway === "taxiway") return tags.aeroway;
   return null;
 }
 
@@ -627,7 +631,7 @@ export async function fetchSurfaceWays(
 (
   way["highway"="raceway"](${box});
   way["amenity"="parking"](${box});
-  way["aeroway"="apron"](${box});
+  way["aeroway"~"^(apron|runway|taxiway)$"](${box});
 );
 out geom tags;`);
   const ways: SurfaceWay[] = [];

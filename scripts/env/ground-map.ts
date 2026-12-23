@@ -11,7 +11,7 @@ import sharp from "sharp";
 import type { GroundMap } from "../../src/lib/env/city-loader";
 import { DistanceField, type Point } from "./distance-field";
 import { pointInPolygon, type CityOverrides } from "./overrides";
-import type { GreenWay, StreetWay, SurfaceWay } from "./overpass";
+import { AIRFIELD_WIDTH_M, type BuildingWay, type GreenWay, type ShoreWay, type StreetWay, type SurfaceWay } from "./overpass";
 import { PALM_MODEL } from "./palm";
 import { PINE_MODEL } from "./pine";
 import type { ScenePlane } from "./plane";
@@ -87,13 +87,22 @@ const EDGE_FADE_M = 260;
 const RACEWAY_WIDTH_M = 12;
 const KART_WIDTH_M = 8;
 
+const nodeKey = ([lon, lat]: [number, number]) => `${lon},${lat}`;
+
+/** How many ways pass each node of the map. */
+function countNodes(ways: { points: [number, number][] }[]): Map<string, number> {
+  const uses = new Map<string, number>();
+  for (const way of ways) {
+    for (const node of new Set(way.points.map(nodeKey))) uses.set(node, (uses.get(node) ?? 0) + 1);
+  }
+  return uses;
+}
+
 /** Streets worth drawing: no footways, and no short driveway that leads nowhere. */
 export function drawnStreets(streets: StreetWay[], surfaces: SurfaceWay[], plane: ScenePlane): StreetWay[] {
-  const key = ([lon, lat]: [number, number]) => `${lon},${lat}`;
-  const uses = new Map<string, number>();
-  for (const way of [...streets, ...surfaces]) {
-    for (const point of new Set(way.points.map(key))) uses.set(point, (uses.get(point) ?? 0) + 1);
-  }
+  const uses = countNodes([...streets, ...surfaces]);
+  // A driveway into a garage under the hill leads nowhere the ground shows.
+  const usesInSight = countNodes([...streets.filter((way) => !way.offGround), ...surfaces]);
   return streets.filter((way) => {
     if (way.offGround || FOOTWAYS.has(way.highway)) return false;
     if (way.area) return true;
@@ -102,7 +111,8 @@ export function drawnStreets(streets: StreetWay[], surfaces: SurfaceWay[], plane
       const [a, b] = [way.points[i - 1], way.points[i]];
       length += Math.hypot(plane.x(b[0]) - plane.x(a[0]), plane.z(b[1]) - plane.z(a[1]));
     }
-    const loose = [way.points[0], way.points[way.points.length - 1]].some((end) => uses.get(key(end)) === 1);
+    const seen = way.highway === "service" ? usesInSight : uses;
+    const loose = [way.points[0], way.points[way.points.length - 1]].some((end) => seen.get(nodeKey(end)) === 1);
     return length >= STUB_M || !loose;
   });
 }
@@ -207,7 +217,14 @@ export async function bakeGroundMap(
 
   // Between the barriers the survey is what there is; the map's roads there are a line down the middle.
   const tarmac = field(FINE_PX);
-  for (const way of streets) if (!way.area) tarmac.line(onPlane(way.points), way.lanes);
+  const joined = countNodes(streets);
+  const isEnd = (point: [number, number]) => joined.get(nodeKey(point)) === 1;
+  for (const { area, points, lanes } of streets) {
+    if (!area) tarmac.line(onPlane(points), lanes, { from: isEnd(points[0]), to: isEnd(points[points.length - 1]) });
+  }
+  for (const kind of ["runway", "taxiway"] as const) {
+    for (const way of surfaces(kind)) tarmac.line(onPlane(way.points), AIRFIELD_WIDTH_M[kind]);
+  }
   tarmac.cut(lap);
 
   const asphalt = field(FINE_PX);

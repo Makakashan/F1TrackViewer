@@ -48,12 +48,22 @@ export class DistanceField {
     this.values[i] = Math.max(this.values[i], Math.min(this.rangeM, distance));
   }
 
-  /** A road of one width. */
-  line(points: Point[], widthM: number) {
+  /** A road of one width. Its ends are round, to join the next one, unless they are cut square. */
+  line(points: Point[], widthM: number, square = { from: false, to: false }) {
     for (let k = 1; k < points.length; k++) {
-      this.near(points[k - 1], points[k], widthM / 2 + this.rangeM, (i, distance) =>
-        this.raise(i, widthM / 2 - distance),
-      );
+      const [a, b] = [points[k - 1], points[k]];
+      const length = Math.hypot(b.x - a.x, b.z - a.z);
+      this.near(a, b, widthM / 2 + this.rangeM, (i, distance) => {
+        let inside = widthM / 2 - distance;
+        if (length > 0 && ((square.from && k === 1) || (square.to && k === points.length - 1))) {
+          const x = this.origin.x + ((i % this.width) + 0.5) * this.texelM - a.x;
+          const z = this.origin.z + (Math.floor(i / this.width) + 0.5) * this.texelM - a.z;
+          const along = (x * (b.x - a.x) + z * (b.z - a.z)) / length;
+          if (square.from && k === 1) inside = Math.min(inside, along);
+          if (square.to && k === points.length - 1) inside = Math.min(inside, length - along);
+        }
+        this.raise(i, inside);
+      });
     }
   }
 
