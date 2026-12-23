@@ -64,6 +64,9 @@ export type BakedMeshKind =
  * Baked mesh colours per theme. The light set is in the GLB, the dark set is applied
  * by `city-layer.tsx`. `model` is white because kit houses carry vertex colour.
  */
+/** A sheen, not a mirror: glossier, the sun's glint covers the whole bay from a height. */
+export const WATER_ROUGHNESS = 0.6;
+
 export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, string>> = {
   light: {
     terrain: DIORAMA_COLORS.terrain,
