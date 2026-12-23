@@ -258,6 +258,39 @@
       ],
       "depthM": 5.0,
       "note": "Grandstand A"
+    },
+    {
+      "kind": "block",
+      "front": [
+        [7.4218358, 43.7339969],
+        [7.4218436, 43.7339754]
+      ],
+      "depthM": 10.3,
+      "heightM": 5.4,
+      "color": "#8b9197",
+      "note": "Between the pits' garages 09 and 10: two floors of team rooms"
+    },
+    {
+      "kind": "block",
+      "front": [
+        [7.4217964, 43.7340132],
+        [7.4218042, 43.7339918]
+      ],
+      "depthM": 7.5,
+      "heightM": 2.7,
+      "color": "#dcddd9",
+      "note": "Between the pits' garages 09 and 10: toilets"
+    },
+    {
+      "kind": "block",
+      "front": [
+        [7.4218016, 43.734085],
+        [7.4218111, 43.7340581]
+      ],
+      "depthM": 6.2,
+      "heightM": 5.4,
+      "color": "#8b9197",
+      "note": "Between the pits' garages 09 and 10: five modules on two floors"
     }
   ],
   "props": [
