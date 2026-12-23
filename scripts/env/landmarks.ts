@@ -32,6 +32,10 @@ export type Landmark = { note?: string } & (
   | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
   /** A retaining wall on arches, walked with the open side on the left. `tops` are the wall's heights over the sea at the line's points. */
   | { kind: "arcade"; line: LonLat[]; tops: number[]; footM: number; everyM: number; archM: number }
+  /** A roof swept up from a square with its corners cut to a lantern. Heights over the sea. */
+  | { kind: "dome"; centre: LonLat; headingDeg: number; halfM: number; footM: number; eaveM: number; topM: number; color: string }
+  /** An open belfry under a little dome and a finial. Heights over the sea; the dome starts at `capM`. */
+  | { kind: "turret"; centre: LonLat; radiusM: number; footM: number; capM: number; topM: number; color?: string; cap?: string }
 );
 
 /** Glass set back behind the edges of its floors. */
@@ -558,6 +562,52 @@ function arcade(b: Builder, line: Vector2[], tops: number[], foot: number, every
   }
 }
 
+/** Corners of a square with a third of each side cut off its corners, half a side being one. */
+const CUT_SQUARE = [[-0.55, -1], [0.55, -1], [1, -0.55], [1, 0.55], [0.55, 1], [-0.55, 1], [-1, 0.55], [-1, -0.55]];
+const OCTAGON = CUT_SQUARE.map((_, k) => [Math.cos(((k + 0.5) * Math.PI) / 4), Math.sin(((k + 0.5) * Math.PI) / 4)]);
+
+/** Walls and roofs turned round an axis: `profile` is reach and height, from the foot up. */
+function turned(b: Builder, f: Frame, plan: number[][], profile: [number, number][], color: string) {
+  for (let i = 1; i < profile.length; i++) {
+    const [[r0, y0], [r1, y1]] = [profile[i - 1], profile[i]];
+    plan.forEach(([u0, v0], k) => {
+      const [u1, v1] = plan[(k + 1) % plan.length];
+      const [mu, mv] = [(u0 + u1) / 2, (v0 + v1) / 2];
+      const out: Facing = [f.along[0] * mu + f.back[0] * mv, 0, f.along[2] * mu + f.back[2] * mv];
+      const rise = y1 - y0;
+      const toward: Facing = [out[0] * rise, r0 - r1, out[2] * rise];
+      b.quad(f.at(u0 * r0, v0 * r0, y0), f.at(u1 * r0, v1 * r0, y0), f.at(u1 * r1, v1 * r1, y1), f.at(u0 * r1, v0 * r1, y1), toward, color);
+    });
+  }
+}
+
+/** Reach and height up a dome's side, of its foot's reach and its whole height. */
+const swept = (reach: number, from: number, to: number, end: number): [number, number][] =>
+  [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => [reach * (end + (1 - end) * Math.cos((t * Math.PI) / 2)), from + (to - from) * Math.sin((t * Math.PI) / 2)]);
+
+function dome(b: Builder, f: Frame, half: number, foot: number, eave: number, top: number, color: string) {
+  const shoulder = eave + (top - eave) * 0.78;
+  turned(b, f, CUT_SQUARE, [[half * 1.06, foot], [half * 1.06, eave]], STONE);
+  turned(b, f, CUT_SQUARE, [[half * 1.06, eave], ...swept(half, eave, shoulder, 0.42)], color);
+  turned(b, f, CUT_SQUARE, [[half * 0.46, shoulder], [half * 0.46, top - 0.9], [0, top]], color);
+}
+
+const TURRET_SIDES = 8;
+
+function turret(b: Builder, f: Frame, radius: number, foot: number, cap: number, top: number, color: string, capColor: string) {
+  const [sill, head] = [cap - radius * 2.4, cap - radius * 0.35];
+  turned(b, f, OCTAGON, [[radius, foot], [radius, sill], [radius * 1.1, sill], [radius * 1.1, sill + 0.4], [0, sill + 0.4]], color);
+  turned(b, f, OCTAGON, [[radius * 0.55, sill + 0.4], [radius * 0.55, head]], ARCH_SHADE);
+  for (let k = 0; k < TURRET_SIDES; k++) {
+    const [u, v] = OCTAGON[k].map((part) => part * radius * 0.88);
+    b.bar(f.at(u, v, sill), f.at(u, v, head), radius * 0.15, color);
+  }
+  turned(b, f, OCTAGON, [[0, head], [radius, head], [radius * 1.15, cap - 0.2], [radius * 1.15, cap], [radius * 0.9, cap]], color);
+  const crown = cap + (top - cap) * 0.7;
+  turned(b, f, OCTAGON, swept(radius * 0.9, cap, crown, 0.08), capColor);
+  b.bar(f.at(0, 0, crown - 0.3), f.at(0, 0, top), 0.12, capColor);
+}
+
 export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundAt: (x: number, z: number) => number): Mesh {
   const b = new Builder();
   const scene = ([lon, lat]: LonLat) => ({ x: plane.x(lon), z: plane.z(lat) });
@@ -588,6 +638,15 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     }
     if (landmark.kind === "arcade") {
       arcade(b, landmark.line.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.tops, landmark.footM, landmark.everyM, landmark.archM);
+      continue;
+    }
+    if (landmark.kind === "dome" || landmark.kind === "turret") {
+      const { x, z } = scene(landmark.centre);
+      const heading = landmark.kind === "dome" ? (landmark.headingDeg * Math.PI) / 180 : 0;
+      const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+      const f: Frame = { at: (u, v, y) => [x + sin * u + cos * v, y, z - cos * u + sin * v], along: [sin, 0, -cos], back: [cos, 0, sin] };
+      if (landmark.kind === "dome") dome(b, f, landmark.halfM, landmark.footM, landmark.eaveM, landmark.topM, landmark.color);
+      else turret(b, f, landmark.radiusM, landmark.footM, landmark.capM, landmark.topM, landmark.color ?? STONE, landmark.cap ?? STONE);
       continue;
     }
     const [from, to] = landmark.front.map(scene);

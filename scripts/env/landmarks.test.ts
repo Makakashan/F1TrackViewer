@@ -86,3 +86,18 @@ test("arches stand under a climbing road, their backs behind its face, and give 
   expect(arcade([20, 11]).positions.length).toBeLessThan(positions.length);
   expect(arcade([11, 11]).positions.length).toBeLessThan(positions.length / 3);
 });
+
+test("a dome and a belfry reach the heights they were given, over their own centre", () => {
+  const over: Landmark[] = [
+    { kind: "dome", centre: [40, 40], headingDeg: 37, halfM: 10, footM: 40, eaveM: 60, topM: 74, color: "#86A795" },
+    { kind: "turret", centre: [40, 40], radiusM: 3, footM: 40, capM: 70, topM: 76 },
+  ];
+  for (const landmark of over) {
+    const { positions, albedo } = buildLandmarks([landmark], plane, () => GROUND);
+    const axis = (k: number) => positions.filter((_, i) => i % 3 === k);
+    expect(Math.abs(Math.max(...axis(1)) - ("topM" in landmark ? landmark.topM : 0))).toBeLessThan(0.2);
+    expect((Math.min(...axis(0)) + Math.max(...axis(0))) / 2).toBeCloseTo(40, 0);
+    expect(positions.every(Number.isFinite)).toBe(true);
+    expect(albedo!.length).toBe(positions.length);
+  }
+});
