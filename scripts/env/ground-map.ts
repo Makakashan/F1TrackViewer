@@ -9,7 +9,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 import type { GroundMap } from "../../src/lib/env/city-loader";
-import { DistanceField } from "./distance-field";
+import { DistanceField, type Point } from "./distance-field";
 import { pointInPolygon, type CityOverrides } from "./overrides";
 import type { GreenWay, StreetWay, SurfaceWay } from "./overpass";
 import type { ScenePlane } from "./plane";
@@ -53,6 +53,8 @@ const SURVEYS_DIR = join(new URL("../..", import.meta.url).pathname, "scripts", 
 const FINE_PX = 2048;
 /** Lawns and car parks are wider than roads, and half the detail holds their edge. */
 const BROAD_PX = 1024;
+/** The run-off's pictures: a letter's stroke is 2 m. */
+const ART_TEXEL_M = 0.6;
 /** Distances are kept this far each side of an edge, and are flat beyond. */
 const EDGE_RANGE_M = 8;
 /** Ways for feet: thinner than the map can hold. */
@@ -85,7 +87,11 @@ export function drawnStreets(streets: StreetWay[], surfaces: SurfaceWay[], plane
 }
 
 /** What lies between the barriers of one lap, traced from above. Rings of lon/lat; a ring within a ring is a hole. */
-type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", [number, number][][]>;
+type Rings = [number, number][][];
+type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & {
+  /** Pictures and letters on the run-off, each laid over the ones before it. */
+  art: { color: string; rings: Rings }[];
+};
 
 async function loadSurvey(circuitId: string): Promise<GroundSurvey> {
   return JSON.parse(await readFile(join(SURVEYS_DIR, `${circuitId}.json`), "utf8")) as GroundSurvey;
@@ -112,7 +118,7 @@ export async function bakeGroundMap(
   const depthM = plane.z(bbox.minLat) - minZ;
 
   const onPlane = (points: [number, number][]) => points.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
-  const surveyed = (kind: keyof GroundSurvey) => survey[kind].map(onPlane);
+  const surveyed = (kind: Exclude<keyof GroundSurvey, "art">) => survey[kind].map(onPlane);
   const surfaces = (kind: SurfaceWay["kind"]) => ways.surfaces.filter((way) => way.kind === kind);
   const streets = drawnStreets(ways.streets, ways.surfaces, plane);
 
@@ -132,6 +138,29 @@ export async function bakeGroundMap(
     });
     await sharp(pixels, { raw: { width, height, channels: 3 } }).webp({ lossless: true }).toFile(join(outDir, file));
     return file;
+  };
+
+  // Many colours, so it is drawn as colour. Its background is the light ground it is painted on.
+  const writeArt = async (file: string) => {
+    const art = survey.art.map(({ color, rings }) => ({ color, rings: rings.map(onPlane) }));
+    const points = art.flatMap(({ rings }) => rings.flat());
+    const span = (axis: "x" | "z") => {
+      const values = points.map((point) => point[axis]);
+      const from = Math.min(...values) - ART_TEXEL_M * 8;
+      const pixels = Math.ceil((Math.max(...values) - from) / ART_TEXEL_M) + 8;
+      return { from, pixels };
+    };
+    const [x, z] = [span("x"), span("z")];
+    const path = (rings: Point[][]) =>
+      rings
+        .map((ring) => `M${ring.map((p) => `${((p.x - x.from) / ART_TEXEL_M).toFixed(2)},${((p.z - z.from) / ART_TEXEL_M).toFixed(2)}`).join("L")}Z`)
+        .join("");
+    const shapes = [{ color: paint.painted, rings: surveyed("paint") }, ...art]
+      .map(({ color, rings }) => `<path fill="${color}" fill-rule="evenodd" d="${path(rings)}"/>`)
+      .join("");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${x.pixels}" height="${z.pixels}"><rect width="100%" height="100%" fill="${paint.concrete}"/>${shapes}</svg>`;
+    await sharp(Buffer.from(svg), { unlimited: true }).removeAlpha().webp({ quality: 90 }).toFile(join(outDir, file));
+    return { file, minX: x.from, minZ: z.from, widthM: x.pixels * ART_TEXEL_M, depthM: z.pixels * ART_TEXEL_M };
   };
 
   const paved = field(BROAD_PX);
@@ -178,5 +207,6 @@ export async function bakeGroundMap(
       { file: await write("ground-broad.webp", [paved, concrete, lawns]), colors: [paint.paved, paint.concrete, paint.green] },
       { file: await write("ground-fine.webp", [painted, tarmac, asphalt]), colors: [paint.painted, paint.tarmac, paint.asphalt] },
     ],
+    art: await writeArt("ground-art.webp"),
   };
 }

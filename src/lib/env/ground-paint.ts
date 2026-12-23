@@ -7,11 +7,14 @@ import type { GroundMap } from "@/lib/env/city-loader";
  * the air alike.
  */
 
-/** One to a layer of the ground map. */
+/** One to a layer of the ground map, then its art. */
 export type GroundTextures = THREE.Texture[];
 
 const PARS = /* glsl */ `#include <map_pars_fragment>
 uniform sampler2D upperMap;
+uniform sampler2D artMap;
+uniform vec2 artFrom;
+uniform vec2 artSize;
 uniform vec3 baseColor;
 uniform vec3 lowerColors[3];
 uniform vec3 upperColors[3];
@@ -29,9 +32,13 @@ vec3 lower = (texture2D(map, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
 vec3 upper = (texture2D(upperMap, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
 lower = smoothstep(-pixel, pixel, lower) * shown;
 upper = smoothstep(-pixel, pixel, upper) * shown;
-vec3 ground = baseColor;
-for (int i = 0; i < 3; i++) ground = mix(ground, lowerColors[i], lower[i]);
-for (int i = 0; i < 3; i++) ground = mix(ground, upperColors[i], upper[i]);
+vec3 art = texture2D(artMap, (onGround - artFrom) / artSize).rgb;
+vec3 ground = mix(baseColor, lowerColors[0], lower[0]);
+ground = mix(ground, art, lower[1]);
+ground = mix(ground, lowerColors[2], lower[2]);
+ground = mix(ground, art, upper[0]);
+ground = mix(ground, upperColors[1], upper[1]);
+ground = mix(ground, upperColors[2], upper[2]);
 diffuseColor.rgb *= ground;`;
 
 /** Lays a mesh under the paint, straight down. */
@@ -50,9 +57,16 @@ export function drapeUv(geometry: THREE.BufferGeometry, map: GroundMap, toScene 
 
 export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap, textures: GroundTextures) {
   const [lower, upper] = map.layers.map((layer) => layer.colors.map((color) => new THREE.Color(color)));
+  const { art } = map;
+  textures[2].colorSpace = THREE.SRGBColorSpace;
   material.map = textures[0];
   material.onBeforeCompile = (shader) => {
     shader.uniforms.upperMap = { value: textures[1] };
+    shader.uniforms.artMap = { value: textures[2] };
+    shader.uniforms.artFrom = {
+      value: new THREE.Vector2(art.minX - map.minX, map.minZ + map.depthM - art.minZ - art.depthM),
+    };
+    shader.uniforms.artSize = { value: new THREE.Vector2(art.widthM, art.depthM) };
     shader.uniforms.baseColor = { value: new THREE.Color(map.base) };
     shader.uniforms.lowerColors = { value: lower };
     shader.uniforms.upperColors = { value: upper };

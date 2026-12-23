@@ -37,6 +37,8 @@ export interface GroundMap {
   asphalt: string;
   /** One kind to a colour channel, painted in this order. */
   layers: [GroundLayer, GroundLayer];
+  /** What is painted on the light ground beside the lap, in colour, over this much of the scene. */
+  art: { file: string; minX: number; minZ: number; widthM: number; depthM: number };
 }
 
 export interface CityManifest {
@@ -73,7 +75,7 @@ export function cityBeltUrl(circuitId: string, belt: CityBelt): string {
 }
 
 export function groundUrls(circuitId: string, ground: GroundMap) {
-  return ground.layers.map(({ file }) => `${cityBaseUrl(circuitId)}/${file}`);
+  return [...ground.layers, ground.art].map(({ file }) => `${cityBaseUrl(circuitId)}/${file}`);
 }
 
 /** A circuit with a manifest takes the baked path; without one, the runtime diorama. */
