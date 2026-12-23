@@ -91,6 +91,7 @@ import {
   type OverrideStats,
 } from "./overrides";
 import { buildTunnelMask, type TunnelMask } from "./tunnels";
+import { buildStreetMouths } from "./street-mouths";
 import { buildUnderpasses } from "./underpass";
 import { buildLandmarks } from "./landmarks";
 import { DEFAULT_PADDING_M, circuitBBox, circuitLengthM, loadCircuitCoords } from "./circuit";
@@ -549,6 +550,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       sum + Math.hypot(plane.x(lon) - plane.x(coords[i][0]), plane.z(lat) - plane.z(coords[i][1])), 0);
   const ribbon = buildRibbon(coords, elevations, plane, lapLengthM, (x, z) =>
     vaults.under(plane.lon(x), plane.lat(z)));
+  const mouths = buildStreetMouths(groundPaintFor(circuitId) ? streetWays : [], inputs.surfaceWays, field, (x, z) => ground.at(x, z, "core"), plane, benches, corridor);
   const underpass = buildUnderpasses(overrides?.underpasses ?? [], plane, (x, z) => ground.at(x, z, "core"));
   const terrain = bakeTerrain(
     field, ground, plane, corridor, terrainLand, coast.corners, hollow, breaklines, ribbon, underpass.cuts, benches,
@@ -732,6 +734,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       { kind: "tunnel", mesh: underpass.bore },
       { kind: "boreRoad", mesh: underpass.road },
       { kind: "portal", mesh: underpass.walls },
+      { kind: "tunnel", mesh: mouths.dark },
+      { kind: "portal", mesh: mouths.frame },
       { kind: "barrier", mesh: barriers },
       // Flat, ground-level and near the road, so they belong with the core.
       { kind: "pool", mesh: greenery.pools },
