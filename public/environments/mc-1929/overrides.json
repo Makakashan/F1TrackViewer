@@ -151,7 +151,7 @@
         [7.4216917, 43.7356328],
         [7.4217282, 43.7350701]
       ],
-      "depthM": 21.7,
+      "depthM": 19.8,
       "note": "Grandstand K1"
     },
     {
@@ -210,38 +210,26 @@
     },
     {
       "kind": "scaffold-stand",
-      "front": [
-        [7.422566, 43.7333646],
-        [7.4223819, 43.7337266]
-      ],
-      "depthM": 16.2,
+      "front": [[7.4225404, 43.7333657], [7.4223738, 43.7336873]],
+      "depthM": 17.5,
       "note": "Grandstand T1"
     },
     {
       "kind": "scaffold-stand",
-      "front": [
-        [7.4228614, 43.7330497],
-        [7.4226014, 43.7333144]
-      ],
-      "depthM": 17.0,
+      "front": [[7.4228434, 43.7330382], [7.4225848, 43.7333068]],
+      "depthM": 17,
       "note": "Grandstand T2"
     },
     {
       "kind": "scaffold-stand",
-      "front": [
-        [7.4230425, 43.7329385],
-        [7.4229101, 43.7330102]
-      ],
+      "front": [[7.4230729, 43.7329132], [7.4229137, 43.7330111]],
       "depthM": 18.8,
       "note": "Grandstand T3"
     },
     {
       "kind": "scaffold-stand",
-      "front": [
-        [7.4222873, 43.734315],
-        [7.4223229, 43.73415]
-      ],
-      "depthM": 29.4,
+      "front": [[7.4223095, 43.7341149], [7.4220236, 43.7340754]],
+      "depthM": 29,
       "note": "Grandstand O"
     },
     {
@@ -288,7 +276,7 @@
     { "model": "pine", "lon": 7.4213524, "lat": 43.7354974, "fitLengthM": 7.5, "headingDeg": 156 },
     { "model": "pine", "lon": 7.4213569, "lat": 43.7354105, "fitLengthM": 7.1, "headingDeg": 229 },
     { "model": "pine", "lon": 7.421369, "lat": 43.7352789, "fitLengthM": 8.0, "headingDeg": 302 },
-    { "model": "pine", "lon": 7.421399, "lat": 43.7350491, "fitLengthM": 7.2, "headingDeg": 88 },
+    { "model": "pine", "lon": 7.4213748, "lat": 43.7350283, "fitLengthM": 7.2, "headingDeg": 88 },
     { "model": "pine", "lon": 7.4214112, "lat": 43.7349697, "fitLengthM": 8.1, "headingDeg": 161 },
     { "model": "pine", "lon": 7.4214265, "lat": 43.7348824, "fitLengthM": 7.8, "headingDeg": 234 },
     { "model": "pine", "lon": 7.4214438, "lat": 43.7347947, "fitLengthM": 7.4, "headingDeg": 307 },
