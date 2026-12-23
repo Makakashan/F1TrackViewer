@@ -637,7 +637,7 @@ export default function TrackMesh({
       curve,
       samples,
       line,
-      TRACK_SURFACE_RAISE + 0.01,
+      TRACK_SURFACE_RAISE + 0.03,
       markers?.directionSign ?? 1,
       hiddenAt,
     );
