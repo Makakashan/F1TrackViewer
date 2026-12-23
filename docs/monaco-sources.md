@@ -112,7 +112,62 @@ Confirmed by a plan or a picture:
   (https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf). The line had been
   34 m too far on; what is left of the grid's paint on Esri World Imagery agrees with the plan.
 - Roof colours and what is planted: Esri World Imagery.
+- The footbridge past the start line, its lattice and columns (its stairs are left out):
+  https://commons.wikimedia.org/wiki/File:Grid_de_largada_(3530968433).jpg (2009). It still stood
+  there in 2025, hoardings in black, with the start lights on an arm from the town side before it:
+  the onboard of that year's pole lap on formula1.com.
+- The start lights stand about 16 m past the line and the footbridge about 34 m, scaled off the
+  start of the 2024 broadcast to 4 m or so.
+- The way out of the pits: the FIA's event notes above, and where cars drove in the 2025 practice
+  sessions by OpenF1's positions (https://openf1.org, compared against and not shipped). They keep
+  right of a solid yellow line and join past Sainte Dévote
+  (https://en.wikipedia.org/wiki/Circuit_de_Monaco).
+- The lap's centreline and road widths: Esri World Imagery and the plans above, every ten metres.
+  Heights against the cars' own from OpenF1: within a metre but for Portier, where ours are up to
+  1.5 m higher and agree with RGE ALTI.
+- Sainte Dévote's wide kerb with bare concrete behind it, and the yellow line's sweep inside:
+  https://commons.wikimedia.org/wiki/File:2013_Monaco_Grand_Prix_-_Sunday_(15272209777).jpg.
+  The run-off is a shallow wedge of the tiled square: the same picture, laid over the imagery by the
+  road's own markings, puts the wall one to five metres off the asphalt. The rail straight on across its
+  end: pictures from May 2022, such as
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Virage_de_Sainte-Dévote_(54763470773).jpg.
+  The road's outer edge on the way in is a metre inside that rail, so to 2 m or so.
+  Tiles right at the wall in 2025:
+  https://www.formula1.com/en/latest/article/watch-piastri-brings-out-the-red-flags-during-fp2-in-monaco-after-finding.7netgSmvtvfQiR8P4F2S2G.
+  The kerb along the wall on the way out, from before the hoarding on:
+  https://www.formula1.com/en/latest/video.2023-monaco-gp-qualifying-sergio-perez-out-of-qualifying-in-q1-after-crash-at-sainte-devote.1767058620965450354.html.
+- The chicane's long lane straight on, with the barrier along the house fronts, its big-block kerb
+  that ends just past the second apex, and no kiosk on the lane (OSM way 432751363 is not there on
+  a race weekend): pictures of 23 May 2022, such as
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Chicane_du_port_(54783713474).jpg.
+  The lane does not come back to the road: a barrier with a red and white nose parts them, and trees
+  stand behind it (https://www.motor.es/formula-1/monaco-f1-moderna-obras-2027-2026117279.html,
+  https://www.the-race.com/formula-1/f1-already-has-a-2026-monaco-passing-fix-it-could-deploy).
+  How far its walls go down the avenue is a guess.
+- Mirabeau's run-off is the open street straight on, with three white blocks across its mouth and a
+  straight wall along the hotel
+  (https://www.formula1.com/en/video/2025-monaco-gp-fp1-leclerc-takes-to-the-run-off-after-locking-up-at-mirabeau.1832912425271109904).
+  The barrier's nose on the corner, and the one right behind the inside kerb:
+  https://www.formula1.com/en/video/2023-monaco-gp-fp3-final-practice-red-flagged-after-hamilton-hits-the-wall-at-mirabeau.1767048836554779171.
+- The yellow Pirelli hoarding past Sainte Dévote: the 2013 picture above and the May 2022 set. It is
+  placed by eye, to 5 m or so.
+- The swimming pool's exit: the road, the walls, and the stands are off the FIA's plan above. The
+  first apex has a rail with its kerb, the second only a short kerb with a yellow hump behind it and
+  open asphalt up to the wall, as in the pictures of
+  https://commons.wikimedia.org/wiki/Category:Piscine_(Circuit_de_Monaco), such as
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Vibreur_du_virage_de_la_piscine_(54782875642).jpg.
+  The outside wall between the two apexes is by eye. The plan's kerb is a sketch that stands up to a metre
+  into the road; ours keeps to the white line.
+- Portier has no run-off: the onboard of a car in the barrier there in 2025 shows the wall right at
+  the road's edge
+  (https://www.formula1.com/en/video/2025-monaco-grand-prix-bortoleto-crashes-on-lap-1-in-tussle-with-antonelli.1833100940504091288).
+- The tunnel starts and ends where the buildings over it do (OSM relation 2093796 and way
+  176722821). Its flat roof, tiled wall, lamps and the row of columns to the sea: pictures from
+  May 2022 on Wikimedia Commons, such as
+  https://commons.wikimedia.org/wiki/File:Tunnel_Monaco_IMG_1019.jpg.
 
-Still approximation: the rake and height of the stands, the pit building's height of 10 m and
-its glass, the gantry's shape, the pines' size, 24 grid boxes, the paving's tone, and every
+Still approximation: where the run-offs' walls stand (Sainte Dévote, Mirabeau, the
+chicane, Louis Chiron, the swimming pool), to 2 m or so, and the tunnel's height of 4.6 m; the
+rake and height of the stands, the pit building's height of 10 m and its glass, the
+footbridge's height and lettering, the pines' size, 24 grid boxes, the paving's tone, and every
 facade colour. The barriers are not surveyed: the lap wears the plain ones.
