@@ -198,10 +198,29 @@ verge between them, so the step is a wall past its kerb rather than a slope acro
 The ground keeps the burned road as it is (`roadLevel`): neither the belts' filter nor the
 town's street levels (`streets.ts`, silent within 8 m of the centreline) move it. Under
 the ribbon itself a node is held at the road's level even where the field was not burned
-that wide; outside a tunnel only, or the hill over the bore would be cut down to it. A
+that wide; outside a tunnel only, or the hill over it would be cut down to it. A
 cutting's bank left there came up through the tarmac by the tunnel's mouth. Where
 a wall stands within a cell of the ribbon's edge the 4 m mesh still ramps over it; that
 needs the wall drawn as a face, which the terrain does not do yet.
+
+A town on a slope is built in benches: the street is level kerb to kerb and the bank or the wall
+beside it takes the drop. The belts' filter averages a bench away, and the paint then lay askew:
+half of Monaco's street samples tilted more than 12%. On painted ground `scripts/env/benches.ts`
+puts them back. Along every street the paint shows, a bench's level is the flattest strip of the
+survey within 4 m of OSM's line, settled along the street so that it climbs and does not jump; the
+lap out to its verge is a bench too, and a street that ends there comes up to it. Only ground that
+falls more than a metre beside the street gets one. The edges are constraints of the mesh, like the
+ribbon's, and keep their crease. A bench stops 9 m short of the shore and before the far belt.
+Two benches side by side at two levels keep a metre of bank between them, and the bank is lit by
+its own faces smoothed along it, or each long triangle of it shows.
+
+The viewer lays the lap's verge at the road's level and knows neither houses nor drops, so the bake
+walks the lap and writes how far the verge may go on each side (`verge-room.ts`,
+`manifest.track.verge`): up to a wall, or half a metre back from the brow. Over the sea it is the
+quay and nothing holds it. Paving, bank and barrier all read it through `withVergeRoom`.
+
+A height field cannot open, so a street that goes into the hill ends at a concrete mouth
+(`street-mouths.ts`): a dark opening in a frame, dug down to the lowest ground under it.
 
 The core belt is a grid, but not where the ribbon runs through it. The ribbon's edges,
 built by the same code the viewer draws with (`ribbon.ts`), are edges of the mesh: the
@@ -252,7 +271,17 @@ that have colours of their own they read as a pink cast.
 A road that dives under the lap is an entry in `overrides.json` → `underpasses`
 (`scripts/env/underpass.ts`). Its two ramps are cut out of the core belt the way the ribbon's
 edges are cut into it, as constraints of the mesh, and the walls, the floor and the bore are
-built along the same edge.
+built along the same edge. Bahrain's is the narrow service road alone: the drag strip
+beside it crosses the lap on the level, though OSM has it in a tunnel. Imagery from 2017 shows the
+strip's own barriers standing across the lap.
+
+The tunnel the lap itself drives through is `scripts/env/gallery.ts`: a flat-roofed gallery on the
+lap's own line, a tiled wall with lamps and, on the side `tunnels.gallery` in `overrides.json`
+calls open, columns with daylight between them. The mouths are surveyed there; without a survey
+they are where the hill is high enough over the road. `galleryHollow` keeps the room clear: ground
+that would come through the roof is not drawn, a house at a mouth is cut round it, and a wall over
+the road stops at the roof. The gallery lights itself, so its normals all point up. The road's
+ribbon, paint and rubber run on through it; paving, bank and catch fence do not.
 
 Buildings a circuit is recognised by are entries in `landmarks`
 (`scripts/env/landmarks.ts`), and the boxes they replace are listed in `buildings.remove`.
