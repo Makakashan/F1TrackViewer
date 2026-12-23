@@ -61,7 +61,7 @@ import { PIT_LANES } from "@/data/pit-lanes";
 import { WALLED_CIRCUITS } from "@/data/walled-circuits";
 import { BAKED_MESH_COLORS } from "@/lib/env/diorama-palette";
 import { limitHalfWidth, sampleReachLimit } from "@/lib/track/track-reach-limit";
-import { ASPHALT_TILE_M, surfaceTextures } from "@/lib/track/surface-textures";
+import { ASPHALT_TILE_M, ASPHALT_TILE_TONE, surfaceTextures } from "@/lib/track/surface-textures";
 import { useLookLab } from "@/lib/look-lab";
 import {
   kerbOverrides,
@@ -1083,7 +1083,12 @@ export default function TrackMesh({
               <RoadMaterial
                 lit
                 vertexColors
-                color={LOOK_ASPHALT_COLOR}
+                // One asphalt with the run-off and the pit lane, which have no tile over them.
+                color={
+                  ground
+                    ? asGround(ground.asphalt).multiplyScalar(lookAsphalt ? 1 / ASPHALT_TILE_TONE : 1)
+                    : LOOK_ASPHALT_COLOR
+                }
                 map={lookAsphalt ? lookTextures?.asphalt : null}
               />
             ) : ground && paved && !widthColorAt ? (
@@ -1160,7 +1165,7 @@ export default function TrackMesh({
             renderOrder={TRACK_RENDER_ORDER}
             receiveShadow={newLook}
           >
-            <RoadMaterial lit={newLook || !!ground} vertexColors />
+            <RoadMaterial lit={newLook || !!ground} vertexColors color={asGround("#ffffff")} />
           </mesh>
           <mesh
             geometry={pitGeometry.solids}
@@ -1168,10 +1173,16 @@ export default function TrackMesh({
             castShadow
             receiveShadow
           >
-            <meshStandardMaterial vertexColors roughness={0.8} metalness={0.05} side={THREE.DoubleSide} />
+            <meshStandardMaterial
+              vertexColors
+              color={asGround("#ffffff")}
+              roughness={0.8}
+              metalness={0.05}
+              side={THREE.DoubleSide}
+            />
           </mesh>
           <mesh geometry={pitGeometry.boards} renderOrder={TRACK_PROP_RENDER_ORDER}>
-            <meshStandardMaterial map={teamBoards} roughness={0.7} />
+            <meshStandardMaterial map={teamBoards} color={asGround("#ffffff")} roughness={0.7} />
           </mesh>
         </>
       )}

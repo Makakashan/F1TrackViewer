@@ -20,6 +20,9 @@ function sequence(seed: number): () => number {
   };
 }
 
+/** How much of the material's colour the tile lets through, on average. */
+export const ASPHALT_TILE_TONE = 0.77;
+
 /** Near-white with wear patches and aggregate speckle; the material colour sets the tone. */
 export function createAsphaltTexture(size = 512): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
