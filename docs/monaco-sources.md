@@ -68,6 +68,13 @@ Among them are the garden with the open-air theatre east of the Oceanographic Mu
   baked (their terms forbid extraction). Used to look at Beau Rivage stacking,
   the Fairmont slab over the west portal, and the Basse Corniche walls.
 
+### Light and colour
+
+Set by eye beside one photograph of the 2024 race weekend from above La Rascasse. The town behind it
+has a median of (169, 157, 148) at a saturation of 0.18; the scene from the harbour has
+(182, 173, 162) at 0.18, and had (141, 139, 118) at 0.12. The sea is bluer than any one photograph.
+The strip along the rocks, 45 m, is by eye on Esri World Imagery; off the beaches it is the satellite's.
+
 ## The race weekend
 
 Confirmed by a plan or a picture:
