@@ -81,6 +81,7 @@ import {
 import type { EnvironmentBundle } from "@/lib/env/environment-types";
 import { buildTerrainSampler } from "@/lib/env/terrain-sampler";
 import EnvironmentLayer from "@/components/three/environment-layer";
+import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import CityLayer from "@/components/three/city-layer";
 import CameraGroundClamp from "@/components/three/camera-ground-clamp";
 import type { CityManifest } from "@/lib/env/city-loader";
@@ -242,6 +243,8 @@ export default function TrackMesh({
   const cityActive = !!cityManifest;
   // Each belt that lands is more ground for the camera clamp to read.
   const [beltsLoaded, setBeltsLoaded] = useState(0);
+  const ground = cityManifest?.ground;
+  const [groundTextures, setGroundTextures] = useState<GroundTextures | null>(null);
   const onBeltLoaded = useCallback(() => setBeltsLoaded((count) => count + 1), []);
   const hasEnvironment = cityActive || !!environmentBundle;
 
@@ -511,8 +514,8 @@ export default function TrackMesh({
       apronRoom,
       hiddenAt,
     );
-    return geometry && addTopDownUv(geometry, ASPHALT_TILE_M);
-  }, [curve, halfWidth, samples, apronRoom, hiddenAt]);
+    return geometry && (ground ? drapeUv(geometry, ground) : addTopDownUv(geometry, ASPHALT_TILE_M));
+  }, [curve, halfWidth, samples, apronRoom, hiddenAt, ground]);
 
   // Kerbs sit a couple of centimetres above the surface and are drawn after it.
   const kerbGeometry = useMemo(
@@ -598,22 +601,20 @@ export default function TrackMesh({
   );
 
   const banked = cityActive && paved && !walled;
-  const bankGeometry = useMemo(
-    () =>
-      banked
-        ? buildBankGeometry(
-            curve,
-            halfWidth,
-            TRACK_SURFACE_RAISE - 0.03,
-            samples,
-            apronRoom,
-            reachLimit,
-            (s, sign) =>
-              !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
-          )
-        : null,
-    [banked, curve, halfWidth, samples, apronRoom, reachLimit, hiddenAt, pitLane],
-  );
+  const bankGeometry = useMemo(() => {
+    if (!banked) return null;
+    const geometry = buildBankGeometry(
+      curve,
+      halfWidth,
+      TRACK_SURFACE_RAISE - 0.03,
+      samples,
+      apronRoom,
+      reachLimit,
+      (s, sign) =>
+        !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
+    );
+    return ground ? drapeUv(geometry, ground) : geometry;
+  }, [banked, curve, halfWidth, samples, apronRoom, reachLimit, hiddenAt, pitLane, ground]);
   useEffect(() => () => bankGeometry?.dispose(), [bankGeometry]);
 
   const rubberGeometry = useMemo(() => {
@@ -890,10 +891,18 @@ export default function TrackMesh({
   const isDark = resolvedTheme === "dark";
   // On painted ground the road and the strip beside it go on into the paint,
   // so they are lit as the ground is and take the same dimming.
-  const ground = cityManifest?.ground;
   const asGround = (color: string) =>
     new THREE.Color(color).multiply(new THREE.Color(BAKED_MESH_COLORS[resolvedTheme].model));
-  const vergeColor = ground && asGround(ground.verge);
+  // The paint runs up to the white line, over the strip that joins the road to the land.
+  const vergeMaterial = useMemo(() => {
+    if (!ground) return null;
+    const color = new THREE.Color(BAKED_MESH_COLORS[resolvedTheme].model);
+    if (!groundTextures) color.multiply(new THREE.Color(ground.base));
+    const material = new THREE.MeshStandardMaterial({ roughness: 1, color });
+    if (groundTextures) paintGround(material, ground, groundTextures);
+    return material;
+  }, [ground, groundTextures, resolvedTheme]);
+  useEffect(() => () => vergeMaterial?.dispose(), [vergeMaterial]);
   const colors = getSceneColors(isDark);
   const { camera, controls } = useThree();
 
@@ -982,6 +991,7 @@ export default function TrackMesh({
             manifest={cityManifest!}
             resolvedTheme={resolvedTheme}
             onBeltLoaded={onBeltLoaded}
+            onGroundLoaded={setGroundTextures}
             // A paved road buries the baked barrier, bar the odd stretch of its top coming through.
             hideBarrier={raceView ? !walled || (newLook && lookBarriers) : paved}
             terrainOnly={terrainOnly}
@@ -1103,10 +1113,9 @@ export default function TrackMesh({
           renderOrder={TRACK_APRON_RENDER_ORDER}
           receiveShadow={newLook}
           onClick={pickOnClick}
+          {...(vergeMaterial && { material: vergeMaterial })}
         >
-          {vergeColor ? (
-            <RoadMaterial lit color={vergeColor} />
-          ) : (
+          {!vergeMaterial && (
             <RoadMaterial
               lit={newLook}
               color={newLook ? LOOK_ASPHALT_COLOR : ASPHALT_COLOR}
@@ -1117,8 +1126,13 @@ export default function TrackMesh({
       )}
 
       {bankGeometry && (
-        <mesh geometry={bankGeometry} renderOrder={TRACK_APRON_RENDER_ORDER} receiveShadow={newLook}>
-          <meshStandardMaterial color={vergeColor ?? BAKED_MESH_COLORS[resolvedTheme].terrain} roughness={1} />
+        <mesh
+          geometry={bankGeometry}
+          renderOrder={TRACK_APRON_RENDER_ORDER}
+          receiveShadow={newLook}
+          {...(vergeMaterial && { material: vergeMaterial })}
+        >
+          {!vergeMaterial && <meshStandardMaterial color={BAKED_MESH_COLORS[resolvedTheme].terrain} roughness={1} />}
         </mesh>
       )}
 

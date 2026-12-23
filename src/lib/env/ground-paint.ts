@@ -34,6 +34,20 @@ for (int i = 0; i < 3; i++) ground = mix(ground, lowerColors[i], lower[i]);
 for (int i = 0; i < 3; i++) ground = mix(ground, upperColors[i], upper[i]);
 diffuseColor.rgb *= ground;`;
 
+/** Lays a mesh under the paint, straight down. */
+export function drapeUv(geometry: THREE.BufferGeometry, map: GroundMap, toScene = new THREE.Matrix4()) {
+  const position = geometry.getAttribute("position");
+  const uv = new Float32Array(position.count * 2);
+  const point = new THREE.Vector3();
+  for (let i = 0; i < position.count; i++) {
+    point.fromBufferAttribute(position, i).applyMatrix4(toScene);
+    uv[i * 2] = (point.x - map.minX) / map.widthM;
+    uv[i * 2 + 1] = 1 - (point.z - map.minZ) / map.depthM;
+  }
+  geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+  return geometry;
+}
+
 export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap, textures: GroundTextures) {
   const [lower, upper] = map.layers.map((layer) => layer.colors.map((color) => new THREE.Color(color)));
   material.map = textures[0];

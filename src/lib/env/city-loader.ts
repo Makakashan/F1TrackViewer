@@ -33,8 +33,6 @@ export interface GroundMap {
   fadeM: number;
   /** Bare land, inside the rectangle and past it. */
   base: string;
-  /** The strip beside the road, which the ground goes on with. */
-  verge: string;
   /** Racing tarmac, the road's own colour where the run-off is the same. */
   asphalt: string;
   /** One kind to a colour channel, painted in this order. */

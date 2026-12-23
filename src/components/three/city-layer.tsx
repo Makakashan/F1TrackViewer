@@ -9,7 +9,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 import { BAKED_MESH_COLORS, type BakedMeshKind } from "@/lib/env/diorama-palette";
-import { paintGround, type GroundTextures } from "@/lib/env/ground-paint";
+import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, SKY, skyTexture } from "@/lib/env/horizon";
 import {
   CITY_BELT_ORDER,
@@ -25,6 +25,8 @@ export interface CityLayerProps {
   /** The theme the scene is drawn in. The bake ships the light one. */
   resolvedTheme: "light" | "dark";
   onBeltLoaded?: (belt: CityBelt) => void;
+  /** The ground's paint, for what lies on it outside the bake. Null once it is gone. */
+  onGroundLoaded?: (textures: GroundTextures | null) => void;
   /** The look spike draws its own barrier along the track. */
   hideBarrier?: boolean;
   /** Admin only: draw the ground and nothing else, so its shading is its own. */
@@ -56,17 +58,9 @@ const PAINTED_MESHES = new Set(["terrain", "boreRoad"]);
 /** Lay the ground's paint over it, straight down. */
 function drapeGround(group: THREE.Group, map: GroundMap, textures: GroundTextures) {
   group.updateMatrixWorld(true);
-  const point = new THREE.Vector3();
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh) || !PAINTED_MESHES.has(node.name)) return;
-    const position = node.geometry.getAttribute("position");
-    const uv = new Float32Array(position.count * 2);
-    for (let i = 0; i < position.count; i++) {
-      point.fromBufferAttribute(position, i).applyMatrix4(node.matrixWorld);
-      uv[i * 2] = (point.x - map.minX) / map.widthM;
-      uv[i * 2 + 1] = 1 - (point.z - map.minZ) / map.depthM;
-    }
-    node.geometry.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
+    drapeUv(node.geometry, map, node.matrixWorld);
     paintGround(node.material as THREE.MeshStandardMaterial, map, textures);
   });
 }
@@ -161,6 +155,7 @@ export default function CityLayer({
   manifest,
   resolvedTheme,
   onBeltLoaded,
+  onGroundLoaded,
   hideBarrier = false,
   terrainOnly = false,
 }: CityLayerProps) {
@@ -194,6 +189,7 @@ export default function CityLayer({
         });
         if (cancelled) return disposeGround(ground);
         for (const texture of ground ?? []) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+        onGroundLoaded?.(ground);
       }
       // Every device loads every belt: each belt owns its own blocks of ground, so
       // a phone that skipped the core was left with the sea round the track.
@@ -233,10 +229,11 @@ export default function CityLayer({
         root.remove(group);
         disposeGroup(group);
       }
+      onGroundLoaded?.(null);
       disposeGround(ground);
       invalidate();
     };
-  }, [manifest, gl, invalidate, onBeltLoaded]);
+  }, [manifest, gl, invalidate, onBeltLoaded, onGroundLoaded]);
 
   useEffect(() => {
     const root = rootRef.current;

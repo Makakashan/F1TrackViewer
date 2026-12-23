@@ -34,7 +34,7 @@ interface GroundPaint {
 /** Matched by eye to the satellite picture, under the light painted ground gets. */
 const DESERT: GroundPaint = {
   base: "#D3BA93",
-  green: "#A3AB79",
+  green: "#93A667",
   paved: "#A29A89",
   concrete: "#E9DDC3",
   painted: "#84BDC5",
@@ -173,7 +173,6 @@ export async function bakeGroundMap(
     rangeM: EDGE_RANGE_M,
     fadeM: EDGE_FADE_M,
     base: paint.base,
-    verge: paint.concrete,
     asphalt: paint.asphalt,
     layers: [
       { file: await write("ground-broad.webp", [paved, concrete, lawns]), colors: [paint.paved, paint.concrete, paint.green] },
