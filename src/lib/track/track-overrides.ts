@@ -15,6 +15,8 @@ import { reachLimitAt, type ReachLimit } from "@/lib/track/track-reach-limit";
 export const TRACK_OVERRIDES_VERSION = 1;
 /** Distance over which a point fades back to the automatic values. */
 export const OVERRIDE_TAPER_M = 15;
+/** A kerb is laid in blocks: it ends within a few metres, not in a long thin tail. */
+const KERB_TAPER_M = 4;
 /** Kept between a pushed-back barrier and the reach limit. */
 const REACH_MARGIN_M = 0.5;
 
@@ -67,11 +69,13 @@ export function sideKey(kind: "barrier" | "kerb", sign: number): OverrideKey {
   return sign > 0 ? "kerbPlusM" : "kerbMinusM";
 }
 
+const taperOf = (key: OverrideKey) => (key === "kerbPlusM" || key === "kerbMinusM" ? KERB_TAPER_M : OVERRIDE_TAPER_M);
+
 /** How strongly a point holds at `s`: 1 over its stretch, falling to 0 across the taper. */
-function weightAt(point: TrackOverridePoint, s: number, lapLengthM: number): number {
+function weightAt(point: TrackOverridePoint, s: number, lapLengthM: number, taperM: number): number {
   const apart = Math.abs((((s - point.s) % 1) + 1) % 1);
   const past = Math.min(apart, 1 - apart) * lapLengthM - point.lengthM / 2;
-  return past <= 0 ? 1 : Math.max(0, 1 - past / OVERRIDE_TAPER_M);
+  return past <= 0 ? 1 : Math.max(0, 1 - past / taperM);
 }
 
 /** The nearest point that sets `key` at `s`, with how strongly it holds there. */
@@ -86,7 +90,7 @@ export function overrideAt(
   for (const point of overrides.points) {
     const value = point[key];
     if (value === undefined) continue;
-    const weight = weightAt(point, s, lapLengthM);
+    const weight = weightAt(point, s, lapLengthM, taperOf(key));
     if (weight > 0 && (!best || weight > best.weight)) best = { value, weight };
   }
   return best;
@@ -107,20 +111,28 @@ export function withWidthOverrides(
   lapLengthM: number,
 ): HalfWidth {
   if (!sets(overrides, ["widthM"])) return halfWidth;
-  return (s: number) => {
-    // Neighbouring stretches mix where their tapers cross: the nearest alone would step the road's edge.
-    let total = 0;
-    let sum = 0;
-    for (const point of overrides?.points ?? []) {
-      if (point.widthM === undefined) continue;
-      // Eased, so the edge bends into the new width; two eased tapers still add up to one.
-      const weight = THREE.MathUtils.smoothstep(weightAt(point, s, lapLengthM), 0, 1);
-      total += weight;
-      sum += (weight * point.widthM) / 2;
-    }
-    const half = total > 0 ? { value: sum / total, weight: Math.min(1, total) } : null;
-    return blendOverride(halfWidthAt(halfWidth, s), half);
-  };
+  return (s: number) => blendOverride(halfWidthAt(halfWidth, s), mixAt(overrides, "widthM", s, lapLengthM, 0.5));
+}
+
+/** Neighbouring stretches mix where their tapers cross: the nearest alone would step the edge. */
+function mixAt(
+  overrides: TrackOverrides | null | undefined,
+  key: OverrideKey,
+  s: number,
+  lapLengthM: number,
+  scale = 1,
+): OverrideWeight | null {
+  let total = 0;
+  let sum = 0;
+  for (const point of overrides?.points ?? []) {
+    const value = point[key];
+    if (value === undefined) continue;
+    // Eased, so the edge bends into the new value; two eased tapers still add up to one.
+    const weight = THREE.MathUtils.smoothstep(weightAt(point, s, lapLengthM, taperOf(key)), 0, 1);
+    total += weight;
+    sum += weight * value * scale;
+  }
+  return total > 0 ? { value: sum / total, weight: Math.min(1, total) } : null;
 }
 
 /**
