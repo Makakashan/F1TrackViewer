@@ -14,7 +14,8 @@ import type { Underpass } from "./underpass";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 
-export type MaskKind = "water" | "no-build" | "tunnel" | "paved";
+/** `bare` is pale ground no garden is guessed on. */
+export type MaskKind = "water" | "no-build" | "tunnel" | "paved" | "bare";
 
 export interface CityOverrides {
   schemaVersion: 1;

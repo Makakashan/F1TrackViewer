@@ -11,6 +11,7 @@ import sharp from "sharp";
 import type { Daylight, GroundMap } from "../../src/lib/env/city-loader";
 import type { BeyondPaint } from "./beyond";
 import { DistanceField, type Point } from "./distance-field";
+import { plantGardens } from "./gardens";
 import { pointInPolygon, type CityOverrides } from "./overrides";
 import { AIRFIELD_WIDTH_M, type BuildingWay, type GreenWay, type ShoreWay, type StreetWay, type SurfaceWay } from "./overpass";
 import { PALM_MODEL } from "./palm";
@@ -103,8 +104,10 @@ const EDGE_RANGE_M = 8;
 const FOOTWAYS = new Set(["footway", "path", "steps", "track", "cycleway"]);
 /** A driveway shorter than this that ends in the open is a scratch on the ground. */
 const STUB_M = 80;
-/** The ground goes bare over this much of its edge: past it the land runs on with nothing mapped. */
-const EDGE_FADE_M = 260;
+/** No garden is guessed nearer the lap than this. */
+const LAP_CLEAR_M = 40;
+/** Rock and sea wall: nothing grows this near the open sea. */
+const SHORE_BARE_M = 7;
 const RACEWAY_WIDTH_M = 12;
 const KART_WIDTH_M = 8;
 
@@ -155,11 +158,14 @@ export async function bakeGroundMap(
   paint: GroundPaint,
   bbox: RasterBBox,
   plane: ScenePlane,
+  coords: [number, number][],
   ways: {
     green: GreenWay[];
+    shore: ShoreWay[];
     streets: StreetWay[];
     surfaces: SurfaceWay[];
-    /** Paving nobody has mapped, drawn by hand in `overrides.json`. */
+    houses: BuildingWay[];
+    /** Paving and bare ground nobody has mapped, drawn by hand in `overrides.json`. */
     masks: NonNullable<CityOverrides["masks"]>;
   },
 ): Promise<GroundMap> {
@@ -232,6 +238,15 @@ export async function bakeGroundMap(
   }
   lawns.cut(lap);
   lawns.add(surveyed("grass"));
+  if (paint.beyond.houses.hasGardens) {
+    await plantGardens(lawns, { minX, minZ, widthM, depthM }, plane, ways.houses, streets, paved, onPlane(coords), LAP_CLEAR_M);
+  }
+  const bare = field(BROAD_PX);
+  for (const mask of ways.masks) if (mask.kind === "bare") bare.add([onPlane(mask.polygon)]);
+  for (const way of ways.shore) if (way.kind === "coastline") bare.line(onPlane(way.points), 2 * SHORE_BARE_M);
+  bare.values.forEach((metres, i) => {
+    lawns.values[i] = Math.min(lawns.values[i], -metres);
+  });
 
   const painted = field(FINE_PX);
   painted.add(surveyed("paint"));

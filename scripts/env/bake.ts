@@ -716,10 +716,12 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
 
   const paint = groundPaintFor(circuitId);
   const groundMap = paint
-    ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, {
+    ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, inputs.coords, {
         green: greenWays,
+        shore: shoreWays,
         streets: streetWays,
         surfaces: inputs.surfaceWays,
+        houses: buildingWays.filter(({ id }) => !overrides?.buildings?.remove?.includes(id)),
         masks: overrides?.masks ?? [],
       })
     : undefined;
