@@ -153,7 +153,7 @@ export function withBarrierOverrides(
   for (let i = 0; i < n; i++) {
     const s = i / n;
     for (const sign of [1, -1]) {
-      const override = overrideAt(overrides, sideKey("barrier", sign), s, lapLengthM);
+      const override = mixAt(overrides, sideKey("barrier", sign), s, lapLengthM);
       if (!override) continue;
       const target = sign > 0 ? plus : minus;
       const paving = { value: Math.max(0, override.value - BARRIER_SETBACK_M), weight: override.weight };
