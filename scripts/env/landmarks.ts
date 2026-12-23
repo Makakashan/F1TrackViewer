@@ -1,7 +1,10 @@
 /**
  * Buildings a circuit is recognised by, built instead of the boxes the map gives them:
- * grandstands with a rake and a roof, pit buildings under a tensile roof, a round tower.
+ * grandstands with a rake and a roof, pit buildings under a tensile roof, a round tower,
+ * flats behind balconies.
  */
+
+import { ShapeUtils, Vector2 } from "three";
 
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
@@ -20,16 +23,43 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "truss-stand" })
   | (Straight & { kind: "scaffold-stand" })
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
-  | (Straight & { kind: "block"; heightM: number })
+  | (Straight & { kind: "block"; heightM: number; color?: string; top?: string })
+  | ({ kind: "storeys" } & Storeys)
+  /** Caissons facing the sea, walked with the sea on the left. Heights over the sea. */
+  | { kind: "sea-wall"; line: LonLat[]; heightM: number; plain?: boolean }
+  /** A flat deck with an upright edge down to the sea, which the terrain raster is too coarse for. */
+  | { kind: "slab"; outline: LonLat[]; topM: number; color?: string; top?: string }
   | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
 );
+
+/** Glass set back behind the edges of its floors. */
+interface Storeys {
+  outline: LonLat[];
+  floors: number;
+  floorM?: number;
+  /** Height over the sea of what it stands on, where that is a deck and not the ground. */
+  baseM?: number;
+  /** Open height under it, where it stands on columns. */
+  stiltsM?: number;
+  /** Sides that are a plain wall, by the outline's corner they start from. */
+  blank?: number[];
+  /** Every other floor ends this much further in. */
+  staggerM?: number;
+  color?: string;
+  glass?: string;
+  roof?: string;
+}
 
 const CREAM = "#fbf5e8";
 const CREAM_UNDER = "#f3e3c2";
 const STONE = "#e2d3b6";
 const STONE_SHADE = "#a8957a";
 const GLASS = "#5b6874";
+/** Glass in the shade of a balcony: near enough to the walls not to shimmer from afar. */
+const GLASS_PALE = "#97a0a6";
 const STEEL = "#eceae4";
+const CONCRETE = "#ebe7de";
+const CONCRETE_SHADE = "#a9a79f";
 const SEATS = ["#a3aec4", "#8f9cb6"];
 const SEATS_NAVY = ["#5a6a90", "#4c5b80"];
 const SEATS_BLUE = ["#3f66ad", "#36599a"];
@@ -46,6 +76,7 @@ interface Frame {
 }
 
 const UP: Facing = [0, 1, 0];
+const DOWN: Facing = [0, -1, 0];
 const minus = ([x, y, z]: Facing): Facing => [-x, -y, -z];
 
 class Builder {
@@ -56,6 +87,15 @@ class Builder {
     const color = [value >> 16, (value >> 8) & 255, value & 255].map(toLinear);
     const { albedo, positions } = this.mesh;
     while (albedo!.length < positions.length) albedo!.push(...color);
+  }
+
+  /** Level, and seen from the side `toward` looks from. */
+  flat(corners: Point[], toward: Facing, color: string) {
+    const [a, b, c] = corners;
+    const up = (b[2] - a[2]) * (c[0] - a[0]) - (b[0] - a[0]) * (c[2] - a[2]);
+    if (up * toward[1] >= 0) addFlatTriangle(this.mesh, ...a, ...b, ...c);
+    else addFlatTriangle(this.mesh, ...a, ...c, ...b);
+    this.paint(color);
   }
 
   /** Corners in order round the face, drawn on the side `toward` looks from. */
@@ -238,7 +278,7 @@ function trussStand(b: Builder, f: Frame, length: number, depth: number) {
   b.quad(p(0, depth * 0.8, 0), p(length, depth * 0.8, 0), p(length, depth * 0.8, top + 1.2), p(0, depth * 0.8, top + 1.2), f.back, STEEL);
   const [front, back] = [12.6, 11.2];
   b.quad(p(-1, -1.5, front), p(length + 1, -1.5, front), p(length + 1, depth, back), p(-1, depth, back), UP, CREAM);
-  b.quad(p(-1, -1.5, front - 0.3), p(length + 1, -1.5, front - 0.3), p(length + 1, depth, back - 0.3), p(-1, depth, back - 0.3), [0, -1, 0], CREAM_UNDER);
+  b.quad(p(-1, -1.5, front - 0.3), p(length + 1, -1.5, front - 0.3), p(length + 1, depth, back - 0.3), p(-1, depth, back - 0.3), DOWN, CREAM_UNDER);
   b.quad(p(-1, -1.5, front - 0.3), p(length + 1, -1.5, front - 0.3), p(length + 1, -1.5, front), p(-1, -1.5, front), minus(f.back), STEEL);
   const count = Math.max(2, Math.round(length / 9));
   for (let i = 0; i <= count; i++) {
@@ -315,7 +355,7 @@ function roundTower(b: Builder, f: Frame, radius: number, floors: number) {
       const [r0, r1] = [wide(y) - 0.1, wide(y) + 1.5];
       b.quad(p(a0, r1, y - 0.5), p(a1, r1, y - 0.5), p(a1, r1, y), p(a0, r1, y), mid, STEEL);
       b.quad(p(a0, r0, y), p(a1, r0, y), p(a1, r1, y), p(a0, r1, y), UP, STEEL);
-      b.quad(p(a0, r0, y - 0.5), p(a1, r0, y - 0.5), p(a1, r1, y - 0.5), p(a0, r1, y - 0.5), [0, -1, 0], STONE_SHADE);
+      b.quad(p(a0, r0, y - 0.5), p(a1, r0, y - 0.5), p(a1, r1, y - 0.5), p(a0, r1, y - 0.5), DOWN, STONE_SHADE);
     }
     b.quad(p(a0, 0, top), p(a1, wide(top), top), p(a0, wide(top), top), p(a0, 0, top), UP, STONE);
   }
@@ -353,6 +393,112 @@ function roundTower(b: Builder, f: Frame, radius: number, floors: number) {
   }
 }
 
+/** How far the glass stands back, and how the edge of a floor and its balustrade lie about the floor's level. */
+const BALCONY = { recessM: 1.5, underM: 0.35, overM: 0.7 };
+const COLUMN = { everyM: 8, halfM: 0.45 };
+
+/** The outline with each side moved in by its own distance. */
+function inset(ring: Vector2[], by: (side: number) => number): Vector2[] {
+  const n = ring.length;
+  const sides = ring.map((a, i) => {
+    const along = ring[(i + 1) % n].clone().sub(a).normalize();
+    const inward = new Vector2(-along.y, along.x);
+    return { from: a.clone().addScaledVector(inward, by(i)), along };
+  });
+  return sides.map((next, i) => {
+    const last = sides[(i + n - 1) % n];
+    const turn = last.along.cross(next.along);
+    if (Math.abs(turn) < 0.05) return next.from;
+    const gap = next.from.clone().sub(last.from);
+    return last.from.clone().addScaledVector(last.along, gap.cross(next.along) / turn);
+  });
+}
+
+function storeys(b: Builder, outline: Vector2[], base: number, options: Storeys) {
+  const { floors, floorM = 3.3, stiltsM = 0, blank = [], staggerM = 0, color = STEEL, glass = GLASS_PALE, roof = STONE } = options;
+  // Walked so that inside is on the left.
+  const turned = ShapeUtils.area(outline) < 0;
+  const ring = turned ? [...outline].reverse() : outline;
+  const n = ring.length;
+  const isBlank = (side: number) => blank.includes(turned ? (2 * n - 2 - side) % n : side);
+  const at = (p: Vector2, y: number): Point => [p.x, base + y, p.y];
+  const each = (visit: (side: number, next: number, out: Facing) => void) =>
+    ring.forEach((a, i) => {
+      const along = ring[(i + 1) % n].clone().sub(a).normalize();
+      visit(i, (i + 1) % n, [along.y, 0, -along.x]);
+    });
+  const lid = (points: Vector2[], y: number, toward: Facing, hex: string) => {
+    for (const corners of ShapeUtils.triangulateShape(points, [])) b.flat(corners.map((i) => at(points[i], y)), toward, hex);
+  };
+
+  const top = stiltsM + floors * floorM;
+  const wall = inset(ring, (side) => (isBlank(side) ? 0 : BALCONY.recessM + staggerM));
+  each((i, j, out) => b.quad(at(wall[i], stiltsM), at(wall[j], stiltsM), at(wall[j], top), at(wall[i], top), out, isBlank(i) ? color : glass));
+  for (let floor = 0; floor <= floors; floor++) {
+    const y = stiltsM + floor * floorM;
+    const edge = inset(ring, (side) => (isBlank(side) ? 0 : staggerM * (floor % 2)));
+    const [low, high] = [y - (floor ? BALCONY.underM : 0), y + BALCONY.overM];
+    each((i, j, out) => {
+      if (isBlank(i)) return;
+      b.quad(at(edge[i], low), at(edge[j], low), at(edge[j], high), at(edge[i], high), out, color);
+      b.quad(at(edge[i], high), at(edge[j], high), at(wall[j], high), at(wall[i], high), UP, color);
+      b.quad(at(edge[i], low), at(edge[j], low), at(wall[j], low), at(wall[i], low), DOWN, STONE_SHADE);
+      // Where the balcony runs out at a plain wall.
+      const across: Facing = [-out[2], 0, out[0]];
+      for (const [corner, side, toward] of [[i, (i + n - 1) % n, minus(across)], [j, j, across]] as const) {
+        if (isBlank(side)) b.quad(at(edge[corner], low), at(wall[corner], low), at(wall[corner], high), at(edge[corner], high), toward, color);
+      }
+    });
+  }
+  lid(wall, top + BALCONY.overM, UP, roof);
+  if (!stiltsM) return;
+  lid(ring, stiltsM, DOWN, color);
+  const feet = inset(ring, () => BALCONY.recessM);
+  each((i, j) => {
+    if (isBlank(i)) return;
+    const count = Math.max(1, Math.round(feet[i].distanceTo(feet[j]) / COLUMN.everyM));
+    for (let k = 0; k <= count; k++) {
+      const foot = feet[i].clone().lerp(feet[j], k / count);
+      b.bar(at(foot, 0), at(foot, stiltsM), COLUMN.halfM, color);
+    }
+  });
+}
+
+/** Ribs down the face of the caissons, which break the swell. */
+const SEA_WALL = { footM: -1.5, thickM: 1.6, ribEveryM: 3.2, ribM: 0.9, ribOutM: 0.8, capM: 1 };
+
+function seaWall(b: Builder, line: Vector2[], height: number, plain = false) {
+  const { footM, thickM, ribEveryM, ribM, ribOutM, capM } = SEA_WALL;
+  for (let i = 1; i < line.length; i++) {
+    const [from, to] = [line[i - 1], line[i]];
+    const length = from.distanceTo(to);
+    const along = to.clone().sub(from).divideScalar(length);
+    const f: Frame = {
+      at: (u, v, y) => [from.x + along.x * u - along.y * v, y, from.y + along.y * u + along.x * v],
+      along: [along.x, 0, along.y],
+      back: [-along.y, 0, along.x],
+    };
+    b.box(f, [-0.4, length + 0.4], [0, thickM], [footM, height], CONCRETE_SHADE);
+    b.box(f, [-0.4, length + 0.4], [-ribOutM, thickM], [height - capM, height + 0.01], CONCRETE);
+    const ribs = plain ? 0 : Math.max(1, Math.round(length / ribEveryM));
+    for (let k = 0; k < ribs; k++) {
+      const u = ((k + 0.5) / ribs) * length;
+      b.box(f, [u - ribM / 2, u + ribM / 2], [-ribOutM, 0], [footM, height - capM], CONCRETE);
+    }
+  }
+}
+
+function slab(b: Builder, outline: Vector2[], height: number, color = CONCRETE, top = color) {
+  const ring = ShapeUtils.area(outline) < 0 ? [...outline].reverse() : outline;
+  ring.forEach((from, i) => {
+    const to = ring[(i + 1) % ring.length];
+    const along = to.clone().sub(from).normalize();
+    const at = (p: Vector2, y: number): Point => [p.x, y, p.y];
+    b.quad(at(from, SEA_WALL.footM), at(to, SEA_WALL.footM), at(to, height), at(from, height), [along.y, 0, -along.x], color);
+  });
+  for (const corners of ShapeUtils.triangulateShape(ring, [])) b.flat(corners.map((i): Point => [ring[i].x, height, ring[i].y]), UP, top);
+}
+
 export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundAt: (x: number, z: number) => number): Mesh {
   const b = new Builder();
   const scene = ([lon, lat]: LonLat) => ({ x: plane.x(lon), z: plane.z(lat) });
@@ -366,6 +512,19 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
         landmark.radiusM,
         landmark.floors,
       );
+      continue;
+    }
+    if (landmark.kind === "sea-wall") {
+      seaWall(b, landmark.line.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.heightM, landmark.plain);
+      continue;
+    }
+    if (landmark.kind === "slab") {
+      slab(b, landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.topM, landmark.color, landmark.top);
+      continue;
+    }
+    if (landmark.kind === "storeys") {
+      const outline = landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z));
+      storeys(b, outline, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark);
       continue;
     }
     const [from, to] = landmark.front.map(scene);
@@ -389,7 +548,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "truss-stand") trussStand(b, frame, length, depthM);
     else if (landmark.kind === "scaffold-stand") scaffoldStand(b, frame, length, depthM);
     else if (landmark.kind === "tent-hall") tentHall(b, frame, length, depthM, landmark.heightM, landmark.bays, landmark.masts, landmark.blockM);
-    else b.box(frame, [0, length], [0, depthM], [0, landmark.heightM], STONE);
+    else b.box(frame, [0, length], [0, depthM], [0, landmark.heightM], landmark.color ?? STONE, landmark.top);
   }
   return b.mesh;
 }
