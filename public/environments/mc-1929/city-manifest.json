@@ -16,7 +16,7 @@
   "belts": {
     "core": {
       "file": "core.glb",
-      "bytes": 2473416,
+      "bytes": 2476768,
       "triangles": 323273,
       "drawCalls": 10,
       "radiusM": 150,
@@ -24,15 +24,15 @@
     },
     "city": {
       "file": "city.glb",
-      "bytes": 3856780,
-      "triangles": 228402,
+      "bytes": 3246508,
+      "triangles": 184884,
       "drawCalls": 7,
       "radiusM": 600,
       "cellM": 8
     },
     "far": {
       "file": "far.glb",
-      "bytes": 1376964,
+      "bytes": 1371060,
       "triangles": 74251,
       "drawCalls": 4,
       "radiusM": null,
@@ -41,7 +41,7 @@
   },
   "counts": {
     "buildings": 5869,
-    "triangles": 625926,
+    "triangles": 582408,
     "drawCalls": 21
   },
   "track": {
@@ -214,11 +214,47 @@
       ]
     ]
   },
+  "ground": {
+    "minX": -1367.8528805005142,
+    "minZ": -1487.1363200003893,
+    "widthM": 2735.705761000957,
+    "depthM": 2974.2726400007787,
+    "rangeM": 8,
+    "fadeM": 260,
+    "base": "#D6CDBD",
+    "beyond": "#A3A67F",
+    "asphalt": "#5F5E5B",
+    "layers": [
+      {
+        "file": "ground-broad.webp",
+        "colors": [
+          "#B9B0A2",
+          "#DDD3C2",
+          "#8A9A6B"
+        ]
+      },
+      {
+        "file": "ground-fine.webp",
+        "colors": [
+          "#96847A",
+          "#85827D",
+          "#5F5E5B"
+        ]
+      }
+    ],
+    "art": {
+      "file": "ground-art.webp",
+      "minX": -362.4380962382181,
+      "minZ": 27.705440000193175,
+      "widthM": 124.8,
+      "depthM": 441.59999999999997
+    }
+  },
   "sources": {
     "elevation": "ign-geoplateforme",
     "buildings": "openstreetmap",
     "centreline": "bacinger/f1-circuits"
   },
   "attribution": "© OpenStreetMap contributors",
-  "generatedAt": "2026-10-17"
+  "generatedAt": "2026-12-23"
 }
