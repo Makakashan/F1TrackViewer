@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "circuitId": "mc-1929",
-  "note": "L'Exotique (Plein Sud), 83 bd du Jardin Exotique: the IGN DTM predates the finished building and holds its 300 000 m3 excavation pit (R+8 over underground levels, inaugurated 2022-06-30). The fill settles the pit to its rim; the added building stands the finished 27 m residence on it.",
+  "note": "L'Exotique (Plein Sud), 83 bd du Jardin Exotique: the IGN DTM predates the finished building and holds its 300 000 m3 excavation pit (R+8 over underground levels, inaugurated 2022-06-30). The fill settles the pit to its rim; the added building stands the finished 27 m residence on it. The stands and the pines along the start straight are off the plan in the Automobile Club de Monaco's 2026 media kit (fia.com, media_kit_2026_gb), laid over the lap; their rake is a guess.",
   "terrain": {
     "fill": [
       {
@@ -69,5 +69,175 @@
         ]
       }
     ]
-  }
+  },
+  "landmarks": [
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4216917, 43.7356328],
+        [7.4217282, 43.7350701]
+      ],
+      "depthM": 21.7,
+      "note": "Grandstand K1"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4217, 43.7359486],
+        [7.4216847, 43.7356472]
+      ],
+      "depthM": 21.1,
+      "note": "Grandstand K2"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4217277, 43.7361135],
+        [7.4217011, 43.7359566]
+      ],
+      "depthM": 22.2,
+      "note": "Grandstand K3"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4217687, 43.7362796],
+        [7.4217058, 43.7361024]
+      ],
+      "depthM": 21.9,
+      "note": "Grandstand K4"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4218308, 43.7364173],
+        [7.4217606, 43.7362767]
+      ],
+      "depthM": 20.7,
+      "note": "Grandstand K5"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4219308, 43.7365671],
+        [7.4218349, 43.736426]
+      ],
+      "depthM": 15.8,
+      "note": "Grandstand K6"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4220016, 43.7366558],
+        [7.4219346, 43.7365718]
+      ],
+      "depthM": 15.4,
+      "note": "Grandstand K7"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.422566, 43.7333646],
+        [7.4223819, 43.7337266]
+      ],
+      "depthM": 16.2,
+      "note": "Grandstand T1"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4228614, 43.7330497],
+        [7.4226014, 43.7333144]
+      ],
+      "depthM": 17.0,
+      "note": "Grandstand T2"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4230425, 43.7329385],
+        [7.4229101, 43.7330102]
+      ],
+      "depthM": 18.8,
+      "note": "Grandstand T3"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4222873, 43.734315],
+        [7.4223229, 43.73415]
+      ],
+      "depthM": 29.4,
+      "note": "Grandstand O"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4217144, 43.7333047],
+        [7.4220575, 43.7328237]
+      ],
+      "depthM": 3.8,
+      "note": "Grandstand X"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4225438, 43.7322818],
+        [7.4228408, 43.7322813]
+      ],
+      "depthM": 3.8,
+      "note": "Grandstand V"
+    },
+    {
+      "kind": "scaffold-stand",
+      "front": [
+        [7.4216879, 43.7367169],
+        [7.4218598, 43.7368243]
+      ],
+      "depthM": 5.0,
+      "note": "Grandstand A"
+    }
+  ],
+  "props": [
+    { "model": "pine", "lon": 7.4214835, "lat": 43.7363863, "fitLengthM": 7.0, "headingDeg": 0 },
+    { "model": "pine", "lon": 7.4214511, "lat": 43.7363126, "fitLengthM": 7.9, "headingDeg": 73 },
+    { "model": "pine", "lon": 7.4214219, "lat": 43.7362393, "fitLengthM": 7.5, "headingDeg": 146 },
+    { "model": "pine", "lon": 7.4213999, "lat": 43.7361614, "fitLengthM": 7.1, "headingDeg": 219 },
+    { "model": "pine", "lon": 7.4213863, "lat": 43.7360778, "fitLengthM": 8.0, "headingDeg": 292 },
+    { "model": "pine", "lon": 7.4213787, "lat": 43.7360122, "fitLengthM": 7.6, "headingDeg": 5 },
+    { "model": "pine", "lon": 7.4213714, "lat": 43.735945, "fitLengthM": 7.2, "headingDeg": 78 },
+    { "model": "pine", "lon": 7.4213628, "lat": 43.7358572, "fitLengthM": 8.1, "headingDeg": 151 },
+    { "model": "pine", "lon": 7.4213581, "lat": 43.7357916, "fitLengthM": 7.8, "headingDeg": 224 },
+    { "model": "pine", "lon": 7.421355, "lat": 43.7357259, "fitLengthM": 7.4, "headingDeg": 297 },
+    { "model": "pine", "lon": 7.4213519, "lat": 43.7356284, "fitLengthM": 7.0, "headingDeg": 10 },
+    { "model": "pine", "lon": 7.4213513, "lat": 43.7355627, "fitLengthM": 7.9, "headingDeg": 83 },
+    { "model": "pine", "lon": 7.4213524, "lat": 43.7354974, "fitLengthM": 7.5, "headingDeg": 156 },
+    { "model": "pine", "lon": 7.4213569, "lat": 43.7354105, "fitLengthM": 7.1, "headingDeg": 229 },
+    { "model": "pine", "lon": 7.421369, "lat": 43.7352789, "fitLengthM": 8.0, "headingDeg": 302 },
+    { "model": "pine", "lon": 7.421399, "lat": 43.7350491, "fitLengthM": 7.2, "headingDeg": 88 },
+    { "model": "pine", "lon": 7.4214112, "lat": 43.7349697, "fitLengthM": 8.1, "headingDeg": 161 },
+    { "model": "pine", "lon": 7.4214265, "lat": 43.7348824, "fitLengthM": 7.8, "headingDeg": 234 },
+    { "model": "pine", "lon": 7.4214438, "lat": 43.7347947, "fitLengthM": 7.4, "headingDeg": 307 },
+    { "model": "pine", "lon": 7.4214623, "lat": 43.7347064, "fitLengthM": 7.0, "headingDeg": 20 },
+    { "model": "pine", "lon": 7.4214793, "lat": 43.7346262, "fitLengthM": 7.9, "headingDeg": 93 },
+    { "model": "pine", "lon": 7.4214974, "lat": 43.734537, "fitLengthM": 7.5, "headingDeg": 166 },
+    { "model": "pine", "lon": 7.4215161, "lat": 43.7344504, "fitLengthM": 7.1, "headingDeg": 239 },
+    { "model": "pine", "lon": 7.4215383, "lat": 43.7343662, "fitLengthM": 8.0, "headingDeg": 312 },
+    { "model": "pine", "lon": 7.4215652, "lat": 43.7342823, "fitLengthM": 7.6, "headingDeg": 25 },
+    { "model": "pine", "lon": 7.421596, "lat": 43.7341967, "fitLengthM": 7.2, "headingDeg": 98 },
+    { "model": "pine", "lon": 7.4216247, "lat": 43.734119, "fitLengthM": 8.1, "headingDeg": 171 },
+    { "model": "pine", "lon": 7.4216654, "lat": 43.7340112, "fitLengthM": 7.8, "headingDeg": 244 },
+    { "model": "pine", "lon": 7.4217103, "lat": 43.7338949, "fitLengthM": 7.4, "headingDeg": 317 },
+    { "model": "pine", "lon": 7.421744, "lat": 43.7338088, "fitLengthM": 7.0, "headingDeg": 30 },
+    { "model": "pine", "lon": 7.421792, "lat": 43.7336886, "fitLengthM": 7.9, "headingDeg": 103 },
+    { "model": "pine", "lon": 7.4218305, "lat": 43.7335945, "fitLengthM": 7.5, "headingDeg": 176 },
+    { "model": "pine", "lon": 7.421881, "lat": 43.7334761, "fitLengthM": 7.1, "headingDeg": 249 },
+    { "model": "pine", "lon": 7.4219227, "lat": 43.7333823, "fitLengthM": 8.0, "headingDeg": 322 },
+    { "model": "pine", "lon": 7.4219813, "lat": 43.7332631, "fitLengthM": 7.6, "headingDeg": 35 },
+    { "model": "pine", "lon": 7.4220438, "lat": 43.7331783, "fitLengthM": 7.2, "headingDeg": 108 },
+    { "model": "pine", "lon": 7.4221447, "lat": 43.7330691, "fitLengthM": 8.1, "headingDeg": 181 },
+    { "model": "pine", "lon": 7.4222081, "lat": 43.7329923, "fitLengthM": 7.8, "headingDeg": 254 },
+    { "model": "pine", "lon": 7.4222819, "lat": 43.7329124, "fitLengthM": 7.4, "headingDeg": 327 },
+    { "model": "pine", "lon": 7.4223994, "lat": 43.7328144, "fitLengthM": 7.0, "headingDeg": 40 }
+  ]
 }
