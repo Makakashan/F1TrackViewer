@@ -63,6 +63,8 @@ export async function writeGlb(
       .setRoughnessFactor(kind === "water" ? WATER_ROUGHNESS : 0.95)
       .setMetallicFactor(0)
       .setDoubleSided(false);
+    // Lit from within: nothing else reaches it under a roof.
+    if (kind === "lamp") material.setEmissiveFactor(srgbToLinear(MESH_COLOR.lamp).slice(0, 3) as [number, number, number]);
 
     const primitive = document
       .createPrimitive()

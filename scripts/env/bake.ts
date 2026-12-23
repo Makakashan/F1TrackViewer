@@ -93,14 +93,7 @@ import { buildTunnelMask, type TunnelMask } from "./tunnels";
 import { buildUnderpasses } from "./underpass";
 import { buildLandmarks } from "./landmarks";
 import { DEFAULT_PADDING_M, circuitBBox, circuitLengthM, loadCircuitCoords } from "./circuit";
-import {
-  bakePortals,
-  bakeTunnelBody,
-  portalSection,
-  portalVoids,
-  type VaultedRuns,
-  vaultedRuns,
-} from "./portals";
+import { bakeGallery, galleryHollow, type VaultedRuns, vaultedRuns } from "./gallery";
 import { latticeOf, type MeshKind, writeGlb } from "./glb";
 import {
   bakeBuildings,
@@ -290,7 +283,7 @@ function trackElevations(field: HeightField, coords: [number, number][], plane: 
 
   // Read the field's own track profile, not the ground: in a tunnel the ground
   // is the hill overhead, and the profile is the only thing that knows where
-  // the road runs between the portals.
+  // the road runs between the mouths.
   const profile = field.trackProfile;
   return points.map(([lon, lat]) => {
     const x = plane.x(lon);
@@ -320,7 +313,7 @@ export interface BakeReport {
   inletsFilled: number;
   isletsDrowned: number;
   trackVertices: number;
-  portalTriangles: number;
+  galleryTriangles: number;
   barrierTriangles: number;
   piers: PierResult;
   coast: CoastlineStats;
@@ -425,7 +418,7 @@ export interface CircuitGround {
   bbox: ReturnType<typeof circuitBBox>;
   plane: ScenePlane;
   field: HeightField;
-  /** The ground before cuttings were burned in. The portal is sized against this. */
+  /** The ground before cuttings were burned in. The tunnel's roof is measured against this. */
   hill: HeightField;
   corridor: ReturnType<typeof buildCorridor>;
   tunnels: TunnelMask;
@@ -466,7 +459,7 @@ export function buildCircuitGround(inputs: BakeInputs): CircuitGround {
       buried: tunnels.buried,
     },
   });
-  const vaults = vaultedRuns(survey, plane, tunnels);
+  const vaults = vaultedRuns(survey, plane, tunnels, overrides?.tunnels?.gallery);
   const field = buildHeightField({
     dtm,
     track: {
@@ -519,8 +512,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const pierDecks = bakePierDecks(piers);
 
   const elevations = trackElevations(field, coords, plane);
-  const portals = bakePortals(vaults, hill, plane);
-  const bore = bakeTunnelBody(hill, plane, vaults, portalSection());
+  const gallery = bakeGallery(vaults, hill, plane, overrides?.tunnels?.gallery);
   const roadsideBarrier = bakeBarriers(field, plane, tunnels, DEFAULT_TRACK_HALF_WIDTH_M, (x, z) => corridor.distance(x, z));
   // The surveyed lines the belts' filter may not average across: cliffs and
   // retaining walls from their own query, quays and breakwaters from the shore.
@@ -547,13 +539,13 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     roadLevel(corridor, field, plane, (x, z) => tunnels.buried(plane.lon(x), plane.lat(z))),
     terrainLand,
   );
-  const hollow = portalVoids(vaults, hill, plane);
+  const hollow = galleryHollow(vaults, hill, plane, overrides?.tunnels?.gallery);
   // The road as the viewer draws it, so the ground meets the ribbon at its edge.
   const lapLengthM = (await circuitLengthM(circuitId))
     ?? coords.slice(1).reduce((sum, [lon, lat], i) =>
       sum + Math.hypot(plane.x(lon) - plane.x(coords[i][0]), plane.z(lat) - plane.z(coords[i][1])), 0);
   const ribbon = buildRibbon(coords, elevations, plane, lapLengthM, (x, z) =>
-    tunnels.buried(plane.lon(x), plane.lat(z)));
+    vaults.under(plane.lon(x), plane.lat(z)));
   const underpass = buildUnderpasses(overrides?.underpasses ?? [], plane, (x, z) => ground.at(x, z, "core"));
   const terrain = bakeTerrain(
     field, ground, plane, corridor, terrainLand, coast.corners, hollow, breaklines, ribbon, underpass.cuts,
@@ -590,7 +582,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const greeneryStats = { ...greenery.stats };
 
   const prepared = prepareBuildings(
-    buildingsFile, standOn, plane, corridor, hollow, roadIndex, measured, buildings, piers.decks, modelRim(field, plane),
+    buildingsFile, standOn, plane, corridor, hollow, roadIndex, measured, overrides?.buildings?.top ?? {}, buildings, piers.decks, modelRim(field, plane),
   );
 
   // The kit runs before the props are merged, because its houses are props: it
@@ -652,7 +644,6 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     buildings.meshes.core,
     buildings.meshes.city,
     buildings.meshes.far,
-    portals.surround,
     // A kit house in a row of kit houses shades the one beside it, and a hull
     // shades the hull it is moored against. Props are built before this for
     // exactly that reason.
@@ -733,17 +724,11 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     core: [
       { kind: "terrain", mesh: terrain.meshes.core },
       { kind: "building", mesh: buildings.meshes.core },
-      { kind: "tunnel", mesh: portals.sleeve },
-      { kind: "tunnel", mesh: bore.lining },
-      { kind: "boreRoad", mesh: bore.road },
-      { kind: "boreRoad", mesh: portals.road },
+      { kind: "gallery", mesh: gallery.shell },
+      { kind: "lamp", mesh: gallery.lamps },
       { kind: "tunnel", mesh: underpass.bore },
       { kind: "boreRoad", mesh: underpass.road },
       { kind: "portal", mesh: underpass.walls },
-      // Its own mesh, not merged into the buildings: a headwall stands over the
-      // road on purpose, and the corridor check would read it as a wall in the
-      // way.
-      { kind: "portal", mesh: portals.surround },
       { kind: "barrier", mesh: barriers },
       // Flat, ground-level and near the road, so they belong with the core.
       { kind: "pool", mesh: greenery.pools },
@@ -797,7 +782,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     inletsFilled: terrain.inletsFilled,
     isletsDrowned: terrain.isletsDrowned,
     trackVertices: elevations.length,
-    portalTriangles: triangleCount(portals.sleeve) + triangleCount(portals.surround),
+    galleryTriangles: triangleCount(gallery.shell) + triangleCount(gallery.lamps),
     barrierTriangles: triangleCount(barriers),
     piers,
     coast: coast.stats,
@@ -909,7 +894,7 @@ async function main() {
     `  heights ${h.measured} measured from MNH, ${h.fellBack} on OSM tags, ` +
       `median move ${h.medianDeltaM.toFixed(1)} m, tallest ${h.tallest.toFixed(1)} m`,
   );
-  console.log(`  portals ${report.portalTriangles} tris`);
+  console.log(`  gallery ${report.galleryTriangles} tris`);
   console.log(`  barriers ${report.barrierTriangles} tris`);
   console.log(
     `  coast ${report.coast.oriented} of ${report.coast.ways} ways cut the terrain ` +

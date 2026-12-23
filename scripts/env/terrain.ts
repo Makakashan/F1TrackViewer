@@ -13,7 +13,7 @@ import { SHORE_LIP_M, splitsOnMain, type Ground } from "./ground";
 import type { PierResult } from "./piers";
 import type { Coastline } from "./coastline";
 import { buildShoreDistance } from "./shore-distance";
-import type { PortalHollow } from "./portals";
+import type { GalleryHollow } from "./gallery";
 import { extrude } from "./buildings";
 
 /** Half the racing surface where no width profile exists. */
@@ -546,7 +546,7 @@ export function bakeTerrain(
   rawScalarAt: (x: number, z: number) => number,
   /** Sharp turns of the surveyed line: the lip routes through these. */
   corners: { x: number; z: number }[],
-  hollow: PortalHollow,
+  hollow: GalleryHollow,
   breaklines: Breaklines,
   /** Where the viewer draws the road; its edges are edges of the core belt's mesh. */
   ribbon: Ribbon | null,
@@ -968,23 +968,14 @@ export function bakeTerrain(
       }
     };
 
-    // The cells a portal took out, and the ones that were built, so the pit can
-    // be walled along its own rim rather than along a guessed rectangle.
-    const voidCells: number[] = [];
-    const built = new Set<number>();
     // Counter-clockwise seen from above, so the normal points at the sky.
     const walk = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
         if (beltOfCell(row, col, cell) !== belt) continue;
-        if (hollow.at(minX + (col + 0.5) * cell, minZ + (row + 0.5) * cell)) {
-          voidCells.push(row * (cols + 2) + col);
-          continue;
-        }
-        built.add(row * (cols + 2) + col);
-
         const heights = walk.map(([dr, dc]) => surfaceHeightAt(row + dr, col + dc));
+        if (hollow.at(minX + (col + 0.5) * cell, minZ + (row + 0.5) * cell, Math.min(...heights))) continue;
         // Seabed wholly under the opaque sea plane is never seen.
         if (heights.every((h) => h < SEABED_HIDDEN_M)) continue;
 
@@ -1029,7 +1020,6 @@ export function bakeTerrain(
       if (!atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core)) lit[v] = 1;
     }
     litByBelt[belt] = lit;
-    addVoidWalls(mesh, voidCells, built, hollow, surfaceHeightAt, minX, minZ, cell, cols);
     addTerrainSkirts(mesh, surfaceHeightAt, beltOfCell, belt, minX, minZ, cell, rows, cols);
     addPlinth(plinth, surfaceHeightAt, (row, col) => beltOfCell(row, col, cell) === belt, minX, minZ, cell, rows, cols);
     if (belt === "far") addPlinthFloor(plinth, minX, minZ, minX + cols * cell, minZ + rows * cell);
@@ -1053,62 +1043,6 @@ export function bakeTerrain(
       over2M: conformOver2,
     },
   };
-}
-
-/**
- * Walls round the pit a portal cuts out of the hillside, built from the dropped
- * cells' own rim, so they cannot come out shorter than the hole.
- */
-function addVoidWalls(
-  mesh: Mesh,
-  voidCells: number[],
-  built: Set<number>,
-  hollow: PortalHollow,
-  surfaceHeightAt: (row: number, col: number) => number,
-  minX: number,
-  minZ: number,
-  cell: number,
-  cols: number,
-): void {
-  const stride = cols + 2;
-  for (const key of voidCells) {
-    const row = Math.floor(key / stride);
-    const col = key - row * stride;
-    const centreX = minX + (col + 0.5) * cell;
-    const centreZ = minZ + (row + 0.5) * cell;
-    const floor = hollow.floorAt(centreX, centreZ);
-    for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
-      if (!built.has((row + dr) * stride + col + dc)) continue;
-      // The two grid nodes the dropped cell and its neighbour share. A rim across the
-      // bore would wall off the road, and the sleeve covers that stretch.
-      const edgeX = minX + (col + 0.5 + dc * 0.5) * cell;
-      const edgeZ = minZ + (row + 0.5 + dr * 0.5) * cell;
-      if (hollow.boreAt(edgeX, edgeZ)) continue;
-      const nodes = dc !== 0
-        ? [[row, col + (dc > 0 ? 1 : 0)], [row + 1, col + (dc > 0 ? 1 : 0)]]
-        : [[row + (dr > 0 ? 1 : 0), col], [row + (dr > 0 ? 1 : 0), col + 1]];
-      const top = nodes.map(([r, c]) => ({
-        x: minX + c * cell,
-        y: surfaceHeightAt(r, c),
-        z: minZ + r * cell,
-      }));
-      if (top.some((point) => Number.isNaN(point.y))) continue;
-      const base = Math.min(floor, top[0].y, top[1].y) - 0.5;
-      // Wound so the face looks into the pit, which is the only side of it a
-      // camera can be on.
-      const intoVoid =
-        (centreX - (top[0].x + top[1].x) / 2) * (top[1].z - top[0].z) -
-        (centreZ - (top[0].z + top[1].z) / 2) * (top[1].x - top[0].x);
-      const [a, b] = intoVoid > 0 ? [top[0], top[1]] : [top[1], top[0]];
-      addFlatQuad(
-        mesh,
-        a.x, a.y, a.z,
-        b.x, b.y, b.z,
-        b.x, base, b.z,
-        a.x, base, a.z,
-      );
-    }
-  }
 }
 
 /**

@@ -171,6 +171,8 @@ const TERRAIN_TAB_KEEPS = new Set([
   "portal",
   "tunnel",
   "boreRoad",
+  "gallery",
+  "lamp",
   "plinth",
   "horizon",
 ]);

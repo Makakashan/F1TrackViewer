@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import type { BuildingFeature, BuildingsFile } from "../../src/lib/env/environment-types";
 import type { BarrierKind } from "../../src/lib/track/surveyed-barriers";
+import type { GallerySurvey } from "./gallery";
 import type { HeightField } from "./heightfield";
 import type { Landmark } from "./landmarks";
 import type { ShoreWay } from "./overpass";
@@ -26,6 +27,8 @@ export interface CityOverrides {
     remove?: string[];
     /** Metres, by building id. */
     height?: Record<string, number>;
+    /** Metres over the sea to the roof, by building id: for a block on ground the survey has as its own deck. */
+    top?: Record<string, number>;
     add?: BuildingFeature[];
   };
   terrain?: {
@@ -42,6 +45,7 @@ export interface CityOverrides {
   tunnels?: {
     /** Ways the matcher found that are not tunnels the circuit drives through. */
     ignoreWays?: string[];
+    gallery?: GallerySurvey;
   };
   /** Buildings drawn as themselves; the boxes they replace are listed in `buildings.remove`. */
   landmarks?: Landmark[];

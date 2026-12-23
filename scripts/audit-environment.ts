@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 import type { BuildingsFile, WaterFile } from "../src/lib/env/environment-types";
 import { buildCircuitGround, loadBakeInputs } from "./env/bake";
+import { galleryHollow } from "./env/gallery";
 import { fromOverpass } from "./env/buildings";
 import {
   atSurveyedWall,
@@ -745,7 +746,8 @@ function checkCoastline(water: WaterFile, field: HeightField): { agree: number; 
 // run
 async function audit(circuitId: string): Promise<Check[]> {
   // The same recipe the bake used, so a disagreement here is a real one.
-  const { coords, plane, field, corridor, tunnels } = buildCircuitGround(await loadBakeInputs(circuitId));
+  const { coords, plane, field, hill, corridor, tunnels, vaults, overrides } = buildCircuitGround(await loadBakeInputs(circuitId));
+  const gallery = galleryHollow(vaults, hill, plane, overrides?.tunnels?.gallery);
 
   const dir = join(ENVIRONMENTS, circuitId);
   const manifest = JSON.parse(await readFile(join(dir, "city-manifest.json"), "utf8")) as {
@@ -823,7 +825,7 @@ async function audit(circuitId: string): Promise<Check[]> {
   const kept = (x: number, z: number) => atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core);
 
   // The ribbon the viewer draws, and the edge the core belt was meshed to.
-  const hidden = (x: number, z: number) => tunnels.buried(plane.lon(x), plane.lat(z));
+  const hidden = (x: number, z: number) => vaults.under(plane.lon(x), plane.lat(z));
   const ribbon = buildRibbon(
     coords,
     manifest.track.elevations,
@@ -907,6 +909,9 @@ async function audit(circuitId: string): Promise<Check[]> {
         // a bug. What separates them is how high above the ground it is.
         const ground = field.heightAt(plane.lon(x), plane.lat(z));
         if (!Number.isNaN(ground) && y - ground > EAVE_CLEARANCE_M) continue;
+        // By the tunnel what counts is its own room: on its roof or behind its wall is clear of the road.
+        const roof = gallery.roofAt(x, z);
+        if (Number.isNaN(roof) ? gallery.over(x, z) : y >= roof - QUANTISATION_SLACK_M) continue;
         buildingVerticesOnTrack++;
         worstIntrusionM = Math.max(worstIntrusionM, TRACK_CLEARANCE_M - distance);
       }

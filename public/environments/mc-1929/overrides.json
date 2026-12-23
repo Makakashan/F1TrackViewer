@@ -53,6 +53,15 @@
       }
     ]
   },
+  "tunnels": {
+    "gallery": {
+      "note": "The road goes under the hotel's edge and out from under the Monte Carlo Star's, both off OpenStreetMap. Its section is read off photographs of 22 and 23 May 2022 (commons.wikimedia.org, race week) and Tunnel_Monaco_IMG_1019.jpg: a flat roof, a tiled wall inland, columns and a footway to the sea.",
+      "mouths": [[7.430329, 43.74037], [7.427966, 43.737758]],
+      "leftM": 8.4,
+      "rightM": 5.8,
+      "open": "left"
+    }
+  },
   "buildings": {
     "add": [
       {

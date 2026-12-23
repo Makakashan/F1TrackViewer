@@ -58,6 +58,8 @@ export type BakedMeshKind =
   | "pitch"
   | "plinth"
   | "boreRoad"
+  | "gallery"
+  | "lamp"
   | "park";
 
 /**
@@ -88,6 +90,9 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     plinth: DIORAMA_COLORS.plinth,
     // The road going in, which is what says the hole leads somewhere.
     boreRoad: "#4A4F56",
+    // Its walls, roof and road have their own colours, as a model does.
+    gallery: "#FFFFFF",
+    lamp: "#FFEBC4",
     // A hull, a crane leg, a stand frame: what sits below the deck line.
     propDark: DIORAMA_COLORS.buildingSide,
   },
@@ -108,6 +113,8 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     pitch: "#4C6340",
     plinth: "#51565E",
     boreRoad: "#282C32",
+    gallery: "#96999D",
+    lamp: "#FFEBC4",
     park: "#8FA398",
     propDark: "#7D828A",
   },

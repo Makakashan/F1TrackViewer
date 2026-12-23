@@ -29,7 +29,7 @@ import { buildStreetGround } from "./streets";
 
 /** The AO floor: `COLOR_0` below it is a hole, not a shadow (I11). */
 const SHADE_FLOOR = 0.278;
-const PAINTED = new Set(["building", "model"]);
+const PAINTED = new Set(["building", "model", "gallery"]);
 
 const inputs = await loadFixture("monaco-harbour");
 const outRoot = await mkdtemp(join(tmpdir(), "f1-fixture-"));
@@ -103,7 +103,7 @@ describe("what the shipped GLB has to hold", () => {
       for (const mesh of belt.meshes) {
         if (!mesh.colors) continue;
         for (const channel of mesh.colors) {
-          // Houses and trees carry their own colour in the same array, under the shade.
+          // Houses, trees and the tunnel carry their own colour in the same array, under the shade.
           if (channel < lowest && !PAINTED.has(mesh.name)) lowest = channel;
           if (channel < darkest) darkest = channel;
           if (channel > highest) highest = channel;
