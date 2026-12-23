@@ -322,9 +322,12 @@ ribbon, paint and rubber run on through it; paving, bank and catch fence do not.
 
 Buildings a circuit is recognised by are entries in `landmarks`
 (`scripts/env/landmarks.ts`), and the boxes they replace are listed in `buildings.remove`.
-Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower —
-set on a front line that faces the track. They ship as one mesh with a colour at every vertex:
-one draw call, about 40k triangles in Bahrain. Positions are from satellite imagery, shapes
+Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower,
+flats behind balconies, a sea wall, a flat deck — set on a front line that faces the track or
+on an outline. They ship as one mesh with a colour at every vertex:
+one draw call, about 40k triangles in Bahrain. Land newer than the height model is laid by
+`terrain.made`, an outline with spot heights; where its edge has to be straight a deck covers it,
+since the raster is 3.9 m to a cell. Positions are from satellite imagery, shapes
 from photographs, and heights are estimates.
 
 ## Buildings

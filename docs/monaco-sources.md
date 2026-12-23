@@ -21,10 +21,7 @@ sources are look-only.
   in use. Not adopted.
 
 Still approximation: the field over Monaco is the 3.9 m DTM in use. It predates
-the Mareterra reclamation (delivered 2024, Renzo Piano): 15 buildings of Le
-Renzo I/II stand on what the raster calls sea and are dropped. Fixing that
-takes either a Monaco source above or hand `terrainPoints` in
-`public/environments/mc-1929/overrides.json`.
+the Mareterra reclamation, whose ground is laid by hand; see below.
 
 ## Building heights
 
@@ -56,6 +53,25 @@ same. The ones with no roof are in `buildings.remove`, with a few smaller ones f
 Among them are the garden with the open-air theatre east of the Oceanographic Museum
 (`relation/11384697`, tagged both `building` and `leisure=garden`) and Fort Antoine
 (`way/573030549`). The pines round the garden are placed by eye on the same imagery.
+
+### Mareterra
+
+The quarter off Portier, on land made for it and opened in December 2024. No open height model has it,
+so its ground is `terrain.made` in `overrides.json`, and its houses are landmarks.
+
+- Outlines of the land and the houses, and the floors of Les Jardins d'Eau (8 to 12): OSM.
+- The little harbour, its quays, the basins, the trees and the slabs of Le Renzo: Esri World Imagery.
+- Le Renzo's 17 floors, about 70 m, on columns over the plaza:
+  https://www.wallpaper.com/architecture/mareterra-new-neighbourhood-monaco,
+  https://www.arcadata.com/en/exclu/mareterra-monaco-56. Its lower slabs' floors are counted on
+  https://commons.wikimedia.org/wiki/File:Le_Renzo,_Mareterra,_Monaco_(cropped).jpg.
+- The ribbed caissons, the wooded hill and the villas:
+  https://commons.wikimedia.org/wiki/File:Mareterra_drone_shot_in_2024.png,
+  https://www.dezeen.com/2024/12/05/mareterra-monaco-land-extension/,
+  https://www.architecturalrecord.com/articles/17423-a-new-waterfront-enclave-expands-monacos-diminutive-footprint-by-3-percent.
+
+By eye: the hill's height (17 m), the deck's (7.4 m, level with the old promenade), the quays', the
+villas' floors, and every colour.
 
 ## Walls, coast, street truth
 
