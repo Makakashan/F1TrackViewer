@@ -295,6 +295,8 @@ export default function TrackViewer({
               autoRotate={autoRotate}
               autoRotateSpeed={0.5}
               maxPolarAngle={Math.PI / 2 - 0.02}
+              // The country round a painted circuit is mapped this far and no further.
+              maxDistance={cityManifest?.ground?.beyond ? 5000 : Infinity}
             />
           </Canvas>
         ) : null}

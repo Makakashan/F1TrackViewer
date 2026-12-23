@@ -1,130 +1,222 @@
 import * as THREE from "three";
+import type { BeyondMap } from "@/lib/env/city-loader";
 
 /**
- * Painted ground does not end at the edge of the block: past the rim the land runs on
- * in its bare colour and dissolves into haze, and the sky above it is the same haze.
+ * Painted ground does not end at the edge of the block: past the rim the country runs on in
+ * its real relief, coarse, and dissolves into haze, and the sky above it is the same haze.
  */
 
-/** Each ring's distance past the rim, as a share of the rim's own distance from the centre. */
-const RINGS = [0, 0.04, 0.12, 0.28, 0.6, 1.1, 2, 3.4];
-/** Metres from the centre between which the land dissolves. */
-const FADE_M = { from: 2600, to: 7200 };
-/** The land past the rim levels out over this share, or a hill at the edge would run on as a ridge. */
-const LEVEL_BY = 0.6;
-/** Height of the far dunes, which is what gives the skyline a line. */
-const DUNE_M = 9;
-
-export interface SkyColors {
-  haze: string;
-  zenith: string;
-}
-
-export const SKY: Record<"light" | "dark", SkyColors> = {
-  light: { haze: "#D8CDBD", zenith: "#A9BFD3" },
-  dark: { haze: "#2F2925", zenith: "#080A11" },
-};
-
-const smooth = (t: number) => t * t * (3 - 2 * t);
-
-/** Long low swells; the same circuit always gets the same ones. */
-function dunes(x: number, z: number): number {
-  return (
-    (Math.sin(x / 610 + z / 1130) + Math.sin(z / 470 - x / 890) + 0.5 * Math.sin((x + z) / 270)) / 2.5
-  );
-}
-
-/** The land past the rim settles to the height of the rim this far either way, seen from the centre. */
-const LEVEL_WITHIN_RAD = 0.35;
+/** Metres past the rim to each ring of the land. */
+const RINGS_M = [
+  0, 25, 60, 110, 180, 270, 380, 510, 660, 830, 1020, 1230, 1460, 1710, 1980, 2270, 2580, 2920, 3300, 3720, 4190, 4720,
+  5310, 5970, 6700, 7500,
+];
+/** Metres from the centre between which it dissolves. */
+const FADE_M = { from: 4800, to: 8600 };
+/** The rim's own height gives way to the relief's over this much. */
+const SETTLE_M = 400;
+/** A quay that ends in open water, or water that ends at a shore, does so at once. */
+const SETTLE_AT_SHORE_M = 40;
 /** The sea's own rim lies at nought. */
 const SEA_M = 0.05;
+const SEABED_M = -6;
+const SEA_TUCK_M = 10;
+/** The slope that lights the land is read over this much: its own long triangles streak a hillside. */
+const LIGHT_M = 100;
 
-/**
- * What lies past the rim, grown outward from the block's own wall: the wall's top edge is
- * the rim exactly as the terrain drew it, so the two meet without a seam. Where that edge
- * is the sea's, the sea runs on instead of the land.
- */
-export function buildHorizon(
-  plinth: THREE.Mesh,
-  land: string,
-): { land: THREE.BufferGeometry; sea: THREE.BufferGeometry | null } {
+/** The block's slopes are baked this much darker, between these two ways up of a face: 12 and 55 degrees. */
+const SLOPE_SHADE = { by: 0.22, flat: 0.978, steep: 0.574 };
+
+/** The block's own light gives way to the relief's over this much, and its rim has a corner about this often. */
+const RIM_LIGHT_M = 380;
+const RIM_STEP_M = 8;
+
+const smooth = (t: number) => t * t * (3 - 2 * t);
+const ease = (value: number, from: number, to: number) => smooth(Math.min(1, Math.max(0, (value - from) / (to - from))));
+
+/** The relief at a point of the scene, between its four nearest readings. */
+function reliefSampler(heights: Int16Array, { reachM, cellM }: BeyondMap): (x: number, z: number) => number {
+  const side = (2 * reachM) / cellM + 1;
+  const place = (metres: number) => Math.min(side - 1.001, Math.max(0, (metres + reachM) / cellM));
+  return (x, z) => {
+    const [col, row] = [place(x), place(z)];
+    const [c, r] = [Math.floor(col), Math.floor(row)];
+    const [u, v] = [col - c, row - r];
+    const at = (dr: number, dc: number) => heights[(r + dr) * side + c + dc] / 10;
+    return (at(0, 0) * (1 - u) + at(0, 1) * u) * (1 - v) + (at(1, 0) * (1 - u) + at(1, 1) * u) * v;
+  };
+}
+
+/** The top edge of the block's wall, as the ends of its pieces. */
+function rimOf(plinth: THREE.Mesh): [THREE.Vector3, THREE.Vector3][] {
   const position = plinth.geometry.getAttribute("position");
   const index = plinth.geometry.getIndex();
   const count = index ? index.count : position.count;
   const corner = (i: number) =>
     new THREE.Vector3().fromBufferAttribute(position, index ? index.getX(i) : i).applyMatrix4(plinth.matrixWorld);
-
-  const box = new THREE.Box3().setFromObject(plinth);
   // The wall stands on one flat floor; anything well above it is the rim.
-  const isRim = (v: THREE.Vector3) => v.y > box.min.y + 1;
+  const floor = new THREE.Box3().setFromObject(plinth).min.y + 1;
   const rim: [THREE.Vector3, THREE.Vector3][] = [];
   for (let i = 0; i < count; i += 3) {
-    const top = [corner(i), corner(i + 1), corner(i + 2)].filter(isRim);
+    const top = [corner(i), corner(i + 1), corner(i + 2)].filter((v) => v.y > floor);
     // Of a wall's two triangles, one has both of its top corners.
     if (top.length === 2) rim.push([top[0], top[1]]);
   }
+  return rim;
+}
 
-  const heights = rim.map(([a, b]) => ({ angle: Math.atan2(a.z + b.z, a.x + b.x), y: (a.y + b.y) / 2 }));
-  const levels = new Map<string, number>();
-  const levelAt = (v: THREE.Vector3) => {
-    const key = `${v.x.toFixed(1)},${v.z.toFixed(1)}`;
-    let level = levels.get(key);
-    if (level === undefined) {
-      const angle = Math.atan2(v.z, v.x);
-      const near = heights.filter((h) => {
-        const apart = Math.abs(h.angle - angle);
-        return Math.min(apart, Math.PI * 2 - apart) < LEVEL_WITHIN_RAD;
-      });
-      level = near.reduce((sum, h) => sum + h.y, 0) / Math.max(1, near.length);
-      levels.set(key, level);
+/** How the block's own ground is lit at a point of its rim: its normal, then its baked shade. */
+function rimLight(terrain: THREE.Mesh[]): (x: number, z: number) => number[] | null {
+  const key = (x: number, z: number) => `${Math.round(x)},${Math.round(z)}`;
+  const lit = new Map<string, number[]>();
+  const box = new THREE.Box3();
+  for (const mesh of terrain) box.expandByObject(mesh);
+  const place = new THREE.Vector3();
+  const normal = new THREE.Vector3();
+  for (const { geometry, matrixWorld } of terrain) {
+    const { position, normal: normals, color } = geometry.attributes;
+    for (let i = 0; i < position.count; i++) {
+      place.fromBufferAttribute(position, i).applyMatrix4(matrixWorld);
+      const inside = Math.min(place.x - box.min.x, box.max.x - place.x, place.z - box.min.z, box.max.z - place.z);
+      if (inside > 1) continue;
+      normal.fromBufferAttribute(normals, i).transformDirection(matrixWorld);
+      lit.set(key(place.x, place.z), [...normal, color?.getX(i) ?? 1]);
     }
-    return level;
+  }
+  return (x, z) => lit.get(key(x, z)) ?? null;
+}
+
+interface Horizon {
+  land: THREE.BufferGeometry;
+  sea: THREE.BufferGeometry;
+  groundAt: (x: number, z: number) => number;
+  /** Lights the land by the rim of these meshes: the block's ground, once every belt of it is in. */
+  meetLight: (terrain: THREE.Mesh[]) => void;
+}
+
+/**
+ * What lies past the rim, grown outward from it, so that the two meet without a seam. The sea
+ * is a sheet of its own under the land, whose paint does not show where the water is.
+ */
+export function buildHorizon(
+  plinth: THREE.Mesh,
+  heights: Int16Array,
+  map: BeyondMap,
+): Horizon {
+  const reliefAt = reliefSampler(heights, map);
+  const rings = RINGS_M.length;
+  const land: number[] = [];
+  const sea: number[] = [];
+  const colors: number[] = [];
+  const uvs: number[] = [];
+
+  const columns = new Map<string, number>();
+  const columnOf = (v: THREE.Vector3) => {
+    const key = `${v.x.toFixed(1)},${v.z.toFixed(1)}`;
+    const known = columns.get(key);
+    if (known !== undefined) return known;
+    const column = columns.size;
+    columns.set(key, column);
+    const away = Math.hypot(v.x, v.z);
+    const rimM = v.y < SEA_M ? SEABED_M : v.y;
+    const reliefM = reliefAt(v.x, v.z);
+    const settleM = rimM > 0 === reliefM > 0 ? SETTLE_M : SETTLE_AT_SHORE_M;
+    for (const past of RINGS_M) {
+      const x = v.x * (1 + past / away);
+      const z = v.z * (1 + past / away);
+      land.push(x, reliefAt(x, z) + (rimM - reliefM) * (1 - ease(past, 0, settleM)), z);
+      // Tucked under the block's own water: laid edge to edge, the two let the sky through.
+      const under = past || -SEA_TUCK_M;
+      sea.push(v.x * (1 + under / away), 0, v.z * (1 + under / away));
+      colors.push(1, 1, 1, 1 - ease(away + past, FADE_M.from, FADE_M.to));
+      uvs.push((x + map.reachM) / (2 * map.reachM), 1 - (z + map.reachM) / (2 * map.reachM));
+    }
+    return column;
   };
 
-  const surface = (edges: [THREE.Vector3, THREE.Vector3][], color: THREE.Color, sea: boolean) => {
-    const positions: number[] = [];
-    const colors: number[] = [];
-    const push = (v: THREE.Vector3, ring: number) => {
-      const x = v.x * (1 + ring);
-      const z = v.z * (1 + ring);
-      const away = smooth(Math.min(1, ring / LEVEL_BY));
-      positions.push(x, sea ? v.y : v.y + (levelAt(v) + dunes(x, z) * DUNE_M - v.y) * away, z);
-      const gone = (Math.hypot(x, z) - FADE_M.from) / (FADE_M.to - FADE_M.from);
-      colors.push(color.r, color.g, color.b, 1 - smooth(Math.min(1, Math.max(0, gone))));
-    };
-    for (const [a, b] of edges) {
-      // Wound to face up whichever way round the wall listed its corners.
-      const [p, q] = a.z * b.x - a.x * b.z > 0 ? [a, b] : [b, a];
-      for (let i = 0; i + 1 < RINGS.length; i++) {
-        const [near, far] = [RINGS[i], RINGS[i + 1]];
-        push(p, near);
-        push(p, far);
-        push(q, near);
-        push(q, near);
-        push(p, far);
-        push(q, far);
-      }
+  const dry: number[] = [];
+  const wet: number[] = [];
+  for (const [a, b] of rimOf(plinth)) {
+    // Wound to face up whichever way round the wall listed its corners.
+    const [p, q] = (a.z * b.x - a.x * b.z > 0 ? [a, b] : [b, a]).map((v) => columnOf(v) * rings);
+    for (let i = 0; i + 1 < rings; i++) {
+      const cell = [p + i, p + i + 1, q + i, q + i, p + i + 1, q + i + 1];
+      if (cell.some((vertex) => land[vertex * 3 + 1] > 0)) dry.push(...cell);
+      wet.push(...cell);
     }
+  }
+
+  // The columns stand round the origin, so a point's own is the nearest by its bearing.
+  const bearings = Array.from({ length: columns.size }, (_, column) => {
+    const v = column * rings * 3;
+    return { column, bearing: Math.atan2(land[v + 2], land[v]), away: Math.hypot(land[v], land[v + 2]) };
+  }).sort((a, b) => a.bearing - b.bearing);
+
+  const surface = (positions: number[], index: number[]) => {
     const geometry = new THREE.BufferGeometry();
     geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
     geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 4));
-    // Lit as flat ground: the swells are a silhouette, and shading them would band the haze.
-    geometry.setAttribute(
-      "normal",
-      new THREE.Float32BufferAttribute(positions.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3),
-    );
+    geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
+    geometry.setAttribute("normal", new THREE.Float32BufferAttribute(positions.map((_, i) => Number(i % 3 === 1)), 3));
+    geometry.setIndex(index);
     return geometry;
   };
 
-  const isSea = ([a, b]: [THREE.Vector3, THREE.Vector3]) => Math.max(a.y, b.y) < SEA_M;
-  const shore = rim.filter(isSea);
-  return {
-    land: surface(rim.filter((edge) => !isSea(edge)), new THREE.Color(land), false),
-    sea: shore.length ? surface(shore, new THREE.Color("#ffffff"), true) : null,
+  const groundAt = (x: number, z: number): number => {
+    const bearing = Math.atan2(z, x);
+    let [low, high] = [0, bearings.length - 1];
+    while (low < high) {
+      const middle = (low + high) >> 1;
+      if (bearings[middle].bearing < bearing) low = middle + 1;
+      else high = middle;
+    }
+    const { column, away } = bearings[low];
+    const past = Math.max(0, Math.hypot(x, z) - away);
+    const ring = Math.max(1, RINGS_M.findIndex((edge) => edge >= past));
+    const t = Math.min(1, (past - RINGS_M[ring - 1]) / (RINGS_M[ring] - RINGS_M[ring - 1]));
+    const height = (i: number) => land[(column * rings + i) * 3 + 1];
+    return height(ring - 1) * (1 - t) + height(ring) * t;
   };
+  const landSurface = surface(land, dry);
+  const meetLight = (terrain: THREE.Mesh[]) => {
+    const rimLightAt = rimLight(terrain);
+    const { normal, color } = landSurface.attributes;
+    // Past the rim the light goes over from the block's own to the relief's, read off an ever wider
+    // stretch of the rim: carried straight out, each bump on it would be a streak down the hill.
+    const rimLights = bearings.map(({ column }) => rimLightAt(land[column * rings * 3], land[column * rings * 3 + 2]));
+    bearings.forEach(({ column }, n) => {
+      RINGS_M.forEach((past, ring) => {
+        const i = (column * rings + ring) * 3;
+        const [x, z] = [land[i], land[i + 2]];
+        const [east, south] = [reliefAt(x - LIGHT_M, z) - reliefAt(x + LIGHT_M, z), reliefAt(x, z - LIGHT_M) - reliefAt(x, z + LIGHT_M)];
+        const long = Math.hypot(east, 2 * LIGHT_M, south);
+        const up = (2 * LIGHT_M) / long;
+        let light = [east / long, up, south / long, 1 - SLOPE_SHADE.by * ease(-up, -SLOPE_SHADE.flat, -SLOPE_SHADE.steep)];
+        const settled = ease(past, 0, RIM_LIGHT_M);
+        if (settled < 1) {
+          const sum = [0, 0, 0, 0];
+          let count = 0;
+          const reach = Math.round(past / RIM_STEP_M);
+          for (let k = -reach; k <= reach; k++) {
+            const near = rimLights[(n + k + rimLights.length) % rimLights.length];
+            if (near) near.forEach((value, c) => (sum[c] += value));
+            if (near) count++;
+          }
+          if (count) light = light.map((value, c) => (sum[c] / count) * (1 - settled) + value * settled);
+        }
+        normal.setXYZ(i / 3, light[0], light[1], light[2]);
+        color.setXYZ(i / 3, light[3], light[3], light[3]);
+      });
+    });
+    normal.needsUpdate = true;
+    color.needsUpdate = true;
+  };
+  meetLight([]);
+  return { land: landSurface, sea: surface(sea, wet), groundAt, meetLight };
 }
 
 /** Haze to a little above the horizon, sky over it, haze below: what the land dissolves into. */
-export function skyTexture({ haze, zenith }: SkyColors): THREE.Texture {
+export function skyTexture({ haze, zenith }: { haze: string; zenith: string }): THREE.Texture {
   const canvas = document.createElement("canvas");
   canvas.width = 4;
   canvas.height = 512;

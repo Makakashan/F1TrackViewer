@@ -21,7 +21,50 @@ export interface GroundLayer {
   colors: [string, string, string];
 }
 
+/** Real relief and cover round the block, square and centred on the scene's origin. */
+export interface BeyondMap {
+  /** Int16 decimetres, row by row from the north-west; the sea's bed is below nought, but for a strip beside the shore. */
+  heights: string;
+  /** Its colour from above; the sea is what it does not show. */
+  paint: string;
+  /** Metres from the centre to the edge. */
+  reachM: number;
+  cellM: number;
+  outskirts: Outskirts;
+}
+
+/** The town past the block, over this much of the scene, in the block's own manner. */
+export interface Outskirts {
+  minX: number;
+  minZ: number;
+  widthM: number;
+  depthM: number;
+  /** As the ground's layers: distances to an edge, of what is green and what is land. Then how shallow the sea is. */
+  rangeM: number;
+  paint: string;
+  /** Of what is road, one channel and finer. */
+  roads: string;
+  /** Int16, seven to a house; see `buildOutskirts`. */
+  houses: string;
+  roofs: string[];
+  walls: string[];
+}
+
 /** The ground's paint from above, and the rectangle of the scene it covers. */
+/** The light of a place known by its light, in place of the scene's own. */
+export interface Daylight {
+  sky: string;
+  /** What pale ground and walls throw back up. */
+  bounce: string;
+  sun: string;
+  sea: string;
+  /** The sea over a shallow bed. */
+  shoal: string;
+  /** How much fuller the sky's fill is than elsewhere. */
+  fill: number;
+  exposure: number;
+}
+
 export interface GroundMap {
   minX: number;
   minZ: number;
@@ -29,12 +72,14 @@ export interface GroundMap {
   depthM: number;
   /** The files hold distances to an edge: a full channel is this far inside, half is the edge. */
   rangeM: number;
-  /** Paint fades out over this much of the rectangle's own edge. */
-  fadeM: number;
   /** Bare land. */
   base: string;
-  /** The land past the rectangle. */
-  beyond: string;
+  /** The country past the rectangle; without it the block ends at its cut face. */
+  beyond?: BeyondMap;
+  /** Haze is what the land dissolves into, and the sky down to the horizon. */
+  sky: Record<"light" | "dark", { haze: string; zenith: string }>;
+  /** Where it is day whatever the theme. */
+  daylight?: Daylight;
   /** Racing tarmac, the road's own colour where the run-off is the same. */
   asphalt: string;
   /** One kind to a colour channel, painted in this order. */
@@ -78,6 +123,11 @@ export function cityBeltUrl(circuitId: string, belt: CityBelt): string {
 
 export function groundUrls(circuitId: string, ground: GroundMap) {
   return [...ground.layers, ground.art].map(({ file }) => `${cityBaseUrl(circuitId)}/${file}`);
+}
+
+export function beyondUrls(circuitId: string, { heights, paint, outskirts }: BeyondMap) {
+  const url = (file: string) => `${cityBaseUrl(circuitId)}/${file}`;
+  return { heights: url(heights), paint: url(paint), nearPaint: url(outskirts.paint), nearRoads: url(outskirts.roads), houses: url(outskirts.houses) };
 }
 
 /** A circuit with a manifest takes the baked path; without one, the runtime diorama. */

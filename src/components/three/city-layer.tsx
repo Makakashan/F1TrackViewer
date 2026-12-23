@@ -8,13 +8,16 @@ import { useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
-import { BAKED_MESH_COLORS, type BakedMeshKind } from "@/lib/env/diorama-palette";
+import { BAKED_MESH_COLORS, WATER_ROUGHNESS, type BakedMeshKind } from "@/lib/env/diorama-palette";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
-import { buildHorizon, SKY, skyTexture } from "@/lib/env/horizon";
+import { buildHorizon, skyTexture } from "@/lib/env/horizon";
+import { buildOutskirts, paintOutskirts, paintShoals } from "@/lib/env/outskirts";
 import {
+  beyondUrls,
   CITY_BELT_ORDER,
   cityBeltUrl,
   groundUrls,
+  type BeyondMap,
   type CityBelt,
   type CityManifest,
   type GroundMap,
@@ -34,14 +37,14 @@ export interface CityLayerProps {
 }
 
 /** Repaint a belt for the theme by mesh name; the GLB carries only the light palette. */
-function paintForTheme(group: THREE.Group, theme: "light" | "dark") {
-  const palette = BAKED_MESH_COLORS[theme];
+function paintForTheme(group: THREE.Group, theme: "light" | "dark", sea?: string) {
+  const palette = { ...BAKED_MESH_COLORS[theme], ...(sea && { water: sea }) };
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
     for (const material of materials as THREE.MeshStandardMaterial[]) {
       // Painted ground brings its own colour, as a model does, and takes the same dimming.
-      const color = palette[material.map || node.name === "horizon" ? "model" : (node.name as BakedMeshKind)];
+      const color = palette[material.map ? "model" : (node.name as BakedMeshKind)];
       if (color) material.color?.set(color);
     }
   });
@@ -65,23 +68,64 @@ function drapeGround(group: THREE.Group, map: GroundMap, textures: GroundTexture
   });
 }
 
-/** On painted ground the block has no cut face: the land goes on from where the wall stood. */
-function openHorizon(group: THREE.Group, { beyond }: GroundMap) {
-  const plinth = group.getObjectByName("plinth");
-  if (!(plinth instanceof THREE.Mesh)) return;
-  const { land, sea } = buildHorizon(plinth, beyond);
-  const run = (name: string, geometry: THREE.BufferGeometry) => {
-    const material = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.95 });
-    const mesh = new THREE.Mesh(geometry, material);
-    mesh.name = name;
-    group.add(mesh);
+interface Beyond {
+  heights: Int16Array;
+  paint: THREE.Texture;
+  nearPaint: THREE.Texture;
+  nearRoads: THREE.Texture;
+  houses: Int16Array;
+}
+
+async function loadBeyond(circuitId: string, beyond: BeyondMap): Promise<Beyond> {
+  const urls = beyondUrls(circuitId, beyond);
+  const numbers = async (url: string) => {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`${url}: ${res.status}`);
+    return new Int16Array(await res.arrayBuffer());
   };
-  run("horizon", land);
-  // Named as the sea is, so it takes the sea's colour in either theme.
-  if (sea) run("water", sea);
+  const loader = new THREE.TextureLoader();
+  const [heights, houses, paint, nearPaint, nearRoads] = await Promise.all([
+    numbers(urls.heights),
+    numbers(urls.houses),
+    loader.loadAsync(urls.paint),
+    loader.loadAsync(urls.nearPaint),
+    loader.loadAsync(urls.nearRoads),
+  ]);
+  paint.colorSpace = THREE.SRGBColorSpace;
+  // One channel, or a map this fine is four times the memory.
+  nearRoads.format = THREE.RedFormat;
+  return { heights, houses, paint, nearPaint, nearRoads };
+}
+
+function disposeBeyond(beyond: Beyond | null) {
+  beyond?.paint.dispose();
+  beyond?.nearPaint.dispose();
+  beyond?.nearRoads.dispose();
+}
+
+/** On painted ground the block has no cut face: the country goes on from where the wall stood. */
+function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, nearPaint, nearRoads, houses }: Beyond) {
+  const plinth = group.getObjectByName("plinth");
+  if (!(plinth instanceof THREE.Mesh)) return null;
+  const { land, sea, groundAt, meetLight } = buildHorizon(plinth, heights, map);
+  const material = new THREE.MeshStandardMaterial({ map: paint, vertexColors: true, transparent: true, roughness: 0.95 });
+  paintOutskirts(material, ground, map, nearPaint, nearRoads);
+  const horizon = new THREE.Mesh(land, material);
+  horizon.name = "horizon";
+  // Over the sea, which runs on under it.
+  horizon.renderOrder = 1;
+  // Named as the sea is, so it takes the sea's colour in either theme, and as glossy, or the sun
+  // whitens the one inside the block alone.
+  const water = new THREE.Mesh(
+    sea,
+    new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: WATER_ROUGHNESS }),
+  );
+  water.name = "water";
+  group.add(water, horizon, ...buildOutskirts(houses, map.outskirts, groundAt));
   plinth.removeFromParent();
   plinth.geometry.dispose();
   (plinth.material as THREE.Material).dispose();
+  return meetLight;
 }
 
 /**
@@ -144,6 +188,7 @@ function setTerrainOnly(group: THREE.Object3D, only: boolean) {
 function disposeGroup(group: THREE.Group) {
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
+    if (node instanceof THREE.InstancedMesh) node.dispose();
     node.geometry.dispose();
     const material = node.material;
     if (Array.isArray(material)) material.forEach((m) => m.dispose());
@@ -183,6 +228,7 @@ export default function CityLayer({
     const loaded: THREE.Group[] = [];
     let cancelled = false;
     let ground: GroundTextures | null = null;
+    let beyond: Beyond | null = null;
 
     (async () => {
       if (manifest.ground) {
@@ -191,12 +237,24 @@ export default function CityLayer({
           console.warn(`city layer: no ground map: ${String(err)}`);
           return null;
         });
-        if (cancelled) return disposeGround(ground);
-        for (const texture of ground ?? []) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+        const around = manifest.ground.beyond;
+        beyond = around
+          ? await loadBeyond(manifest.circuitId, around).catch((err) => {
+              console.warn(`city layer: nothing past the block: ${String(err)}`);
+              return null;
+            })
+          : null;
+        if (cancelled) {
+          disposeGround(ground);
+          disposeBeyond(beyond);
+          return;
+        }
+        for (const texture of [...(ground ?? []), ...(beyond ? [beyond.paint, beyond.nearPaint, beyond.nearRoads] : [])]) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
         onGroundLoaded?.(ground);
       }
       // Every device loads every belt: each belt owns its own blocks of ground, so
       // a phone that skipped the core was left with the sea round the track.
+      let meetLight: ReturnType<typeof openHorizon> = null;
       for (const belt of CITY_BELT_ORDER) {
         try {
           const gltf = await loader.loadAsync(cityBeltUrl(manifest.circuitId, belt));
@@ -207,9 +265,18 @@ export default function CityLayer({
           gltf.scene.name = `city-${belt}`;
           if (manifest.ground && ground) {
             drapeGround(gltf.scene, manifest.ground, ground);
-            openHorizon(gltf.scene, manifest.ground);
           }
-          paintForTheme(gltf.scene, themeRef.current);
+          if (manifest.ground?.beyond && beyond) {
+            meetLight = openHorizon(gltf.scene, manifest.ground, manifest.ground.beyond, beyond) ?? meetLight;
+          }
+          if (manifest.ground?.beyond && manifest.ground.daylight && beyond) {
+            const { beyond: around, daylight } = manifest.ground;
+            const { nearPaint } = beyond;
+            gltf.scene.traverse((node) => {
+              if (node instanceof THREE.Mesh && node.name === "water") paintShoals(node.material, around.outskirts, nearPaint, daylight.shoal);
+            });
+          }
+          paintForTheme(gltf.scene, themeRef.current, manifest.ground?.daylight?.sea);
           liftDecals(gltf.scene);
           setTerrainOnly(gltf.scene, terrainOnlyRef.current);
           // After it: the call above turns every mesh back on.
@@ -225,6 +292,8 @@ export default function CityLayer({
           return;
         }
       }
+      meetLight?.(root.getObjectsByProperty("name", "terrain").filter((node) => node instanceof THREE.Mesh));
+      invalidate();
     })();
 
     return () => {
@@ -235,6 +304,7 @@ export default function CityLayer({
       }
       onGroundLoaded?.(null);
       disposeGround(ground);
+      disposeBeyond(beyond);
       invalidate();
     };
   }, [manifest, gl, invalidate, onBeltLoaded, onGroundLoaded]);
@@ -264,10 +334,10 @@ export default function CityLayer({
     invalidate();
   }, [terrainOnly, invalidate]);
 
-  const hasHorizon = !!manifest.ground;
+  const skies = manifest.ground?.sky;
   useEffect(() => {
-    if (!hasHorizon) return;
-    const sky = skyTexture(SKY[resolvedTheme]);
+    if (!skies) return;
+    const sky = skyTexture(skies[resolvedTheme]);
     const { scene } = get();
     scene.background = sky;
     invalidate();
@@ -276,7 +346,7 @@ export default function CityLayer({
       sky.dispose();
       invalidate();
     };
-  }, [hasHorizon, resolvedTheme, get, invalidate]);
+  }, [skies, resolvedTheme, get, invalidate]);
 
   useEffect(() => {
     if (error) console.warn(`city layer: ${error}`);

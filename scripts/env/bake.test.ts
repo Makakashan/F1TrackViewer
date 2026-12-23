@@ -33,7 +33,7 @@ const PAINTED = new Set(["building", "model"]);
 
 const inputs = await loadFixture("monaco-harbour");
 const outRoot = await mkdtemp(join(tmpdir(), "f1-fixture-"));
-const report = await bakeFrom(inputs, { outDir: join(outRoot, inputs.circuitId) });
+const report = await bakeFrom(inputs, { outDir: join(outRoot, inputs.circuitId), blockOnly: true });
 const baked = await readBakedCircuit(outRoot, inputs.circuitId);
 
 afterAll(async () => {

@@ -33,6 +33,7 @@ import {
   fetchGreenWays,
   fetchBreaklineWays,
   fetchShoreWays,
+  fetchCountryWays,
   fetchSurfaceWays,
   fetchStructureWays,
   type BarrierWay,
@@ -47,6 +48,8 @@ import {
 import { BARRIER_REACH_M, surveyBarriers } from "./barriers";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
 import { loadCityColors } from "./city-colors";
+import { bakeBeyond, beyondBox } from "./beyond";
+import { HOUSES_M } from "./outskirts";
 import { bakeGroundMap, groundPaintFor } from "./ground-map";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
@@ -89,7 +92,7 @@ import {
 import { buildTunnelMask, type TunnelMask } from "./tunnels";
 import { buildUnderpasses } from "./underpass";
 import { buildLandmarks } from "./landmarks";
-import { circuitBBox, circuitLengthM, loadCircuitCoords } from "./circuit";
+import { DEFAULT_PADDING_M, circuitBBox, circuitLengthM, loadCircuitCoords } from "./circuit";
 import {
   bakePortals,
   bakeTunnelBody,
@@ -357,6 +360,10 @@ export interface BakeInputs {
   kitBoats: string[];
   /** Sand, car parks and other racing tarmac, for circuits whose ground is painted. */
   surfaceWays: SurfaceWay[];
+  /** Roads and airfields for kilometres round, for the same circuits. */
+  countryWays: StreetWay[];
+  /** The town's houses past the block, for the same circuits. */
+  countryHouses: BuildingWay[];
   /** Walls, rails and fences as mapped, near the lap. */
   barrierWays: BarrierWay[];
   /** Kit trees, planted at the survey's own tree nodes. */
@@ -389,6 +396,8 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     breaklineWays: await fetchBreaklineWays(circuitId, bbox, refresh),
     streetWays: await fetchStreetWays(circuitId, bbox, refresh),
     surfaceWays: paint ? await fetchSurfaceWays(circuitId, bbox, refresh) : [],
+    countryWays: paint ? await fetchCountryWays(circuitId, beyondBox(scenePlaneFor(coords)), refresh) : [],
+    countryHouses: paint ? await fetchBuildingWays(`${circuitId}-country`, circuitBBox(coords, DEFAULT_PADDING_M + HOUSES_M), refresh) : [],
     barrierWays: await fetchBarrierWays(circuitId, circuitBBox(coords, BARRIER_REACH_M), refresh),
     overrides: await loadOverrides(circuitId),
     // Kit house packs, switched off: a stretched model reads as a different city. The
@@ -494,6 +503,8 @@ export async function bakeCircuit(circuitId: string, refresh = false): Promise<B
 export interface BakeOptions {
   /** Where the GLBs and the manifest land. Defaults to `public/environments/<id>`. */
   outDir?: string;
+  /** Leaves out the country round the block, which is read off the network. */
+  blockOnly?: boolean;
 }
 
 /** The pipeline itself, over inputs somebody else read. */
@@ -712,6 +723,9 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
         masks: overrides?.masks ?? [],
       })
     : undefined;
+  if (paint && groundMap && !options.blockOnly) {
+    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)));
+  }
 
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {
     core: [

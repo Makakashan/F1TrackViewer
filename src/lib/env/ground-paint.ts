@@ -19,19 +19,16 @@ uniform vec3 baseColor;
 uniform vec3 lowerColors[3];
 uniform vec3 upperColors[3];
 uniform vec2 groundSize;
-uniform float edgeRange;
-uniform float edgeFade;`;
+uniform float edgeRange;`;
 
 // The lower layer travels as the material's own map, which is what gives the shader its uv.
 const PAINT = /* glsl */ `
 vec2 onGround = vMapUv * groundSize;
 float pixel = max(0.05, 0.5 * max(length(dFdx(onGround)), length(dFdy(onGround))));
-vec2 rim = min(onGround, groundSize - onGround);
-float shown = smoothstep(0.0, edgeFade, min(rim.x, rim.y));
 vec3 lower = (texture2D(map, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
 vec3 upper = (texture2D(upperMap, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
-lower = smoothstep(-pixel, pixel, lower) * shown;
-upper = smoothstep(-pixel, pixel, upper) * shown;
+lower = smoothstep(-pixel, pixel, lower);
+upper = smoothstep(-pixel, pixel, upper);
 vec3 art = texture2D(artMap, (onGround - artFrom) / artSize).rgb;
 vec3 ground = mix(baseColor, lowerColors[0], lower[0]);
 ground = mix(ground, art, lower[1]);
@@ -72,7 +69,6 @@ export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap
     shader.uniforms.upperColors = { value: upper };
     shader.uniforms.groundSize = { value: new THREE.Vector2(map.widthM, map.depthM) };
     shader.uniforms.edgeRange = { value: map.rangeM };
-    shader.uniforms.edgeFade = { value: map.fadeM };
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <map_pars_fragment>", PARS)
       .replace("#include <map_fragment>", PAINT);

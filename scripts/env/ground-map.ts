@@ -8,7 +8,8 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 
-import type { GroundMap } from "../../src/lib/env/city-loader";
+import type { Daylight, GroundMap } from "../../src/lib/env/city-loader";
+import type { BeyondPaint } from "./beyond";
 import { DistanceField, type Point } from "./distance-field";
 import { pointInPolygon, type CityOverrides } from "./overrides";
 import { AIRFIELD_WIDTH_M, type BuildingWay, type GreenWay, type ShoreWay, type StreetWay, type SurfaceWay } from "./overpass";
@@ -31,8 +32,10 @@ interface GroundPaint {
   tarmac: string;
   /** Run-off and other racing tarmac; the road is drawn in it too. */
   asphalt: string;
-  /** Land and shore run on past the block's edge in these. */
-  beyond: string;
+  /** The country past the block's edge. */
+  beyond: BeyondPaint;
+  sky: GroundMap["sky"];
+  daylight?: Daylight;
   /** What stands for its trees. */
   trees: string[];
 }
@@ -46,7 +49,12 @@ const DESERT: GroundPaint = {
   painted: "#84BDC5",
   tarmac: "#857D70",
   asphalt: "#5F5E5B",
-  beyond: "#D3BA93",
+  beyond: {
+    trees: "#93A667", scrub: "#BDB183", grass: "#A8AC72", bare: "#D3BA93", built: "#C4B697", roads: "#857D70",
+    easeM: 300, scene: "39/R/VJ/2025/2/S2B_39RVJ_20250202_0_L2A",
+    houses: { roofs: { small: ["#EDE6D8", "#D9CFBC", "#F3EEE6"], large: ["#E6E1D6", "#C9C2B4"] }, walls: ["#E9DFCB", "#F0E8D8", "#DCCFB6"], untaggedM: { small: [3.5, 7], large: [5, 10] }, hasGardens: false },
+  },
+  sky: { light: { haze: "#D8CDBD", zenith: "#A9BFD3" }, dark: { haze: "#2F2925", zenith: "#080A11" } },
   trees: [PALM_MODEL],
 };
 
@@ -59,7 +67,20 @@ const RIVIERA: GroundPaint = {
   painted: "#96847A",
   tarmac: "#85827D",
   asphalt: "#5F5E5B",
-  beyond: "#A3A67F",
+  beyond: {
+    hasShoals: true,
+    trees: "#566E4B", scrub: "#74875A", grass: "#93A070", bare: "#BDB6A6", built: "#B59A84", roads: "#85827D",
+    easeM: 20, scene: "32/T/LP/2023/9/S2A_32TLP_20230926_0_L2A",
+    houses: {
+      roofs: { small: ["#CE8564", "#CE8564", "#D8AA8A", "#C57B5C", "#D9CFBC"], large: ["#D9CFBC", "#B3AEA3", "#CE8564", "#F3EEE6"] },
+      walls: ["#F2DDB4", "#F6E8CF", "#EDC79C", "#FAF5EA", "#EFC9AE", "#F4E3C4"],
+      untaggedM: { small: [6, 10], large: [9, 20] },
+      hasGardens: true,
+    },
+  },
+  sky: { light: { haze: "#D2E3EF", zenith: "#5B9BD6" }, dark: { haze: "#20272E", zenith: "#070A12" } },
+  // By eye beside photographs of the 2024 race from La Rascasse and the chicane.
+  daylight: { sky: "#E6EEF7", bounce: "#D2CABB", sun: "#FFF8EC", sea: "#14639A", shoal: "#35B4B8", fill: 1.7, exposure: 1.2 },
   trees: [PINE_MODEL, PINE_MODEL, PALM_MODEL],
 };
 
@@ -241,9 +262,9 @@ export async function bakeGroundMap(
     widthM,
     depthM,
     rangeM: EDGE_RANGE_M,
-    fadeM: EDGE_FADE_M,
     base: paint.base,
-    beyond: paint.beyond,
+    sky: paint.sky,
+    daylight: paint.daylight,
     asphalt: paint.asphalt,
     layers: [
       { file: await write("ground-broad.webp", [paved, concrete, lawns]), colors: [paint.paved, paint.concrete, paint.green] },

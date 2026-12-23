@@ -340,7 +340,8 @@ export default function F1TrackApp({
                 </span>{" "}
                 bacinger/f1-circuits (MIT) · Open-Meteo (CC-BY 4.0) · Jolpica
                 (AGPL-3.0) · TUMFTM/racetrack-database (LGPL-3.0) ·
-                OpenStreetMap (ODbL)
+                OpenStreetMap (ODbL) · ESA WorldCover (CC-BY 4.0) ·
+                Copernicus Sentinel-2
               </span>
             </span>
             <button
