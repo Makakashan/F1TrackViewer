@@ -46,10 +46,8 @@ function paintForTheme(group: THREE.Group, theme: "light" | "dark") {
 }
 
 async function loadGround(circuitId: string, map: GroundMap): Promise<GroundTextures> {
-  const urls = groundUrls(circuitId, map);
   const loader = new THREE.TextureLoader();
-  const [lawns, paving] = await Promise.all([loader.loadAsync(urls.lawns), loader.loadAsync(urls.paving)]);
-  return { lawns, paving };
+  return Promise.all(groundUrls(circuitId, map).map((url) => loader.loadAsync(url)));
 }
 
 /** Lay the ground's paint over it, straight down. */
@@ -153,8 +151,7 @@ function disposeGroup(group: THREE.Group) {
 }
 
 function disposeGround(ground: GroundTextures | null) {
-  ground?.lawns.dispose();
-  ground?.paving.dispose();
+  for (const texture of ground ?? []) texture.dispose();
 }
 
 export default function CityLayer({
@@ -193,7 +190,7 @@ export default function CityLayer({
           return null;
         });
         if (cancelled) return disposeGround(ground);
-        if (ground) ground.paving.anisotropy = gl.capabilities.getMaxAnisotropy();
+        for (const texture of ground ?? []) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
       }
       // Every device loads every belt: each belt owns its own blocks of ground, so
       // a phone that skipped the core was left with the sea round the track.

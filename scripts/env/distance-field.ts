@@ -23,8 +23,8 @@ export class DistanceField {
     this.values = new Float32Array(width * height).fill(-rangeM);
   }
 
-  /** Visit the texels within `reach` metres of the segment. `side` is above 0 on its left. */
-  private near(a: Point, b: Point, reach: number, visit: (i: number, distance: number, t: number, side: number) => void) {
+  /** Visit the texels within `reach` metres of the segment. */
+  private near(a: Point, b: Point, reach: number, visit: (i: number, distance: number) => void) {
     const column = (x: number) => (x - this.origin.x) / this.texelM - 0.5;
     const row = (z: number) => (z - this.origin.z) / this.texelM - 0.5;
     const x0 = Math.max(0, Math.ceil(column(Math.min(a.x, b.x) - reach)));
@@ -39,8 +39,7 @@ export class DistanceField {
         const px = this.origin.x + (c + 0.5) * this.texelM - a.x;
         const t = square > 0 ? Math.min(1, Math.max(0, (px * dx + pz * dz) / square)) : 0;
         const distance = Math.hypot(px - t * dx, pz - t * dz);
-        // z points south, so left of the way is where this comes out positive.
-        if (distance <= reach) visit(r * this.width + c, distance, t, pz * -dx + px * dz);
+        if (distance <= reach) visit(r * this.width + c, distance);
       }
     }
   }
@@ -58,31 +57,19 @@ export class DistanceField {
     }
   }
 
-  /** Ground beside a closed line, reaching a different distance at each of its points. */
-  beside(loop: Point[], reach: number[], side: 1 | -1) {
-    for (let k = 0; k < loop.length; k++) {
-      const next = (k + 1) % loop.length;
-      if (reach[k] <= 0 && reach[next] <= 0) continue;
-      const furthest = Math.max(reach[k], reach[next]) + this.rangeM;
-      this.near(loop[k], loop[next], furthest, (i, distance, t, left) => {
-        if (left * side >= 0) this.raise(i, reach[k] + (reach[next] - reach[k]) * t - distance);
-      });
-    }
-  }
-
-  /** The polygon's own distances, for `add` and `cut`. */
-  private polygon(points: Point[]): Float32Array {
+  /** The shape's own distances, for `add` and `cut`: a ring within a ring is a hole. */
+  private shape(rings: Point[][]): Float32Array {
     const edge = new Float32Array(this.values.length).fill(this.rangeM);
-    for (let k = 0; k < points.length; k++) {
-      this.near(points[k], points[(k + 1) % points.length], this.rangeM, (i, distance) => {
+    const sides = rings.flatMap((ring) => ring.map((a, k) => [a, ring[(k + 1) % ring.length]]));
+    for (const [a, b] of sides) {
+      this.near(a, b, this.rangeM, (i, distance) => {
         edge[i] = Math.min(edge[i], distance);
       });
     }
     for (let r = 0; r < this.height; r++) {
       const z = this.origin.z + (r + 0.5) * this.texelM;
       const crossings: number[] = [];
-      for (let k = 0; k < points.length; k++) {
-        const [a, b] = [points[k], points[(k + 1) % points.length]];
+      for (const [a, b] of sides) {
         if (a.z > z !== b.z > z) crossings.push(a.x + ((z - a.z) / (b.z - a.z)) * (b.x - a.x));
       }
       crossings.sort((a, b) => a - b);
@@ -96,12 +83,12 @@ export class DistanceField {
     return edge;
   }
 
-  add(points: Point[]) {
-    this.polygon(points).forEach((distance, i) => this.raise(i, distance));
+  add(rings: Point[][]) {
+    this.shape(rings).forEach((distance, i) => this.raise(i, distance));
   }
 
-  cut(points: Point[]) {
-    this.polygon(points).forEach((distance, i) => {
+  cut(rings: Point[][]) {
+    this.shape(rings).forEach((distance, i) => {
       this.values[i] = Math.min(this.values[i], -distance);
     });
   }

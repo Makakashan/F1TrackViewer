@@ -696,7 +696,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
 
   const paint = groundPaintFor(circuitId);
   const groundMap = paint
-    ? await bakeGroundMap(outDir, paint, inputs.bbox, plane, corridor, {
+    ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, {
         green: greenWays,
         streets: streetWays,
         surfaces: inputs.surfaceWays,

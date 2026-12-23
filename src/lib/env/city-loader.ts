@@ -16,6 +16,11 @@ export interface CityBeltInfo {
   cellM: number;
 }
 
+export interface GroundLayer {
+  file: string;
+  colors: [string, string, string];
+}
+
 /** The ground's paint from above, and the rectangle of the scene it covers. */
 export interface GroundMap {
   minX: number;
@@ -28,9 +33,12 @@ export interface GroundMap {
   fadeM: number;
   /** Bare land, inside the rectangle and past it. */
   base: string;
-  lawns: { file: string; color: string };
+  /** The strip beside the road, which the ground goes on with. */
+  verge: string;
+  /** Racing tarmac, the road's own colour where the run-off is the same. */
+  asphalt: string;
   /** One kind to a colour channel, painted in this order. */
-  paving: { file: string; colors: [string, string, string] };
+  layers: [GroundLayer, GroundLayer];
 }
 
 export interface CityManifest {
@@ -66,9 +74,8 @@ export function cityBeltUrl(circuitId: string, belt: CityBelt): string {
   return `${cityBaseUrl(circuitId)}/${belt}.glb`;
 }
 
-export function groundUrls(circuitId: string, ground: GroundMap): { lawns: string; paving: string } {
-  const base = cityBaseUrl(circuitId);
-  return { lawns: `${base}/${ground.lawns.file}`, paving: `${base}/${ground.paving.file}` };
+export function groundUrls(circuitId: string, ground: GroundMap) {
+  return ground.layers.map(({ file }) => `${cityBaseUrl(circuitId)}/${file}`);
 }
 
 /** A circuit with a manifest takes the baked path; without one, the runtime diorama. */

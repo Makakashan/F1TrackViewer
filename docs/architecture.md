@@ -191,20 +191,25 @@ ribbon.
 ### Painted ground
 
 A circuit listed in `CIRCUIT_PAINT` (`scripts/env/ground-map.ts`) gets its
-ground painted from straight above, as maps of distances to each kind's edge:
-`ground-lawns.webp`, and `ground-paving.webp` with one kind to a colour channel (car parks and
-the run-off outside corners, the concrete beside the lap, then streets and other racing
-tarmac). `lib/env/ground-paint` compares that distance with the size
+ground painted from straight above, as maps of distances to each kind's edge, one kind to a
+colour channel: `ground-broad.webp` holds car parks, the light ground beside the lap and lawns,
+and `ground-fine.webp`, at twice the detail, painted run-off, streets and racing tarmac.
+`lib/env/ground-paint` compares that distance with the size
 of a screen pixel on the ground, so an edge is one pixel wide at any zoom; drawn as colour at
 the same 2048 px, a 5 m road was three blurred texels. The distances are measured from the
 shapes, not from a raster of them (`scripts/env/distance-field.ts`).
 
+What lies between the lap's barriers is a survey, `scripts/ground-surveys/<circuitId>.json`:
+rings of asphalt, light ground, paint and grass traced off satellite imagery. It replaces
+whatever the map has there. A guess from the corner radius was tried first and matched nowhere.
+Everything past the barriers is OSM's.
+
 The manifest's `ground` says which rectangle of the scene they cover and holds the
 colours, and `city-layer` lays them over the terrain in its own material, which costs no draw
 call. The same list swaps the kit's trees for palms and leaves out the park lids, which the
-picture already has. Paving OSM lacks goes in `overrides.json` as masks of kind `paved` and
-`concrete`; `no-runoff` takes the guessed run-off away where the real one is drawn that way. The
-map view with sectors off draws asphalt and kerbs there instead of the red ribbon.
+picture already has. Paving OSM lacks goes in `overrides.json` as masks of kind `paved`. The
+map view with sectors off draws asphalt and kerbs there instead of the red ribbon, lit as the
+ground is and in the run-off's own colour, so the two read as one surface.
 
 Such a circuit has no block edge either. `city-layer` swaps the plinth for `buildHorizon`
 (`src/lib/env/horizon.ts`): land grown outward from the wall's own top edge, so it meets the
