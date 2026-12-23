@@ -57,9 +57,16 @@ export const PIT_LANES: Record<string, PitLane> = {
     ],
     // Some 246 m before the start line. Its squares are in the photograph
     // commons.wikimedia.org/wiki/File:Bahrain_International_Circuit_before_the_F1_race_-_2024.jpg
-    finish: { atM: -171, fromM: -7.4, toM: 7.4 },
-    // Past the start line: a white truss, one foot behind the grandstand's fence and the other on the pit island.
-    gantry: { atM: 107, fromM: -16, toM: 11, color: "#d5d7da" },
+    finish: { atM: -171, fromM: -6.6, toM: 6.6 },
+    // Past the start line: a truss, one foot behind the grandstand's fence and the other on the pit island.
+    // Its shape: commons.wikimedia.org/wiki/File:Sakhir_view.jpg
+    gantry: {
+      atM: 106.4,
+      fromM: -18.1,
+      toM: 11.2,
+      color: "#c3c6ca",
+      banner: { on: "truss", text: "GULF AIR BAHRAIN GRAND PRIX", cloth: "#f1f1ee", ink: "#1c1d21" },
+    },
     // Counted on the imagery. The front box is on the left, where the racing line is.
     grid: { poleSide: -1, boxes: 35 },
   },

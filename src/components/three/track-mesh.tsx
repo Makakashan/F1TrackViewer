@@ -42,6 +42,7 @@ import StartGridCars from "@/components/three/start-grid-cars";
 import RaceCameraRig from "@/components/three/race-camera-rig";
 import type { GridEntry } from "@/lib/race/f1-teams";
 import {
+  bannerPlace,
   buildStartFinishGantryGeometry,
   buildStartFinishGeometry,
   buildStartLineGeometry,
@@ -784,7 +785,8 @@ export default function TrackMesh({
 
   const startLights = useMemo(
     () =>
-      raceView
+      // The map's flag is a symbol; a gantry that is really there has its lights on it.
+      raceView || (paved && pitLane)
         ? buildStartLightsGeometry(
             curve,
             gantryS,
@@ -794,14 +796,14 @@ export default function TrackMesh({
             pitLane?.gantry,
           )
         : null,
-    [
-      raceView,
-      curve,
-      gantryS,
-      halfWidth,
-      markers?.directionSign,
-    ],
+    [raceView, paved, curve, gantryS, halfWidth, markers?.directionSign, pitLane],
   );
+
+  const gantryBanner = useMemo(() => {
+    const place = pitLane && bannerPlace(pitLane.gantry);
+    return place && pitLane.gantry.banner ? paintBanner(pitLane.gantry.banner, place) : null;
+  }, [pitLane]);
+  useEffect(() => () => gantryBanner?.dispose(), [gantryBanner]);
 
   const startFinishGantryGeometry = useMemo(
     () =>
@@ -1396,7 +1398,9 @@ export default function TrackMesh({
         castShadow
       >
         <meshStandardMaterial
-          vertexColors
+          key={gantryBanner ? "banner" : "beam"}
+          map={gantryBanner}
+          vertexColors={!gantryBanner}
           roughness={0.42}
           metalness={0.12}
         />
