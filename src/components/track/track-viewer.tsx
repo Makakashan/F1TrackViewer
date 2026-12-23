@@ -15,6 +15,7 @@ import type { GridEntry } from "@/lib/race/f1-teams";
 import type { RaceController } from "@/hooks/use-race-simulation";
 import type { TrackOverrides } from "@/lib/track/track-overrides";
 import PointerCaptureBoundary from "@/components/pointer-capture-boundary";
+import CameraNearPlane from "@/components/three/camera-near-plane";
 import TrackMesh from "@/components/three/track-mesh";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useStartFinishCalibration } from "@/hooks/use-start-finish-calibration";
@@ -192,8 +193,7 @@ export default function TrackViewer({
             dpr={[1, 1.5]}
             camera={{
               fov: CAMERA_FOV_DEG,
-              // Race mode parks the camera a few meters from a car.
-              near: raceMode ? 1 : isMobile ? 8 : 2,
+              near: nearestM,
               far: 20000,
               position: [400, 300, 400],
             }}
@@ -297,6 +297,7 @@ export default function TrackViewer({
                 above the surface it is looking at, and `CameraGroundClamp`
                 keeps it out of the surface itself. */}
             {terrainOnly && <CameraTargetReadout onChange={writeTarget} />}
+            <CameraNearPlane nearestM={nearestM} />
             <OrbitControls
               makeDefault
               enableDamping
