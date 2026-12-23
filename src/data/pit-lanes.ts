@@ -130,7 +130,17 @@ export const PIT_LANES: Record<string, PitLane> = {
       // Pit exit keeps right of this line down to Sainte Dévote.
       { points: [[monaco(5), 5.6], [monaco(34), 4], [monaco(94), 3.2], [monaco(154), 3], [monaco(204), 3]] },
     ],
-    gantry: { atM: monaco(8), fromM: -7.5, toM: 16, color: "#26282c" },
+    // The footbridge's shape: commons.wikimedia.org/wiki/File:Grid_de_largada_(3530968433).jpg
+    // Its black hoarding, and the lights on an arm before it: the 2025 pole lap's onboard, formula1.com.
+    // How far past the line both stand is scaled off the 2024 start's broadcast, give or take 4 m.
+    gantry: {
+      atM: monaco(34),
+      fromM: -7.9,
+      toM: 9.2,
+      color: "#5d6165",
+      banner: { on: "footbridge", text: "TAG HEUER GRAND PRIX DE MONACO", cloth: "#1c1f22", ink: "#f4f4f2" },
+      lightArm: { atM: monaco(16), acrossM: -1.7, mastM: -7.6 },
+    },
     grid: { poleSide: 1, boxes: 24 },
   },
 };
