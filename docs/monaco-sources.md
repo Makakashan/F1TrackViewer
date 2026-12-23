@@ -57,3 +57,23 @@ gap is a metre, not a storey. OSM tags remain the fallback (672 buildings).
 - Google Photorealistic 3D Tiles / Apple / Bing 3D: reference only, never
   baked (their terms forbid extraction). Used to look at Beau Rivage stacking,
   the Fairmont slab over the west portal, and the Basse Corniche walls.
+
+## The race weekend
+
+Confirmed by a plan or a picture:
+
+- Garages, the building over them, the pit lane and its way in: the pit lane drawing in the
+  FIA's 2024 event notes
+  (https://www.fia.com/sites/default/files/decision-document/2024%20Monaco%20Grand%20Prix%20-%20Event%20Notes%20-%20Circuit%20Map,%20Pit%20Lane%20Drawing%20and%20Red%20Zone.pdf),
+  laid over satellite imagery by its buildings, which it matches to about a metre. The garages
+  back on to the road and the teams watch from the other side of the building
+  (https://redbullracing.com/int-en/bulls-guide-to-monaco). Pole is on the right.
+- The start line, the way out of the pits, the stands and the trees along the straight: the plan
+  in the Automobile Club de Monaco's 2026 media kit
+  (https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf). The line had been
+  34 m too far on; what is left of the grid's paint on Esri World Imagery agrees with the plan.
+- Roof colours and what is planted: Esri World Imagery.
+
+Still approximation: the rake and height of the stands, the pit building's height of 10 m and
+its glass, the gantry's shape, the pines' size, 24 grid boxes, the paving's tone, and every
+facade colour. The barriers are not surveyed: the lap wears the plain ones.
