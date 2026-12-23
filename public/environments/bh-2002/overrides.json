@@ -480,6 +480,49 @@
           [50.5115217, 26.0360683],
           [50.5115002, 26.0360732]
         ]
+      },
+      {
+        "kind": "guardrail",
+        "points": [
+          [50.5118695, 26.0267287],
+          [50.5120495, 26.0268239]
+        ],
+        "note": "Closes the drag strip off while the lap is in use, off satellite imagery"
+      },
+      {
+        "kind": "guardrail",
+        "points": [
+          [50.5118575, 26.026478],
+          [50.5120445, 26.0265723]
+        ],
+        "note": "The same, south of the lap"
+      },
+      {
+        "kind": "concrete",
+        "points": [
+          [50.5119005, 26.027494],
+          [50.5118835, 26.0271796],
+          [50.5118635, 26.0268023]
+        ],
+        "note": "Between the drag strip and its return road"
+      },
+      {
+        "kind": "concrete",
+        "points": [
+          [50.5118505, 26.0263577],
+          [50.5118425, 26.0261016],
+          [50.5118255, 26.0257423]
+        ],
+        "note": "Between the drag strip and its return road, south of the lap"
+      },
+      {
+        "kind": "concrete",
+        "points": [
+          [50.5120885, 26.027494],
+          [50.5120755, 26.0271796],
+          [50.5120695, 26.0269281]
+        ],
+        "note": "East side of the drag strip"
       }
     ]
   }
