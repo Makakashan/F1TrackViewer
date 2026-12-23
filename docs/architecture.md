@@ -320,6 +320,13 @@ that would come through the roof is not drawn, a house at a mouth is cut round i
 the road stops at the roof. The gallery lights itself, so its normals all point up. The road's
 ribbon, paint and rubber run on through it; paving, bank and catch fence do not.
 
+Trees a survey saw are `trees.bin`: `scripts/env/canopy.ts` takes the surface model's height over
+ground, leaves out roofs, roads, water, jetties, the pits and what is planted by hand, and stands a
+tree on each crown that is left, the tallest first, a crown apart and thinner past 450 m from the lap.
+Five numbers a tree, the nearest to the lap first; `lib/env/trees.ts` draws them as three instanced
+meshes, 80 triangles a crown for the first 700, 20 for the rest, trunks for the first 3000. Monaco's
+cost 0.05 ms a frame at 1920 by 1014 on an RX 6900 XT. A circuit with no surface model has none.
+
 Buildings a circuit is recognised by are entries in `landmarks`
 (`scripts/env/landmarks.ts`), and the boxes they replace are listed in `buildings.remove`.
 Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower,
@@ -338,6 +345,15 @@ id, and walls that go with them. The roofs are what the picture shows; the walls
 since nothing seen from above says what colour a facade is. The colour is baked into the
 vertices over the occlusion, so it costs nothing to draw.
 
+The same circuits have windows. `scripts/env/facades.ts` gives every wall a kind (shutters,
+plain windows, separate or continuous balconies, piers, arches, with shops below or not), read off a
+photograph where `scripts/facade-surveys/<circuitId>.json` has it, and writes where each corner of it is, in
+bays along the wall and storeys up it, into its uv, which also carries the kind.
+`lib/env/facade-paint` draws the rest in the building material's shader: no triangle, no
+texture, no draw call. Each mark is the exact share of the pixel it covers, so a far facade
+settles into its average tone instead of shimmering. On a Radeon RX 6900 XT at 1920 × 1014 the
+windows add 0.05 to 0.07 ms to a frame of 0.25 to 0.35. The uv adds 1.2 MB to Monaco's bake.
+
 A footprint extruded whole on Monaco's slopes is a blind plinth downhill and a burial
 uphill, so a piece still spanning 8 m of ground is split along its fall line (up to
 sixteen terraces), and each terrace stands on its own middle with its walls run down to
@@ -354,7 +370,7 @@ and a half times the tag gives way to the tag. Cutting such footprints back to t
 instead emptied the Sainte-Dévote ravine and left the towers standing. Walls are one tone; the
 shop-front band read as a grey stripe along the foot of every building. A wall runs along a contour, so the same cut puts a
 wall-crossing footprint's halves on their own sides of it. Heights are measured off the
-MNH surface model where one exists — the Odeon bakes at 169 m against 170 real, the
+MNH surface model where one exists — the
 Millefiori at 111 against 111, the Mirabeau at 81 against 81 — and the OSM tags are the
 fallback. A footprint with no ground under it at all is dropped, unless its centre sits
 on a pontoon deck, whose height is its ground. `env:audit` holds every piece off the

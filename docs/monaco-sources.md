@@ -54,6 +54,58 @@ Among them are the garden with the open-air theatre east of the Oceanographic Mu
 (`relation/11384697`, tagged both `building` and `leisure=garden`) and Fort Antoine
 (`way/573030549`). The pines round the garden are placed by eye on the same imagery.
 
+### Facades
+
+The 46 buildings round the port are read off a photograph from the Rock of 21 May 2017
+(https://commons.wikimedia.org/wiki/File:Port_Hercules,_Monaco.jpg): its camera was solved from
+the outlines of eight known blocks and the footprints laid over it. They have their kind of
+facade and the colour of their walls from it, not their exact windows. Three measured far too low
+in the IGN surface model take their roofs from the same picture, to 3 m or so: the block on Quai
+Kennedy (40 m over the sea), the Thermes Marins (43 m) and the Yacht Club (30 m).
+
+Larvotto and the towers over it (16 buildings) are read the same way off a view from the sea of
+11 August 2022 (https://commons.wikimedia.org/wiki/File:Monaco_2022.jpg). Fontvieille's 21 are off two
+from the Rock of 21 October 2023 (https://commons.wikimedia.org/wiki/File:Monaco_(54021098791).jpg,
+https://commons.wikimedia.org/wiki/File:Monaco_(54021336363).jpg): arched loggias in ochre, pink and
+red, by the block and not by the house. La Condamine was compared with
+https://commons.wikimedia.org/wiki/File:Tele_view_of_apartment_buildings_of_La_Condamine_and_Les_Moneghetti_in_Monaco,_2012_July.jpg
+and left to the guess, which gives the same mix.
+
+Everywhere else the kind is a guess from the roof, the height and the OSM tag: a tiled house has
+shutters, most blocks over 21 m have balconies, half of those over 11 m have shops. Storeys are the
+height split into about 2.9 m. Churches, garages, car parks and stands have none.
+
+### Hills and harbour
+
+Compared with a view from Rue des Remparts, 21 August 2015
+(https://commons.wikimedia.org/wiki/File:Port_Hercule_from_Rue_des_Ramparts_(30422184100).jpg).
+The hills keep the colours of the Sentinel-2 picture up to the town's edge, and bare rock shows where
+the relief is steeper than about 35 degrees, which puts it on the south face of Mont Agel and on the
+Tête de Chien. Boats lie along the pontoons and quays where the two photographs have them: up to 15 m
+at the narrow fingers, 18 to 46 m at the wide jetties and along the north quay. Which boat lies
+where is not real, nor which has a mast: about one in six at the fingers and one in fourteen of the
+yachts, by the look of the pictures. The crowns and boulders on the slopes are noise.
+
+### Trees
+
+In the town they stand where IGN's LiDAR HD height over ground (the MNH layer the buildings are measured
+on) has something 3 to 26 m tall that is not a house, a road or water. Where each stands and how
+tall it is are measured; its species, its shape and its colour are not. A kiosk or a crane can pass
+for one.
+
+### Casino, Tour Odéon and Avenue d'Ostende
+
+- Salle Garnier's dome (74 m over the sea), its two belfries and the Casino's two turrets: place and
+  height off the same LiDAR, 4 m to a cell, so good to 2 m or so; the shapes and the green copper off
+  views from the Rock (https://commons.wikimedia.org/wiki/File:Port_Hercules,_Monaco.jpg and the one
+  above). The belfries' tops and the turrets' are by eye against the dome.
+- Tour Odéon: the outline is OSM's `way/627772922` (glass, 49 levels, 170 m), split at its waist into
+  the two wings, whose roofs LiDAR has at 222 and 208 m over the sea. Its blue is off
+  https://commons.wikimedia.org/wiki/File:Tour_Od%C3%A9on_Monaco_2022_(cropped).jpg. The crown of
+  beams on the roof is not there.
+- The nine arches under Avenue d'Ostende and the low houses before them: counted and spaced on the
+  2017 view of the port. The map has neither. Their depth is by eye.
+
 ### Mareterra
 
 The quarter off Portier, on land made for it and opened in December 2024. No open height model has it,
