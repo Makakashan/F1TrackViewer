@@ -33,11 +33,20 @@ function dunes(x: number, z: number): number {
   );
 }
 
+/** The land past the rim settles to the height of the rim this far either way, seen from the centre. */
+const LEVEL_WITHIN_RAD = 0.35;
+/** The sea's own rim lies at nought. */
+const SEA_M = 0.05;
+
 /**
- * The land past the rim, grown outward from the block's own wall: the wall's top edge is
- * the rim exactly as the terrain drew it, so the two meet without a seam.
+ * What lies past the rim, grown outward from the block's own wall: the wall's top edge is
+ * the rim exactly as the terrain drew it, so the two meet without a seam. Where that edge
+ * is the sea's, the sea runs on instead of the land.
  */
-export function buildHorizon(plinth: THREE.Mesh, base: string): THREE.BufferGeometry {
+export function buildHorizon(
+  plinth: THREE.Mesh,
+  land: string,
+): { land: THREE.BufferGeometry; sea: THREE.BufferGeometry | null } {
   const position = plinth.geometry.getAttribute("position");
   const index = plinth.geometry.getIndex();
   const count = index ? index.count : position.count;
@@ -48,50 +57,70 @@ export function buildHorizon(plinth: THREE.Mesh, base: string): THREE.BufferGeom
   // The wall stands on one flat floor; anything well above it is the rim.
   const isRim = (v: THREE.Vector3) => v.y > box.min.y + 1;
   const rim: [THREE.Vector3, THREE.Vector3][] = [];
-  let sum = 0;
   for (let i = 0; i < count; i += 3) {
     const top = [corner(i), corner(i + 1), corner(i + 2)].filter(isRim);
     // Of a wall's two triangles, one has both of its top corners.
-    if (top.length !== 2) continue;
-    rim.push([top[0], top[1]]);
-    sum += (top[0].y + top[1].y) / 2;
+    if (top.length === 2) rim.push([top[0], top[1]]);
   }
-  const level = rim.length ? sum / rim.length : 0;
 
-  const positions: number[] = [];
-  const land = new THREE.Color(base);
-  const colors: number[] = [];
-  const push = (v: THREE.Vector3, ring: number) => {
-    const x = v.x * (1 + ring);
-    const z = v.z * (1 + ring);
-    const away = smooth(Math.min(1, ring / LEVEL_BY));
-    positions.push(x, v.y + (level + dunes(x, z) * DUNE_M - v.y) * away, z);
-    const gone = (Math.hypot(x, z) - FADE_M.from) / (FADE_M.to - FADE_M.from);
-    colors.push(land.r, land.g, land.b, 1 - smooth(Math.min(1, Math.max(0, gone))));
-  };
-  for (const [a, b] of rim) {
-    // Wound to face up whichever way round the wall listed its corners.
-    const [p, q] = a.z * b.x - a.x * b.z > 0 ? [a, b] : [b, a];
-    for (let i = 0; i + 1 < RINGS.length; i++) {
-      const [near, far] = [RINGS[i], RINGS[i + 1]];
-      push(p, near);
-      push(p, far);
-      push(q, near);
-      push(q, near);
-      push(p, far);
-      push(q, far);
+  const heights = rim.map(([a, b]) => ({ angle: Math.atan2(a.z + b.z, a.x + b.x), y: (a.y + b.y) / 2 }));
+  const levels = new Map<string, number>();
+  const levelAt = (v: THREE.Vector3) => {
+    const key = `${v.x.toFixed(1)},${v.z.toFixed(1)}`;
+    let level = levels.get(key);
+    if (level === undefined) {
+      const angle = Math.atan2(v.z, v.x);
+      const near = heights.filter((h) => {
+        const apart = Math.abs(h.angle - angle);
+        return Math.min(apart, Math.PI * 2 - apart) < LEVEL_WITHIN_RAD;
+      });
+      level = near.reduce((sum, h) => sum + h.y, 0) / Math.max(1, near.length);
+      levels.set(key, level);
     }
-  }
+    return level;
+  };
 
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 4));
-  // Lit as flat ground: the swells are a silhouette, and shading them would band the haze.
-  geometry.setAttribute(
-    "normal",
-    new THREE.Float32BufferAttribute(positions.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3),
-  );
-  return geometry;
+  const surface = (edges: [THREE.Vector3, THREE.Vector3][], color: THREE.Color, sea: boolean) => {
+    const positions: number[] = [];
+    const colors: number[] = [];
+    const push = (v: THREE.Vector3, ring: number) => {
+      const x = v.x * (1 + ring);
+      const z = v.z * (1 + ring);
+      const away = smooth(Math.min(1, ring / LEVEL_BY));
+      positions.push(x, sea ? v.y : v.y + (levelAt(v) + dunes(x, z) * DUNE_M - v.y) * away, z);
+      const gone = (Math.hypot(x, z) - FADE_M.from) / (FADE_M.to - FADE_M.from);
+      colors.push(color.r, color.g, color.b, 1 - smooth(Math.min(1, Math.max(0, gone))));
+    };
+    for (const [a, b] of edges) {
+      // Wound to face up whichever way round the wall listed its corners.
+      const [p, q] = a.z * b.x - a.x * b.z > 0 ? [a, b] : [b, a];
+      for (let i = 0; i + 1 < RINGS.length; i++) {
+        const [near, far] = [RINGS[i], RINGS[i + 1]];
+        push(p, near);
+        push(p, far);
+        push(q, near);
+        push(q, near);
+        push(p, far);
+        push(q, far);
+      }
+    }
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 4));
+    // Lit as flat ground: the swells are a silhouette, and shading them would band the haze.
+    geometry.setAttribute(
+      "normal",
+      new THREE.Float32BufferAttribute(positions.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3),
+    );
+    return geometry;
+  };
+
+  const isSea = ([a, b]: [THREE.Vector3, THREE.Vector3]) => Math.max(a.y, b.y) < SEA_M;
+  const shore = rim.filter(isSea);
+  return {
+    land: surface(rim.filter((edge) => !isSea(edge)), new THREE.Color(land), false),
+    sea: shore.length ? surface(shore, new THREE.Color("#ffffff"), true) : null,
+  };
 }
 
 /** Haze to a little above the horizon, sky over it, haze below: what the land dissolves into. */

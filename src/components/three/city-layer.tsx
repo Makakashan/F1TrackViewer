@@ -66,18 +66,22 @@ function drapeGround(group: THREE.Group, map: GroundMap, textures: GroundTexture
 }
 
 /** On painted ground the block has no cut face: the land goes on from where the wall stood. */
-function openHorizon(group: THREE.Group, base: string) {
+function openHorizon(group: THREE.Group, { beyond }: GroundMap) {
   const plinth = group.getObjectByName("plinth");
   if (!(plinth instanceof THREE.Mesh)) return;
-  const horizon = new THREE.Mesh(
-    buildHorizon(plinth, base),
-    new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.95 }),
-  );
-  horizon.name = "horizon";
+  const { land, sea } = buildHorizon(plinth, beyond);
+  const run = (name: string, geometry: THREE.BufferGeometry) => {
+    const material = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.95 });
+    const mesh = new THREE.Mesh(geometry, material);
+    mesh.name = name;
+    group.add(mesh);
+  };
+  run("horizon", land);
+  // Named as the sea is, so it takes the sea's colour in either theme.
+  if (sea) run("water", sea);
   plinth.removeFromParent();
   plinth.geometry.dispose();
   (plinth.material as THREE.Material).dispose();
-  group.add(horizon);
 }
 
 /**
@@ -203,7 +207,7 @@ export default function CityLayer({
           gltf.scene.name = `city-${belt}`;
           if (manifest.ground && ground) {
             drapeGround(gltf.scene, manifest.ground, ground);
-            openHorizon(gltf.scene, manifest.ground.base);
+            openHorizon(gltf.scene, manifest.ground);
           }
           paintForTheme(gltf.scene, themeRef.current);
           liftDecals(gltf.scene);
