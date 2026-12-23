@@ -1,5 +1,9 @@
 import * as THREE from "three";
 import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
+import { buildFootbridge, footbridgeBanner } from "@/lib/track/footbridge";
+import { buildFrameHoarding, frameBanner } from "@/lib/track/frame-hoarding";
+import { buildBanner, type BannerPaint, type BannerPlace, type PlaceAt } from "@/lib/track/gantry-parts";
+import { buildTrussGantry, trussBanner } from "@/lib/track/truss-gantry";
 
 export type StartFinishSource = "verified" | "calibrated" | "estimated";
 
@@ -361,11 +365,45 @@ export interface GantryFrame {
 /** "checkered" is the map symbol: a tall beam in start/finish squares. */
 export type GantryStyle = "checkered" | "plain";
 
+/** What a banner over the road can hang on. */
+const STRUCTURES = {
+  truss: { build: buildTrussGantry, banner: trussBanner },
+  footbridge: { build: buildFootbridge, banner: footbridgeBanner },
+  frame: { build: buildFrameHoarding, banner: frameBanner },
+};
+
 /** A gantry as it stands: where its feet are across the road, clear of the asphalt. */
 export interface BuiltGantry {
   fromM: number;
   toM: number;
   color: string;
+  /** What its banner is on. A gantry without one is a plain bar on two posts. */
+  banner?: BannerPaint & { on: keyof typeof STRUCTURES };
+  /** Start lights on an arm of their own, not under the gantry. */
+  lightArm?: LightArm;
+}
+
+/** Along the lap, then across the road: the lights' middle, and the mast that holds them out. */
+export interface LightArm {
+  atM: number;
+  acrossM: number;
+  mastM: number;
+}
+
+export function bannerPlace({ fromM, toM, banner }: BuiltGantry): BannerPlace | null {
+  if (!banner) return null;
+  return STRUCTURES[banner.on].banner(fromM, toM);
+}
+
+/** Metres across the road, over it and along it, to a point in the scene. */
+export function placeAt({ center, across, up, tangent, baseY }: GantryFrame): PlaceAt {
+  return (acrossM, overM, alongM) =>
+    center
+      .clone()
+      .setY(baseY)
+      .addScaledVector(up, overM)
+      .addScaledVector(across, acrossM)
+      .addScaledVector(tangent, alongM);
 }
 
 export function gantryFrame(
@@ -374,6 +412,7 @@ export function gantryFrame(
   halfWidthInput: HalfWidth,
   topRaise: number,
   style: GantryStyle = "checkered",
+  built?: BuiltGantry,
 ): GantryFrame {
   const halfWidth = halfWidthAt(halfWidthInput, wrap01(s));
   const center = curve.getPointAt(wrap01(s));
@@ -385,6 +424,7 @@ export function gantryFrame(
 
   const postHeight = Math.max(7, halfWidth * 1.05);
   const baseY = center.y + topRaise + 0.12;
+  const banner = built && bannerPlace(built);
   const postWidth =
     style === "plain"
       ? Math.max(0.35, halfWidth * 0.05)
@@ -401,16 +441,18 @@ export function gantryFrame(
         : halfWidth * 2.08,
     postHeight,
     postWidth,
-    beamHeight:
-      style === "plain"
+    beamHeight: banner
+      ? banner.topM - banner.bottomM
+      : style === "plain"
         ? Math.max(1, halfWidth * 0.16)
         : Math.max(2.8, halfWidth * 0.42),
-    beamDepth:
-      style === "plain"
+    beamDepth: banner
+      ? 2 * banner.halfDepthM
+      : style === "plain"
         ? Math.max(0.6, halfWidth * 0.1)
         : Math.max(1.6, halfWidth * 0.24),
     baseY,
-    beamCenterY: baseY + postHeight,
+    beamCenterY: baseY + (banner ? (banner.topM + banner.bottomM) / 2 : postHeight),
   };
 }
 
@@ -422,7 +464,13 @@ export function buildStartFinishGantryGeometry(
   style: GantryStyle = "checkered",
   built?: BuiltGantry,
 ): StartFinishGantryGeometries {
-  const frame = gantryFrame(curve, s, halfWidth, topRaise, style);
+  const frame = gantryFrame(curve, s, halfWidth, topRaise, style, built);
+  const banner = built && bannerPlace(built);
+  if (banner) {
+    const at = placeAt(frame);
+    const { build } = STRUCTURES[built.banner!.on];
+    return { posts: build(built.fromM, built.toM, at), beam: buildBanner(banner, at) };
+  }
   if (built) {
     frame.center.addScaledVector(frame.across, (built.fromM + built.toM) / 2);
     frame.span = built.toM - built.fromM;
