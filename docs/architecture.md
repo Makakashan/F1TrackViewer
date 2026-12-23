@@ -208,6 +208,11 @@ rings of asphalt, light ground, paint and grass traced off satellite imagery. It
 whatever the map has there. A guess from the corner radius was tried first and matched nowhere.
 Everything past the barriers is OSM's.
 
+The pictures and letters painted on the run-off have too many colours for a channel each. The
+survey's `art` lists them as coloured rings, bottom first, and `ground-art.webp` holds them as
+plain colour at 0.6 m a pixel, over their own rectangle only. The shader reads it as the colour of
+the light and the painted ground, so grass, streets and tarmac still cut it with a sharp edge.
+
 The manifest's `ground` says which rectangle of the scene they cover and holds the
 colours, and `city-layer` lays them over the terrain in its own material, which costs no draw
 call. The same list swaps the kit's trees for palms and leaves out the park lids, which the
