@@ -16,32 +16,32 @@
   "belts": {
     "core": {
       "file": "core.glb",
-      "bytes": 2943232,
-      "triangles": 370112,
+      "bytes": 3069092,
+      "triangles": 370203,
       "drawCalls": 9,
       "radiusM": 150,
       "cellM": 4
     },
     "city": {
       "file": "city.glb",
-      "bytes": 3869140,
-      "triangles": 224690,
+      "bytes": 4673628,
+      "triangles": 232053,
       "drawCalls": 7,
       "radiusM": 600,
       "cellM": 8
     },
     "far": {
       "file": "far.glb",
-      "bytes": 1358380,
-      "triangles": 73303,
+      "bytes": 1799096,
+      "triangles": 73589,
       "drawCalls": 4,
       "radiusM": null,
       "cellM": 16
     }
   },
   "counts": {
-    "buildings": 6089,
-    "triangles": 668105,
+    "buildings": 6099,
+    "triangles": 675845,
     "drawCalls": 20
   },
   "track": {
@@ -710,26 +710,26 @@
         16.2,
         16.1,
         16,
-        15.9,
-        15.9,
-        16.89,
-        17,
-        17,
-        17,
-        17,
-        17,
-        17,
-        17,
-        17,
-        17,
-        17,
-        17,
-        17,
-        16.59,
-        15.6,
-        15.5,
-        15.4,
-        15.4,
+        15.49,
+        14.5,
+        14.3,
+        14.2,
+        14.1,
+        14,
+        13.9,
+        13.8,
+        13.7,
+        13.6,
+        13.5,
+        13.4,
+        13.3,
+        13.2,
+        13.1,
+        13,
+        12.9,
+        12.9,
+        13.89,
+        14.89,
         15.3,
         15.2,
         15.1,
@@ -1075,7 +1075,7 @@
         9.6,
         9.6,
         9.7,
-        9.8,
+        9.7,
         9.6,
         9.6,
         9.7,
@@ -2054,8 +2054,8 @@
     "base": "#D6CDBD",
     "sky": {
       "light": {
-        "haze": "#D2E3EF",
-        "zenith": "#5B9BD6"
+        "haze": "#C6DCEE",
+        "zenith": "#4C8FD0"
       },
       "dark": {
         "haze": "#20272E",
@@ -2066,7 +2066,7 @@
       "sky": "#E6EEF7",
       "bounce": "#D2CABB",
       "sun": "#FFF8EC",
-      "sea": "#14639A",
+      "sea": "#135887",
       "shoal": "#35B4B8",
       "fill": 1.7,
       "exposure": 1.2
@@ -2078,7 +2078,7 @@
         "colors": [
           "#B9B0A2",
           "#ADA097",
-          "#74875A"
+          "#59654A"
         ]
       },
       {
@@ -2097,6 +2097,7 @@
       "widthM": 124.8,
       "depthM": 441.59999999999997
     },
+    "trees": "trees.bin",
     "beyond": {
       "heights": "beyond.bin",
       "paint": "beyond.webp",
