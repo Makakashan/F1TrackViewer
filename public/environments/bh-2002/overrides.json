@@ -16,6 +16,31 @@
       ]
     }
   ],
+  "buildings": {
+    "remove": ["way/187123419", "way/187123414", "way/187123416", "way/187123411", "way/187123412", "way/187123418", "way/187123413", "way/187123415", "way/187123417", "way/271535967", "way/271535984", "way/271535959", "way/271535961", "way/271535981", "way/271535964", "way/187123438"]
+  },
+  "landmarks": [
+    {"kind": "tent-stand", "front": [[50.5103541, 26.0336744], [50.5102171, 26.0304584]], "depthM": 28.5, "bays": 8, "lanterns": true, "note": "Main grandstand"},
+    {"kind": "tent-stand", "front": [[50.5120226, 26.0336205], [50.5119226, 26.0314286]], "depthM": 26, "bays": 5, "lanterns": true, "note": "Drag strip grandstand"},
+    {"kind": "tent-hall", "front": [[50.510677, 26.0307729], [50.5107959, 26.0334858]], "depthM": 25, "heightM": 10.5, "bays": 6, "masts": 3, "blockM": 8, "note": "Pit building"},
+    {"kind": "block", "front": [[50.510672, 26.0306606], [50.510677, 26.0307729]], "depthM": 25, "heightM": 12.9},
+    {"kind": "block", "front": [[50.5107959, 26.0334858], [50.5108019, 26.0336295]], "depthM": 25, "heightM": 12.9},
+    {"kind": "block", "front": [[50.510664, 26.0304045], [50.510673, 26.0306049]], "depthM": 27, "heightM": 14, "note": "Race control"},
+    {"kind": "tent-hall", "front": [[50.510628, 26.0301018], [50.510639, 26.0303453]], "depthM": 26, "heightM": 7, "bays": 1, "masts": 2, "blockM": 0, "note": "Media centre"},
+    {"kind": "tent-hall", "front": [[50.5113528, 26.0330635], [50.5113728, 26.0334588]], "depthM": 15, "heightM": 8, "bays": 1, "masts": 3, "blockM": 0},
+    {"kind": "tent-hall", "front": [[50.5113328, 26.0325964], [50.5113528, 26.0329917]], "depthM": 15, "heightM": 8, "bays": 1, "masts": 3, "blockM": 0},
+    {"kind": "tent-hall", "front": [[50.5113168, 26.0321293], [50.5113328, 26.0325246]], "depthM": 15, "heightM": 8, "bays": 1, "masts": 3, "blockM": 0},
+    {"kind": "tent-hall", "front": [[50.5112978, 26.0316622], [50.5113148, 26.0320664]], "depthM": 15, "heightM": 8, "bays": 1, "masts": 3, "blockM": 0},
+    {"kind": "tent-hall", "front": [[50.5112728, 26.0311951], [50.5112928, 26.0315993]], "depthM": 15, "heightM": 8, "bays": 1, "masts": 3, "blockM": 0},
+    {"kind": "tent-hall", "front": [[50.5112428, 26.0307369], [50.5112628, 26.0311322]], "depthM": 15, "heightM": 8, "bays": 1, "masts": 3, "blockM": 0},
+    {"kind": "truss-stand", "front": [[50.510413, 26.0369532], [50.5103431, 26.0351117]], "depthM": 17},
+    {"kind": "truss-stand", "front": [[50.5123825, 26.0370341], [50.5117127, 26.0371239]], "depthM": 17},
+    {"kind": "truss-stand", "front": [[50.5132123, 26.0369981], [50.5125325, 26.037097]], "depthM": 17},
+    {"kind": "truss-stand", "front": [[50.5140121, 26.0369712], [50.5133423, 26.037061]], "depthM": 17},
+    {"kind": "truss-stand", "front": [[50.5108329, 26.0256974], [50.5114428, 26.0260028]], "depthM": 17},
+    {"kind": "truss-stand", "front": [[50.5122625, 26.0263801], [50.5128424, 26.0266766]], "depthM": 17},
+    {"kind": "round-tower", "centre": [50.5114628, 26.035471], "radiusM": 18, "floors": 9, "note": "Sakhir Tower"}
+  ],
   "underpasses": [
     {
       "note": "The service road beside the drag strip goes under the lap between T13 and T14. Traced on Esri World Imagery; the depth is an estimate.",
