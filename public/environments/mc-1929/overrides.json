@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "circuitId": "mc-1929",
-  "note": "L'Exotique (Plein Sud), 83 bd du Jardin Exotique: the IGN DTM predates the finished building and holds its 300 000 m3 excavation pit (R+8 over underground levels, inaugurated 2022-06-30). The fill settles the pit to its rim; the added building stands the finished 27 m residence on it. The stands and the pines along the start straight are off the plan in the Automobile Club de Monaco's 2026 media kit (fia.com, media_kit_2026_gb), laid over the lap; their rake is a guess.",
+  "note": "L'Exotique (Plein Sud), 83 bd du Jardin Exotique: the IGN DTM predates the finished building and holds its 300 000 m3 excavation pit (R+8 over underground levels, inaugurated 2022-06-30). The fill settles the pit to its rim; the added building stands the finished 27 m residence on it. The stands and the pines along the start straight are off the plan in the Automobile Club de Monaco's 2026 media kit (fia.com, media_kit_2026_gb), laid over the lap; their rake is a guess. The buildings removed are gardens, courts, terraces and car parks level with the ground on Esri World Imagery, and in the IGN surface model mostly under 2.5 m; the masks round the garden by the Oceanographic Museum are traced on the same imagery.",
   "terrain": {
     "fill": [
       {
@@ -63,6 +63,33 @@
     }
   },
   "buildings": {
+    "remove": [
+      "way/432751363",
+      "relation/11384697",
+      "way/176722820",
+      "way/143210469",
+      "way/143210802",
+      "way/143212651",
+      "way/143211181",
+      "way/143211351",
+      "way/143210987",
+      "way/143211174",
+      "way/573030549",
+      "way/143210292",
+      "way/143210174",
+      "way/143210818",
+      "way/256629772",
+      "way/63021702",
+      "way/1297328847",
+      "way/63021147",
+      "way/508221117",
+      "way/63020374",
+      "way/143225207",
+      "way/686461268",
+      "way/487579438",
+      "way/450454877"
+    ],
+    "top": { "relation/2093796": 31.5 },
     "add": [
       {
         "id": "override/lexotique-plein-sud",
@@ -79,6 +106,44 @@
       }
     ]
   },
+  "greens": { "remove": ["way/834307954", "way/834307955", "way/587764986"] },
+  "masks": [
+    {
+      "kind": "bare",
+      "note": "The terrace of Fort Antoine, an open-air theatre",
+      "polygon": [[7.4277492, 43.7330523], [7.4277582, 43.733092], [7.4277832, 43.7331277], [7.4278218, 43.7331562], [7.4278702, 43.7331751], [7.4279239, 43.7331826], [7.4279812, 43.7331777], [7.4280334, 43.7331601], [7.4280755, 43.7331316], [7.4280913, 43.7331141], [7.4281034, 43.7331167], [7.4281131, 43.7330973], [7.4281031, 43.733095], [7.4281135, 43.733054], [7.4281117, 43.7330446], [7.42777, 43.7330446]]
+    },
+    {
+      "kind": "bare",
+      "note": "Seats and paths of the open-air theatre by the Oceanographic Museum",
+      "polygon": [[7.4270784, 43.7315098], [7.4271986, 43.7314754], [7.4273478, 43.7313362], [7.4273022, 43.7312882], [7.4271986, 43.7311834], [7.4271468, 43.7311206], [7.4270639, 43.7311206], [7.4269706, 43.7311535], [7.426867, 43.7311834], [7.4268152, 43.7312284], [7.426867, 43.7312733], [7.4269333, 43.7313332], [7.4269914, 43.731408]]
+    },
+    {
+      "kind": "bare",
+      "note": "The walk along its sea wall",
+      "polygon": [[7.4263697, 43.7307493], [7.4265148, 43.7307193], [7.4265769, 43.7307493], [7.4267116, 43.7307118], [7.4267945, 43.7307762], [7.4270224, 43.7309139], [7.4271882, 43.7310487], [7.4273954, 43.7311834], [7.4274576, 43.7312284], [7.4275819, 43.7313182], [7.4276234, 43.7312583], [7.4271986, 43.730869], [7.4267841, 43.7305846], [7.4263283, 43.7306295]]
+    },
+    {
+      "kind": "bare",
+      "note": "The garden's square",
+      "polygon": [[7.4265873, 43.730884], [7.4267116, 43.730899], [7.4267116, 43.7307642], [7.4266184, 43.7307493]]
+    },
+    {
+      "kind": "paved",
+      "note": "The garden's court",
+      "polygon": [[7.4267841, 43.7310337], [7.4269706, 43.7310113], [7.4267841, 43.7308511], [7.4266598, 43.7309289]]
+    },
+    {
+      "kind": "paved",
+      "note": "Cars by the way down to the fishermen's car park",
+      "polygon": [[7.4274161, 43.7318123], [7.427499, 43.7318197], [7.4275819, 43.7316326], [7.4275819, 43.7314679], [7.4275405, 43.7313631], [7.4274679, 43.7313332], [7.4274161, 43.731438], [7.4273643, 43.731408], [7.4273022, 43.731438], [7.4273436, 43.7314979], [7.4272089, 43.7315053], [7.4272815, 43.7315727], [7.4273436, 43.7316326], [7.4273851, 43.7317224]]
+    },
+    {
+      "kind": "paved",
+      "note": "The way up from it",
+      "polygon": [[7.4266391, 43.7314454], [7.4270639, 43.7316745], [7.4271364, 43.7316745], [7.4267013, 43.73142]]
+    }
+  ],
   "landmarks": [
     {
       "kind": "scaffold-stand",
@@ -247,6 +312,40 @@
     { "model": "pine", "lon": 7.4221447, "lat": 43.7330691, "fitLengthM": 8.1, "headingDeg": 181 },
     { "model": "pine", "lon": 7.4222081, "lat": 43.7329923, "fitLengthM": 7.8, "headingDeg": 254 },
     { "model": "pine", "lon": 7.4222819, "lat": 43.7329124, "fitLengthM": 7.4, "headingDeg": 327 },
-    { "model": "pine", "lon": 7.4223994, "lat": 43.7328144, "fitLengthM": 7.0, "headingDeg": 40 }
+    { "model": "pine", "lon": 7.4223994, "lat": 43.7328144, "fitLengthM": 7.0, "headingDeg": 40 },
+    { "model": "pine", "lon": 7.4268774, "lat": 43.7311236, "fitLengthM": 7.0, "headingDeg": 0 },
+    { "model": "pine", "lon": 7.4269706, "lat": 43.7310756, "fitLengthM": 7.7, "headingDeg": 73 },
+    { "model": "pine", "lon": 7.4270742, "lat": 43.7310936, "fitLengthM": 8.4, "headingDeg": 146 },
+    { "model": "pine", "lon": 7.4268007, "lat": 43.7310786, "fitLengthM": 9.1, "headingDeg": 219 },
+    { "model": "pine", "lon": 7.4273643, "lat": 43.7312583, "fitLengthM": 9.8, "headingDeg": 292 },
+    { "model": "pine", "lon": 7.4274224, "lat": 43.7312853, "fitLengthM": 7.5, "headingDeg": 5 },
+    { "model": "pine", "lon": 7.4272297, "lat": 43.7311355, "fitLengthM": 8.2, "headingDeg": 78 },
+    { "model": "pine", "lon": 7.4269085, "lat": 43.7309065, "fitLengthM": 8.9, "headingDeg": 151 },
+    { "model": "pine", "lon": 7.4269914, "lat": 43.7309619, "fitLengthM": 9.6, "headingDeg": 224 },
+    { "model": "pine", "lon": 7.426722, "lat": 43.731176, "fitLengthM": 7.3, "headingDeg": 297 },
+    { "model": "pine", "lon": 7.4267634, "lat": 43.7312284, "fitLengthM": 8.0, "headingDeg": 10 },
+    { "model": "pine", "lon": 7.4262661, "lat": 43.7310861, "fitLengthM": 8.7, "headingDeg": 83 },
+    { "model": "pine", "lon": 7.4263531, "lat": 43.7311206, "fitLengthM": 9.4, "headingDeg": 156 },
+    { "model": "pine", "lon": 7.4267385, "lat": 43.7308615, "fitLengthM": 7.1, "headingDeg": 229 },
+    { "model": "pine", "lon": 7.4266971, "lat": 43.7307418, "fitLengthM": 7.8, "headingDeg": 302 },
+    { "model": "pine", "lon": 7.4264319, "lat": 43.7315428, "fitLengthM": 8.5, "headingDeg": 15 },
+    { "model": "pine", "lon": 7.4263656, "lat": 43.7314949, "fitLengthM": 9.2, "headingDeg": 88 },
+    { "model": "pine", "lon": 7.4265189, "lat": 43.7315847, "fitLengthM": 9.9, "headingDeg": 161 },
+    { "model": "pine", "lon": 7.4262454, "lat": 43.7313631, "fitLengthM": 7.6, "headingDeg": 234 },
+    { "model": "pine", "lon": 7.4261791, "lat": 43.7313302, "fitLengthM": 8.3, "headingDeg": 307 },
+    { "model": "pine", "lon": 7.4266702, "lat": 43.7315727, "fitLengthM": 9.0, "headingDeg": 20 },
+    { "model": "pine", "lon": 7.4267841, "lat": 43.7316595, "fitLengthM": 9.7, "headingDeg": 93 },
+    { "model": "pine", "lon": 7.4268919, "lat": 43.7317194, "fitLengthM": 7.4, "headingDeg": 166 },
+    { "model": "pine", "lon": 7.4269706, "lat": 43.731932, "fitLengthM": 8.1, "headingDeg": 239 },
+    { "model": "pine", "lon": 7.4268774, "lat": 43.7318841, "fitLengthM": 8.8, "headingDeg": 312 },
+    { "model": "pine", "lon": 7.4270369, "lat": 43.731977, "fitLengthM": 9.5, "headingDeg": 25 },
+    { "model": "pine", "lon": 7.4267013, "lat": 43.7319141, "fitLengthM": 7.2, "headingDeg": 98 },
+    { "model": "pine", "lon": 7.4273643, "lat": 43.7320219, "fitLengthM": 7.9, "headingDeg": 171 },
+    { "model": "pine", "lon": 7.4275301, "lat": 43.731974, "fitLengthM": 8.6, "headingDeg": 244 },
+    { "model": "pine", "lon": 7.4264319, "lat": 43.731974, "fitLengthM": 9.3, "headingDeg": 317 },
+    { "model": "pine", "lon": 7.4258517, "lat": 43.7318991, "fitLengthM": 7.0, "headingDeg": 30 },
+    { "model": "pine", "lon": 7.425918, "lat": 43.7318542, "fitLengthM": 7.7, "headingDeg": 103 },
+    { "model": "pine", "lon": 7.4256652, "lat": 43.7317344, "fitLengthM": 8.4, "headingDeg": 176 },
+    { "model": "pine", "lon": 7.4276234, "lat": 43.7317149, "fitLengthM": 9.1, "headingDeg": 249 }
   ]
 }

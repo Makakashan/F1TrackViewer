@@ -31,6 +31,8 @@ export interface CityOverrides {
     top?: Record<string, number>;
     add?: BuildingFeature[];
   };
+  /** Lawns and courts of the map that are not there, by way id. */
+  greens?: { remove: string[] };
   terrain?: {
     /** Pulls the ground to `elevation` within `radiusM`, easing out to the edge. */
     points?: { lon: number; lat: number; elevation: number; radiusM: number }[];
