@@ -93,7 +93,7 @@ const TYRES = { widthM: 1.5, heightM: 1.5, depthM: 0.7 };
 /** The board with the team's name: over two of its bays, and along the edge of its stand's roof. */
 const BOARD = { lengthM: 13.6, heightM: 0.85 };
 /** A pit building's upper floors are glass on both sides. */
-const BUILDING = { stepM: 8, glassM: [[5.2, 7.1], [7.9, 9.4]] };
+const BUILDING = { stepM: 8, offLaneM: 0.3, glassM: [[5.2, 7.1], [7.9, 9.4]] };
 const FINISH = { rows: 4, rowM: 0.24, cellM: 0.72 };
 
 const ASPHALT = new THREE.Color("#5f5e5b");
@@ -277,16 +277,21 @@ export function buildPitLaneGeometry(
     solids.quad([at(m0, o0[1], height), at(m1, o1[1], height), at(m1, o1[1], -SKIRT_M), at(m0, o0[1], -SKIRT_M)], color, back);
   };
 
-  const box = (atM: number, lengthM: number, one: number, other: number, bottom: number, top: number, color: THREE.Color) => {
+  /** `other` may differ at the two ends, for a face at a slant. */
+  const box = (
+    atM: number, lengthM: number, one: number, other: number | [number, number], bottom: number, top: number, color: THREE.Color,
+  ) => {
     const [m0, m1] = [atM - lengthM / 2, atM + lengthM / 2];
-    const [near, far] = [Math.min(one, other), Math.max(one, other)];
+    const [other0, other1] = typeof other === "number" ? [other, other] : other;
+    const [near0, far0] = [Math.min(one, other0), Math.max(one, other0)];
+    const [near1, far1] = [Math.min(one, other1), Math.max(one, other1)];
     const { along, side } = frame(atM);
     const c = (m: number, o: number, lift: number) => at(m, o, lift);
-    solids.quad([c(m0, near, top), c(m1, near, top), c(m1, far, top), c(m0, far, top)], color, up);
-    solids.quad([c(m0, near, bottom), c(m1, near, bottom), c(m1, near, top), c(m0, near, top)], color, side.clone().negate());
-    solids.quad([c(m0, far, bottom), c(m1, far, bottom), c(m1, far, top), c(m0, far, top)], color, side);
-    solids.quad([c(m0, near, bottom), c(m0, far, bottom), c(m0, far, top), c(m0, near, top)], color, along.clone().negate());
-    solids.quad([c(m1, near, bottom), c(m1, far, bottom), c(m1, far, top), c(m1, near, top)], color, along);
+    solids.quad([c(m0, near0, top), c(m1, near1, top), c(m1, far1, top), c(m0, far0, top)], color, up);
+    solids.quad([c(m0, near0, bottom), c(m1, near1, bottom), c(m1, near1, top), c(m0, near0, top)], color, side.clone().negate());
+    solids.quad([c(m0, far0, bottom), c(m1, far1, bottom), c(m1, far1, top), c(m0, far0, top)], color, side);
+    solids.quad([c(m0, near0, bottom), c(m0, far0, bottom), c(m0, far0, top), c(m0, near0, top)], color, along.clone().negate());
+    solids.quad([c(m1, near1, bottom), c(m1, far1, bottom), c(m1, far1, top), c(m1, near1, top)], color, along);
   };
 
   const tools = {
@@ -498,13 +503,22 @@ export function buildPitLaneGeometry(
 
   if (pit.building) {
     const { backM, heightM, spans } = pit.building;
+    const faceAt = (m: number) => {
+      const edges = edgesAt(pit, m, frame(m).road);
+      if (!edges) return front;
+      return garages.facesAway
+        ? Math.min(front, edges.inner - BUILDING.offLaneM)
+        : Math.max(front, edges.outer + BUILDING.offLaneM);
+    };
     for (const [m0, m1] of spans) {
       const count = Math.ceil((m1 - m0) / BUILDING.stepM);
       const step = (m1 - m0) / count;
       for (let i = 0; i < count; i++) {
         const atM = m0 + (i + 0.5) * step;
-        // Level with the garages where no team has any.
-        const face = garages.rows.some((row) => atM > row.fromM && atM < row.toM) ? garages.offsetM : front;
+        // Level with the garages where no team has any, and off the lane where that narrows.
+        const face = garages.rows.some((row) => atM > row.fromM && atM < row.toM)
+          ? garages.offsetM
+          : ([m0 + i * step, m0 + (i + 1) * step].map(faceAt) as [number, number]);
         // Glass between courses of wall, not over it: laid on, it flickered from afar.
         let foot = -SKIRT_M;
         for (const [bottom, top] of BUILDING.glassM) {
