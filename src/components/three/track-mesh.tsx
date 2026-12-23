@@ -888,12 +888,12 @@ export default function TrackMesh({
   }, [overrides, editing, invalidate]);
 
   const isDark = resolvedTheme === "dark";
-  // On painted ground the strip past the white line is the concrete the ground goes on with,
-  // so it is lit as the ground is and takes the same dimming.
+  // On painted ground the road and the strip beside it go on into the paint,
+  // so they are lit as the ground is and take the same dimming.
   const ground = cityManifest?.ground;
-  const vergeColor =
-    ground &&
-    new THREE.Color(ground.paving.colors[1]).multiply(new THREE.Color(BAKED_MESH_COLORS[resolvedTheme].model));
+  const asGround = (color: string) =>
+    new THREE.Color(color).multiply(new THREE.Color(BAKED_MESH_COLORS[resolvedTheme].model));
+  const vergeColor = ground && asGround(ground.verge);
   const colors = getSceneColors(isDark);
   const { camera, controls } = useThree();
 
@@ -1059,6 +1059,8 @@ export default function TrackMesh({
                 color={LOOK_ASPHALT_COLOR}
                 map={lookAsphalt ? lookTextures?.asphalt : null}
               />
+            ) : ground && paved && !widthColorAt ? (
+              <RoadMaterial lit color={asGround(ground.asphalt)} />
             ) : (
               <meshBasicMaterial
                 key={widthColorAt ? "real-width-colors" : "solid-track"}
@@ -1127,7 +1129,7 @@ export default function TrackMesh({
             renderOrder={TRACK_RENDER_ORDER}
             receiveShadow={newLook}
           >
-            <RoadMaterial lit={newLook} vertexColors />
+            <RoadMaterial lit={newLook || !!ground} vertexColors />
           </mesh>
           <mesh
             geometry={pitGeometry.solids}
