@@ -147,6 +147,14 @@ const STREET_WIDTH_M: Record<string, number> = {
   pedestrian: 6, footway: 3, path: 2, track: 3, steps: 2, cycleway: 2.5,
 };
 
+/** A carriageway's width as tagged, in metres or in lanes. */
+function carriagewayM(tags: Record<string, string>): number | null {
+  const width = Number.parseFloat(tags.width ?? "");
+  if (width > 0) return width;
+  const lanes = Number.parseFloat(tags.lanes ?? "");
+  return lanes > 0 ? lanes * 3.2 : null;
+}
+
 export async function fetchStreetWays(
   circuitId: string,
   bbox: RasterBBox,
@@ -171,17 +179,11 @@ export async function fetchStreetWays(
     const highway = tags.highway ?? tags["area:highway"] ?? "";
     const base = highway.replace(/_link$/, "");
     if (!STREET_KINDS.has(highway) && !STREET_KINDS.has(base)) continue;
-    const width = Number.parseFloat(tags.width ?? "");
-    const lanes = Number.parseFloat(tags.lanes ?? "");
     ways.push({
       id: `way/${element.id}`,
       points: element.geometry.map((p) => [p.lon, p.lat] as [number, number]),
       highway,
-      lanes: Number.isFinite(width) && width > 0
-        ? width
-        : Number.isFinite(lanes) && lanes > 0
-          ? lanes * 3.2
-          : (STREET_WIDTH_M[base] ?? STREET_WIDTH_M[highway] ?? 6),
+      lanes: carriagewayM(tags) ?? STREET_WIDTH_M[base] ?? STREET_WIDTH_M[highway] ?? 6,
       offGround:
         tags.tunnel !== undefined
         || tags.bridge !== undefined
