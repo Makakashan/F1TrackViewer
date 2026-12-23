@@ -760,6 +760,7 @@ export default function TrackMesh({
       lateral: number,
       position: THREE.Vector3,
       quaternion: THREE.Quaternion,
+      heading = 0,
     ) => {
       const wrapped = ((s % 1) + 1) % 1;
       const point = curve.getPointAt(wrapped);
@@ -771,7 +772,7 @@ export default function TrackMesh({
         .crossVectors(tangent, UP)
         .normalize();
       position.copy(point).addScaledVector(across, lateral);
-      quaternion.setFromAxisAngle(UP, Math.atan2(tangent.x, tangent.z));
+      quaternion.setFromAxisAngle(UP, Math.atan2(tangent.x, tangent.z) - heading);
     },
     [curve, markers?.directionSign],
   );
