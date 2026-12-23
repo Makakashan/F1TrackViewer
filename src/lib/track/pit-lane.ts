@@ -41,9 +41,9 @@ const STAND = { lengthM: 7, depthM: 1.8, deskM: 1.1, roofM: 2.6, slabM: 0.15 };
 /** Bays in front of the building's face: what is baked there is a blank wall. */
 const GARAGE = { pitchM: 7.6, pierM: 1, depthM: 1.8, openM: 3.3, topM: 4.5, lampM: 0.25 };
 
-const ASPHALT = new THREE.Color("#605e58");
+const ASPHALT = new THREE.Color("#5f5e5b");
 /** Where the cars are worked on: concrete, not asphalt. */
-const WORKING_LANE = new THREE.Color("#7d7a72");
+const WORKING_LANE = new THREE.Color("#7c7a75");
 const WHITE = new THREE.Color("#f2f4f7");
 const ISLAND = new THREE.Color("#b9aa9a");
 const WALL = new THREE.Color("#d9dadc");

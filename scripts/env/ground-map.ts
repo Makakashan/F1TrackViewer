@@ -31,7 +31,7 @@ interface GroundPaint {
   asphalt: string;
 }
 
-/** The greys lean warm because the viewer's rim lights lean violet. */
+/** Matched by eye to the satellite picture, under the light painted ground gets. */
 const DESERT: GroundPaint = {
   base: "#D3BA93",
   green: "#A3AB79",
@@ -39,7 +39,7 @@ const DESERT: GroundPaint = {
   concrete: "#E9DDC3",
   painted: "#84BDC5",
   tarmac: "#857D70",
-  asphalt: "#605E58",
+  asphalt: "#5F5E5B",
 };
 
 /** Circuits whose ground is painted. The rest keep the plain one. */
