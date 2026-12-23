@@ -248,7 +248,8 @@ export default function TrackViewer({
                 elevations={elevations}
                 resolvedTheme={resolvedTheme}
                 cameraPreset={cameraPreset}
-                calibratedStartFinishS={calibration.calibratedStartFinishS}
+                // An old calibration kept in the browser would move the line for its owner alone.
+                calibratedStartFinishS={calibrationEnabled ? calibration.calibratedStartFinishS : null}
                 onStartFinishResolved={setResolvedStartFinishS}
                 calibrationEnabled={calibrationEnabled}
                 onCalibrateStartFinish={calibration.updateCalibratedStartFinish}
