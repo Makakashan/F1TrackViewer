@@ -1,11 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
 import { PIT_LANES } from "@/data/pit-lanes";
+import { PIT_ORDER, TEAMS_2025 } from "@/lib/race/f1-teams";
 import { besidePitLane, buildPitLaneGeometry, opensToPitLane } from "@/lib/track/pit-lane";
 
 const HALF_WIDTH_M = 7.5;
 const RAISE_M = 1;
 const pit = PIT_LANES["bh-2002"];
+const TEAMS = PIT_ORDER.map(({ name, livery }) => ({ name, ...livery }));
 
 /** A lap big enough that the lane beside it is nearly straight. */
 function lap(): THREE.CatmullRomCurve3 {
@@ -19,7 +21,7 @@ function lap(): THREE.CatmullRomCurve3 {
 
 describe("the pit lane", () => {
   const curve = lap();
-  const { surface, solids } = buildPitLaneGeometry(pit, curve, HALF_WIDTH_M, RAISE_M);
+  const { surface, solids, boards } = buildPitLaneGeometry(pit, curve, HALF_WIDTH_M, RAISE_M, TEAMS);
   const lapLengthM = curve.getLength();
 
   test("faces up and lies on the road's level or just over it", () => {
@@ -39,6 +41,17 @@ describe("the pit lane", () => {
       const offset = Math.abs(Math.hypot(position.getX(i), position.getZ(i)) - 860);
       expect(offset).toBeGreaterThan(HALF_WIDTH_M);
     }
+  });
+
+  test("gives every team its garages, and its name on them and on its stand", () => {
+    expect(new Set(PIT_ORDER).size).toBe(TEAMS_2025.length);
+    expect(boards.getAttribute("position").count).toBe(PIT_ORDER.length * 3 * 4);
+    // The board over the garages faces the road, so its normal points at the middle of the lap's circle or away.
+    const position = boards.getAttribute("position");
+    const normal = boards.getAttribute("normal");
+    const radius = Math.hypot(position.getX(0), position.getZ(0));
+    const outward = (normal.getX(0) * position.getX(0) + normal.getZ(0) * position.getZ(0)) / radius;
+    expect(Math.sign(outward)).toBe(radius > 860 ? -1 : 1);
   });
 
   test("opens at both ends and is walled off between them", () => {

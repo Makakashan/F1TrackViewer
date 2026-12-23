@@ -36,6 +36,7 @@ import {
   sampleApronRoom,
   type ApronClearance,
 } from "@/lib/track/track-apron";
+import { PIT_ORDER } from "@/lib/race/f1-teams";
 import { buildStartGridGeometry, startGridSlots } from "@/lib/race/start-grid";
 import StartGridCars from "@/components/three/start-grid-cars";
 import RaceCameraRig from "@/components/three/race-camera-rig";
@@ -55,7 +56,7 @@ import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
 import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { buildBarrierGeometry } from "@/lib/track/track-barriers";
-import { besidePitLane, buildPitLaneGeometry, opensToPitLane } from "@/lib/track/pit-lane";
+import { besidePitLane, buildPitLaneGeometry, opensToPitLane, paintTeamBoards } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
 import { WALLED_CIRCUITS } from "@/data/walled-circuits";
 import { BAKED_MESH_COLORS } from "@/lib/env/diorama-palette";
@@ -115,6 +116,8 @@ const LAMP_OFF_COLOR = "#4a1c20";
 const LAMP_ON_COLOR = "#ff2318";
 
 /** Lit asphalt under the look spike's sun; the texture carries the variation. */
+const PIT_TEAMS = PIT_ORDER.map(({ name, livery }) => ({ name, ...livery }));
+
 const LOOK_ASPHALT_COLOR = "#5c5c60";
 /** Pale paving round a track with no city, so the spike is judged against ground rather than a void. */
 const LOOK_GROUND_COLOR = "#cbc5ba";
@@ -537,15 +540,24 @@ export default function TrackMesh({
 
   const pitLane = paved ? PIT_LANES[feature.properties.id] : undefined;
   const pitGeometry = useMemo(
-    () => (pitLane ? buildPitLaneGeometry(pitLane, curve, halfWidth, TRACK_SURFACE_RAISE) : null),
+    () => (pitLane ? buildPitLaneGeometry(pitLane, curve, halfWidth, TRACK_SURFACE_RAISE, PIT_TEAMS) : null),
     [pitLane, curve, halfWidth],
   );
   useEffect(() => {
     return () => {
       pitGeometry?.surface.dispose();
       pitGeometry?.solids.dispose();
+      pitGeometry?.boards.dispose();
     };
   }, [pitGeometry]);
+  const gl = useThree((state) => state.gl);
+  const teamBoards = useMemo(() => {
+    if (!pitLane) return null;
+    const texture = paintTeamBoards(PIT_TEAMS);
+    texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+    return texture;
+  }, [pitLane, gl]);
+  useEffect(() => () => teamBoards?.dispose(), [teamBoards]);
 
   const edgeLineGeometry = useMemo(() => {
     const lapLengthM = curve.getLength();
@@ -561,7 +573,6 @@ export default function TrackMesh({
   }, [curve, halfWidth, samples, hiddenAt, pitLane]);
 
   // What the look spike adds along the track; nothing is built while it is off.
-  const gl = useThree((state) => state.gl);
   const surveyedBarriers = paved ? cityManifest?.barriers : undefined;
   const lookTextures = useMemo(
     () => (newLook || surveyedBarriers ? surfaceTextures(gl.capabilities.getMaxAnisotropy()) : null),
@@ -687,8 +698,9 @@ export default function TrackMesh({
         halfWidth,
         raceView ? TRACK_PAINT_RAISE : MAP_PAINT_RAISE,
         markers?.directionSign ?? 1,
+        pitLane?.grid,
       ),
-    [raceView, curve, startFinishPlacement.s, halfWidth, markers?.directionSign],
+    [raceView, curve, startFinishPlacement.s, halfWidth, markers?.directionSign, pitLane],
   );
 
   // One source for the cars and for the camera that follows them.
@@ -700,9 +712,10 @@ export default function TrackMesh({
             startFinishPlacement.s,
             halfWidth,
             markers?.directionSign ?? 1,
+            pitLane?.grid,
           )
         : [],
-    [raceView, curve, startFinishPlacement.s, halfWidth, markers?.directionSign],
+    [raceView, curve, startFinishPlacement.s, halfWidth, markers?.directionSign, pitLane],
   );
 
   // `raceEnabled` rather than the simulation object itself.
@@ -763,12 +776,15 @@ export default function TrackMesh({
     [curve, markers?.directionSign],
   );
 
+  // Most circuits hang the lights over the line itself, as far as we know.
+  const gantryS = pitLane ? pitLane.gantry.atM / curve.getLength() : startFinishPlacement.s;
+
   const startLights = useMemo(
     () =>
       raceView
         ? buildStartLightsGeometry(
             curve,
-            startFinishPlacement.s,
+            gantryS,
             halfWidth,
             TRACK_OVERLAY_RAISE,
             markers?.directionSign ?? 1,
@@ -777,7 +793,7 @@ export default function TrackMesh({
     [
       raceView,
       curve,
-      startFinishPlacement.s,
+      gantryS,
       halfWidth,
       markers?.directionSign,
     ],
@@ -787,13 +803,14 @@ export default function TrackMesh({
     () =>
       buildStartFinishGantryGeometry(
         curve,
-        startFinishPlacement.s,
-        // Race view builds the real structure, so it takes the width the asphalt actually has under it.
-        raceView ? halfWidth : markerHalfWidth,
+        gantryS,
+        // The real structure takes the width the asphalt actually has under it.
+        paved ? halfWidth : markerHalfWidth,
         TRACK_OVERLAY_RAISE,
-        raceView ? "plain" : "checkered",
+        paved ? "plain" : "checkered",
+        pitLane?.gantry,
       ),
-    [curve, startFinishPlacement.s, halfWidth, markerHalfWidth, raceView],
+    [curve, gantryS, halfWidth, markerHalfWidth, paved, pitLane],
   );
 
   const showSectors = viewMode === "sectors" && markers?.sectors?.length;
@@ -1153,6 +1170,9 @@ export default function TrackMesh({
           >
             <meshStandardMaterial vertexColors roughness={0.8} metalness={0.05} side={THREE.DoubleSide} />
           </mesh>
+          <mesh geometry={pitGeometry.boards} renderOrder={TRACK_PROP_RENDER_ORDER}>
+            <meshStandardMaterial map={teamBoards} roughness={0.7} />
+          </mesh>
         </>
       )}
 
@@ -1349,7 +1369,7 @@ export default function TrackMesh({
         castShadow
       >
         <meshStandardMaterial
-          color="#050507"
+          color={pitLane?.gantry.color ?? "#050507"}
           emissive="#000000"
           emissiveIntensity={0}
           roughness={0.48}

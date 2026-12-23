@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import type { GridLayout } from "@/lib/race/start-grid";
+import type { BuiltGantry } from "@/lib/track/start-finish";
 import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
 
 /**
@@ -10,8 +12,22 @@ export interface PitLane {
   lane: { atM: number; inner: number | null; outer: number | null }[];
   /** The face of the pit building, and the stretch of it that has garages. */
   garages: { fromM: number; toM: number; offsetM: number };
+  /** Where the pit wall stands. Past its ends the island is painted road. */
+  wall: { fromM: number; toM: number };
   /** Paint that is not an edge of the lane. */
   lines: { points: [number, number][]; dashM?: number }[];
+  /** The chequered line races end on, from one edge to the other. */
+  finish: { atM: number; fromM: number; toM: number };
+  /** The gantry the start lights hang from: where along the lap, and where its two feet stand. */
+  gantry: { atM: number } & BuiltGantry;
+  grid: GridLayout;
+}
+
+/** Whose garages they are: the colours their gear is painted in. */
+export interface PitTeam {
+  name: string;
+  body: string;
+  accent: string;
 }
 
 /** Along the lap, how far apart the lane is sampled. */
@@ -31,25 +47,35 @@ const SKIRT_M = 1.4;
 const WALL_CLEARANCE_M = 0.8;
 const WALL_THICKNESS_M = 0.4;
 const WALL_HEIGHT_M = 1.1;
-/** Narrower than this, the island is a painted nose with no wall on it. */
-const WALL_MIN_ISLAND_M = 1.6;
 const ISLAND_HEIGHT_M = 0.15;
+/** The island's noses and the foot of the wall are painted along in bands this wide. */
+const BAND_M = 0.7;
 
-const STAND_COUNT = 11;
-const STAND = { lengthM: 7, depthM: 1.8, deskM: 1.1, roofM: 2.6, slabM: 0.15 };
+/** Against the wall, looking over it: screens on a desk, seats behind, a roof over both. */
+const STAND = { lengthM: 6.6, depthM: 2.2, floorM: 0.35, deskM: 1.25, screenM: 2, roofM: 2.9, slabM: 0.35 };
+const SEATS = 6;
 
-/** Bays in front of the building's face: what is baked there is a blank wall. */
-const GARAGE = { pitchM: 7.6, pierM: 1, depthM: 1.8, openM: 3.3, topM: 4.5, lampM: 0.25 };
+/** Bays in front of the building's face, by a hair: what is baked there is a blank wall. */
+const GARAGE = { clearM: 0.4, baysPerTeam: 4, pierM: 0.5, depthM: 1.8, openM: 3.3, topM: 4.5, lampM: 0.25 };
+/** Where a car stops to be served, off the fast lane's line. */
+const BOX = { offLineM: 1.4, lengthM: 5.6, widthM: 2.4 };
+/** The arm over a box that carries the air lines and the lights. */
+const BOOM = { heightM: 2.9, reachM: 4.2, halfM: 0.11 };
+const TYRES = { widthM: 1.5, heightM: 1.5, depthM: 0.7 };
+/** The board with the team's name: over two of its bays, and along the edge of its stand's roof. */
+const BOARD = { lengthM: 13.6, heightM: 0.85 };
+const FINISH = { rows: 4, rowM: 0.24, cellM: 0.72 };
 
 const ASPHALT = new THREE.Color("#5f5e5b");
 /** Where the cars are worked on: concrete, not asphalt. */
 const WORKING_LANE = new THREE.Color("#7c7a75");
 const WHITE = new THREE.Color("#f2f4f7");
-const ISLAND = new THREE.Color("#b9aa9a");
+const ISLAND = new THREE.Color("#ada398");
+const RED = new THREE.Color("#c8322b");
 const WALL = new THREE.Color("#d9dadc");
-const STAND_BODY = new THREE.Color("#6a7079");
-const STAND_ROOF = new THREE.Color("#c9ccd1");
-const GARAGE_BACK = new THREE.Color("#f4f6f8");
+const BLACK = new THREE.Color("#17181b");
+const SCREEN = new THREE.Color("#2f4a63");
+const GARAGE_BACK = new THREE.Color("#b4bac1");
 const GARAGE_LAMP = new THREE.Color("#ffffff");
 
 export interface PitLaneGeometry {
@@ -57,6 +83,8 @@ export interface PitLaneGeometry {
   surface: THREE.BufferGeometry;
   /** What stands beside it: the island, the wall, the teams' stands and the garages. */
   solids: THREE.BufferGeometry;
+  /** Name boards. Each reads one row of a picture that has a row to a team. */
+  boards: THREE.BufferGeometry;
 }
 
 class Surface {
@@ -146,6 +174,8 @@ export function buildPitLaneGeometry(
   halfWidth: HalfWidth,
   /** Height of the driving surface above the curve. */
   raise: number,
+  /** From the pit entry on. */
+  teams: PitTeam[],
 ): PitLaneGeometry {
   const lapLengthM = curve.getLength();
   const surface = new Surface();
@@ -218,8 +248,21 @@ export function buildPitLaneGeometry(
     strip(m0, m1, [e0.inner, e0.inner + LINE_WIDTH_M], [e1.inner, e1.inner + LINE_WIDTH_M], WHITE, PAINT_RAISE_M);
 
     // The island between the road and the lane, and the pit wall along its road side.
-    const near0 = Math.min(e0.inner, frame(m0).road + WALL_CLEARANCE_M);
-    const near1 = Math.min(e1.inner, frame(m1).road + WALL_CLEARANCE_M);
+    const [road0, road1] = [frame(m0).road, frame(m1).road];
+    const walled = m0 >= pit.wall.fromM && m1 <= pit.wall.toM;
+    const near0 = walled ? Math.min(e0.inner, road0 + WALL_CLEARANCE_M) : e0.inner;
+    const near1 = walled ? Math.min(e1.inner, road1 + WALL_CLEARANCE_M) : e1.inner;
+    for (let band = 0; band * BAND_M < Math.max(near0 - road0, near1 - road1); band++) {
+      const [b0, b1] = [band * BAND_M, (band + 1) * BAND_M];
+      strip(
+        m0, m1,
+        [Math.min(road0 + b0, near0), Math.min(road0 + b1, near0)],
+        [Math.min(road1 + b0, near1), Math.min(road1 + b1, near1)],
+        band % 2 ? WHITE : RED,
+        PAINT_RAISE_M / 2,
+      );
+    }
+    if (!walled) continue;
     const ledge = (a0: number, a1: number, b0: number, b1: number, height: number, color: THREE.Color) => {
       const back = frame(m0).side;
       const front = back.clone().negate();
@@ -229,9 +272,7 @@ export function buildPitLaneGeometry(
     };
     // Set back a touch, or its face and the wall's share a plane and flicker.
     ledge(Math.min(near0 + 0.05, e0.inner), Math.min(near1 + 0.05, e1.inner), e0.inner, e1.inner, ISLAND_HEIGHT_M, ISLAND);
-    if (Math.min(e0.inner - near0, e1.inner - near1) > WALL_MIN_ISLAND_M) {
-      ledge(near0, near1, near0 + WALL_THICKNESS_M, near1 + WALL_THICKNESS_M, WALL_HEIGHT_M, WALL);
-    }
+    ledge(near0, near1, near0 + WALL_THICKNESS_M, near1 + WALL_THICKNESS_M, WALL_HEIGHT_M, WALL);
   }
 
   for (const line of pit.lines) {
@@ -270,36 +311,128 @@ export function buildPitLaneGeometry(
     solids.quad([c(m1, near, bottom), c(m1, far, bottom), c(m1, far, top), c(m1, near, top)], color, along);
   };
 
-  // One stand per team on the island, across from the garages.
-  const spanM = garages.toM - garages.fromM;
-  for (let team = 0; team < STAND_COUNT; team++) {
-    const atM = garages.fromM + ((team + 0.5) / STAND_COUNT) * spanM;
-    const far = edgesAt(pit, atM, frame(atM).road)!.inner - 0.6;
-    const near = far - STAND.depthM;
-    box(atM, STAND.lengthM, near, far, ISLAND_HEIGHT_M, STAND.deskM, STAND_BODY);
-    box(atM, STAND.lengthM, near - 0.3, far + 0.3, STAND.roofM, STAND.roofM + STAND.slabM, STAND_ROOF);
-    for (const end of [-1, 1]) {
-      box(atM + end * (STAND.lengthM / 2 - 0.1), 0.15, near, near + 0.15, STAND.deskM, STAND.roofM, STAND_BODY);
+  // Two rows of squares between two plain ones, as the line is painted.
+  const { finish } = pit;
+  const cells = Math.round((finish.toM - finish.fromM) / FINISH.cellM);
+  for (let row = 0; row < FINISH.rows; row++) {
+    const m0 = finish.atM + (row - FINISH.rows / 2) * FINISH.rowM;
+    for (let cell = 0; cell < cells; cell++) {
+      const dark = row > 0 && row < FINISH.rows - 1 && (row + cell) % 2 === 0;
+      const [o0, o1] = [cell, cell + 1].map((k) => finish.fromM + ((finish.toM - finish.fromM) * k) / cells);
+      strip(m0, m0 + FINISH.rowM, [o0, o1], [o0, o1], dark ? BLACK : WHITE, PAINT_RAISE_M);
     }
   }
 
-  const bays = Math.floor(spanM / GARAGE.pitchM);
-  const pitchM = spanM / bays;
-  const back = garages.offsetM;
-  const front = back - GARAGE.depthM;
-  for (let bay = 0; bay < bays; bay++) {
-    const atM = garages.fromM + (bay + 0.5) * pitchM;
-    const [m0, m1] = [atM - pitchM / 2, atM + pitchM / 2];
-    const facing = frame(atM).side.clone().negate();
-    const lampAt = GARAGE.openM - GARAGE.lampM;
-    const panel = (bottom: number, top: number, color: THREE.Color) =>
-      solids.quad([at(m0, back, bottom), at(m1, back, bottom), at(m1, back, top), at(m0, back, top)], color, facing);
-    panel(0, lampAt, GARAGE_BACK);
-    panel(lampAt, GARAGE.openM, GARAGE_LAMP);
-    box(atM, pitchM, front, back, GARAGE.openM, GARAGE.topM, WALL);
-    box(m0, GARAGE.pierM, front, back, 0, GARAGE.openM, WALL);
-  }
-  box(garages.toM, GARAGE.pierM, front, back, 0, GARAGE.openM, WALL);
+  const boards = { positions: [] as number[], uvs: [] as number[], indices: [] as number[] };
+  /** A team's row of the picture on a face seen from the road, or from the lane behind it. */
+  const board = (team: number, atM: number, lengthM: number, offset: number, bottom: number, top: number, fromRoad: boolean) => {
+    const [left, right] = fromRoad ? [atM + lengthM / 2, atM - lengthM / 2] : [atM - lengthM / 2, atM + lengthM / 2];
+    const base = boards.positions.length / 3;
+    for (const [m, y, u, v] of [[left, bottom, 0, 1], [right, bottom, 1, 1], [right, top, 1, 0], [left, top, 0, 0]]) {
+      const point = at(m, offset, y);
+      boards.positions.push(point.x, point.y, point.z);
+      boards.uvs.push(u, 1 - (team + v) / teams.length);
+    }
+    boards.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
+  };
 
-  return { surface: surface.build(), solids: solids.build() };
+  const spanM = garages.toM - garages.fromM;
+  const teamM = spanM / teams.length;
+  const bayM = teamM / GARAGE.baysPerTeam;
+  const back = garages.offsetM - GARAGE.clearM;
+  const front = back - GARAGE.depthM;
+  const mark = (m0: number, m1: number, o0: number, o1: number, color: THREE.Color) =>
+    strip(m0, m1, [o0, o1], [o0, o1], color, PAINT_RAISE_M * 1.5);
+
+  teams.forEach((team, index) => {
+    const body = new THREE.Color(team.body);
+    const accent = new THREE.Color(team.accent);
+    const from = garages.fromM + index * teamM;
+    const mid = from + teamM / 2;
+
+    for (let bay = 0; bay < GARAGE.baysPerTeam; bay++) {
+      const atM = from + (bay + 0.5) * bayM;
+      const [m0, m1] = [atM - bayM / 2, atM + bayM / 2];
+      const facing = frame(atM).side.clone().negate();
+      const lampAt = GARAGE.openM - GARAGE.lampM;
+      const panel = (bottom: number, top: number, color: THREE.Color) =>
+        solids.quad([at(m0, back, bottom), at(m1, back, bottom), at(m1, back, top), at(m0, back, top)], color, facing);
+      panel(0, 1.2, body);
+      panel(1.2, 1.35, accent);
+      panel(1.35, lampAt, GARAGE_BACK);
+      panel(lampAt, GARAGE.openM, GARAGE_LAMP);
+      box(atM, bayM, front, back, GARAGE.openM, GARAGE.topM, BLACK);
+      box(m0, GARAGE.pierM, front, back, 0, GARAGE.openM, body);
+      // Sets of tyres waiting against a pier.
+      box(m0 + GARAGE.pierM / 2 + TYRES.widthM / 2, TYRES.widthM, back - TYRES.depthM, back - 0.05, 0.1, TYRES.heightM, BLACK);
+    }
+    box(from + teamM - GARAGE.pierM / 4, GARAGE.pierM / 2, front, back, 0, GARAGE.openM, body);
+    box(mid, teamM - 0.4, front - 0.06, front, GARAGE.topM - 0.16, GARAGE.topM, body);
+    board(index, mid, BOARD.lengthM, front - 0.08, GARAGE.openM + 0.1, GARAGE.openM + 0.1 + BOARD.heightM, true);
+
+    // One box on the ground, and where its wheels go.
+    const lane = edgesAt(pit, mid, frame(mid).road)!;
+    const near = lane.inner + FAST_LANE_M + BOX.offLineM;
+    const [b0, b1] = [mid - BOX.lengthM / 2, mid + BOX.lengthM / 2];
+    for (const m of [b0, b1]) mark(m - 0.1, m + 0.1, near, near + BOX.widthM, body);
+    for (const o of [near, near + BOX.widthM - 0.2]) mark(b0, b1, o, o + 0.2, body);
+    for (const m of [mid - 1.8, mid + 1.8]) {
+      for (const o of [near + 0.3, near + BOX.widthM - 0.8]) mark(m - 0.12, m + 0.12, o, o + 0.5, WHITE);
+    }
+    if (index) mark(from - LINE_WIDTH_M / 2, from + LINE_WIDTH_M / 2, lane.inner + FAST_LANE_M, front, WHITE);
+    for (const m of [mid - 2.6, mid + 2.6]) {
+      box(m, BOOM.halfM * 2, front - BOOM.reachM, front, BOOM.heightM, BOOM.heightM + BOOM.halfM * 2, body);
+      box(m, BOOM.halfM * 5, front - BOOM.reachM, front - BOOM.reachM + 0.5, BOOM.heightM - 0.25, BOOM.heightM, accent);
+    }
+
+    const wall = frame(mid).road + WALL_CLEARANCE_M + WALL_THICKNESS_M;
+    const [desk, rear] = [wall + 0.15, wall + 0.15 + STAND.depthM];
+    const roofTop = STAND.roofM + STAND.slabM;
+    box(mid, STAND.lengthM, desk, rear, ISLAND_HEIGHT_M, STAND.floorM, BLACK);
+    box(mid, STAND.lengthM, desk, desk + 0.7, STAND.floorM, STAND.deskM, body);
+    box(mid, STAND.lengthM - 0.4, desk + 0.2, desk + 0.3, STAND.deskM, STAND.screenM, SCREEN);
+    box(mid, STAND.lengthM + 0.3, desk - 0.2, rear, STAND.roofM, roofTop, body);
+    box(mid, STAND.lengthM + 0.34, desk - 0.22, rear + 0.02, STAND.roofM - 0.08, STAND.roofM, accent);
+    for (const end of [-1, 1]) {
+      box(mid + end * (STAND.lengthM / 2 - 0.1), 0.14, rear - 0.2, rear - 0.06, STAND.floorM, STAND.roofM, BLACK);
+      box(mid + end * (STAND.lengthM / 2 - 0.05), 0.1, desk, desk + 0.7, STAND.deskM, STAND.roofM, body);
+    }
+    for (let seat = 0; seat < SEATS; seat++) {
+      const m = mid + ((seat + 0.5) / SEATS - 0.5) * (STAND.lengthM - 0.8);
+      box(m, 0.42, desk + 1.2, desk + 1.6, STAND.floorM + 0.5, STAND.floorM + 0.62, BLACK);
+      box(m, 0.42, desk + 1.56, desk + 1.66, STAND.floorM + 0.62, STAND.floorM + 1.15, accent);
+    }
+    board(index, mid, STAND.lengthM * 0.82, desk - 0.24, STAND.roofM, roofTop, true);
+    board(index, mid, STAND.lengthM * 0.82, rear + 0.04, STAND.roofM, roofTop, false);
+  });
+
+  const boardGeometry = new THREE.BufferGeometry();
+  boardGeometry.setAttribute("position", new THREE.Float32BufferAttribute(boards.positions, 3));
+  boardGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(boards.uvs, 2));
+  boardGeometry.setIndex(boards.indices);
+  boardGeometry.computeVertexNormals();
+  return { surface: surface.build(), solids: solids.build(), boards: boardGeometry };
+}
+
+/** The picture the boards read: a team's name on its colour, one row each. */
+export function paintTeamBoards(teams: PitTeam[]): THREE.CanvasTexture {
+  const [width, row] = [1024, 64];
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = row * teams.length;
+  const pen = canvas.getContext("2d")!;
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.font = `800 ${row * 0.72}px Inter, "Helvetica Neue", Arial, sans-serif`;
+  teams.forEach(({ name, body }, index) => {
+    pen.fillStyle = body;
+    pen.fillRect(0, index * row, width, row);
+    const { r, g, b } = new THREE.Color(body);
+    // Linear light: past this a white name washes out.
+    pen.fillStyle = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? "#17181b" : "#ffffff";
+    pen.fillText(name.toUpperCase(), width / 2, (index + 0.54) * row, width * 0.94);
+  });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
 }
