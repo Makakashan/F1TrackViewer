@@ -1211,6 +1211,8 @@ function addTerrainSkirts(
       const h10 = surfaceHeightAt(row, col + 1);
       const h01 = surfaceHeightAt(row + 1, col);
       const h11 = surfaceHeightAt(row + 1, col + 1);
+      // The seabed there is not drawn, and edge-on its skirts sparkled through the sea.
+      if (Math.max(h00, h10, h01, h11) < SEABED_HIDDEN_M) continue;
 
       if (!built(row - 1, col) && !offGrid(row - 1, col)) {
         addFlatQuad(mesh, x0, h00, z0, x1, h10, z0, x1, h10 - SKIRT_M, z0, x0, h00 - SKIRT_M, z0);
