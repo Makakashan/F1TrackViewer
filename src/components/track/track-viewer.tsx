@@ -79,6 +79,9 @@ function SceneSpinner() {
   );
 }
 
+/** Pale ground lights the walls that stand on it. Without that a wall turned from the sun is black. */
+const PAINTED_BOUNCE = "#8f877b";
+
 export default function TrackViewer({
   geojson,
   elevations,
@@ -120,6 +123,9 @@ export default function TrackViewer({
     typeof document === "undefined" ? true : canCreateWebGLContext(),
   );
   const circuitId = geojson.features[0]?.properties.id;
+  const painted = Boolean(cityManifest?.ground);
+  const daylight = cityManifest?.ground?.daylight;
+  const sceneTheme = daylight ? "light" : resolvedTheme;
   const calibrationEnabled = startFinishCalibration;
   const { t } = useAppPref();
   const targetLabel = useRef<HTMLSpanElement>(null);
@@ -138,7 +144,10 @@ export default function TrackViewer({
 
   const calibration = useStartFinishCalibration(circuitId, resolvedStartFinishS);
 
-  const { bgGradient, sceneBackgroundColor } = getSceneBackground(resolvedTheme);
+  // Race mode parks the camera a few meters from a car.
+  const nearestM = raceMode ? 1 : isMobile ? 8 : 2;
+
+  const { bgGradient, sceneBackgroundColor } = getSceneBackground(sceneTheme);
 
   return (
     <PointerCaptureBoundary>
@@ -203,23 +212,23 @@ export default function TrackViewer({
             }}
             style={{ background: bgGradient, touchAction: "none" }}
           >
-            {newLook ? (
-              <LookSun />
+            {newLook || daylight ? (
+              <LookSun latitude={geojson.features[0]?.geometry.coordinates[0]?.[1] ?? 0} bounce={painted ? PAINTED_BOUNCE : "#5d564c"} daylight={daylight} />
             ) : (
               <>
-                <ambientLight intensity={resolvedTheme === "dark" ? 0.42 : 0.55} />
+                <ambientLight intensity={resolvedTheme === "dark" ? (painted ? 0.8 : 0.42) : 0.55} />
                 <hemisphereLight
                   args={
                     resolvedTheme === "dark"
-                      ? ["#AFC2FF", "#07080C", 0.58]
-                      : ["#AAB4D8", "#16181D", 0.48]
+                      ? ["#AFC2FF", painted ? PAINTED_BOUNCE : "#07080C", painted ? 1 : 0.58]
+                      : ["#AAB4D8", painted ? PAINTED_BOUNCE : "#16181D", 0.48]
                   }
                 />
                 <directionalLight
                   position={[500, 800, 400]}
-                  intensity={resolvedTheme === "dark" ? 1.45 : 1.05}
+                  intensity={resolvedTheme === "dark" ? (painted ? 2.6 : 1.45) : painted ? 1.9 : 1.05}
                 />
-                {cityManifest?.ground ? (
+                {painted ? (
                   // Painted ground has colours of its own, and blue and red rims turned sand and asphalt pink.
                   <directionalLight position={[-400, 300, -500]} intensity={0.75} color="#F4EFE6" />
                 ) : (
@@ -246,7 +255,7 @@ export default function TrackViewer({
                 geojson={geojson}
                 trackWidth={trackWidth}
                 elevations={elevations}
-                resolvedTheme={resolvedTheme}
+                resolvedTheme={sceneTheme}
                 cameraPreset={cameraPreset}
                 // An old calibration kept in the browser would move the line for its owner alone.
                 calibratedStartFinishS={calibrationEnabled ? calibration.calibratedStartFinishS : null}
