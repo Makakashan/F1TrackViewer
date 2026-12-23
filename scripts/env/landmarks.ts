@@ -30,6 +30,8 @@ export type Landmark = { note?: string } & (
   /** A flat deck with an upright edge down to the sea, which the terrain raster is too coarse for. */
   | { kind: "slab"; outline: LonLat[]; topM: number; color?: string; top?: string }
   | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
+  /** A retaining wall on arches, walked with the open side on the left. `tops` are the wall's heights over the sea at the line's points. */
+  | { kind: "arcade"; line: LonLat[]; tops: number[]; footM: number; everyM: number; archM: number }
 );
 
 /** Glass set back behind the edges of its floors. */
@@ -54,6 +56,7 @@ const CREAM = "#fbf5e8";
 const CREAM_UNDER = "#f3e3c2";
 const STONE = "#e2d3b6";
 const STONE_SHADE = "#a8957a";
+const ARCH_SHADE = "#5d5347";
 const GLASS = "#5b6874";
 /** Glass in the shade of a balcony: near enough to the walls not to shimmer from afar. */
 const GLASS_PALE = "#97a0a6";
@@ -499,6 +502,62 @@ function slab(b: Builder, outline: Vector2[], height: number, color = CONCRETE, 
   for (const corners of ShapeUtils.triangulateShape(ring, [])) b.flat(corners.map((i): Point => [ring[i].x, height, ring[i].y]), UP, top);
 }
 
+const ARCADE = { capM: 1.1, crownM: 0.9, deepM: 1.4, backM: 5.5, stepsPerArch: 8, leastM: 0.7 };
+
+function arcade(b: Builder, line: Vector2[], tops: number[], foot: number, everyM: number, archM: number) {
+  const { capM, crownM, deepM, backM, stepsPerArch, leastM } = ARCADE;
+  for (let i = 1; i < line.length; i++) {
+    const [from, to] = [line[i - 1], line[i]];
+    const length = from.distanceTo(to);
+    const along = to.clone().sub(from).divideScalar(length);
+    const f: Frame = {
+      at: (u, v, y) => [from.x + along.x * u - along.y * v, y, from.y + along.y * u + along.x * v],
+      along: [along.x, 0, along.y],
+      back: [-along.y, 0, along.x],
+    };
+    const out = minus(f.back);
+    const top = (u: number) => tops[i - 1] + ((tops[i] - tops[i - 1]) * u) / length;
+    // The parapet, and the strip behind it up to the pavement.
+    const band = (v0: number, y0: number, v1: number, y1: number, toward: Facing, color: string) =>
+      b.quad(f.at(0, v0, top(0) + y0), f.at(length, v0, top(length) + y0), f.at(length, v1, top(length) + y1), f.at(0, v1, top(0) + y1), toward, color);
+    band(-0.25, -capM, -0.25, 0, out, STONE);
+    band(-0.25, 0, backM, 0, UP, STONE);
+    band(-0.25, -capM, 0, -capM, DOWN, STONE_SHADE);
+
+    const count = Math.max(1, Math.round(length / everyM));
+    const bay = length / count;
+    for (let k = 0; k < count; k++) {
+      const [u0, u1, mid] = [k * bay, (k + 1) * bay, (k + 0.5) * bay];
+      const under = (u: number) => top(u) - capM;
+      const half = archM / 2;
+      const spring = under(mid) - crownM - half;
+      const face = (a: number, ya: number, c: number, yc: number) => b.quad(f.at(a, 0, ya), f.at(c, 0, yc), f.at(c, 0, under(c)), f.at(a, 0, under(a)), out, STONE);
+      if (spring + half < foot + leastM) {
+        face(u0, foot, u1, foot);
+        continue;
+      }
+      face(u0, foot, mid - half, foot);
+      face(mid + half, foot, u1, foot);
+      // Round the opening: the foot of one jamb, over the arch, the foot of the other.
+      const ring: [number, number][] = [[mid - half, foot]];
+      for (let s = 0; s <= stepsPerArch; s++) {
+        const angle = Math.PI * (1 - s / stepsPerArch);
+        ring.push([mid + half * Math.cos(angle), Math.max(foot, spring + half * Math.sin(angle))]);
+      }
+      ring.push([mid + half, foot]);
+      for (let s = 1; s < ring.length; s++) {
+        const [[a, ya], [c, yc]] = [ring[s - 1], ring[s]];
+        const inward: Facing = [f.along[0] * (mid - (a + c) / 2), foot - Math.max(ya, yc), f.along[2] * (mid - (a + c) / 2)];
+        b.quad(f.at(a, 0, ya), f.at(c, 0, yc), f.at(c, deepM, yc), f.at(a, deepM, ya), inward, STONE_SHADE);
+        if (c > a) {
+          face(a, ya, c, yc);
+          b.quad(f.at(a, deepM, foot), f.at(c, deepM, foot), f.at(c, deepM, yc), f.at(a, deepM, ya), out, ARCH_SHADE);
+        }
+      }
+    }
+  }
+}
+
 export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundAt: (x: number, z: number) => number): Mesh {
   const b = new Builder();
   const scene = ([lon, lat]: LonLat) => ({ x: plane.x(lon), z: plane.z(lat) });
@@ -525,6 +584,10 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     if (landmark.kind === "storeys") {
       const outline = landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z));
       storeys(b, outline, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark);
+      continue;
+    }
+    if (landmark.kind === "arcade") {
+      arcade(b, landmark.line.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.tops, landmark.footM, landmark.everyM, landmark.archM);
       continue;
     }
     const [from, to] = landmark.front.map(scene);

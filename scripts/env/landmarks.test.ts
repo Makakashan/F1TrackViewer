@@ -73,3 +73,16 @@ test("a stand's seats look at the track", () => {
   const at = positions.findIndex((z, i) => i % 3 === 2 && Math.abs(z - 0.5) < 1e-6);
   expect(normals[at]).toBeCloseTo(-1);
 });
+
+test("arches stand under a climbing road, their backs behind its face, and give out where it comes down", () => {
+  const arcade = (tops: number[]) =>
+    buildLandmarks([{ kind: "arcade", line: [[60, 0], [0, 0]], tops, footM: 10, everyM: 6, archM: 4 }], plane, () => GROUND);
+  const { positions } = arcade([20, 20]);
+  const ys = positions.filter((_, i) => i % 3 === 1);
+  expect(Math.min(...ys)).toBeCloseTo(10);
+  expect(Math.max(...ys)).toBeCloseTo(20);
+  // Open to the south, walked west.
+  expect(Math.max(...positions.filter((_, i) => i % 3 === 2))).toBeLessThan(0.3);
+  expect(arcade([20, 11]).positions.length).toBeLessThan(positions.length);
+  expect(arcade([11, 11]).positions.length).toBeLessThan(positions.length / 3);
+});
