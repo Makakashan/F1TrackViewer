@@ -10,6 +10,8 @@ export interface Underpass {
   widthM: number;
   /** The road under the ground at either mouth. */
   depthM: number;
+  /** Where a slab spans a ramp from wall to wall. */
+  footbridges?: [number, number][];
   note?: string;
 }
 
@@ -18,6 +20,7 @@ const PARAPET_M = 0.9;
 const WALL_M = 0.3;
 /** What is left of the depth over the bore's roof. */
 const DECK_M = 1.1;
+const FOOTBRIDGE = { widthM: 2.2, thickM: 0.35 };
 
 type Point = [number, number, number];
 
@@ -42,7 +45,7 @@ export function buildUnderpasses(
   const road = createMesh();
   const up: Point = [0, 1, 0];
 
-  for (const { line, widthM, depthM } of underpasses) {
+  for (const { line, widthM, depthM, footbridges = [] } of underpasses) {
     const [topA, mouthA, mouthB, topB] = line.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
     const half = widthM / 2;
 
@@ -88,6 +91,20 @@ export function buildUnderpasses(
           face(walls, floor(i, side * half), floor(i + 1, side * half), lifted(b, PARAPET_M), lifted(a, PARAPET_M), inward);
           face(walls, lifted(a, PARAPET_M), lifted(b, PARAPET_M), lifted(d, PARAPET_M), lifted(c, PARAPET_M), up);
           face(walls, lifted(c, -0.4), lifted(d, -0.4), lifted(d, PARAPET_M), lifted(c, PARAPET_M), outward);
+        }
+      }
+
+      for (const [lon, lat] of footbridges) {
+        const along = (((plane.x(lon) - top.x) * ux + (plane.z(lat) - top.z) * uz) * steps) / length;
+        if (along < 0 || along > steps) continue;
+        const reach = ((FOOTBRIDGE.widthM / 2) * steps) / length;
+        // As high as the walls, which it rests on.
+        const corner = (end: number, side: number, drop = 0) =>
+          lifted(rim(along + end * reach, side * (half + WALL_M)), PARAPET_M + 0.02 - drop);
+        face(walls, corner(-1, -1), corner(1, -1), corner(1, 1), corner(-1, 1), up);
+        for (const end of [-1, 1]) {
+          const out: Point = [ux * end, 0, uz * end];
+          face(walls, corner(end, -1), corner(end, 1), corner(end, 1, FOOTBRIDGE.thickM), corner(end, -1, FOOTBRIDGE.thickM), out);
         }
       }
 

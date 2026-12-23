@@ -45,6 +45,7 @@
     {
       "note": "The service road beside the drag strip goes under the lap between T13 and T14. Traced on Esri World Imagery; the depth is an estimate.",
       "widthM": 4.8,
+      "footbridges": [[50.5117035, 26.0258483]],
       "depthM": 4.6,
       "line": [[50.5117737, 26.0273683], [50.5117517, 26.0267664], [50.5117147, 26.0262454], [50.5116897, 26.0255267]]
     }

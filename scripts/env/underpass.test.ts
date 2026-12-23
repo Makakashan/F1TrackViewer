@@ -26,3 +26,12 @@ test("an underpass opens the ground over its ramps only, and its road is one flo
   for (const y of [...heightAt(40), ...heightAt(65), ...heightAt(90)]) expect(y).toBeCloseTo(6);
   expect(Math.min(...road.normals.filter((_, i) => i % 3 === 1))).toBeGreaterThan(0.9);
 });
+
+test("a footbridge spans the ramp it stands over, at the height of the walls", () => {
+  const build = (footbridges?: [number, number][]) =>
+    buildUnderpasses([{ line: [[0, 0], [0, 40], [0, 90], [0, 130]], widthM: 5, depthM: 4, footbridges }], plane, () => 10).walls;
+  const heights = build([[0, 20]]).positions.slice(build().positions.length).filter((_, i) => i % 3 === 1);
+  // Only the ramp it is on builds it: a top and two edges.
+  expect(build([[0, 20]]).positions.length - build().positions.length).toBe(3 * 6 * 3);
+  expect(Math.max(...heights)).toBeGreaterThan(10);
+});
