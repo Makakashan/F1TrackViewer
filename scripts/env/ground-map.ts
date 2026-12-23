@@ -62,7 +62,7 @@ const DESERT: GroundPaint = {
 /** Pale stone and paving between the houses, dry scrub on the slopes. */
 const RIVIERA: GroundPaint = {
   base: "#D6CDBD",
-  green: "#8A9A6B",
+  green: "#74875A",
   paved: "#B9B0A2",
   concrete: "#DDD3C2",
   painted: "#96847A",

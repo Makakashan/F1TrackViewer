@@ -219,6 +219,7 @@ export default function CityLayer({
   const hideBarrierRef = useRef(hideBarrier);
   const terrainOnlyRef = useRef(terrainOnly);
   const [error, setError] = useState<string | null>(null);
+  const sea = manifest.ground?.daylight?.sea;
 
   useEffect(() => {
     const root = rootRef.current;
@@ -313,9 +314,9 @@ export default function CityLayer({
     const root = rootRef.current;
     if (!root) return;
     themeRef.current = resolvedTheme;
-    paintForTheme(root, resolvedTheme);
+    paintForTheme(root, resolvedTheme, sea);
     invalidate();
-  }, [resolvedTheme, invalidate]);
+  }, [resolvedTheme, sea, invalidate]);
 
   useEffect(() => {
     const root = rootRef.current;

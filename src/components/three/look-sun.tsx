@@ -48,10 +48,13 @@ export default function LookSun({ latitude, bounce, daylight }: LookSunProps) {
 
   useEffect(() => {
     const { gl } = get();
-    gl.toneMappingExposure = exposure;
+    gl.toneMappingExposure = exposure * (daylight?.exposure ?? 1);
+    // The film curve greys a pale wall and washes the scene out when it is turned up.
+    if (daylight) gl.toneMapping = THREE.NeutralToneMapping;
     invalidate();
     return () => {
       gl.toneMappingExposure = DEFAULT_EXPOSURE;
+      gl.toneMapping = THREE.ACESFilmicToneMapping;
     };
   }, [get, exposure, invalidate]);
 
