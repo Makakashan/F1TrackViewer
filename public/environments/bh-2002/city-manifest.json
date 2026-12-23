@@ -24,7 +24,7 @@
     },
     "city": {
       "file": "city.glb",
-      "bytes": 4137820,
+      "bytes": 4082584,
       "triangles": 283553,
       "drawCalls": 4,
       "radiusM": 600,
@@ -151,6 +151,7 @@
     "rangeM": 8,
     "fadeM": 260,
     "base": "#D3BA93",
+    "beyond": "#D3BA93",
     "asphalt": "#5F5E5B",
     "layers": [
       {
