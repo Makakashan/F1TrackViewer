@@ -70,21 +70,38 @@ own edge from the unsmoothed centreline, so the race paving still lands on flat 
 and the bake carries no overrides.
 
 Where the dataset's centreline itself is wrong, `scripts/centreline-fixes/<circuitId>.json`
-holds a line taken from OSM with the same number of points, and `circuits:generate` lays it
-over the dataset's. The bake and the race audits read the result from `public/circuits`, so a
-fix reaches all of them; the city has to be baked again after one. Hand corrections also reach
+holds a better line, and `circuits:generate` lays it over the dataset's. Bahrain's runs midway
+between the road's edges on the satellite imagery, Monaco's too, and its file carries the road's
+width at each point: `track-widths` are written from it. The bake and the race audits read the result
+from `public/circuits`, so a fix reaches all of them; after one the city is baked again, and
+`elevations:generate <id>` run if the number of points changed. The hand corrections and the pit
+lane are measured along and off this line, so they move with it. Hand corrections also reach
 the map view where it draws a real road, on painted ground with sectors off.
 
 A pit lane is an entry in `src/data/pit-lanes.ts`: its edges, lines and garages in metres along
-the lap and off the centreline. `buildPitLaneGeometry` turns it into three meshes, the paved
+the lap and off the centreline, and the roads in and out of it where they run apart from the lap.
+The way out is paved up to the corner's kerb. `buildPitLaneGeometry` turns it into three meshes, the paved
 surface, what stands beside it and the teams' name boards, wherever the road is drawn paved.
 Garages and pit wall stands go to `PIT_ORDER` in `lib/race/f1-teams`, last year's champions
-nearest the entry. The same entry holds the start zone: the chequered finish line, the gantry's
-two feet, and how many boxes the grid has and which side pole is on. The barrier leaves the
+nearest the entry; where the garages face away from the road the stands are a floor over them,
+behind the windows `pit-upper-floors.ts` builds. A lane above the lap can have a walk past its rail,
+with a parapet over the road below (`pit-terrace.ts`). The same entry holds the start zone: the chequered finish line, the gantry's
+two feet and what its banner is on (`truss-gantry.ts`, `footbridge.ts`), the arm the start lights
+hang from where they have one, and how many boxes the grid has and which side pole is on. The barrier leaves the
 road's pit side alone along the lane, and the edge line opens where it joins. The race does
 not use the lane yet.
 
 ## Barriers
+
+A street circuit with no survey wears a plain wall along the paving's edge (`track-barriers.ts`).
+Where a run-off is wider than an offset from a tight bend can reach, `src/data/run-offs.ts` draws
+its wall as a line of its own, in metres along and across the lap; the plain one gives way to it.
+Where the run-off is the start of a street, the entry has the street's other side too, and the road's
+barrier starts again there with a nose. The road is drawn over the ground, so the run-off gets a floor
+on the road's level up to its walls (`buildRunOffFloor`), in the bank's mesh; what it is made of is
+the ground survey's paint. White blocks on it are quads of their own, the paint's texels are too coarse for them,
+and so is the yellow hump behind a kerb.
+Hoardings over the road are in `src/data/hoardings.ts`, built as the start's gantry is (`frame-hoarding.ts`).
 
 What stands beside the lap is surveyed per circuit. The bake asks OSM for walls, guardrails,
 tyres and fences near the lap (`fetchBarrierWays`), keeps the ones that face the road, adds
@@ -206,7 +223,9 @@ shapes, not from a raster of them (`scripts/env/distance-field.ts`).
 What lies between the lap's barriers is a survey, `scripts/ground-surveys/<circuitId>.json`:
 rings of asphalt, light ground, paint and grass traced off satellite imagery. It replaces
 whatever the map has there. A guess from the corner radius was tried first and matched nowhere.
-Everything past the barriers is OSM's.
+Everything past the barriers is OSM's. Monaco's asphalt rings run from wall to wall as the scene
+stands them, so a barrier or a centreline that moves there needs its ring moved too: asphalt drawn as
+wide as OSM's line showed past the walls.
 
 The pictures and letters painted on the run-off have too many colours for a channel each. The
 survey's `art` lists them as coloured rings, bottom first, and `ground-art.webp` holds them as
