@@ -216,6 +216,21 @@ Such a circuit has no block edge either. `city-layer` swaps the plinth for `buil
 terrain without a seam, dissolving into the haze of the sky it sets as the background. The
 paint fades to bare land over its last 260 m, and the land past the rim has that one colour. It costs one draw call, about 9k triangles and the sky's.
 
+The scene's blue and red rim lights are replaced there by one pale fill: on sand and asphalt
+that have colours of their own they read as a pink cast.
+
+A road that dives under the lap is an entry in `overrides.json` → `underpasses`
+(`scripts/env/underpass.ts`). Its two ramps are cut out of the core belt the way the ribbon's
+edges are cut into it, as constraints of the mesh, and the walls, the floor and the bore are
+built along the same edge.
+
+Buildings a circuit is recognised by are entries in `landmarks`
+(`scripts/env/landmarks.ts`), and the boxes they replace are listed in `buildings.remove`.
+Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower —
+set on a front line that faces the track. They ship as one mesh with a colour at every vertex:
+one draw call, about 40k triangles in Bahrain. Positions are from satellite imagery, shapes
+from photographs, and heights are estimates.
+
 ## Buildings
 
 A footprint extruded whole on Monaco's slopes is a blind plinth downhill and a burial
