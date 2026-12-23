@@ -41,7 +41,6 @@ import { buildStartGridGeometry, startGridSlots } from "@/lib/race/start-grid";
 import StartGridCars from "@/components/three/start-grid-cars";
 import RaceCameraRig from "@/components/three/race-camera-rig";
 import type { GridEntry } from "@/lib/race/f1-teams";
-import { START_LIGHT_ROWS } from "@/lib/race/start-lights";
 import {
   buildStartFinishGantryGeometry,
   buildStartFinishGeometry,
@@ -50,7 +49,8 @@ import {
   resolveStartFinishPlacement,
   type StartFinishPlacement,
 } from "@/lib/track/start-finish";
-import { buildStartLightsGeometry } from "@/lib/race/start-lights";
+import { buildStartLightsGeometry, lightColumns } from "@/lib/race/start-lights";
+import { paintBanner } from "@/lib/track/gantry-parts";
 import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
@@ -791,6 +791,7 @@ export default function TrackMesh({
             halfWidth,
             TRACK_OVERLAY_RAISE,
             markers?.directionSign ?? 1,
+            pitLane?.gantry,
           )
         : null,
     [
@@ -860,7 +861,7 @@ export default function TrackMesh({
       startFinishGeometry.dispose();
       startGridGeometry?.dispose();
       startLights?.panel.dispose();
-      startLights?.lamps.forEach((lamp) => lamp.dispose());
+      startLights?.lamps.dispose();
       disposeGeometry(startFinishGantryGeometry.posts);
       disposeGeometry(startFinishGantryGeometry.beam);
     };
@@ -907,6 +908,11 @@ export default function TrackMesh({
   useEffect(() => {
     invalidate();
   }, [overrides, editing, invalidate]);
+
+  useEffect(() => {
+    if (startLights) lightColumns(startLights, startLightsLit);
+    invalidate();
+  }, [startLights, startLightsLit, invalidate]);
 
   const isDark = resolvedTheme === "dark";
   // On painted ground the road and the strip beside it go on into the paint,
@@ -1357,23 +1363,17 @@ export default function TrackMesh({
               metalness={0.15}
             />
           </mesh>
-          {startLights.lamps.map((lamp, index) => {
-            // Lamps are emitted column-major, so the first `lit` columns are the first `lit * rows` lamps.
-            const on = index < startLightsLit * START_LIGHT_ROWS;
-            return (
-              <mesh
-                key={`start-lamp-${index}`}
-                geometry={lamp}
-                renderOrder={TRACK_PROP_RENDER_ORDER}
-              >
-                <meshBasicMaterial
-                  color={on ? LAMP_ON_COLOR : LAMP_OFF_COLOR}
-                  side={THREE.DoubleSide}
-                  toneMapped={false}
-                />
-              </mesh>
-            );
-          })}
+          <mesh geometry={startLights.lamps} renderOrder={TRACK_PROP_RENDER_ORDER}>
+            {[LAMP_ON_COLOR, LAMP_OFF_COLOR].map((color, index) => (
+              <meshBasicMaterial
+                key={color}
+                attach={`material-${index}`}
+                color={color}
+                side={THREE.DoubleSide}
+                toneMapped={false}
+              />
+            ))}
+          </mesh>
         </>
       )}
 
