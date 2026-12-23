@@ -47,6 +47,16 @@ MNH reads above local ground, so on slopes it sits below the architectural
 figure (measured from the lowest entrance); the three checks above show the
 gap is a metre, not a storey. OSM tags remain the fallback (672 buildings).
 
+### Buildings that are not there
+
+OSM tags as `building` what is a deck, a court or a garden level with the ground, and the bake
+extruded it. Every footprint over 150 m² with less than half of it above 2.5 m in the IGN surface
+model (61 of them) was looked at on Esri World Imagery, since a house newer than the model reads the
+same. The ones with no roof are in `buildings.remove`, with a few smaller ones found by their tags.
+Among them are the garden with the open-air theatre east of the Oceanographic Museum
+(`relation/11384697`, tagged both `building` and `leisure=garden`) and Fort Antoine
+(`way/573030549`). The pines round the garden are placed by eye on the same imagery.
+
 ## Walls, coast, street truth
 
 - OSM `barrier=retaining_wall`, `natural=cliff`, `man_made=quay`,
