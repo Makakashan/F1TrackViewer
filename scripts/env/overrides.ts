@@ -36,6 +36,8 @@ export interface CityOverrides {
   terrain?: {
     /** Pulls the ground to `elevation` within `radiusM`, easing out to the edge. */
     points?: { lon: number; lat: number; elevation: number; radiusM: number }[];
+    /** Land won from the sea after the raster was flown: its outline, and heights between which the ground eases. */
+    made?: { polygon: [number, number][]; spots: [lon: number, lat: number, elevation: number][]; note?: string }[];
   };
   masks?: { kind: MaskKind; polygon: [number, number][]; note?: string }[];
   barriers?: {
@@ -149,6 +151,25 @@ export function applyTerrainOverrides(
         field.data[index] = Number.isNaN(current)
           ? point.elevation
           : current + (point.elevation - current) * weight;
+      }
+    }
+    stats.terrainPoints++;
+  }
+
+  for (const { polygon, spots } of overrides.terrain?.made ?? []) {
+    for (let row = 0; row < field.height; row++) {
+      for (let col = 0; col < field.width; col++) {
+        const lon = field.bbox.minLon + ((field.bbox.maxLon - field.bbox.minLon) * col) / (field.width - 1);
+        const lat = field.bbox.maxLat - ((field.bbox.maxLat - field.bbox.minLat) * row) / (field.height - 1);
+        if (!pointInPolygon(lon, lat, polygon)) continue;
+        let total = 0;
+        let sum = 0;
+        for (const [spotLon, spotLat, elevation] of spots) {
+          const weight = 1 / (1 + Math.hypot(plane.x(lon) - plane.x(spotLon), plane.z(lat) - plane.z(spotLat)) ** 3);
+          total += weight;
+          sum += weight * elevation;
+        }
+        field.data[row * field.width + col] = sum / total;
       }
     }
     stats.terrainPoints++;
