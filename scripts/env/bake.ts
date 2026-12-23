@@ -46,6 +46,7 @@ import {
 } from "./overpass";
 import { BARRIER_REACH_M, surveyBarriers } from "./barriers";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
+import { loadCityColors } from "./city-colors";
 import { bakeGroundMap, groundPaintFor } from "./ground-map";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
@@ -606,7 +607,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     Math.round(BELT_BUDGET.city.triangles * KIT_BUDGET_SHARE),
   );
   const kitHousePaths = new Set(kitHouses.map((model) => model.path));
-  bakeBuildings(prepared, buildings, kit.taken);
+  bakeBuildings(prepared, buildings, kit.taken, await loadCityColors(circuitId));
   const kitPlinths = bakeKitPlinths(kit, buildings.meshes, standOn, corridor);
 
   // Berthed from the harbour survey, the kit's houses, then whatever the
@@ -664,9 +665,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   // AO writes `colors` from nothing, so a model's palette is multiplied in after it.
   applyAlbedo(props.models, MODEL_TONE);
   applyAlbedo(landmarks, [1, 1, 1], 1);
-  // The walls' own bands, over the occlusion that shares the array. Neutral
-  // tone: a band is a shade of the colour the building already is.
-  for (const belt of BELT_ORDER) applyAlbedo(buildings.meshes[belt], [1, 1, 1]);
+  // The walls' own bands, over the occlusion that shares the array.
+  for (const belt of BELT_ORDER) applyAlbedo(buildings.meshes[belt], [1, 1, 1], 1);
   // One reading of how steep the ground is, for every belt alike: the drawn
   // surface over a stride of eight metres. Read off the raw field, a cliff's
   // spikes shaded the smoothed face as a field of flames.

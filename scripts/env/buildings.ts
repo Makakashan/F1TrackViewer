@@ -4,6 +4,7 @@ import { ShapeUtils, Vector2 } from "three";
 import type { BuildingsFile } from "../../src/lib/env/environment-types";
 import { beltAtDistance, type Belt, type Corridor } from "./belts";
 import { addFlatQuad, addFlatTriangle, createMesh, type Mesh } from "./mesh";
+import type { BuildingColors } from "./city-colors";
 import type { ScenePlane } from "./plane";
 import type { BuildingWay } from "./overpass";
 import type { Ground } from "./ground";
@@ -451,6 +452,7 @@ export function bakeBuildings(
   result: BuildingResult,
   /** Footprints a kit model has already taken; their roofs come with it. */
   taken: Set<string>,
+  colorsOf: ((id: string) => BuildingColors) | null = null,
 ): void {
   const meshes = result.meshes;
   const tops = prepared.map((building) => building.base + building.heightM);
@@ -475,7 +477,7 @@ export function bakeBuildings(
     let seed = 0;
     for (let i = 0; i < id.length; i++) seed = (seed * 31 + id.charCodeAt(i)) % 1_000_003;
     const roofTone = ROOF_TONE.low + (ROOF_TONE.high - ROOF_TONE.low) * hashAt(seed, 0);
-    extrude(meshes[belt], wallRing, footAt, top, near ? PARAPET_M : 0, roofTone, inside);
+    extrude(meshes[belt], wallRing, footAt, top, near ? PARAPET_M : 0, roofTone, inside, colorsOf?.(id));
     result.built++;
   }
 }
@@ -849,7 +851,9 @@ export function extrude(
   roofTone = 1,
   /** Per ring edge (point i to i + 1): inside a roof another piece continues, so no rim. */
   inside?: boolean[],
+  colors?: BuildingColors,
 ): void {
+  mesh.tint = colors?.wall;
   const contour = ring.map((point) => new Vector2(point.x, -point.z));
   const clockwise = ShapeUtils.area(contour) < 0;
   const order = ring.map((_, i) => i);
@@ -879,6 +883,7 @@ export function extrude(
   // `triangulateShape` already winds (x, -z) to face the sky, so keep it. One shade
   // per roof, or a dark corner streaks long triangles.
   mesh.tone = roofTone;
+  mesh.tint = colors?.roof;
   const roofStart = mesh.positions.length / 3;
   for (const [i, j, k] of ShapeUtils.triangulateShape(orderedContour, [])) {
     addFlatTriangle(
