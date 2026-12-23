@@ -31,8 +31,8 @@ type RoofKind = keyof typeof ROOFS;
 
 /** Lime wash under the tiles, render and stone under everything else. */
 const WALLS = {
-  tiled: ["#F1DFBC", "#F4E7D2", "#ECCDA8", "#F2D6C2", "#F6EFE3", "#E8C6A0", "#EFD9A9"],
-  flat: ["#F6F2EA", "#EEE8DC", "#E6E1D6", "#F3EDE2", "#EFE4D2"],
+  tiled: ["#F2DDB4", "#F6E8CF", "#EDC79C", "#EFC9AE", "#FAF5EA", "#E9BD8E", "#F0D398"],
+  flat: ["#FBF9F4", "#F8F0E0", "#F3E4CB", "#FAF6EC", "#F2DECA", "#F7F3EB"],
 };
 
 const linear = (hex: string): Rgb => new Color(hex).toArray() as Rgb;
