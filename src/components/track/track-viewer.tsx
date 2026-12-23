@@ -219,16 +219,23 @@ export default function TrackViewer({
                   position={[500, 800, 400]}
                   intensity={resolvedTheme === "dark" ? 1.45 : 1.05}
                 />
-                <directionalLight
-                  position={[-400, 300, -500]}
-                  intensity={0.5}
-                  color="#7D9BFF"
-                />
-                <directionalLight
-                  position={[0, 260, -900]}
-                  intensity={0.55}
-                  color="#E10600"
-                />
+                {cityManifest?.ground ? (
+                  // Painted ground has colours of its own, and blue and red rims turned sand and asphalt pink.
+                  <directionalLight position={[-400, 300, -500]} intensity={0.75} color="#F4EFE6" />
+                ) : (
+                  <>
+                    <directionalLight
+                      position={[-400, 300, -500]}
+                      intensity={0.5}
+                      color="#7D9BFF"
+                    />
+                    <directionalLight
+                      position={[0, 260, -900]}
+                      intensity={0.55}
+                      color="#E10600"
+                    />
+                  </>
+                )}
               </>
             )}
 
