@@ -223,7 +223,9 @@ ground is and in the run-off's own colour, so the two read as one surface.
 Such a circuit has no block edge either. `city-layer` swaps the plinth for `buildHorizon`
 (`src/lib/env/horizon.ts`): land grown outward from the wall's own top edge, so it meets the
 terrain without a seam, dissolving into the haze of the sky it sets as the background. The
-paint fades to bare land over its last 260 m, and the land past the rim has that one colour. It costs one draw call, about 9k triangles and the sky's.
+paint fades to bare land over its last 260 m, and the land past the rim has one colour, the
+paint's `beyond`. Where the rim is the sea's, the sea runs on instead, in a mesh of its own named
+`water` so that it takes the sea's colour in either theme. It costs one draw call, about 9k triangles and the sky's.
 
 The scene's blue and red rim lights are replaced there by one pale fill: on sand and asphalt
 that have colours of their own they read as a pink cast.
@@ -241,6 +243,12 @@ one draw call, about 40k triangles in Bahrain. Positions are from satellite imag
 from photographs, and heights are estimates.
 
 ## Buildings
+
+A circuit with a survey in `scripts/roof-surveys/<circuitId>.json` has a town in its own
+colours (`scripts/env/city-colors.ts`): eight kinds of roof, read off satellite imagery by OSM
+id, and walls that go with them. The roofs are what the picture shows; the walls are a palette,
+since nothing seen from above says what colour a facade is. The colour is baked into the
+vertices over the occlusion, so it costs nothing to draw.
 
 A footprint extruded whole on Monaco's slopes is a blind plinth downhill and a burial
 uphill, so a piece still spanning 8 m of ground is split along its fall line (up to
