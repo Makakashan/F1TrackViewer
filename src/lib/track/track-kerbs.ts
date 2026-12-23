@@ -23,8 +23,10 @@ export interface KerbOptions {
   widthMeters?: number;
   /** How much paved verge each sample has. */
   room?: ApronRoom;
-  /** Arc length of one red or white block. */
+  /** Arc length one quad covers. */
   stripeMeters?: number;
+  /** Arc length of one red or white block, a whole number of quads. */
+  blockMeters?: number;
   /** Share of the strip's width to lay on the outside of a corner, where a circuit's exit kerb goes. */
   outerWidthShare?: number;
   /** Corner runs are grown by this much at each end, as real kerbs are. */
@@ -47,6 +49,7 @@ const DEFAULTS = {
   maxCornerRadiusMeters: CORNER_ENTER_RADIUS_M,
   widthMeters: 1.9,
   stripeMeters: 1,
+  blockMeters: 1,
   // Real circuits do carry exit kerbs, but not at every corner.
   outerWidthShare: 0,
   runPaddingMeters: 10,
@@ -79,6 +82,7 @@ export function buildKerbGeometry(
     maxCornerRadiusMeters,
     widthMeters,
     stripeMeters,
+    blockMeters,
     runPaddingMeters,
     taperMeters,
     minRunMeters,
@@ -111,6 +115,7 @@ export function buildKerbGeometry(
   const padSamples = Math.round(runPaddingMeters / ds);
   const minRunSamples = Math.max(2, Math.round(minRunMeters / ds));
   const stripeCount = Math.max(1, Math.ceil(totalLength / stripeMeters));
+  const quadsPerBlock = Math.max(1, Math.round(blockMeters / stripeMeters));
   const slot = (stripe: number) => ((stripe % stripeCount) + stripeCount) % stripeCount;
 
   const positions: number[] = [];
@@ -216,7 +221,7 @@ export function buildKerbGeometry(
     for (const { stripe, d0, d1, width, taper0, taper1 } of stripes.values()) {
       if (hiddenAt?.((((d0 + d1) / 2) / totalLength) % 1)) continue;
 
-      color.copy(stripe % 2 === 0 ? KERB_RED : KERB_WHITE);
+      color.copy(Math.floor(stripe / quadsPerBlock) % 2 === 0 ? KERB_RED : KERB_WHITE);
 
       // Bolted to the outside of the road, not carved out of it.
       const s0 = wrap01(d0 / totalLength);

@@ -51,6 +51,8 @@ export interface TrackOverrides {
   circuitId: string;
   /** The points name every kerb the circuit has, so corners get none of their own. */
   kerbs?: "surveyed";
+  /** Length of one red or white kerb block, where it was measured. */
+  kerbBlockM?: number;
   points: TrackOverridePoint[];
 }
 

@@ -531,6 +531,7 @@ export default function TrackMesh({
         {
           room: apronRoom,
           automatic: overrides?.kerbs !== "surveyed",
+          ...(overrides?.kerbBlockM && { stripeMeters: overrides.kerbBlockM / 2, blockMeters: overrides.kerbBlockM }),
           override: kerbOverrides(overrides, curve.getLength()),
         },
         hiddenAt,
