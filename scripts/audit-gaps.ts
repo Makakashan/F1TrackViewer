@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { readCircuitGeoJson } from "./circuit-geojson";
 import { buildTrackCurve, computeBounds } from "../src/lib/geo-utils";
+import { PIT_LANES } from "../src/data/pit-lanes";
 import { buildSpeedProfile } from "../src/lib/race/speed-profile";
 import { buildRacingLine } from "../src/lib/track/racing-line";
 import { startGridSlots } from "../src/lib/race/start-grid";
@@ -56,6 +57,7 @@ for (const circuit of index.circuits) {
     markers?.startFinish?.s ?? 0,
     halfWidth,
     (markers?.directionSign ?? 1) as 1 | -1,
+    PIT_LANES[circuit.id]?.grid,
   );
   const setup = {
     slots,
