@@ -18,6 +18,8 @@ export interface Mesh {
   tone?: number;
   /** Linear colour the tone is a shade of. White where the mesh has one colour. */
   tint?: [number, number, number];
+  /** Bays along and storeys up the wall a vertex is on, two a vertex; short of the last ones where they are bare. */
+  facade?: number[];
   /** Vertex ranges, as start and end pairs, that the AO pass shades as one: a flat roof. */
   flats?: number[];
 }

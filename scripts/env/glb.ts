@@ -56,6 +56,12 @@ export async function writeGlb(
   const buffer = document.createBuffer();
   const scene = document.createScene();
 
+  const facadeAccessor = ({ facade = [], positions }: Mesh) => {
+    const values = new Float32Array((positions.length / 3) * 2);
+    values.set(facade);
+    return document.createAccessor().setType("VEC2").setArray(values).setBuffer(buffer);
+  };
+
   const add = (kind: MeshKind, mesh: Mesh, positions: Float32Array<ArrayBuffer> | Int16Array<ArrayBuffer>) => {
     const material = document
       .createMaterial(kind)
@@ -92,6 +98,7 @@ export async function writeGlb(
               .setBuffer(buffer)
           : null,
       )
+      .setAttribute("TEXCOORD_0", mesh.facade ? facadeAccessor(mesh) : null)
       .setIndices(
         document.createAccessor().setType("SCALAR").setArray(new Uint32Array(mesh.indices)).setBuffer(buffer),
       );
