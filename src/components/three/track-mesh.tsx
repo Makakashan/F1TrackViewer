@@ -437,8 +437,7 @@ export default function TrackMesh({
     };
   }, [raceView, realWidthActive, widthProfile]);
 
-  // Under a hill there is a bore to look at; the ribbon there is inside the
-  // terrain, and from far enough away it shows through it.
+  // The verge and its bank wear the ground's paint, and a tunnel has neither.
   const hiddenAt = useMemo(() => {
     // Fractions of lap length, matching how the curve is sampled.
     const spans = cityManifest?.track?.buried;
@@ -455,14 +454,13 @@ export default function TrackMesh({
       samples,
       trackSkirtBottom,
       widthColorAt,
-      hiddenAt,
     );
     return addTopDownUv(geometry, ASPHALT_TILE_M);
-  }, [curve, halfWidth, groundY, samples, trackSkirtBottom, widthColorAt, hiddenAt]);
+  }, [curve, halfWidth, groundY, samples, trackSkirtBottom, widthColorAt]);
 
   const outlineGeometry = useMemo(
-    () => buildTrackOutline(curve, halfWidth, TRACK_OVERLAY_RAISE, samples, hiddenAt),
-    [curve, halfWidth, samples, hiddenAt],
+    () => buildTrackOutline(curve, halfWidth, TRACK_OVERLAY_RAISE, samples),
+    [curve, halfWidth, samples],
   );
 
   // Where the paved verge may go.
@@ -535,9 +533,8 @@ export default function TrackMesh({
           ...(overrides?.kerbBlockM && { stripeMeters: overrides.kerbBlockM / 2, blockMeters: overrides.kerbBlockM }),
           override: kerbOverrides(overrides, curve.getLength()),
         },
-        hiddenAt,
       ),
-    [curve, halfWidth, samples, apronRoom, overrides, hiddenAt],
+    [curve, halfWidth, samples, apronRoom, overrides],
   );
 
   const pitLane = paved ? PIT_LANES[feature.properties.id] : undefined;
@@ -570,10 +567,9 @@ export default function TrackMesh({
       // A thin bright line shows every corner of a coarse bend.
       samples * 3,
       undefined,
-      (s, sign) =>
-        !!hiddenAt?.(s) || (sign > 0 && !!pitLane && opensToPitLane(pitLane, s, lapLengthM)),
+      (s, sign) => sign > 0 && !!pitLane && opensToPitLane(pitLane, s, lapLengthM),
     );
-  }, [curve, halfWidth, samples, hiddenAt, pitLane]);
+  }, [curve, halfWidth, samples, pitLane]);
 
   // What the look spike adds along the track; nothing is built while it is off.
   const surveyedBarriers = paved ? cityManifest?.barriers : undefined;
@@ -641,9 +637,8 @@ export default function TrackMesh({
       line,
       TRACK_SURFACE_RAISE + 0.03,
       markers?.directionSign ?? 1,
-      hiddenAt,
     );
-  }, [newLook, lookRubber, curve, samples, halfWidth, markers?.directionSign, hiddenAt]);
+  }, [newLook, lookRubber, curve, samples, halfWidth, markers?.directionSign]);
 
   useEffect(() => {
     return () => {

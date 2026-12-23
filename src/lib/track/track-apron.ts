@@ -169,7 +169,7 @@ export function buildTrackApronGeometry(
   raise: number,
   samples: number,
   room: ApronRoom,
-  /** Stretches the ribbon is not drawn on; see `buildExtrudedTrack`. */
+  /** Stretches with no verge beside the road. */
   hiddenAt?: (s: number) => boolean,
 ): THREE.BufferGeometry | null {
   const n = samples;

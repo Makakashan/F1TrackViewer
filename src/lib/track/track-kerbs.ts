@@ -75,8 +75,6 @@ export function buildKerbGeometry(
   raise: number,
   samples: number,
   options: KerbOptions = {},
-  /** Stretches the ribbon is not drawn on; see `buildExtrudedTrack`. */
-  hiddenAt?: (s: number) => boolean,
 ): THREE.BufferGeometry | null {
   const {
     maxCornerRadiusMeters,
@@ -219,7 +217,6 @@ export function buildKerbGeometry(
 
   for (const [side, stripes] of bySide) {
     for (const { stripe, d0, d1, width, taper0, taper1 } of stripes.values()) {
-      if (hiddenAt?.((((d0 + d1) / 2) / totalLength) % 1)) continue;
 
       color.copy(Math.floor(stripe / quadsPerBlock) % 2 === 0 ? KERB_RED : KERB_WHITE);
 
@@ -284,7 +281,7 @@ export function buildTrackEdgeLineGeometry(
   raise: number,
   samples: number,
   lineWidthMeters = 0.18,
-  /** Stretches with no line on that side: underground, or where the pit lane joins. */
+  /** Stretches with no line on that side: where the pit lane joins. */
   hiddenAt?: (s: number, sign: number) => boolean,
 ): THREE.BufferGeometry {
   const n = samples;
