@@ -146,7 +146,7 @@ public/
   elevations/                static elevation profiles
   environments/              per-circuit diorama bundles and baked cities
   track-markers/             sector splits, start/finish, lap length
-  track-widths/              TUMFTM width profiles
+  track-widths/              width profiles, TUMFTM's or measured with the centreline
   cars/                      car models per team, with LODs
   textures/earth/            Earth textures
   whats-new/                 screenshots for the what's-new panel

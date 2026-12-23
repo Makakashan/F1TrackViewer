@@ -1,4 +1,4 @@
-/** Real track-width profiles derived from the TUMFTM racetrack-database. */
+/** Real track-width profiles, from the TUMFTM racetrack-database or measured by hand. */
 
 export interface TrackWidthProfile {
   version: number;
