@@ -413,10 +413,16 @@ export function buildPitLaneGeometry(
       const step = (m1 - m0) / count;
       for (let i = 0; i < count; i++) {
         const atM = m0 + (i + 0.5) * step;
-        box(atM, step, backM, garages.offsetM, -SKIRT_M, heightM, WALL);
+        // Level with the garages where no team has any.
+        const face = garages.rows.some((row) => atM > row.fromM && atM < row.toM) ? garages.offsetM : front;
+        // Glass between courses of wall, not over it: laid on, it flickered from afar.
+        let foot = -SKIRT_M;
         for (const [bottom, top] of BUILDING.glassM) {
-          box(atM, step, backM - 0.1, garages.offsetM + 0.1, bottom, top, SCREEN);
+          box(atM, step, backM, face, foot, bottom, WALL);
+          box(atM, step, backM, face, bottom, top, SCREEN);
+          foot = top;
         }
+        box(atM, step, backM, face, foot, heightM, WALL);
       }
     }
   }
