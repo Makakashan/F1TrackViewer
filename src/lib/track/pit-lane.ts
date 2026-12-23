@@ -10,14 +10,25 @@ import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
 export interface PitLane {
   /** Both edges, with their corners rounded. `null` is the road's own edge: the lane is part of it. */
   lane: { atM: number; inner: number | null; outer: number | null }[];
-  /** The face of the pit building, and the stretch of it that has garages. */
-  garages: { fromM: number; toM: number; offsetM: number };
+  /**
+   * The face of the pit building, and its garages, row by row from the pit entry. They open on
+   * the lane: away from the road where the building stands between the two.
+   */
+  garages: { offsetM: number; facesAway?: true; rows: { fromM: number; toM: number; teams: number }[] };
+  /** The pit building, where the bake has none: its road side and its height. */
+  building?: { backM: number; heightM: number; spans: [number, number][] };
+  /** The lane's own paving, where it is not the road's. */
+  paving?: string;
+  /** A wall along the far side too: nothing else stands there. */
+  outerWall?: true;
+  /** The road into the lane where it leaves the lap at a right angle: its middle, up to the lane. */
+  entry?: { points: [number, number][]; widthM: number };
   /** Where the pit wall stands. Past its ends the island is painted road. */
   wall: { fromM: number; toM: number };
   /** Paint that is not an edge of the lane. */
   lines: { points: [number, number][]; dashM?: number }[];
-  /** The chequered line races end on, from one edge to the other. */
-  finish: { atM: number; fromM: number; toM: number };
+  /** The chequered line races end on, from one edge to the other, where it is not the start line. */
+  finish?: { atM: number; fromM: number; toM: number };
   /** The gantry the start lights hang from: where along the lap, and where its two feet stand. */
   gantry: { atM: number } & BuiltGantry;
   grid: GridLayout;
@@ -47,6 +58,8 @@ const SKIRT_M = 1.4;
 const WALL_CLEARANCE_M = 0.8;
 const WALL_THICKNESS_M = 0.4;
 const WALL_HEIGHT_M = 1.1;
+/** Where its own road meets the lap and the lane, there is no wall across the way. */
+const ENTRY_OPEN_M = 12;
 const ISLAND_HEIGHT_M = 0.15;
 /** The island's noses and the foot of the wall are painted along in bands this wide. */
 const BAND_M = 0.7;
@@ -64,6 +77,8 @@ const BOOM = { heightM: 2.9, reachM: 4.2, halfM: 0.11 };
 const TYRES = { widthM: 1.5, heightM: 1.5, depthM: 0.7 };
 /** The board with the team's name: over two of its bays, and along the edge of its stand's roof. */
 const BOARD = { lengthM: 13.6, heightM: 0.85 };
+/** A pit building's upper floors are glass on both sides. */
+const BUILDING = { stepM: 8, glassM: [[5.2, 7.1], [7.9, 9.4]] };
 const FINISH = { rows: 4, rowM: 0.24, cellM: 0.72 };
 
 const ASPHALT = new THREE.Color("#5f5e5b");
@@ -125,13 +140,18 @@ export function besidePitLane(pit: PitLane, s: number, lapLengthM: number): bool
   const from = pit.lane[0].atM;
   const to = pit.lane[pit.lane.length - 1].atM;
   const past = (((s * lapLengthM - from) % lapLengthM) + lapLengthM) % lapLengthM;
-  return past <= to - from;
+  return past <= to - from || leavesFor(pit, s, lapLengthM);
+}
+
+/** Whether `s` is where the lane's own road leaves the lap. */
+function leavesFor({ entry }: PitLane, s: number, lapLengthM: number): boolean {
+  return !!entry && Math.abs(wrapAt(s * lapLengthM - entry.points[0][0], lapLengthM)) < entry.widthM / 2;
 }
 
 /** Whether a car may cross the road's own edge into the lane, or out of it. */
 export function opensToPitLane(pit: PitLane, s: number, lapLengthM: number): boolean {
   const edges = edgesAt(pit, wrapAt(s * lapLengthM, lapLengthM), 0);
-  return !!edges && edges.joined;
+  return (!!edges && edges.joined) || leavesFor(pit, s, lapLengthM);
 }
 
 /** Lap distance as the data counts it: negative over the second half. */
@@ -208,6 +228,11 @@ export function buildPitLaneGeometry(
   const from = pit.lane[0].atM;
   const to = pit.lane[pit.lane.length - 1].atM;
   const { garages } = pit;
+  const paving = pit.paving ? new THREE.Color(pit.paving) : ASPHALT;
+  const garagesFrom = garages.rows[0].fromM;
+  const garagesTo = garages.rows[garages.rows.length - 1].toM;
+  /** The way the garages open, along `side`. */
+  const outward = garages.facesAway ? 1 : -1;
   // Every bend in the data is a sample, or the lane cuts its own corners.
   const stops = new Set(pit.lane.map((point) => point.atM));
   for (let m = Math.ceil(from / STEP_M) * STEP_M; m < to; m += STEP_M) stops.add(m);
@@ -219,22 +244,34 @@ export function buildPitLaneGeometry(
     surface.quad([at(m0, o0[0], lift), at(m1, o1[0], lift), at(m1, o1[1], lift), at(m0, o0[1], lift)], color, up);
   };
 
+  /** A strip that stands up: its top and its two long sides. */
+  const ledge = (m0: number, m1: number, o0: [number, number], o1: [number, number], height: number, color: THREE.Color) => {
+    const back = frame(m0).side;
+    solids.quad([at(m0, o0[0], height), at(m1, o1[0], height), at(m1, o1[1], height), at(m0, o0[1], height)], color, up);
+    solids.quad([at(m0, o0[0], height), at(m1, o1[0], height), at(m1, o1[0], -0.2), at(m0, o0[0], -0.2)], color, back.clone().negate());
+    solids.quad([at(m0, o0[1], height), at(m1, o1[1], height), at(m1, o1[1], -SKIRT_M), at(m0, o0[1], -SKIRT_M)], color, back);
+  };
+
+  /** The line between the fast lane, which is the side away from the garages, and the working one. */
+  const fastLineAt = ({ inner, outer }: { inner: number; outer: number }) =>
+    garages.facesAway ? Math.max(inner, outer - FAST_LANE_M) : Math.min(outer, inner + FAST_LANE_M);
+
   for (let i = 0; i + 1 < marks.length; i++) {
     const m0 = marks[i];
     const m1 = marks[i + 1];
     const e0 = edgesAt(pit, m0, frame(m0).road)!;
     const e1 = edgesAt(pit, m1, frame(m1).road)!;
-    const byGarages = m0 >= garages.fromM - STEP_M && m1 <= garages.toM + STEP_M;
+    const byGarages = m0 >= garagesFrom - STEP_M && m1 <= garagesTo + STEP_M;
     const joined = e0.joined && e1.joined;
 
-    const fast0 = Math.min(e0.outer, e0.inner + FAST_LANE_M);
-    const fast1 = Math.min(e1.outer, e1.inner + FAST_LANE_M);
+    const [fast0, fast1] = [e0, e1].map(fastLineAt);
     if (byGarages) {
-      strip(m0, m1, [e0.inner, fast0], [e1.inner, fast1], ASPHALT);
-      strip(m0, m1, [fast0, e0.outer], [fast1, e1.outer], WORKING_LANE);
+      const [near, far] = garages.facesAway ? [WORKING_LANE, paving] : [paving, WORKING_LANE];
+      strip(m0, m1, [e0.inner, fast0], [e1.inner, fast1], near);
+      strip(m0, m1, [fast0, e0.outer], [fast1, e1.outer], far);
       strip(m0, m1, [fast0, fast0 + LINE_WIDTH_M], [fast1, fast1 + LINE_WIDTH_M], WHITE, PAINT_RAISE_M);
     } else {
-      strip(m0, m1, [e0.inner, e0.outer], [e1.inner, e1.outer], ASPHALT);
+      strip(m0, m1, [e0.inner, e0.outer], [e1.inner, e1.outer], paving);
       strip(m0, m1, [e0.outer - LINE_WIDTH_M, e0.outer], [e1.outer - LINE_WIDTH_M, e1.outer], WHITE, PAINT_RAISE_M);
     }
     // Closes the slab in the ground.
@@ -243,6 +280,7 @@ export function buildPitLaneGeometry(
       ASPHALT,
       frame(m0).side,
     );
+    if (pit.outerWall) ledge(m0, m1, [e0.outer, e0.outer + WALL_THICKNESS_M], [e1.outer, e1.outer + WALL_THICKNESS_M], WALL_HEIGHT_M, WALL);
     if (joined) continue;
 
     strip(m0, m1, [e0.inner, e0.inner + LINE_WIDTH_M], [e1.inner, e1.inner + LINE_WIDTH_M], WHITE, PAINT_RAISE_M);
@@ -263,16 +301,10 @@ export function buildPitLaneGeometry(
       );
     }
     if (!walled) continue;
-    const ledge = (a0: number, a1: number, b0: number, b1: number, height: number, color: THREE.Color) => {
-      const back = frame(m0).side;
-      const front = back.clone().negate();
-      solids.quad([at(m0, a0, height), at(m1, a1, height), at(m1, b1, height), at(m0, b0, height)], color, up);
-      solids.quad([at(m0, a0, height), at(m1, a1, height), at(m1, a1, -0.2), at(m0, a0, -0.2)], color, front);
-      solids.quad([at(m0, b0, height), at(m1, b1, height), at(m1, b1, -0.2), at(m0, b0, -0.2)], color, back);
-    };
     // Set back a touch, or its face and the wall's share a plane and flicker.
-    ledge(Math.min(near0 + 0.05, e0.inner), Math.min(near1 + 0.05, e1.inner), e0.inner, e1.inner, ISLAND_HEIGHT_M, ISLAND);
-    ledge(near0, near1, near0 + WALL_THICKNESS_M, near1 + WALL_THICKNESS_M, WALL_HEIGHT_M, WALL);
+    const [set0, set1] = [Math.min(near0 + 0.05, e0.inner), Math.min(near1 + 0.05, e1.inner)];
+    ledge(m0, m1, [set0, e0.inner], [set1, e1.inner], ISLAND_HEIGHT_M, ISLAND);
+    ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, WALL);
   }
 
   for (const line of pit.lines) {
@@ -300,8 +332,41 @@ export function buildPitLaneGeometry(
     }
   }
 
-  const box = (atM: number, lengthM: number, near: number, far: number, bottom: number, top: number, color: THREE.Color) => {
+  if (pit.entry) {
+    const middle = new THREE.CatmullRomCurve3(pit.entry.points.map(([m, o]) => at(m, o)));
+    const half = pit.entry.widthM / 2;
+    const steps = Math.ceil(middle.getLength() / STEP_M);
+    const edges = Array.from({ length: steps + 1 }, (_, i) => {
+      const p = middle.getPointAt(i / steps);
+      const across = middle.getTangentAt(i / steps).setY(0).normalize().cross(up);
+      return (o: number, lift = 0) => p.clone().addScaledVector(across, o).setY(p.y + lift);
+    });
+    for (let i = 0; i < steps; i++) {
+      const [a, b] = [edges[i], edges[i + 1]];
+      surface.quad([a(-half), b(-half), b(half), a(half)], paving, up);
+      for (const edge of [-half, half - LINE_WIDTH_M]) {
+        const inner = edge + LINE_WIDTH_M;
+        surface.quad(
+          [a(edge, PAINT_RAISE_M), b(edge, PAINT_RAISE_M), b(inner, PAINT_RAISE_M), a(inner, PAINT_RAISE_M)],
+          WHITE, up,
+        );
+      }
+      // Walled between the lap's own barrier and the lane's.
+      const walled = i * STEP_M >= ENTRY_OPEN_M && (steps - i - 1) * STEP_M >= ENTRY_OPEN_M;
+      const height = walled ? WALL_HEIGHT_M : 0;
+      for (const edge of [-half, half]) {
+        const out = a(edge).sub(a(0));
+        const top = edge + Math.sign(edge) * WALL_THICKNESS_M;
+        solids.quad([a(top, height), b(top, height), b(top, -SKIRT_M), a(top, -SKIRT_M)], WALL, out);
+        solids.quad([a(edge, height), b(edge, height), b(edge), a(edge)], WALL, out.clone().negate());
+        solids.quad([a(edge, height), b(edge, height), b(top, height), a(top, height)], WALL, up);
+      }
+    }
+  }
+
+  const box = (atM: number, lengthM: number, one: number, other: number, bottom: number, top: number, color: THREE.Color) => {
     const [m0, m1] = [atM - lengthM / 2, atM + lengthM / 2];
+    const [near, far] = [Math.min(one, other), Math.max(one, other)];
     const { along, side } = frame(atM);
     const c = (m: number, o: number, lift: number) => at(m, o, lift);
     solids.quad([c(m0, near, top), c(m1, near, top), c(m1, far, top), c(m0, far, top)], color, up);
@@ -313,8 +378,8 @@ export function buildPitLaneGeometry(
 
   // Two rows of squares between two plain ones, as the line is painted.
   const { finish } = pit;
-  const cells = Math.round((finish.toM - finish.fromM) / FINISH.cellM);
-  for (let row = 0; row < FINISH.rows; row++) {
+  const cells = finish ? Math.round((finish.toM - finish.fromM) / FINISH.cellM) : 0;
+  for (let row = 0; finish && row < FINISH.rows; row++) {
     const m0 = finish.atM + (row - FINISH.rows / 2) * FINISH.rowM;
     for (let cell = 0; cell < cells; cell++) {
       const dark = row > 0 && row < FINISH.rows - 1 && (row + cell) % 2 === 0;
@@ -336,24 +401,41 @@ export function buildPitLaneGeometry(
     boards.indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
   };
 
-  const spanM = garages.toM - garages.fromM;
-  const teamM = spanM / teams.length;
-  const bayM = teamM / GARAGE.baysPerTeam;
-  const back = garages.offsetM - GARAGE.clearM;
-  const front = back - GARAGE.depthM;
+  const back = garages.offsetM + outward * GARAGE.clearM;
+  const front = back + outward * GARAGE.depthM;
   const mark = (m0: number, m1: number, o0: number, o1: number, color: THREE.Color) =>
     strip(m0, m1, [o0, o1], [o0, o1], color, PAINT_RAISE_M * 1.5);
 
+  if (pit.building) {
+    const { backM, heightM, spans } = pit.building;
+    for (const [m0, m1] of spans) {
+      const count = Math.ceil((m1 - m0) / BUILDING.stepM);
+      const step = (m1 - m0) / count;
+      for (let i = 0; i < count; i++) {
+        const atM = m0 + (i + 0.5) * step;
+        box(atM, step, backM, garages.offsetM, -SKIRT_M, heightM, WALL);
+        for (const [bottom, top] of BUILDING.glassM) {
+          box(atM, step, backM - 0.1, garages.offsetM + 0.1, bottom, top, SCREEN);
+        }
+      }
+    }
+  }
+
+  const places = garages.rows.flatMap((row) => {
+    const teamM = (row.toM - row.fromM) / row.teams;
+    return Array.from({ length: row.teams }, (_, i) => ({ from: row.fromM + i * teamM, teamM, first: i === 0 }));
+  });
   teams.forEach((team, index) => {
+    const { from, teamM, first } = places[index];
+    const bayM = teamM / GARAGE.baysPerTeam;
     const body = new THREE.Color(team.body);
     const accent = new THREE.Color(team.accent);
-    const from = garages.fromM + index * teamM;
     const mid = from + teamM / 2;
 
     for (let bay = 0; bay < GARAGE.baysPerTeam; bay++) {
       const atM = from + (bay + 0.5) * bayM;
       const [m0, m1] = [atM - bayM / 2, atM + bayM / 2];
-      const facing = frame(atM).side.clone().negate();
+      const facing = frame(atM).side.clone().multiplyScalar(outward);
       const lampAt = GARAGE.openM - GARAGE.lampM;
       const panel = (bottom: number, top: number, color: THREE.Color) =>
         solids.quad([at(m0, back, bottom), at(m1, back, bottom), at(m1, back, top), at(m0, back, top)], color, facing);
@@ -364,25 +446,26 @@ export function buildPitLaneGeometry(
       box(atM, bayM, front, back, GARAGE.openM, GARAGE.topM, BLACK);
       box(m0, GARAGE.pierM, front, back, 0, GARAGE.openM, body);
       // Sets of tyres waiting against a pier.
-      box(m0 + GARAGE.pierM / 2 + TYRES.widthM / 2, TYRES.widthM, back - TYRES.depthM, back - 0.05, 0.1, TYRES.heightM, BLACK);
+      box(m0 + GARAGE.pierM / 2 + TYRES.widthM / 2, TYRES.widthM, back + outward * TYRES.depthM, back + outward * 0.05, 0.1, TYRES.heightM, BLACK);
     }
     box(from + teamM - GARAGE.pierM / 4, GARAGE.pierM / 2, front, back, 0, GARAGE.openM, body);
-    box(mid, teamM - 0.4, front - 0.06, front, GARAGE.topM - 0.16, GARAGE.topM, body);
-    board(index, mid, BOARD.lengthM, front - 0.08, GARAGE.openM + 0.1, GARAGE.openM + 0.1 + BOARD.heightM, true);
+    box(mid, teamM - 0.4, front + outward * 0.06, front, GARAGE.topM - 0.16, GARAGE.topM, body);
+    board(index, mid, BOARD.lengthM, front + outward * 0.08, GARAGE.openM + 0.1, GARAGE.openM + 0.1 + BOARD.heightM, !garages.facesAway);
 
     // One box on the ground, and where its wheels go.
     const lane = edgesAt(pit, mid, frame(mid).road)!;
-    const near = lane.inner + FAST_LANE_M + BOX.offLineM;
+    const line = fastLineAt(lane);
+    const near = garages.facesAway ? line - BOX.offLineM - BOX.widthM : line + BOX.offLineM;
     const [b0, b1] = [mid - BOX.lengthM / 2, mid + BOX.lengthM / 2];
     for (const m of [b0, b1]) mark(m - 0.1, m + 0.1, near, near + BOX.widthM, body);
     for (const o of [near, near + BOX.widthM - 0.2]) mark(b0, b1, o, o + 0.2, body);
     for (const m of [mid - 1.8, mid + 1.8]) {
       for (const o of [near + 0.3, near + BOX.widthM - 0.8]) mark(m - 0.12, m + 0.12, o, o + 0.5, WHITE);
     }
-    if (index) mark(from - LINE_WIDTH_M / 2, from + LINE_WIDTH_M / 2, lane.inner + FAST_LANE_M, front, WHITE);
+    if (!first) mark(from - LINE_WIDTH_M / 2, from + LINE_WIDTH_M / 2, Math.min(line, front), Math.max(line, front), WHITE);
     for (const m of [mid - 2.6, mid + 2.6]) {
-      box(m, BOOM.halfM * 2, front - BOOM.reachM, front, BOOM.heightM, BOOM.heightM + BOOM.halfM * 2, body);
-      box(m, BOOM.halfM * 5, front - BOOM.reachM, front - BOOM.reachM + 0.5, BOOM.heightM - 0.25, BOOM.heightM, accent);
+      box(m, BOOM.halfM * 2, front + outward * BOOM.reachM, front, BOOM.heightM, BOOM.heightM + BOOM.halfM * 2, body);
+      box(m, BOOM.halfM * 5, front + outward * BOOM.reachM, front + outward * (BOOM.reachM - 0.5), BOOM.heightM - 0.25, BOOM.heightM, accent);
     }
 
     const wall = frame(mid).road + WALL_CLEARANCE_M + WALL_THICKNESS_M;
