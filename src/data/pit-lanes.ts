@@ -1,5 +1,8 @@
 import type { PitLane } from "@/lib/track/pit-lane";
 
+/** Metres from Monaco's start line: its lap is counted from Casino square, three quarters of the way back. */
+const monaco = (m: number) => m - 897;
+
 /**
  * Pit lanes, by circuit. The lane follows OSM's way and the garages OSM's building; widths,
  * lines and the entry and exit were measured on satellite imagery, where OSM is schematic.
@@ -59,5 +62,68 @@ export const PIT_LANES: Record<string, PitLane> = {
     gantry: { atM: 107, fromM: -16, toM: 11, color: "#d5d7da" },
     // Counted on the imagery. The front box is on the left, where the racing line is.
     grid: { poleSide: -1, boxes: 35 },
+  },
+  // Measured on the FIA's own plan of the pits, laid over satellite imagery by its buildings:
+  // fia.com, 2024 Monaco Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing and Red Zone".
+  // The way out and the start line are off the plan in the 2026 media kit.
+  // The garages back on to the road, and the lane runs behind them along the harbour.
+  "mc-1929": {
+    lane: [
+      { atM: monaco(-284), inner: 24.3, outer: 36.4 },
+      { atM: monaco(-266), inner: 24.3, outer: 33.6 },
+      { atM: monaco(-236), inner: 24.3, outer: 34.3 },
+      { atM: monaco(-211), inner: 24.3, outer: 36.3 },
+      { atM: monaco(-176), inner: 24.3, outer: 35 },
+      { atM: monaco(-131), inner: 24.3, outer: 35 },
+      { atM: monaco(-91), inner: 24.3, outer: 36 },
+      { atM: monaco(-46), inner: 24.3, outer: 36 },
+      { atM: monaco(-36), inner: 26, outer: 33 },
+      { atM: monaco(-24), inner: 23.5, outer: 29.5 },
+      { atM: monaco(-10), inner: 16.8, outer: 22 },
+      { atM: monaco(0), inner: 11.5, outer: 16.5 },
+      { atM: monaco(5), inner: null, outer: 14.8 },
+      { atM: monaco(14), inner: null, outer: 9.4 },
+      { atM: monaco(19), inner: null, outer: null },
+    ],
+    // Off the lap between La Rascasse and the last corner, then left into the lane.
+    entry: {
+      points: [
+        [monaco(-349), 4],
+        [monaco(-348.5), 12.3],
+        [monaco(-345.5), 24.8],
+        [monaco(-287.2), 29.6],
+        [monaco(-277.5), 30],
+      ],
+      widthM: 9,
+    },
+    garages: {
+      offsetM: 24.3,
+      facesAway: true,
+      rows: [
+        { fromM: monaco(-237), toM: monaco(-114.5), teams: 7 },
+        { fromM: monaco(-100.5), toM: monaco(-49), teams: 3 },
+      ],
+    },
+    building: {
+      backM: 12.3,
+      heightM: 10,
+      spans: [
+        [monaco(-284), monaco(-114.5)],
+        [monaco(-100.5), monaco(-31)],
+      ],
+    },
+    paving: "#6e625b",
+    outerWall: true,
+    // Teams watch from the start straight, across the building from their cars.
+    wall: { fromM: monaco(-284), toM: monaco(0) },
+    lines: [
+      // Where the speed limit starts and ends.
+      { points: [[monaco(-282), 24.5], [monaco(-282), 36]] },
+      { points: [[monaco(0), 11.6], [monaco(0), 16.4]] },
+      // Pit exit keeps right of this line down to Sainte Dévote.
+      { points: [[monaco(5), 5.6], [monaco(34), 4], [monaco(94), 3.2], [monaco(154), 3], [monaco(204), 3]] },
+    ],
+    gantry: { atM: monaco(8), fromM: -7.5, toM: 16, color: "#26282c" },
+    grid: { poleSide: 1, boxes: 24 },
   },
 };
