@@ -260,6 +260,8 @@ export function buildBankGeometry(
   room: ApronRoom,
   reach: ReachLimit | null,
   hiddenAt?: (s: number, sign: number) => boolean,
+  /** Where it only fills the gap below the ground. */
+  buriedAt?: (s: number, sign: number) => boolean,
 ): THREE.BufferGeometry {
   const up = new THREE.Vector3(0, 1, 0);
   const positions: number[] = [];
@@ -273,7 +275,7 @@ export function buildBankGeometry(
       const inner = halfWidthAt(halfWidth, s) + apronRoomAt(room, s, sign);
       const limit = reach ? reachLimitAt(reach, s, sign) : Infinity;
       const outer = Math.max(inner, Math.min(inner + BANK_WIDTH_M, limit));
-      for (const [offset, y] of [[inner, raise], [outer, -BANK_DIG_M]]) {
+      for (const [offset, y] of [[inner, buriedAt?.(s, sign) ? -BANK_DIG_M : raise], [outer, -BANK_DIG_M]]) {
         positions.push(p.x + across.x * offset * sign, p.y + y, p.z + across.z * offset * sign);
       }
     }

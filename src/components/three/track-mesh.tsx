@@ -58,7 +58,7 @@ import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
 import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
-import { buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
+import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
 import { besidePitLane, buildPitLaneGeometry, opensToPitLane, paintTeamBoards } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
 import { HOARDINGS } from "@/data/hoardings";
@@ -644,6 +644,8 @@ export default function TrackMesh({
       vergeLimit,
       (s, sign) =>
         !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
+      // A run-off has a floor of its own, and the bank would come out behind its wall.
+      (s, sign) => !!runOffs && besideRunOff(runOffs, s, sign, curve.getLength()),
     );
     // On the bank's mesh and under its paint.
     const geometry = runOffs
