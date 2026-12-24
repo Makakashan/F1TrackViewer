@@ -26,6 +26,7 @@ import { BARRIER_REACH_M } from "./barriers";
 import { beyondBox } from "./beyond";
 import { HOUSES_M } from "./outskirts";
 import { groundPaintFor } from "./ground-map";
+import { loadLapHeights, settleOnLap } from "./lap-heights";
 import { buildBreaklines } from "./breaklines";
 import { loadKitHouses, loadKitPaths, type KitModel } from "./kit";
 import {
@@ -89,7 +90,9 @@ export interface BakeInputs {
 export async function loadBakeInputs(circuitId: string, refresh = false): Promise<BakeInputs> {
   const coords = await loadCircuitCoords(circuitId);
   const bbox = circuitBBox(coords);
-  const dtm = await fetchElevationRaster({ kind: "dtm", bbox, refresh });
+  const raster = await fetchElevationRaster({ kind: "dtm", bbox, refresh });
+  const lapHeights = await loadLapHeights(circuitId);
+  const dtm = lapHeights ? settleOnLap(raster, coords, scenePlaneFor(coords), lapHeights) : raster;
   // Use a surface model only if the raster came back with data; providers claim boxes
   // they hold nothing for.
   const surface = providerFor(bbox)?.layerFor("mnh")
