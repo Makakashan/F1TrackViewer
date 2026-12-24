@@ -39,6 +39,11 @@ describe("surveyBarriers", () => {
     expect(lines.find((line) => line.kind === "tyres")?.fence).toBe(true);
   });
 
+  test("a line that steps aside is two walls with a way out between them", () => {
+    const steps = [...ring(320, 0, 0.5), ...ring(326, 0.5, 1)];
+    expect(survey([way("guardrail", ring(280)), way("concrete", steps)])).toHaveLength(3);
+  });
+
   test("a patchy map is no survey", () => {
     expect(survey([way("guardrail", ring(280, 0, 0.3))])).toBeUndefined();
     expect(survey([])).toBeUndefined();

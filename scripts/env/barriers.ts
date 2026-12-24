@@ -27,7 +27,34 @@ const CUT_STEP_M = 0.5;
 /** Metres; the fence over a painted line is this much of it, or it is only passing by. */
 const FENCED_SHARE = 0.6;
 
+/** A wall that steps aside by less than this, and goes on the same way, is two walls with a way out between them. */
+const STEP_ASIDE_M = 9;
+const STEP_ASIDE_COS = Math.cos((40 * Math.PI) / 180);
+/** Metres; a bare piece shorter than this is a leftover of the cutting. */
+const SCRAP_M = 9;
+
 type Point = [number, number];
+
+/** The walls a mapped line is made of: the map draws it across the ways out as well. */
+function wallsOf(points: Point[]): Point[][] {
+  const legs = points.slice(1).map(([x, z], i) => {
+    const [dx, dz] = [x - points[i][0], z - points[i][1]];
+    const lengthM = Math.hypot(dx, dz) || 1;
+    return { x: dx / lengthM, z: dz / lengthM, lengthM };
+  });
+  const turnsBack = (i: number) => {
+    const [a, b, c] = [legs[i - 1], legs[i], legs[i + 1]];
+    if (!a || !c || b.lengthM > STEP_ASIDE_M) return false;
+    const [into, out] = [a.x * b.z - a.z * b.x, b.x * c.z - b.z * c.x];
+    return into * out < 0 && a.x * b.x + a.z * b.z < STEP_ASIDE_COS && b.x * c.x + b.z * c.z < STEP_ASIDE_COS;
+  };
+  const walls: Point[][] = [[points[0]]];
+  for (let i = 0; i < legs.length; i++) {
+    if (turnsBack(i)) walls.push([]);
+    walls[walls.length - 1].push(points[i + 1]);
+  }
+  return walls.filter((wall) => wall.length > 1);
+}
 
 function resample(points: Point[], stepM = STEP_M): Point[] {
   const out: Point[] = [];
@@ -86,11 +113,15 @@ export function surveyBarriers(
 ): SurveyedBarrier[] | undefined {
   const toScene = ([lon, lat]: [number, number]): Point => [plane.x(lon), plane.z(lat)];
   const kinds = overrides?.barriers?.kinds ?? {};
-  const mapped = ways.map(({ kind, points }) => ({ kind: kinds[kind] ?? kind, points: points.map(toScene) }));
+  const mapped = ways.flatMap(({ kind, points }) =>
+    wallsOf(points.map(toScene)).map((wall) => ({ kind: kinds[kind] ?? kind, points: wall })),
+  );
   const fences = mapped.filter(({ kind }) => kind === "fence").map(({ points }) => points);
-  const drawn = (overrides?.barriers?.add ?? []).map((line) => {
-    const { kind, rows, color, second } = line;
-    const points = line.points.map(toScene);
+  const added = (overrides?.barriers?.add ?? []).flatMap((line) =>
+    wallsOf(line.points.map(toScene)).map((points) => ({ ...line, points })),
+  );
+  const drawn = added.map((line) => {
+    const { kind, rows, color, second, points } = line;
     const along = resample(points);
     const fenced = color && along.filter((point) => fences.some((other) => runsAlong(point, other))).length;
     const fence = line.fence || (fenced && fenced >= along.length * FENCED_SHARE);
@@ -124,7 +155,8 @@ export function surveyBarriers(
     const { kind, fence, rows, color, second } = line;
     let run: SurveyedBarrier["points"] = [];
     const close = () => {
-      if (run.length > 1) {
+      const lengthM = run.reduce((sum, [x, , z], i) => sum + (i && Math.hypot(x - run[i - 1][0], z - run[i - 1][2])), 0);
+      if (run.length > 1 && (color || lengthM > SCRAP_M)) {
         const middle = Math.floor((run.length - 1) / 2);
         const [[ax, , az], [bx, , bz]] = [run[middle], run[middle + 1]];
         const road = lap[nearest([ax, az]).index];
