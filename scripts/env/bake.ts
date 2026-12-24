@@ -26,10 +26,11 @@ import {
   paintGround,
 } from "./ao";
 import { surveyBarriers } from "./barriers";
+import { buildBays } from "./bays";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
 import { loadCityColors } from "./city-colors";
 import { bakeBeyond } from "./beyond";
-import { bakeGroundMap, groundPaintFor, surveyedRings, surveyedTrees } from "./ground-map";
+import { bakeGroundMap, groundPaintFor, surveyedBays, surveyedRings, surveyedTrees } from "./ground-map";
 import { findTrees, guessCanopy, GUESS_SPACING_M, packTrees, pitGround, woodFloor } from "./canopy";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
@@ -363,6 +364,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
         canopy === mnh ? undefined : GUESS_SPACING_M,
       )
     : [];
+  const bays = paint ? buildBays(await surveyedBays(circuitId), plane, standOn) : createMesh();
   const groundMap = paint
     ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, inputs.coords, {
         green: greenWays,
@@ -410,6 +412,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       { kind: "prop", mesh: props.light },
       { kind: "model", mesh: props.models },
       { kind: "model", mesh: landmarks },
+      { kind: "bays", mesh: bays },
       // Parks are ground cover and reach well past the core's 150 m, so they
       // ship with the belt that covers the city rather than with the track.
       // On painted ground the picture already has them.

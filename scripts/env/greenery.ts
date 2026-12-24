@@ -57,7 +57,7 @@ const LID_STEP_M = 3;
 const LID_SPLIT_DEPTH = 7;
 
 /** The highest ground within half a step, so the lid between vertices stays above the terrain. */
-function groundTop(groundAt: (x: number, z: number) => number, x: number, z: number): number {
+export function groundTop(groundAt: (x: number, z: number) => number, x: number, z: number): number {
   const reach = LID_STEP_M / 2;
   let top = Number.NaN;
   for (const [dx, dz] of [[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]] as const) {

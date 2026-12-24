@@ -9,6 +9,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 import type { Daylight, GroundMap } from "../../src/lib/env/city-loader";
+import type { BayRow } from "./bays";
 import { REACH_M, type BeyondPaint } from "./beyond";
 import type { Tree } from "./canopy";
 import { DistanceField, type Point } from "./distance-field";
@@ -67,7 +68,7 @@ const GULF_COAST: GroundPaint = {
   base: "#E0D2B3",
   green: "#5F6A3D",
   concrete: "#ABA18B",
-  tarmac: "#6E6A64",
+  tarmac: "#88837A",
   beyond: { ...DESERT.beyond!, bare: "#E0D2B3", scene: "39/R/WJ/2025/11/S2B_39RWJ_20251129_0_L2A" },
 };
 
@@ -199,7 +200,9 @@ export function drawnStreets(streets: StreetWay[], surfaces: SurfaceWay[], plane
 type Rings = [number, number][][];
 type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & {
   /** Past the barriers, where the survey goes on over the whole property. */
-  grounds?: Record<"grass" | "paved" | "asphalt", Rings>;
+  grounds?: Record<"grass" | "paved" | "tarmac" | "asphalt", Rings>;
+  /** Rows of car park bays. */
+  bays?: BayRow[];
   /** Single trees that no height model saw: where each stands, and its crown's radius. */
   trees?: [lon: number, lat: number, crownM: number][];
   /** Pictures and letters on the run-off, each laid over the ones before it. */
@@ -215,8 +218,11 @@ async function loadSurvey(circuitId: string): Promise<GroundSurvey> {
 /** Every ring traced between the barriers, and the hard ground past them: nothing grows there. */
 export async function surveyedRings(circuitId: string, plane: ScenePlane): Promise<Point[][]> {
   const { concrete, grass, asphalt, grounds } = await loadSurvey(circuitId);
-  return [...concrete, ...grass, ...asphalt, ...(grounds?.paved ?? []), ...(grounds?.asphalt ?? [])].map((ring) => ring.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
+  return [...concrete, ...grass, ...asphalt, ...(grounds?.paved ?? []), ...(grounds?.tarmac ?? []), ...(grounds?.asphalt ?? [])].map((ring) => ring.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
 }
+
+/** The bays its car parks are marked in. */
+export const surveyedBays = async (circuitId: string): Promise<BayRow[]> => (await loadSurvey(circuitId)).bays ?? [];
 
 /** The trees somebody marked one by one, the ones by the lap first. */
 export async function surveyedTrees(circuitId: string, plane: ScenePlane, standOn: (x: number, z: number) => number, lapDistance: (x: number, z: number) => number): Promise<Tree[]> {
@@ -329,7 +335,7 @@ export async function bakeGroundMap(
   for (const mask of ways.masks) if (mask.kind === "paved") paved.add([onPlane(mask.polygon)]);
   for (const way of [...surfaces("paved").filter(({ points }) => !isMeadow(points)), ...streets.filter((way) => way.area)]) paved.add([onPlane(way.points)]);
 
-  const grounds = (kind: "grass" | "paved" | "asphalt") => (survey.grounds?.[kind] ?? []).map(onPlane);
+  const grounds = (kind: "grass" | "paved" | "tarmac" | "asphalt") => (survey.grounds?.[kind] ?? []).map(onPlane);
   paved.add(grounds("paved"));
 
   const lap = surveyed("concrete");
@@ -371,6 +377,12 @@ export async function bakeGroundMap(
     if (!area) tarmac.line(onPlane(points), lanes, { from: isEnd(points[0]), to: isEnd(points[points.length - 1]) });
   }
   for (const mask of ways.masks) if (mask.kind === "tarmac") tarmac.add([onPlane(mask.polygon)]);
+  if (survey.grounds) {
+    // A lane inside a car park is the same tarmac as the bays beside it.
+    for (const { points } of surfaces("paved")) tarmac.cut([onPlane(points)]);
+    tarmac.cut(grounds("paved"));
+    tarmac.add(grounds("tarmac"));
+  }
   // A survey of the whole property shows how much of an old airfield is still paved.
   if (!survey.grounds) for (const kind of ["runway", "taxiway"] as const) {
     for (const way of surfaces(kind)) tarmac.line(onPlane(way.points), AIRFIELD_WIDTH_M[kind]);
