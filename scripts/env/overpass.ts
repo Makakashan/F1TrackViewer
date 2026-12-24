@@ -16,7 +16,7 @@ const ENDPOINTS = [
   // for anywhere else. An empty answer counts as a failure and moves on.
   "https://overpass.osm.ch/api/interpreter",
 ];
-const USER_AGENT = "F1TrackViewer/0.1 (https://github.com/Makakashan/F1TrackViewer)";
+const USER_AGENT = "circuit-bake/1.0";
 /** How long one endpoint may hold a query; a silent mirror once held a bake forever. */
 const REQUEST_TIMEOUT_MS = 210_000;
 

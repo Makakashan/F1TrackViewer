@@ -28,7 +28,7 @@ const OVERPASS_ENDPOINTS = [
   "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
 ];
 const OVERPASS_RETRY_DELAY_MS = 5_000;
-const OVERPASS_USER_AGENT = "F1TrackViewer/0.1 (https://github.com/Makakashan/F1TrackViewer)";
+const OVERPASS_USER_AGENT = "circuit-bake/1.0";
 const OPEN_METEO_ELEVATION_URL = "https://api.open-meteo.com/v1/elevation";
 const OPEN_TOPO_DATA_URL = "https://api.opentopodata.org/v1/mapzen";
 const OPEN_METEO_BATCH_SIZE = 100;
