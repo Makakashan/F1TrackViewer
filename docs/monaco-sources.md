@@ -260,6 +260,27 @@ Confirmed by a plan or a picture:
   176722821). Its flat roof, tiled wall, lamps and the row of columns to the sea: pictures from
   May 2022 on Wikimedia Commons, such as
   https://commons.wikimedia.org/wiki/File:Tunnel_Monaco_IMG_1019.jpg.
+- The heliport: its pads are placed off Esri World Imagery (2 parked helicopters stand on it there too), and
+  the shuttle to Nice is the principality's own, every 15 minutes (visitmonaco.com, "Arriving in Monaco by
+  helicopter"). Its way over the sea, the liveries, the television helicopter's circle and every boat under way
+  or at anchor are made up.
+- What stands on the tunnel: the Fairmont round its two courts, the Monte Carlo Star round a third, and the
+  Auditorium Rainier III with Vasarely's Hexa Grace on its roof. Outlines and levels (22 m the terrace, 33 m
+  the roofs, 36 m the restaurant) are off IGN's LiDAR HD surface model at half a metre, colours and paving off
+  Esri World Imagery. The columns in the sea, the two floors on them, the four floors of rooms and the red
+  blinds: https://commons.wikimedia.org/wiki/File:MONACO_HOTEL_LE_FAIRMONT_6_-_panoramio.jpg and
+  https://commons.wikimedia.org/wiki/File:Fairmont_Hotel_-_Monaco_2014.jpg. The courts:
+  https://commons.wikimedia.org/wiki/File:MONACO,_LE_FAIRMONT_MONTE-CARLO,_JULY_2013._-_panoramio_(3).jpg.
+  By eye: the Star's lower floors, where the blinds are down, the sunshades, the bushes, the caissons' ribs.
+  The mosaic has its bands and colours, not its shading, and the hotel's lettering is left out.
+- The Digue Rainier III, the counter-jetty across the harbour's mouth, the way down from Fort Antoine and the
+  bathing steps under it are slabs, not the houses the map's `building` tags would raise. The digue is 352 m by
+  28 m, its deck 3 m over the sea, with the harbour light, a cruise terminal and the walks on top of that
+  (http://iesf-lr.org/wp4/wp-content/uploads/2024/05/Digue-Monaco.pdf). Every edge and level is off the same
+  LiDAR and Esri World Imagery; what stands where and its colour are off
+  https://commons.wikimedia.org/wiki/File:Jetee_Lucciana_-_panoramio.jpg and
+  https://commons.wikimedia.org/wiki/File:Seabourn_Spirit_in_Monaco_harbour.JPG. By eye: the fenders, the flags,
+  the lookout's masts and windows, how many shops there are, and the red light on its roof.
 
 Still approximation: where the run-offs' walls stand (Sainte Dévote, Mirabeau, the
 chicane, Louis Chiron, the swimming pool), to 2 m or so, and the tunnel's height of 4.6 m; the
