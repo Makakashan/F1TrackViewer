@@ -1,46 +1,15 @@
+import * as THREE from "three";
 /** Color palette for the F1 TV style low-poly diorama. */
 export const DIORAMA_COLORS = {
-  base: "#D8DCE2",
-  grid: "#AEB5C0",
   terrain: "#ECEEF1",
-  terrainVerticalScale: 0.6,
   building: "#F4F6F8",
   buildingSide: "#D5DAE1",
   water: "#1F6D91",
   waterTop: "#28A6D9",
-  road: "#808893",
-  landusePark: "#3C9B3B",
-  landuseWood: "#247033",
-  landuseGrass: "#55B34A",
-  landuseResidential: "#E6E8EB",
-  landuseCommercial: "#D9DDE2",
-  landuseIndustrial: "#C9CED6",
-  landuseOther: "#DDE1E6",
   // The cut face of the block the diorama is carved from: darker than the ground
   // on top, or the sides read as more paper.
   plinth: "#8E949C",
-  track: "#D90416",
 } as const;
-
-/** Returns the diorama landuse color for a given landuse kind. */
-export function landuseColor(kind: string): string {
-  switch (kind) {
-    case "park":
-      return DIORAMA_COLORS.landusePark;
-    case "wood":
-      return DIORAMA_COLORS.landuseWood;
-    case "grass":
-      return DIORAMA_COLORS.landuseGrass;
-    case "residential":
-      return DIORAMA_COLORS.landuseResidential;
-    case "commercial":
-      return DIORAMA_COLORS.landuseCommercial;
-    case "industrial":
-      return DIORAMA_COLORS.landuseIndustrial;
-    default:
-      return DIORAMA_COLORS.landuseOther;
-  }
-}
 
 /** The mesh kinds the bake writes, one material each. */
 export type BakedMeshKind =
@@ -62,13 +31,13 @@ export type BakedMeshKind =
   | "lamp"
   | "park";
 
+/** A sheen, not a mirror: glossier, the sun's glint covers the whole bay from a height. */
+export const WATER_ROUGHNESS = 0.6;
+
 /**
  * Baked mesh colours per theme. The light set is in the GLB, the dark set is applied
  * by `city-layer.tsx`. `model` is white because kit houses carry vertex colour.
  */
-/** A sheen, not a mirror: glossier, the sun's glint covers the whole bay from a height. */
-export const WATER_ROUGHNESS = 0.6;
-
 export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, string>> = {
   light: {
     terrain: DIORAMA_COLORS.terrain,
@@ -120,3 +89,7 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     propDark: "#7D828A",
   },
 };
+
+/** On painted ground the road goes on into the paint, so it is lit as the ground is and takes the same dimming. */
+export const asGround = (color: string, theme: "light" | "dark") =>
+  new THREE.Color(color).multiply(new THREE.Color(BAKED_MESH_COLORS[theme].model));

@@ -15,7 +15,7 @@ export const LANGS: LangMeta[] = [
 
 export type Theme = "light" | "dark" | "system";
 
-export const THEMES: { code: Theme; labelKey: keyof typeof en; flag: string }[] = [
+export const THEMES: { code: Theme; labelKey: "themeLight" | "themeDark" | "themeSystem"; flag: string }[] = [
   { code: "light", labelKey: "themeLight", flag: "☀️" },
   { code: "dark", labelKey: "themeDark", flag: "🌙" },
   { code: "system", labelKey: "themeSystem", flag: "🖥️" },
@@ -103,11 +103,9 @@ const en = {
   whatsNewPhonesText: "Phones load every detail belt, so the ground round the track no longer goes missing.",
   whatsNewDone: "Let's go",
   whatsNewClose: "Close",
-  btnReload: "Reload",
   // Top bar toggles
   track: "Track",
   trackSettings: "Track settings",
-  displaySettings: "Display settings",
   display: "Display",
   info: "Info",
   camera: "Camera",
@@ -121,7 +119,7 @@ const en = {
   qualityAuto: "Auto",
   qualityPerformance: "Performance",
   qualityHigh: "Quality",
-  qualityHint: "Auto matches your device. Performance lowers building detail; Quality shows more.",
+  qualityHint: "Auto matches your device. Performance drops shadows, sharpness and building detail; Quality shows more.",
   autoRotate: "Auto-rotate",
   elevations: "Real elevation",
   elevationTerrainModeHint:
@@ -155,7 +153,6 @@ const en = {
   widthUnavailable: "This circuit is not available in the TUMFTM width dataset",
   // Sector view
   viewMode: "View",
-  viewModeNormal: "Normal",
   viewModeSectors: "Sectors",
   // Race mode
   raceEnter: "Race",
@@ -178,7 +175,6 @@ const en = {
   raceSpeed: "Speed",
   raceRunning: "Racing",
   raceFinished: "Lap complete",
-  raceLapTime: "Lap time",
   raceCamFollow: "Follow",
   raceCamFree: "Free cam",
   raceCamHint: "WASD move · Q/E rotate · drag to release",
@@ -222,15 +218,11 @@ const en = {
   brandSeries: "RUI Formula",
   brandSanction: "World Championship",
   /** The header of the overlay, which is what the tower is. */
-  brandLiveTiming: "Live Timing",
   /** The leader's own gap column — the car everything else is measured from. */
   raceLeaderGap: "Leader",
   /** Suffix for a lapped car's gap: "+1 Lap". */
   raceLapsDown: "Lap",
   raceScene: "Scene",
-  raceFollowing: "Camera",
-  raceNoCars:
-    "Car models are missing from this build, so the grid is empty. The circuit still renders.",
   raceBannerCta: "Try it on a random circuit of the season",
   sectorN: (n: number) => `S${n}`,
   // Viewer overlay
@@ -239,6 +231,9 @@ const en = {
   cameraTarget: "Camera on",
   // Loading states
   loadingThree: "Loading Three.js…",
+  webglMissing: "WebGL is unavailable",
+  webglMissingBody: "This browser could not create a WebGL context. Enable WebGL or hardware acceleration in browser settings, lower browser shields for this site, or open the viewer in another browser.",
+  hideDisclaimer: "Hide disclaimer",
   loadingTrack: "Loading track…",
   selectTrack: "Select a track",
   loadingCircuits: "Loading circuit list…",
@@ -254,7 +249,7 @@ const en = {
   unitM: "m",
 };
 
-type Dict = typeof en;
+export type Dict = typeof en;
 
 const ru: Dict = {
   appName: "Boxlane",
@@ -337,10 +332,8 @@ const ru: Dict = {
   whatsNewPhonesText: "Телефоны грузят все пояса детализации, и земля у трассы больше не пропадает.",
   whatsNewDone: "Поехали",
   whatsNewClose: "Закрыть",
-  btnReload: "Обновить",
   track: "Трасса",
   trackSettings: "Настройки трассы",
-  displaySettings: "Настройки вида",
   display: "Вид",
   info: "Инфо",
   camera: "Камера",
@@ -354,7 +347,7 @@ const ru: Dict = {
   qualityAuto: "Авто",
   qualityPerformance: "Производительность",
   qualityHigh: "Качество",
-  qualityHint: "Авто подстраивается под устройство. Производительность снижает детализацию зданий; Качество показывает больше.",
+  qualityHint: "Авто подстраивается под устройство. Производительность убирает тени, снижает чёткость и детализацию зданий; Качество показывает больше.",
   autoRotate: "Авто-вращение",
   elevations: "Реальный рельеф",
   elevationTerrainModeHint:
@@ -385,7 +378,6 @@ const ru: Dict = {
   widthUnavailable: "Этой трассы нет в датасете ширины TUMFTM",
   // Sector view
   viewMode: "Вид",
-  viewModeNormal: "Обычный",
   viewModeSectors: "Сектора",
   // Гоночный режим
   raceEnter: "Гонка",
@@ -408,7 +400,6 @@ const ru: Dict = {
   raceSpeed: "Скорость",
   raceRunning: "Гонка идёт",
   raceFinished: "Круг пройден",
-  raceLapTime: "Время круга",
   raceCamFollow: "Слежение",
   raceCamFree: "Свободная",
   raceCamHint: "WASD — перемещение · Q/E — поворот · перетащить, чтобы отцепить",
@@ -448,18 +439,17 @@ const ru: Dict = {
   raceMore: "Ещё",
   brandSeries: "RUI Formula",
   brandSanction: "Чемпионат мира",
-  brandLiveTiming: "Хронометраж",
   raceLeaderGap: "Лидер",
   raceLapsDown: "кр.",
   raceScene: "Сцена",
-  raceFollowing: "Камера",
-  raceNoCars:
-    "В этой сборке нет моделей машин, поэтому решётка пустая. Трасса рисуется как обычно.",
   raceBannerCta: "Попробовать на случайной трассе сезона",
   sectorN: (n: number) => `С${n}`,
   loadingElevations: "Загрузка профиля высот (Open-Meteo)…",
   cameraTarget: "Камера на",
   loadingThree: "Загрузка Three.js…",
+  webglMissing: "WebGL недоступен",
+  webglMissingBody: "Браузер не смог создать контекст WebGL. Включите WebGL или аппаратное ускорение в настройках браузера, ослабьте защиту для этого сайта или откройте его в другом браузере.",
+  hideDisclaimer: "Скрыть уведомление",
   loadingTrack: "Загрузка трассы…",
   selectTrack: "Выберите трассу",
   loadingCircuits: "Загрузка списка трасс…",

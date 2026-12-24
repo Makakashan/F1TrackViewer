@@ -14,7 +14,7 @@ export interface TrackWidthProfile {
 }
 
 /** Circuits that ship a real-width profile under public/track-widths/. */
-export const TRACK_WIDTH_CIRCUIT_IDS = new Set([
+const TRACK_WIDTH_CIRCUIT_IDS = new Set([
   "ae-2009",
   "at-1969",
   "au-1953",
@@ -37,10 +37,6 @@ export const TRACK_WIDTH_CIRCUIT_IDS = new Set([
   "ru-2014",
   "us-2012",
 ]);
-
-export function hasTrackWidthProfile(circuitId: string): boolean {
-  return TRACK_WIDTH_CIRCUIT_IDS.has(circuitId);
-}
 
 /** Fetch the real-width profile for a circuit. */
 export async function fetchTrackWidthProfile(

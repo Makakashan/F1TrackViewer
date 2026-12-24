@@ -11,6 +11,7 @@ import {
 import {
   DICTS,
   resolveInitialLang,
+  type Dict,
   type Lang,
   type Theme,
 } from "@/lib/i18n";
@@ -23,19 +24,7 @@ interface AppPrefs {
   /** Resolved theme — what's actually applied (system → light/dark). */
   resolvedTheme: "light" | "dark";
   /** Convenience access to the active dictionary. */
-  t: ReturnType<typeof getDict>;
-}
-
-function getDict(lang: Lang) {
-  const base = DICTS.en;
-  const active = DICTS[lang] ?? base;
-  // Shallow merge so any missing key in the active lang falls back to English.
-  return new Proxy(active, {
-    get(target, prop: string) {
-      if (prop in target) return (target as any)[prop];
-      return (base as any)[prop];
-    },
-  });
+  t: Dict;
 }
 
 const AppPrefCtx = createContext<AppPrefs | null>(null);
@@ -112,7 +101,7 @@ export function AppPrefProvider({ children }: { children: ReactNode }) {
       theme,
       setTheme,
       resolvedTheme,
-      t: getDict(lang),
+      t: DICTS[lang],
     }),
     [lang, theme, resolvedTheme],
   );

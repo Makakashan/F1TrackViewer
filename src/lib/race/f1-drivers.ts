@@ -1,4 +1,4 @@
-import { TEAMS_2025, teamById, type Team } from "@/lib/race/f1-teams";
+import { teamById, type Team } from "@/lib/race/f1-teams";
 
 /** The twenty drivers of the 2025 Formula 1 season. */
 
@@ -46,6 +46,3 @@ export function driversWithTeams(): DriverWithTeam[] {
     return team ? [{ ...driver, team }] : [];
   });
 }
-
-/** Sanity guard for the two lists agreeing: two seats per constructor. */
-export const EXPECTED_GRID_SIZE = TEAMS_2025.length * 2;

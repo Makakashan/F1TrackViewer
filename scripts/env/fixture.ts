@@ -6,7 +6,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import { loadBakeInputs, type BakeInputs } from "./bake";
+import { loadBakeInputs, type BakeInputs } from "./bake-inputs";
 import type { Raster, RasterBBox, RasterHeader } from "./raster";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;

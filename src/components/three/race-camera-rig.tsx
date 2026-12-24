@@ -33,15 +33,6 @@ const LATERAL_M = 13;
 /** Aim a little above the floor — the car's body, not the tarmac under it. */
 const TARGET_HEIGHT_M = 0.9;
 
-/** How close the camera may be pulled to the car it follows. */
-export const RACE_FOLLOW_MIN_DISTANCE_M = Math.hypot(
-  DISTANCE_M,
-  HEIGHT_M - TARGET_HEIGHT_M,
-  LATERAL_M,
-);
-/** Off the car, the framing is the user's: a car length, not the follow shot's 40 m. */
-export const RACE_FREE_MIN_DISTANCE_M = 5;
-
 /** How the follow target catches the car. */
 const VELOCITY_RATE = 9;
 const ERROR_RATE = 7;

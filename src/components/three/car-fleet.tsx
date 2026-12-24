@@ -9,13 +9,16 @@ import {
   useMemo,
   useRef,
 } from "react";
+import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { GRID_SPACING } from "@/lib/cars/car-config";
-import { buildCarMesh, disposeCarMesh, type CarPart } from "@/lib/cars/car-mesh";
+import { buildCarMesh, disposeCarMesh } from "@/lib/cars/car-mesh";
 import { buildGrid, GRID_SIZE, type GridEntry } from "@/lib/race/f1-teams";
 
 /** Instances are placed, never resized; one shared vector avoids the churn. */
 const UNIT_SCALE = new THREE.Vector3(1, 1, 1);
+/** A car with its shadow: one further than this out of the picture has nothing to draw in it. */
+const CAR_REACH_M = 12;
 
 export interface CarFleetStats {
   cars: number;
@@ -30,14 +33,12 @@ export interface CarFleetStats {
 
 export interface CarFleetHandle {
   count: number;
-  /** Place one car. */
+  /** Place one car; the next frame draws it there. */
   setCar(
     index: number,
     position: THREE.Vector3,
     quaternion: THREE.Quaternion,
   ): void;
-  /** Upload the frame's placements. Call once, after the last setCar. */
-  commit(): void;
 }
 
 export interface CarFleetProps {
@@ -51,7 +52,7 @@ export interface CarFleetProps {
   onStats?: (stats: CarFleetStats) => void;
 }
 
-/** A whole grid of cars, drawn as one InstancedMesh per material, so cost is independent of car count. */
+/** A whole grid of cars, drawn as one InstancedMesh per material and only where the camera sees them. */
 const CarFleet = forwardRef<CarFleetHandle, CarFleetProps>(function CarFleet(
   { url, count = GRID_SIZE, grid, renderOrder = 0, onStats },
   ref,
@@ -83,7 +84,8 @@ const CarFleet = forwardRef<CarFleetHandle, CarFleetProps>(function CarFleet(
     [materials],
   );
 
-  const meshRefs = useRef<(THREE.InstancedMesh | null)[]>([]);
+  const group = useRef<THREE.Group>(null);
+  const scene3d = useThree((state) => state.scene);
 
   /** A staggered grid, so the fleet is visible before anything drives it. */
   const matrices = useMemo(() => {
@@ -106,28 +108,63 @@ const CarFleet = forwardRef<CarFleetHandle, CarFleetProps>(function CarFleet(
     [count],
   );
 
-  /** One-time per-instance setup, in the ref callback rather than an effect. */
-  const attachPart = useCallback(
-    (mesh: THREE.InstancedMesh | null, partIndex: number) => {
-      meshRefs.current[partIndex] = mesh;
-      if (!mesh) return;
-
-      const part: CarPart = car.parts[partIndex];
-      const colour = new THREE.Color();
-      for (let i = 0; i < count; i++) {
-        mesh.setMatrixAt(i, matrices[i]);
-        const entry = entries[i % entries.length];
-        if (part.slot) colour.set(entry.team.livery[part.slot]);
-        else colour.copy(part.color);
-        mesh.setColorAt(i, colour);
-      }
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-      // Covers every instance, so the fleet can be frustum-culled normally.
-      mesh.computeBoundingSphere();
-    },
-    [car, count, entries, matrices],
+  /** One buffer of placements for every part. */
+  const placements = useMemo(
+    () => new THREE.InstancedBufferAttribute(new Float32Array(count * 16), 16).setUsage(THREE.DynamicDrawUsage),
+    [count],
   );
+
+  /** Each part's colours, car by car. */
+  const colours = useMemo(
+    () =>
+      car.parts.map((part) =>
+        Array.from({ length: count }, (_, i) =>
+          part.slot ? new THREE.Color(entries[i % entries.length].team.livery[part.slot]) : part.color,
+        ),
+      ),
+    [car, count, entries],
+  );
+
+  const attachPart = useCallback(
+    (mesh: THREE.InstancedMesh | null) => {
+      if (mesh) mesh.instanceMatrix = placements;
+    },
+    [placements],
+  );
+
+  // The scene's hook and not a frame's: by then the camera stands where the picture is taken from.
+  useEffect(() => {
+    const parts = group.current;
+    if (!parts) return;
+    const frustum = new THREE.Frustum();
+    const view = new THREE.Matrix4();
+    const reach = new THREE.Sphere(undefined, CAR_REACH_M);
+    const drawn: number[] = [];
+
+    scene3d.onBeforeRender = (_renderer, _scene, camera) => {
+      frustum.setFromProjectionMatrix(view.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+      let seen = 0;
+      let recolour = false;
+      for (let i = 0; i < count; i++) {
+        reach.center.setFromMatrixPosition(matrices[i]).applyMatrix4(parts.matrixWorld);
+        if (!frustum.intersectsSphere(reach)) continue;
+        matrices[i].toArray(placements.array, seen * 16);
+        recolour ||= drawn[seen] !== i;
+        drawn[seen++] = i;
+      }
+      placements.needsUpdate = true;
+      parts.children.forEach((child, partIndex) => {
+        const mesh = child as THREE.InstancedMesh;
+        mesh.count = seen;
+        if (!recolour) return;
+        for (let i = 0; i < seen; i++) mesh.setColorAt(i, colours[partIndex][drawn[i]]);
+        if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      });
+    };
+    return () => {
+      scene3d.onBeforeRender = () => {};
+    };
+  }, [colours, count, matrices, placements, scene3d]);
 
   useEffect(() => {
     onStats?.({
@@ -151,27 +188,19 @@ const CarFleet = forwardRef<CarFleetHandle, CarFleetProps>(function CarFleet(
         if (index < 0 || index >= count) return;
         matrices[index].compose(position, quaternion, UNIT_SCALE);
       },
-      commit() {
-        for (const mesh of meshRefs.current) {
-          if (!mesh) continue;
-          for (let i = 0; i < count; i++) mesh.setMatrixAt(i, matrices[i]);
-          mesh.instanceMatrix.needsUpdate = true;
-          // Cars move, so the covering sphere is rebuilt.
-          mesh.computeBoundingSphere();
-        }
-      },
     }),
     [count, matrices],
   );
 
   return (
-    <group>
+    <group ref={group}>
       {car.parts.map((part, index) => (
         <instancedMesh
           key={part.name}
-          ref={(mesh) => attachPart(mesh, index)}
+          ref={attachPart}
           args={[part.geometry, materials[index], count]}
           renderOrder={renderOrder}
+          frustumCulled={false}
           castShadow
         />
       ))}

@@ -1,27 +1,19 @@
 "use client";
 
-import { useMemo, useEffect, useCallback, useRef, useState } from "react";
+import { useMemo, useEffect, useCallback, useState } from "react";
 import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 import {
-  buildTrackCurveWithY,
-  buildTrackCurve,
   computeBounds,
-  densifyCoords,
   lonLatToXZ,
   sceneRadiusFromBounds,
-  stripClosingDuplicate,
   xzToLonLat,
-  REAL_ELEVATION_SCALE,
 } from "@/lib/geo-utils";
-import { smoothTerrainTrackProfile } from "@/lib/track/elevation";
 import {
   addTopDownUv,
   buildExtrudedTrack,
   buildTrackOutline,
-  buildSectorMesh,
-  buildSectorSplitLineGeometry,
   type HalfWidth,
 } from "@/lib/track/track-geometry";
 import { sampleWidthAt, type TrackWidthProfile } from "@/lib/track/track-width";
@@ -37,35 +29,28 @@ import {
   sampleApronRoom,
   type ApronClearance,
 } from "@/lib/track/track-apron";
-import { PIT_ORDER } from "@/lib/race/f1-teams";
-import { buildStartGridGeometry, startGridSlots } from "@/lib/race/start-grid";
+import { startGridSlots } from "@/lib/race/start-grid";
 import StartGridCars from "@/components/three/start-grid-cars";
 import RaceCameraRig from "@/components/three/race-camera-rig";
 import RoadHoarding from "@/components/three/road-hoarding";
 import type { GridEntry } from "@/lib/race/f1-teams";
 import {
-  bannerPlace,
-  buildStartFinishGantryGeometry,
-  buildStartFinishGeometry,
-  buildStartLineGeometry,
   findNearestCurveS,
   resolveStartFinishPlacement,
   type StartFinishPlacement,
 } from "@/lib/track/start-finish";
-import { buildStartLightsGeometry, lightColumns } from "@/lib/race/start-lights";
-import { paintBanner } from "@/lib/track/gantry-parts";
 import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
 import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
-import { besidePitLane, buildPitLaneGeometry, leavesFor, opensToPitLane, paintTeamBoards } from "@/lib/track/pit-lane";
+import { besidePitLane, leavesFor, opensToPitLane } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
 import { TRAFFIC } from "@/data/traffic";
 import { HOARDINGS } from "@/data/hoardings";
 import { RUN_OFFS } from "@/data/run-offs";
 import { WALLED_CIRCUITS } from "@/data/walled-circuits";
-import { BAKED_MESH_COLORS } from "@/lib/env/diorama-palette";
+import { asGround, BAKED_MESH_COLORS } from "@/lib/env/diorama-palette";
 import { limitHalfWidth, sampleReachLimit, withVergeRoom } from "@/lib/track/track-reach-limit";
 import { ASPHALT_TILE_M, ASPHALT_TILE_TONE, surfaceTextures } from "@/lib/track/surface-textures";
 import { useLookLab } from "@/lib/look-lab";
@@ -81,13 +66,19 @@ import { halfWidthAt } from "@/lib/track/track-geometry";
 import type { RaceController } from "@/hooks/use-race-simulation";
 import type { CircuitGeoJSON } from "@/lib/f1-circuits";
 import {
-  MARKER_COLORS,
   type TrackMarkers,
   type TrackViewMode,
 } from "@/lib/track/track-markers";
 import type { EnvironmentBundle } from "@/lib/env/environment-types";
-import { buildTerrainSampler } from "@/lib/env/terrain-sampler";
 import EnvironmentLayer from "@/components/three/environment-layer";
+import MapCamera from "@/components/three/map-camera";
+import RoadMaterial from "@/components/three/road-material";
+import SectorBands from "@/components/three/sector-bands";
+import PitLaneMesh from "@/components/three/pit-lane-mesh";
+import BarrierMeshes from "@/components/three/barrier-meshes";
+import StartLine from "@/components/three/start-line";
+import { useSurveyedCurve } from "@/hooks/use-surveyed-curve";
+import { useDisposed } from "@/hooks/use-disposed";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import CityLayer from "@/components/three/city-layer";
 import CameraGroundClamp from "@/components/three/camera-ground-clamp";
@@ -98,81 +89,30 @@ import type { CameraPreset } from "@/components/track/track-viewer";
 import {
   TRACK_APRON_RENDER_ORDER,
   TRACK_SURFACE_RAISE,
-  TRACK_PAINT_RAISE,
   TRACK_OVERLAY_RAISE,
   TRACK_RENDER_ORDER,
   TRACK_OVERLAY_RENDER_ORDER,
-  TRACK_PROP_RENDER_ORDER,
-  TERRAIN_TRACK_OFFSET,
-  TERRAIN_TRACK_MAX_SEGMENT_M,
-  TERRAIN_TRACK_SMOOTH_RADIUS_M,
-  TERRAIN_TRACK_WALL_DIG_M,
-  TERRAIN_TRACK_MIN_WALL_M,
-  disposeGeometry,
   getSceneColors,
 } from "@/lib/scene-config";
 
-/** The map view's markings lie on the sector band, not under it, or they showed through it in shards. */
-const MAP_PAINT_RAISE = TRACK_OVERLAY_RAISE + 0.02;
 const RUN_OFF_PAINT_COLOR = "#e9e6df";
 /** Asphalt in race view. Warm-neutral rather than pure grey, which reads blue. */
 const ASPHALT_COLOR = "#3a3a3d";
 
-/** An unlit start lamp — a dark lens against the black panel, not a hole in it. */
-const LAMP_OFF_COLOR = "#4a1c20";
-/** Lit: brighter than any red in the scene, so it reads as a light source. */
-const LAMP_ON_COLOR = "#ff2318";
-
 /** Lit asphalt under the look spike's sun; the texture carries the variation. */
-const PIT_TEAMS = PIT_ORDER.map(({ name, livery }) => ({ name, ...livery }));
-
 const LOOK_ASPHALT_COLOR = "#5c5c60";
 /** Pale paving round a track with no city, so the spike is judged against ground rather than a void. */
 const LOOK_GROUND_COLOR = "#cbc5ba";
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Placing twenty cars sixty times a second is not worth forty vectors a frame. */
+const poseTangent = new THREE.Vector3();
+const poseAcross = new THREE.Vector3();
 
-/** Paint on the road: unlit as it always was, or lit so the look spike's shadows land on it. */
 /** What a vertex colour has to be for `color` to come out of a material painted `material`. */
 function perUnit(color: string, material: string): THREE.Color {
   const [wanted, given] = [new THREE.Color(color), new THREE.Color(material)];
   return new THREE.Color(wanted.r / given.r, wanted.g / given.g, wanted.b / given.b);
-}
-
-function RoadMaterial({
-  lit,
-  color,
-  vertexColors,
-  map,
-}: {
-  lit: boolean;
-  color?: THREE.ColorRepresentation;
-  vertexColors?: boolean;
-  map?: THREE.Texture | null;
-}) {
-  return lit ? (
-    <meshStandardMaterial
-      key={map ? "lit-mapped" : "lit"}
-      color={color}
-      vertexColors={vertexColors}
-      map={map ?? null}
-      roughness={0.9}
-      metalness={0}
-      side={THREE.DoubleSide}
-      // The ribbon's baked normals point down under its winding; the surface's own slope faces the camera.
-      flatShading
-    />
-  ) : (
-    <meshBasicMaterial
-      key="unlit"
-      color={color}
-      vertexColors={vertexColors}
-      side={THREE.DoubleSide}
-      depthTest
-      depthWrite
-      toneMapped={false}
-    />
-  );
 }
 
 export interface TrackMeshProps {
@@ -282,6 +222,7 @@ export default function TrackMesh({
   const newLook = raceView && lookEnabled;
 
   const realWidthActive = (raceView || !!realWidthEnabled) && !!widthProfile;
+  const directionSign = markers?.directionSign ?? 1;
   const requestedHalfWidth = useMemo<HalfWidth>(() => {
     if (realWidthActive && widthProfile) {
       return (s: number) => sampleWidthAt(widthProfile, s) / 2;
@@ -296,106 +237,14 @@ export default function TrackMesh({
   const bounds = useMemo(() => computeBounds(coords), [coords]);
   const radius = useMemo(() => sceneRadiusFromBounds(bounds), [bounds]);
 
-  const terrainSampler = useMemo(() => {
-    if (cityActive) return null; // the baked field already decided the ground
-    if (!environmentBundle || !environmentTerrain || environmentBundle.terrain.gridSize < 2) {
-      return null;
-    }
-    return buildTerrainSampler(environmentBundle.terrain, environmentBundle.manifest);
-  }, [cityActive, environmentBundle, environmentTerrain]);
-
-  const trackTerrainHeightNear = useCallback(
-    (lon: number, lat: number): number => terrainSampler?.heightAt(lon, lat) ?? 0,
-    [terrainSampler],
-  );
-
-  /** Closes the ribbon's side wall in the ground rather than at a fixed depth. */
-  const trackSkirtBottom = useMemo(() => {
-    if (!terrainSampler) return undefined;
-    const { centerLon, centerLat } = bounds;
-    return (x: number, z: number, topY: number) => {
-      const [lon, lat] = xzToLonLat(x, z, centerLon, centerLat);
-      const ground = terrainSampler.heightAt(lon, lat) - TERRAIN_TRACK_WALL_DIG_M;
-      return Math.min(ground, topY - TERRAIN_TRACK_MIN_WALL_M);
-    };
-  }, [terrainSampler, bounds]);
-
-  const { curve: surveyed, peakY, minY } = useMemo(() => {
-    // The bake burned the track into the ground it shipped, so its own profile
-    // is the only Y that lands on it. No offset: the field is the road surface.
-    if (cityManifest?.track?.elevations?.length) {
-      const cityY = cityManifest.track.elevations;
-      let min = Infinity;
-      let max = -Infinity;
-      const c = buildTrackCurveWithY(coords, bounds, (_lon, _lat, i) => {
-        const y = cityY[i] ?? cityY[cityY.length - 1] ?? 0;
-        if (y < min) min = y;
-        if (y > max) max = y;
-        return y;
-      });
-      return {
-        curve: c,
-        peakY: Math.max(Math.abs(min), Math.abs(max)),
-        minY: Number.isFinite(min) ? min : 0,
-      };
-    }
-
-    if (terrainSampler) {
-      let min = Infinity;
-      let max = -Infinity;
-      const denseCoords = densifyCoords(coords, TERRAIN_TRACK_MAX_SEGMENT_M);
-      // Smooth the raw per-vertex terrain heights before they become curve Y.
-      const profileCoords = stripClosingDuplicate(denseCoords);
-      const rawY = profileCoords.map(([lon, lat]) =>
-        trackTerrainHeightNear(lon, lat),
-      );
-      const smoothedY = smoothTerrainTrackProfile(
-        rawY,
-        profileCoords,
-        TERRAIN_TRACK_SMOOTH_RADIUS_M,
-      );
-      const c = buildTrackCurveWithY(denseCoords, bounds, (_lon, _lat, i) => {
-        const y = smoothedY[i] + TERRAIN_TRACK_OFFSET;
-        if (y < min) min = y;
-        if (y > max) max = y;
-        return y;
-      });
-      return {
-        curve: c,
-        peakY: Math.max(Math.abs(min), Math.abs(max)),
-        minY: Number.isFinite(min) ? min : 0,
-      };
-    }
-
-    const renderedElevations = hasEnvironment
-      ? undefined
-      : (elevations ?? undefined);
-    const c = buildTrackCurve(coords, bounds, renderedElevations, REAL_ELEVATION_SCALE);
-    let peak = 0;
-    let minCurveY = 0;
-    if (renderedElevations && renderedElevations.length) {
-      let min = Infinity,
-        max = -Infinity,
-        sum = 0;
-      for (const e of renderedElevations) {
-        if (e < min) min = e;
-        if (e > max) max = e;
-        sum += e;
-      }
-      const mean = sum / renderedElevations.length;
-      peak = Math.max(Math.abs(min - mean), Math.abs(max - mean));
-      minCurveY = min - mean;
-    }
-    return { curve: c, peakY: peak, minY: minCurveY };
-  }, [
-    bounds,
-    cityManifest,
+  const { curve: surveyed, peakY, minY, terrainSampler, trackSkirtBottom } = useSurveyedCurve({
     coords,
+    bounds,
     elevations,
-    hasEnvironment,
-    trackTerrainHeightNear,
-    terrainSampler,
-  ]);
+    cityManifest,
+    environmentBundle,
+    showTerrain: environmentTerrain,
+  });
 
   // The editor's smoothing works on the line every edge is built from.
   const curve = useMemo(
@@ -562,26 +411,6 @@ export default function TrackMesh({
     [curve, halfWidth, samples, apronRoom, overrides],
   );
 
-  const pitGeometry = useMemo(
-    () => (pitLane ? buildPitLaneGeometry(pitLane, curve, halfWidth, TRACK_SURFACE_RAISE, PIT_TEAMS) : null),
-    [pitLane, curve, halfWidth],
-  );
-  useEffect(() => {
-    return () => {
-      pitGeometry?.surface.dispose();
-      pitGeometry?.solids.dispose();
-      pitGeometry?.boards.dispose();
-    };
-  }, [pitGeometry]);
-  const gl = useThree((state) => state.gl);
-  const teamBoards = useMemo(() => {
-    if (!pitLane) return null;
-    const texture = paintTeamBoards(PIT_TEAMS);
-    texture.anisotropy = gl.capabilities.getMaxAnisotropy();
-    return texture;
-  }, [pitLane, gl]);
-  useEffect(() => () => teamBoards?.dispose(), [teamBoards]);
-
   const edgeLineGeometry = useMemo(() => {
     const lapLengthM = curve.getLength();
     return buildTrackEdgeLineGeometry(
@@ -595,6 +424,7 @@ export default function TrackMesh({
     );
   }, [curve, halfWidth, samples, pitLane]);
 
+  const gl = useThree((state) => state.gl);
   // What the look spike adds along the track; nothing is built while it is off.
   const surveyedBarriers = paved ? cityManifest?.barriers : undefined;
   const lookTextures = useMemo(
@@ -643,7 +473,6 @@ export default function TrackMesh({
     () => (paved && runOffs ? buildRunOffPaint(curve, runOffs, TRACK_SURFACE_RAISE) : null),
     [paved, runOffs, curve],
   );
-  useEffect(() => () => runOffPaint?.dispose(), [runOffPaint]);
 
   const banked = cityActive && paved && (!walled || !!ground);
   const bankGeometry = useMemo(() => {
@@ -669,7 +498,6 @@ export default function TrackMesh({
       : bank;
     return ground ? drapeUv(geometry, ground) : geometry;
   }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView]);
-  useEffect(() => () => bankGeometry?.dispose(), [bankGeometry]);
 
   const rubberGeometry = useMemo(() => {
     if (!newLook || !lookRubber) return null;
@@ -680,22 +508,9 @@ export default function TrackMesh({
       samples,
       line,
       TRACK_SURFACE_RAISE + 0.03,
-      markers?.directionSign ?? 1,
+      directionSign,
     );
-  }, [newLook, lookRubber, curve, samples, halfWidth, markers?.directionSign]);
-
-  useEffect(() => {
-    return () => {
-      barrierGeometry?.wall.dispose();
-      barrierGeometry?.frame.dispose();
-      barrierGeometry?.wire.dispose();
-      barrierGeometry?.tyres?.dispose();
-    };
-  }, [barrierGeometry]);
-
-  useEffect(() => {
-    return () => rubberGeometry?.dispose();
-  }, [rubberGeometry]);
+  }, [newLook, lookRubber, curve, samples, halfWidth, directionSign]);
 
   const startFinishPlacement = useMemo(
     () =>
@@ -713,38 +528,6 @@ export default function TrackMesh({
     onStartFinishPlacement?.(startFinishPlacement);
   }, [onStartFinishPlacement, onStartFinishResolved, startFinishPlacement]);
 
-  // A paved road gets the line the way it exists on the circuit; the map gets a symbol.
-  const startFinishGeometry = useMemo(
-    () =>
-      paved
-        ? buildStartLineGeometry(
-            curve,
-            startFinishPlacement.s,
-            halfWidth,
-            raceView ? TRACK_PAINT_RAISE : MAP_PAINT_RAISE,
-          )
-        : buildStartFinishGeometry(
-            curve,
-            startFinishPlacement.s,
-            markerHalfWidth,
-            MAP_PAINT_RAISE,
-          ),
-    [paved, raceView, curve, startFinishPlacement.s, halfWidth, markerHalfWidth],
-  );
-
-  const startGridGeometry = useMemo(
-    () =>
-      buildStartGridGeometry(
-        curve,
-        startFinishPlacement.s,
-        halfWidth,
-        raceView ? TRACK_PAINT_RAISE : MAP_PAINT_RAISE,
-        markers?.directionSign ?? 1,
-        pitLane?.grid,
-      ),
-    [raceView, curve, startFinishPlacement.s, halfWidth, markers?.directionSign, pitLane],
-  );
-
   // One source for the cars and for the camera that follows them.
   const gridSlots = useMemo(
     () =>
@@ -753,11 +536,11 @@ export default function TrackMesh({
             curve,
             startFinishPlacement.s,
             halfWidth,
-            markers?.directionSign ?? 1,
+            directionSign,
             pitLane?.grid,
           )
         : [],
-    [raceView, curve, startFinishPlacement.s, halfWidth, markers?.directionSign, pitLane],
+    [raceView, curve, startFinishPlacement.s, halfWidth, directionSign, pitLane],
   );
 
   // `raceEnabled` rather than the simulation object itself.
@@ -805,125 +588,23 @@ export default function TrackMesh({
       heading = 0,
     ) => {
       const wrapped = ((s % 1) + 1) % 1;
-      const point = curve.getPointAt(wrapped);
-      const tangent = curve
-        .getTangentAt(wrapped)
-        .normalize()
-        .multiplyScalar(markers?.directionSign ?? 1);
-      const across = new THREE.Vector3()
-        .crossVectors(tangent, UP)
-        .normalize();
-      position.copy(point).addScaledVector(across, lateral);
+      const tangent = curve.getTangentAt(wrapped, poseTangent).multiplyScalar(directionSign);
+      curve.getPointAt(wrapped, position).addScaledVector(poseAcross.crossVectors(tangent, UP).normalize(), lateral);
       quaternion.setFromAxisAngle(UP, Math.atan2(tangent.x, tangent.z) - heading);
     },
-    [curve, markers?.directionSign],
-  );
-
-  // Most circuits hang the lights over the line itself, as far as we know.
-  const gantryS = pitLane ? pitLane.gantry.atM / curve.getLength() : startFinishPlacement.s;
-
-  const startLights = useMemo(
-    () =>
-      // The map's flag is a symbol; a gantry that is really there has its lights on it.
-      raceView || (paved && pitLane)
-        ? buildStartLightsGeometry(
-            curve,
-            gantryS,
-            halfWidth,
-            TRACK_OVERLAY_RAISE,
-            markers?.directionSign ?? 1,
-            pitLane?.gantry,
-          )
-        : null,
-    [raceView, paved, curve, gantryS, halfWidth, markers?.directionSign, pitLane],
-  );
-
-  const gantryBanner = useMemo(() => {
-    const place = pitLane && bannerPlace(pitLane.gantry);
-    return place && pitLane.gantry.banner ? paintBanner(pitLane.gantry.banner, place) : null;
-  }, [pitLane]);
-  useEffect(() => () => gantryBanner?.dispose(), [gantryBanner]);
-
-  const startFinishGantryGeometry = useMemo(
-    () =>
-      buildStartFinishGantryGeometry(
-        curve,
-        gantryS,
-        // The real structure takes the width the asphalt actually has under it.
-        paved ? halfWidth : markerHalfWidth,
-        TRACK_OVERLAY_RAISE,
-        paved ? "plain" : "checkered",
-        pitLane?.gantry,
-      ),
-    [curve, gantryS, halfWidth, markerHalfWidth, paved, pitLane],
+    [curve, directionSign],
   );
 
   const showSectors = viewMode === "sectors" && markers?.sectors?.length;
 
-  const sectorGeometries = useMemo(() => {
-    if (!showSectors || !markers) return [];
-    return markers.sectors.map((sector) =>
-      buildSectorMesh(
-        curve,
-        sector,
-        markers,
-        halfWidth,
-        TRACK_SURFACE_RAISE,
-        groundY,
-        samples,
-        trackSkirtBottom,
-      ),
-    );
-  }, [showSectors, curve, markers, halfWidth, groundY, samples, trackSkirtBottom]);
-
-  const splitLineGeometries = useMemo(() => {
-    if (!showSectors || !markers) return [];
-    return markers.sectors
-      .slice(0, -1)
-      .map((sector) =>
-        buildSectorSplitLineGeometry(
-          curve,
-          sector.toDistance,
-          markers,
-          markerHalfWidth,
-          0.5,
-        ),
-      );
-  }, [showSectors, curve, markers, markerHalfWidth]);
-
-  useEffect(() => {
-    return () => {
-      trackGeometry.dispose();
-      outlineGeometry.dispose();
-      // Built beside the kerb and rebuilt on the same inputs, but never freed with it.
-      apronGeometry?.dispose();
-      kerbGeometry?.dispose();
-      edgeLineGeometry.dispose();
-      startFinishGeometry.dispose();
-      startGridGeometry?.dispose();
-      startLights?.panel.dispose();
-      startLights?.lamps.dispose();
-      disposeGeometry(startFinishGantryGeometry.posts);
-      disposeGeometry(startFinishGantryGeometry.beam);
-    };
-  }, [
-    trackGeometry,
-    outlineGeometry,
-    apronGeometry,
-    kerbGeometry,
-    edgeLineGeometry,
-    startFinishGeometry,
-    startGridGeometry,
-    startLights,
-    startFinishGantryGeometry,
-  ]);
-
-  useEffect(() => {
-    return () => {
-      sectorGeometries.forEach((g) => g.dispose());
-      splitLineGeometries.forEach((g) => g.dispose());
-    };
-  }, [sectorGeometries, splitLineGeometries]);
+  useDisposed(trackGeometry);
+  useDisposed(outlineGeometry);
+  useDisposed(apronGeometry);
+  useDisposed(kerbGeometry);
+  useDisposed(edgeLineGeometry);
+  useDisposed(runOffPaint);
+  useDisposed(bankGeometry);
+  useDisposed(rubberGeometry);
 
   /** Undefined unless the calibration tool is open. */
   const calibrateOnPointerDown = useMemo(() => {
@@ -950,16 +631,7 @@ export default function TrackMesh({
     invalidate();
   }, [overrides, editing, invalidate]);
 
-  useEffect(() => {
-    if (startLights) lightColumns(startLights, startLightsLit);
-    invalidate();
-  }, [startLights, startLightsLit, invalidate]);
-
   const isDark = resolvedTheme === "dark";
-  // On painted ground the road and the strip beside it go on into the paint,
-  // so they are lit as the ground is and take the same dimming.
-  const asGround = (color: string) =>
-    new THREE.Color(color).multiply(new THREE.Color(BAKED_MESH_COLORS[resolvedTheme].model));
   // The paint runs up to the white line, over the strip that joins the road to the land.
   const vergeMaterial = useMemo(() => {
     if (!ground) return null;
@@ -969,69 +641,14 @@ export default function TrackMesh({
     if (groundTextures) paintGround(material, ground, groundTextures);
     return material;
   }, [ground, groundTextures, resolvedTheme]);
-  useEffect(() => () => vergeMaterial?.dispose(), [vergeMaterial]);
+  useDisposed(vergeMaterial);
   const colors = getSceneColors(isDark);
-  const { camera, controls } = useThree();
-
-  const cameraFraming = useCallback(
-    (currentPeakY: number) => {
-      const envMultiplier = hasEnvironment ? 2.6 : 2.4;
-      return {
-        baseDistance: radius * envMultiplier,
-        yOffset: Math.max(radius * 0.3, currentPeakY * 1.2),
-      };
-    },
-    [radius, hasEnvironment],
-  );
-
-  // Deliberately excludes `peakY` from the deps.
-  const peakYRef = useRef(peakY);
-  useEffect(() => {
-    peakYRef.current = peakY;
-  });
-  useEffect(() => {
-    // Race view frames the grid, not the circuit — RaceCameraRig owns the camera there.
-    if (raceView) return;
-    const currentPeakY = peakYRef.current;
-    const verticalFudge = 1 + Math.min(1, currentPeakY / Math.max(radius, 1));
-    const { baseDistance, yOffset } = cameraFraming(currentPeakY);
-    const distance = baseDistance * verticalFudge;
-    camera.position.set(distance, distance * 0.6 + yOffset, distance);
-    camera.lookAt(0, 0, 0);
-    if (controls && "target" in controls) {
-      (controls as any).target.set(0, 0, 0);
-      (controls as any).update?.();
-    }
-  }, [raceView, camera, controls, radius, cameraFraming]);
-
-  // Excludes `peakY` from the deps for the same reason as above.
-  useEffect(() => {
-    if (!cameraPreset) return;
-    const { baseDistance: distance, yOffset } = cameraFraming(peakYRef.current);
-
-    switch (cameraPreset) {
-      case "top":
-        camera.position.set(0, distance * 2, 0);
-        break;
-      case "iso":
-        camera.position.set(distance, distance * 0.6 + yOffset, distance);
-        break;
-      case "side":
-        camera.position.set(distance * 1.5, yOffset * 0.5, 0);
-        break;
-      case "reset":
-        camera.position.set(distance, distance * 0.6 + yOffset, distance);
-        break;
-    }
-    camera.lookAt(0, 0, 0);
-    if (controls && "target" in controls) {
-      (controls as any).target.set(0, 0, 0);
-      (controls as any).update?.();
-    }
-  }, [cameraPreset, camera, controls, cameraFraming]);
-
   return (
     <group>
+      {!raceView && (
+        <MapCamera radius={radius} peakY={peakY} hasEnvironment={hasEnvironment} preset={cameraPreset} />
+      )}
+
       {!hasEnvironment && (
         <StudioStage
           radius={radius}
@@ -1084,45 +701,18 @@ export default function TrackMesh({
 
       <group>
       {showSectors ? (
-        <>
-          {markers!.sectors.map((sector, i) => (
-            <mesh
-              key={`sector-${sector.id}`}
-              geometry={sectorGeometries[i]}
-              renderOrder={TRACK_RENDER_ORDER}
-              onPointerDown={calibrateOnPointerDown}
-            >
-              <meshStandardMaterial
-                vertexColors
-                color={sector.color}
-                emissive={sector.color}
-                emissiveIntensity={colors.sectorEmissiveIntensity}
-                roughness={0.5}
-                metalness={0.05}
-                side={THREE.DoubleSide}
-                depthTest
-                depthWrite
-              />
-            </mesh>
-          ))}
-
-          {splitLineGeometries.map((geo, i) => (
-            <mesh
-              key={`split-${i}`}
-              geometry={geo}
-              renderOrder={TRACK_OVERLAY_RENDER_ORDER}
-            >
-              <meshBasicMaterial
-                color={colors.splitLineColor}
-                side={THREE.DoubleSide}
-                depthTest
-                depthWrite
-              />
-            </mesh>
-          ))}
-        </>
+        <SectorBands
+          curve={curve}
+          markers={markers!}
+          halfWidth={halfWidth}
+          markerHalfWidth={markerHalfWidth}
+          groundY={groundY}
+          samples={samples}
+          skirtBottom={trackSkirtBottom}
+          isDark={isDark}
+          onPointerDown={calibrateOnPointerDown}
+        />
       ) : (
-        <>
           <mesh
             geometry={trackGeometry}
             renderOrder={TRACK_RENDER_ORDER}
@@ -1137,13 +727,13 @@ export default function TrackMesh({
                 // One asphalt with the run-off and the pit lane, which have no tile over them.
                 color={
                   ground
-                    ? asGround(ground.asphalt).multiplyScalar(lookAsphalt ? 1 / ASPHALT_TILE_TONE : 1)
+                    ? asGround(ground.asphalt, resolvedTheme).multiplyScalar(lookAsphalt ? 1 / ASPHALT_TILE_TONE : 1)
                     : LOOK_ASPHALT_COLOR
                 }
                 map={lookAsphalt ? lookTextures?.asphalt : null}
               />
             ) : ground && paved && !widthColorAt ? (
-              <RoadMaterial lit vertexColors color={asGround(ground.asphalt)} />
+              <RoadMaterial lit vertexColors color={asGround(ground.asphalt, resolvedTheme)} />
             ) : (
               <meshBasicMaterial
                 key={widthColorAt ? "real-width-colors" : "solid-track"}
@@ -1162,7 +752,6 @@ export default function TrackMesh({
               />
             )}
           </mesh>
-        </>
       )}
 
       {/* Under the sector band the lines only showed through it in slivers. */}
@@ -1211,37 +800,12 @@ export default function TrackMesh({
 
       {runOffPaint && (
         <mesh geometry={runOffPaint} renderOrder={TRACK_OVERLAY_RENDER_ORDER} receiveShadow={newLook}>
-          <RoadMaterial lit={newLook || !!ground} color={asGround(RUN_OFF_PAINT_COLOR)} vertexColors />
+          <RoadMaterial lit={newLook || !!ground} color={asGround(RUN_OFF_PAINT_COLOR, resolvedTheme)} vertexColors />
         </mesh>
       )}
 
-      {pitGeometry && (
-        <>
-          <mesh
-            geometry={pitGeometry.surface}
-            renderOrder={TRACK_RENDER_ORDER}
-            receiveShadow={newLook}
-          >
-            <RoadMaterial lit={newLook || !!ground} vertexColors color={asGround("#ffffff")} />
-          </mesh>
-          <mesh
-            geometry={pitGeometry.solids}
-            renderOrder={TRACK_PROP_RENDER_ORDER}
-            castShadow
-            receiveShadow
-          >
-            <meshStandardMaterial
-              vertexColors
-              color={asGround("#ffffff")}
-              roughness={0.8}
-              metalness={0.05}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <mesh geometry={pitGeometry.boards} renderOrder={TRACK_PROP_RENDER_ORDER}>
-            <meshStandardMaterial map={teamBoards} color={asGround("#ffffff")} roughness={0.7} />
-          </mesh>
-        </>
+      {pitLane && (
+        <PitLaneMesh pitLane={pitLane} curve={curve} halfWidth={halfWidth} theme={resolvedTheme} newLook={newLook} hasGround={!!ground} />
       )}
 
       {paved && kerbGeometry && (
@@ -1277,65 +841,15 @@ export default function TrackMesh({
         </mesh>
       )}
 
-      {barrierGeometry && lookBarriers && (
-        <mesh
-          geometry={barrierGeometry.wall}
-          renderOrder={TRACK_PROP_RENDER_ORDER}
-          castShadow
-          receiveShadow
-        >
-          {surveyedBarriers ? (
-            <meshMatcapMaterial
-              vertexColors
-              matcap={lookTextures?.daylight ?? null}
-              color={BAKED_MESH_COLORS[resolvedTheme].model}
-              side={THREE.DoubleSide}
-            />
-          ) : (
-            <meshStandardMaterial
-              vertexColors
-              roughness={0.7}
-              metalness={0.05}
-              side={THREE.DoubleSide}
-            />
-          )}
-        </mesh>
-      )}
-
-      {barrierGeometry?.tyres && lookBarriers && (
-        <mesh geometry={barrierGeometry.tyres} renderOrder={TRACK_PROP_RENDER_ORDER} castShadow>
-          <meshMatcapMaterial
-            map={lookTextures?.tyres ?? null}
-            matcap={lookTextures?.daylight ?? null}
-            color={BAKED_MESH_COLORS[resolvedTheme].model}
-          />
-        </mesh>
-      )}
-
-      {barrierGeometry && lookFences && (
-        <>
-          <mesh
-            geometry={barrierGeometry.frame}
-            renderOrder={TRACK_PROP_RENDER_ORDER}
-            castShadow
-          >
-            <meshStandardMaterial
-              color="#3a3e44"
-              roughness={0.6}
-              metalness={0.3}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <mesh geometry={barrierGeometry.wire} renderOrder={TRACK_PROP_RENDER_ORDER}>
-            <meshStandardMaterial
-              map={lookTextures?.fence ?? null}
-              transparent
-              depthWrite={false}
-              roughness={0.6}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        </>
+      {barrierGeometry && (
+        <BarrierMeshes
+          geometry={barrierGeometry}
+          textures={lookTextures}
+          theme={resolvedTheme}
+          isSurveyed={!!surveyedBarriers}
+          showWalls={lookBarriers}
+          showFences={lookFences}
+        />
       )}
 
       {/* A schematic outline of the map. On asphalt with kerbs it reads as a
@@ -1353,33 +867,6 @@ export default function TrackMesh({
         </lineSegments>
       )}
       </group>
-
-      <mesh geometry={startFinishGeometry} renderOrder={TRACK_OVERLAY_RENDER_ORDER}>
-        <meshBasicMaterial
-          key={paved ? "start-line" : "start-finish-checkered"}
-          vertexColors={!paved}
-          color={paved ? "#f2f4f7" : "#ffffff"}
-          side={THREE.DoubleSide}
-          depthTest
-          depthWrite={false}
-          toneMapped={false}
-        />
-      </mesh>
-
-      {startGridGeometry && (
-        <mesh
-          geometry={startGridGeometry}
-          renderOrder={TRACK_OVERLAY_RENDER_ORDER}
-        >
-          <meshBasicMaterial
-            vertexColors
-            side={THREE.DoubleSide}
-            depthTest
-            depthWrite={false}
-            toneMapped={false}
-          />
-        </mesh>
-      )}
 
       {raceView && (
         <>
@@ -1402,55 +889,17 @@ export default function TrackMesh({
         </>
       )}
 
-      {startLights && (
-        <>
-          <mesh geometry={startLights.panel} renderOrder={TRACK_PROP_RENDER_ORDER}>
-            <meshStandardMaterial
-              color="#0a0a0c"
-              roughness={0.55}
-              metalness={0.15}
-            />
-          </mesh>
-          <mesh geometry={startLights.lamps} renderOrder={TRACK_PROP_RENDER_ORDER}>
-            {[LAMP_ON_COLOR, LAMP_OFF_COLOR].map((color, index) => (
-              <meshBasicMaterial
-                key={color}
-                attach={`material-${index}`}
-                color={color}
-                side={THREE.DoubleSide}
-                toneMapped={false}
-              />
-            ))}
-          </mesh>
-        </>
-      )}
-
-      <mesh
-        geometry={startFinishGantryGeometry.posts}
-        renderOrder={TRACK_PROP_RENDER_ORDER}
-        castShadow
-      >
-        <meshStandardMaterial
-          color={pitLane?.gantry.color ?? "#050507"}
-          emissive="#000000"
-          emissiveIntensity={0}
-          roughness={0.48}
-          metalness={0.2}
-        />
-      </mesh>
-      <mesh
-        geometry={startFinishGantryGeometry.beam}
-        renderOrder={TRACK_PROP_RENDER_ORDER}
-        castShadow
-      >
-        <meshStandardMaterial
-          key={gantryBanner ? "banner" : "beam"}
-          map={gantryBanner}
-          vertexColors={!gantryBanner}
-          roughness={0.42}
-          metalness={0.12}
-        />
-      </mesh>
+      <StartLine
+        curve={curve}
+        atS={startFinishPlacement.s}
+        halfWidth={halfWidth}
+        markerHalfWidth={markerHalfWidth}
+        directionSign={directionSign}
+        pitLane={pitLane}
+        isPaved={paved}
+        isRace={raceView}
+        lit={startLightsLit}
+      />
 
       {paved &&
         HOARDINGS[feature.properties.id]?.map((hoarding) => (

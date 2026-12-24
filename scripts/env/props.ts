@@ -3,7 +3,6 @@
  * geometry (yachts along surveyed pontoons). Parametric shapes, or a named `.glb`.
  */
 
-import { readFile } from "node:fs/promises";
 
 import { Document, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";

@@ -414,7 +414,35 @@ this car stands now — rather than estimated from distance over speed.
 
 `hooks/use-race-simulation` owns the state and hands out two channels: a ref the scene
 reads every frame, and a snapshot the HUD re-renders from five times a second. The
-stepper runs inside the Canvas, where the frame clock is.
+stepper runs inside the Canvas, where the frame clock is. The step is the same in every
+quality setting: a coarser one runs a different race.
+
+## What a frame costs
+
+`auto` takes the light path on anything with a coarse pointer or a narrow screen: a still sea
+and fewer diorama buildings. `performance` takes it everywhere and drops the shadows and the
+extra pixels too. `quality` takes nothing away.
+
+`auto` also watches the frames while they follow one another: in a race, on a turning map and under
+a finger that moves the camera. Where half of them take over 18 ms it draws fewer pixels, 1.25 and then 1 to a CSS pixel instead of 1.5,
+and goes back for good if a step wins nothing, as on a phone held to 30 (`lib/pixel-ratio.ts`).
+
+Measured in a Monaco race on a Redmi Note 12 Pro+ (Mali-G68), at a pixel ratio of 1.5:
+
+- **The logarithmic depth buffer** halves the frame rate, 54 against 29, because a shader that
+  writes depth cannot be skipped by a depth test. It is on only where the browser gives fewer
+  than 24 bits of depth. Elsewhere the near plane backs off with the camera instead
+  (`camera-near-plane.tsx`).
+- **The cars** are the heaviest thing in the scene, 28 thousand triangles each and as many again
+  in the shadow map. `car-fleet.tsx` draws only those the camera sees, which took the rest: 59.
+- The painted façades, the sea, the ground and the anti-aliasing cost a race nothing that shows.
+- **The map of Monaco** is the heavier view: all of the city and a screen of sea, 33 frames at 1.5
+  pixels and 43 at 1. The sea's shader is ten of them. Reading its noise from a texture did not
+  help, the far water misses the cache, and neither did drawing it last: Mali already skips what is
+  covered.
+- **A blurred panel** over the canvas is blurred again on every frame: 46 frames against 65 with a
+  finger turning the map of Monaco at 1. `globals.css` takes the blur off touch screens, in every
+  quality.
 
 ## Elevation smoothing
 

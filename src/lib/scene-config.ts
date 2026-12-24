@@ -34,21 +34,16 @@ export function disposeGeometry(value: unknown) {
   }
 }
 
-export function canCreateWebGLContext(): boolean {
+/** Bits per pixel the browser gives WebGL for depth, or 0 when it gives no WebGL at all. */
+export function probeDepthBits(): number {
   try {
-    const canvas = document.createElement("canvas");
-    const context =
-      canvas.getContext("webgl2") ??
-      canvas.getContext("webgl") ??
-      canvas.getContext("experimental-webgl");
-    if (!context) return false;
-    const loseContext = (
-      context as WebGLRenderingContext | WebGL2RenderingContext
-    ).getExtension("WEBGL_lose_context");
-    loseContext?.loseContext();
-    return true;
+    const gl = document.createElement("canvas").getContext("webgl2");
+    if (!gl) return 0;
+    const bits = gl.getParameter(gl.DEPTH_BITS) as number;
+    gl.getExtension("WEBGL_lose_context")?.loseContext();
+    return bits;
   } catch {
-    return false;
+    return 0;
   }
 }
 

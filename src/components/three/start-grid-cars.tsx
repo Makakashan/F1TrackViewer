@@ -96,7 +96,6 @@ function GridFleet({
       position.y += surfaceRaise;
       handle.setCar(index, position, headingQuaternion(slot.forward, quaternion));
     });
-    handle.commit();
     // Placing cars writes instance matrices directly, which r3f cannot see.
     invalidate();
   }, [slots, surfaceRaise, url, invalidate, phase]);
@@ -120,7 +119,6 @@ function GridFleet({
       position.y += surfaceRaise;
       handle.setCar(car.index, position, quaternion);
     }
-    handle.commit();
   });
 
   return (

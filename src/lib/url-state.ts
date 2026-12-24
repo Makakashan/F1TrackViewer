@@ -225,7 +225,7 @@ export const useUrlState = create<UrlState>((set, get) => ({
     params.set("width", String(s.trackWidth));
     params.set("elevation", s.elevationEnabled ? "1" : "0");
 
-    if (s.cameraPreset && s.cameraPreset !== "reset") {
+    if (s.cameraPreset) {
       params.set("camera", s.cameraPreset);
     } else {
       params.delete("camera");

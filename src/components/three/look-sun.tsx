@@ -37,13 +37,15 @@ interface LookSunProps {
   bounce: string;
   /** The place's own light, which the knobs then turn up and down. */
   daylight?: Daylight;
+  /** Shadows are drawn; the light settings go without. */
+  casts: boolean;
 }
 
 /**
  * The spike's light: sky fill and one sun whose shadow box rides along with what the camera
  * is looking at and grows as it backs off, so one map is as sharp as the frame needs.
  */
-export default function LookSun({ latitude, bounce, daylight }: LookSunProps) {
+export default function LookSun({ latitude, bounce, daylight, casts }: LookSunProps) {
   const light = useRef<THREE.DirectionalLight>(null);
   const controls = useThree((state) => state.controls) as Targeted | null;
   const get = useThree((state) => state.get);
@@ -114,7 +116,7 @@ export default function LookSun({ latitude, bounce, daylight }: LookSunProps) {
       <hemisphereLight args={[daylight?.sky ?? "#d6e6ff", daylight?.bounce ?? bounce, skyIntensity * (daylight?.fill ?? 1)]} />
       <directionalLight
         ref={light}
-        castShadow
+        castShadow={casts}
         color={daylight?.sun ?? "#fff3e0"}
         intensity={sunIntensity}
         shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}

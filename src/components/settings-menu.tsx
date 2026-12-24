@@ -102,7 +102,7 @@ export function SettingsFields() {
               >
                 <Icon className="h-3.5 w-3.5" />
                 <span className="flex-1 text-left">
-                  {(t as any)[th.labelKey]}
+                  {t[th.labelKey]}
                 </span>
                 {theme === th.code && (
                   <Check className="h-3.5 w-3.5 text-primary" />
