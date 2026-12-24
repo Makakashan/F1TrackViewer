@@ -185,4 +185,88 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     grid: { poleSide: 1, boxes: 24 },
   },
+  // Metres off satellite imagery of April and June 2025. Whose garages are whose, off the FIA's own drawing:
+  // fia.com, 2025 British Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing".
+  "gb-1948": {
+    lane: [
+      { atM: -133, inner: 25.4, outer: 31.2 },
+      { atM: -122, inner: 25, outer: 33 },
+      { atM: -113, inner: 24.7, outer: 34.8 },
+      { atM: -69, inner: 23.7, outer: 33.3 },
+      { atM: -19, inner: 22, outer: 31.5 },
+      { atM: 31, inner: 19.5, outer: 29.7 },
+      { atM: 91, inner: 16.5, outer: 27.8 },
+      { atM: 131, inner: 15.5, outer: 26.5 },
+      { atM: 171, inner: 14.5, outer: 25.2 },
+      { atM: 211, inner: 13.2, outer: 23.9 },
+      { atM: 231, inner: 12.8, outer: 23.2 },
+      { atM: 234, inner: 12.8, outer: 17 },
+      { atM: 243, inner: 13.5, outer: 17.4 },
+      { atM: 256, inner: 16, outer: 20.5 },
+      { atM: 271, inner: 21.5, outer: 26.5 },
+      { atM: 281, inner: 24.5, outer: 31 },
+      { atM: 291, inner: 27, outer: 33.5 },
+      { atM: 311, inner: 30, outer: 35.3 },
+      { atM: 331, inner: 30.5, outer: 35.5 },
+      { atM: 351, inner: 29.5, outer: 34 },
+      { atM: 371, inner: 27.2, outer: 31 },
+      { atM: 391, inner: 23, outer: 27 },
+      { atM: 411, inner: 18, outer: 22.5 },
+      { atM: 431, inner: 12.5, outer: 17.5 },
+      { atM: 443, inner: 9.5, outer: 14.9 },
+      { atM: 451, inner: null, outer: 12.5 },
+      { atM: 466, inner: null, outer: 9.3 },
+      { atM: 481, inner: null, outer: 7.4 },
+      { atM: 485, inner: null, outer: null },
+    ],
+    // Straight on at Vale and behind Club, in a road of its own up to the building.
+    entry: {
+      points: [
+        [-691, 6.5], [-679, 8.8], [-666, 10.6], [-649, 12.7, -0.1], [-629, 16.6, -0.25], [-609, 20.3, -0.45],
+        [-589, 24, -0.45], [-569, 27, -0.4], [-549, 29.4, -0.4], [-529, 30.8, -0.4], [-500.7, 31.2, -0.5],
+        [-493.8, 32.9, -0.6], [-487, 37.8, -0.7], [-484.2, 45, -0.75], [-480.1, 55, -0.95], [-477, 65, -1],
+        [-475.6, 97.9, -1], [-165.9, 73.2, 0.25], [-161.3, 54.6], [-154.6, 41.9, -0.15], [-144.8, 33.2, -0.1],
+        [-133.5, 28.3], [-128, 28.2],
+      ],
+      widthM: 5.6,
+      mouth: [-696, -634],
+      open: true,
+    },
+    // The building stands at an angle to the road: 41 doors, of which the FIA and Pirelli have those between the rows.
+    garages: {
+      offsetM: [[-133, 35.4], [-109, 34.5], [31, 29.5], [240, 22.7]],
+      baysPerTeam: 3,
+      rows: [
+        { fromM: -65, toM: 7, teams: 3 },
+        { fromM: 20, toM: 92, teams: 3 },
+        { fromM: 97, toM: 145, teams: 2 },
+        { fromM: 166, toM: 214, teams: 2 },
+      ],
+    },
+    wall: { fromM: -133, toM: 251 },
+    grassIsland: true,
+    lines: [
+      // Entry: broken where cars cross it, then the safety car line.
+      { points: [[-694, 7.2], [-666, 7.2]], dashM: 1 },
+      { points: [[-666, -7.2], [-666, 7.2]] },
+      // Where the speed limit ends.
+      { points: [[242, 13.4], [242, 17.4]] },
+      // Exit: cars from the pits keep right of this one, up to the second safety car line.
+      { points: [[388, 23.6], [388, 27.4]] },
+      { points: [[392, 22.8], [392, 26.8]] },
+      { points: [[451, 7.2], [466, 4.5], [486, 2.5], [506, 2]] },
+      { points: [[506, -7.2], [506, 7.2]] },
+      { points: [[-131.5, 25.4], [-131.5, 31]] },
+    ],
+    finish: { atM: -131.5, fromM: -7, toM: 7 },
+    // A dark truss that spans the road and the grass, its lights over the middle.
+    gantry: {
+      atM: 19.8,
+      fromM: -14,
+      toM: 19,
+      color: "#3a3d42",
+      banner: { on: "truss", text: "QATAR AIRWAYS BRITISH GRAND PRIX", cloth: "#1c1d21", ink: "#f4f4f2" },
+    },
+    grid: { poleSide: -1, boxes: 31, setbackM: 0.8 },
+  },
 };

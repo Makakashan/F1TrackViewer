@@ -806,7 +806,7 @@ export default function TrackMesh({
       )}
 
       {pitLane && (
-        <PitLaneMesh pitLane={pitLane} curve={curve} halfWidth={halfWidth} theme={resolvedTheme} newLook={newLook} hasGround={!!ground} />
+        <PitLaneMesh pitLane={pitLane} curve={curve} halfWidth={halfWidth} theme={resolvedTheme} newLook={newLook} ground={ground} groundMaterial={vergeMaterial} />
       )}
 
       {paved && kerbGeometry && (

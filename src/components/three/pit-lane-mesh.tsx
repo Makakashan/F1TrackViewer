@@ -6,10 +6,12 @@ import * as THREE from "three";
 import RoadMaterial from "@/components/three/road-material";
 import { useDisposed } from "@/hooks/use-disposed";
 import { asGround } from "@/lib/env/diorama-palette";
+import type { GroundMap } from "@/lib/env/city-loader";
+import { drapeUv } from "@/lib/env/ground-paint";
 import { PIT_ORDER } from "@/lib/race/f1-teams";
 import { buildPitLaneGeometry, paintTeamBoards, type PitLane } from "@/lib/track/pit-lane";
 import type { HalfWidth } from "@/lib/track/track-geometry";
-import { TRACK_PROP_RENDER_ORDER, TRACK_RENDER_ORDER, TRACK_SURFACE_RAISE } from "@/lib/scene-config";
+import { TRACK_APRON_RENDER_ORDER, TRACK_PROP_RENDER_ORDER, TRACK_RENDER_ORDER, TRACK_SURFACE_RAISE } from "@/lib/scene-config";
 
 const PIT_TEAMS = PIT_ORDER.map(({ name, livery }) => ({ name, ...livery }));
 
@@ -20,23 +22,29 @@ export default function PitLaneMesh({
   halfWidth,
   theme,
   newLook,
-  hasGround,
+  ground,
+  groundMaterial,
 }: {
   pitLane: PitLane;
   curve: THREE.CatmullRomCurve3;
   halfWidth: HalfWidth;
   theme: "light" | "dark";
   newLook: boolean;
-  hasGround: boolean;
+  ground: GroundMap | undefined;
+  groundMaterial: THREE.Material | null;
 }) {
   const gl = useThree((state) => state.gl);
   const pitGeometry = useMemo(
-    () => buildPitLaneGeometry(pitLane, curve, halfWidth, TRACK_SURFACE_RAISE, PIT_TEAMS),
-    [pitLane, curve, halfWidth],
+    () => {
+      const built = buildPitLaneGeometry(pitLane, curve, halfWidth, TRACK_SURFACE_RAISE, PIT_TEAMS);
+      return { ...built, banks: built.banks && ground ? drapeUv(built.banks, ground) : null };
+    },
+    [pitLane, curve, halfWidth, ground],
   );
   useDisposed(pitGeometry.surface);
   useDisposed(pitGeometry.solids);
   useDisposed(pitGeometry.boards);
+  useDisposed(pitGeometry.banks);
 
   const teamBoards = useMemo(() => {
     const texture = paintTeamBoards(PIT_TEAMS);
@@ -47,12 +55,15 @@ export default function PitLaneMesh({
 
   return (
     <>
+      {pitGeometry.banks && groundMaterial && (
+        <mesh geometry={pitGeometry.banks} material={groundMaterial} renderOrder={TRACK_APRON_RENDER_ORDER} receiveShadow={newLook} />
+      )}
       <mesh
         geometry={pitGeometry.surface}
         renderOrder={TRACK_RENDER_ORDER}
         receiveShadow={newLook}
       >
-        <RoadMaterial lit={newLook || hasGround} vertexColors color={asGround("#ffffff", theme)} />
+        <RoadMaterial lit={newLook || !!ground} vertexColors color={asGround("#ffffff", theme)} />
       </mesh>
       <mesh
         geometry={pitGeometry.solids}

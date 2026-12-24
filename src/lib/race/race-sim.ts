@@ -1,7 +1,7 @@
 import { speedAt, ACCEL_G, BRAKING_G, type SpeedProfile } from "@/lib/race/speed-profile";
 import { racingLineOffsetAt, type RacingLine } from "@/lib/track/racing-line";
 import { seedFrom, randomFrom } from "@/lib/race/race-session";
-import { gridSetbackMeters, type GridSlot } from "@/lib/race/start-grid";
+import type { GridSlot } from "@/lib/race/start-grid";
 
 /** Twenty cars driving a lap. */
 
@@ -173,7 +173,7 @@ export function createRaceSim(setup: RaceSimSetup): RaceSimState {
     index,
     s: slot.s,
     prevS: slot.s,
-    distance: -gridSetbackMeters(slot.place),
+    distance: -slot.setbackM,
     speed: 0,
     lateral: slot.lateralOffset,
     line: racingLineOffsetAt(setup.racingLine, slot.s),
