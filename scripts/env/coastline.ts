@@ -24,6 +24,11 @@ const MIN_BASIN_M2 = 2_000;
 /** How far each side a segment looks for the raster's edge. */
 const AGREEMENT_STEPS_M = [3, 6, 10, 15];
 /**
+ * A stretch this short that the raster misses is still shore where it sees the line on both sides of it:
+ * rocks heaped against a quay and boats moored along it read as land.
+ */
+const MISSED_STRETCH_M = 40;
+/**
  * How far past a segment's span its endpoint vote counts. Further, two endpoint
  * votes meet on a curve that is no shoreline.
  */
@@ -109,26 +114,23 @@ function pushSegments(
   plane: ScenePlane,
   stats: CoastlineStats,
 ): void {
-  const kept: boolean[] = [];
-  for (let i = 0; i < points.length - 1; i++) {
+  const legs = points.slice(1).map(([bx, bz], i) => {
     const [ax, az] = points[i];
-    const [bx, bz] = points[i + 1];
     const length = Math.hypot(bx - ax, bz - az);
-    if (length < 0.5) {
-      kept.push(false);
-      continue;
-    }
-    const nx = -(bz - az) / length;
-    const nz = (bx - ax) / length;
-    const segment = { ax, az, bx, bz, nx: nx * sign, nz: nz * sign };
-    if (!agreesWithRaster(segment, field, plane)) {
-      stats.segmentsDropped++;
-      kept.push(false);
-      continue;
-    }
-    kept.push(true);
-    segments.push(segment);
-  }
+    const segment = { ax, az, bx, bz, nx: (-(bz - az) / length) * sign, nz: ((bx - ax) / length) * sign };
+    return { segment, length, seen: length >= 0.5 && agreesWithRaster(segment, field, plane) };
+  });
+  const isBridged = (i: number): boolean => {
+    const before = legs.slice(0, i).findLastIndex((leg) => leg.seen);
+    const after = legs.findIndex((leg, k) => k > i && leg.seen);
+    if (before < 0 || after < 0) return false;
+    return legs.slice(before + 1, after).reduce((sum, leg) => sum + leg.length, 0) <= MISSED_STRETCH_M;
+  };
+  const kept = legs.map((leg, i) => leg.length >= 0.5 && (leg.seen || isBridged(i)));
+  legs.forEach(({ segment, length }, i) => {
+    if (kept[i]) segments.push(segment);
+    else if (length >= 0.5) stats.segmentsDropped++;
+  });
   // A sharp joint between two kept legs is a corner the cut must honour.
   const turnAt = (i: number): void => {
     if (!kept[i - 1] || !kept[i]) return;

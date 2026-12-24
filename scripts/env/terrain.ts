@@ -42,14 +42,6 @@ export const SHORE_EDGE_MAX_M = 3;
  */
 export const WATER_CLEARANCE_M = 0.25;
 
-/**
- * How far the surveyed line may say "water" before the raster overrules it. A pier
- * meeting its quay punches a shallow false hole at the corner.
- */
-const SURVEYED_HOLE_M = 2.5;
-
-const RASTER_CONFIDENT_M = 8;
-
 /** How wet a node cleared for a deck reads. Any negative would do; this keeps the cut's interpolation sane. */
 const DECK_CLEARED_SCALAR_M = 2;
 
@@ -545,12 +537,7 @@ export function buildLandAt(
     // from where the ring is mapped. Keep only the deck.
     if (piers.clearsTerrain(x, z)) return -DECK_CLEARED_SCALAR_M;
     const surveyed = coast.signedDistance(x, z);
-    const raster = rasterShore.at(plane.lon(x), plane.lat(z));
-    const value = Number.isNaN(surveyed) ? raster : surveyed;
-    if (value < 0 && value > -SURVEYED_HOLE_M && raster > RASTER_CONFIDENT_M) {
-      return raster;
-    }
-    return value;
+    return Number.isNaN(surveyed) ? rasterShore.at(plane.lon(x), plane.lat(z)) : surveyed;
   };
 }
 
