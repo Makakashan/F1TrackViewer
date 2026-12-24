@@ -395,6 +395,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       { kind: "barrier", mesh: barriers },
       // Flat, ground-level and near the road, so they belong with the core.
       { kind: "pool", mesh: greenery.pools },
+      { kind: "pond", mesh: greenery.ponds },
       { kind: "pitch", mesh: greenery.pitches },
     ],
     city: [

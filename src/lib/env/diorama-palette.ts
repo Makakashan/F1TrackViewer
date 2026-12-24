@@ -24,6 +24,7 @@ export type BakedMeshKind =
   | "propDark"
   | "model"
   | "pool"
+  | "pond"
   | "pitch"
   | "plinth"
   | "boreRoad"
@@ -53,6 +54,8 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     prop: DIORAMA_COLORS.building,
     model: "#FFFFFF",
     pool: DIORAMA_COLORS.waterTop,
+    // Still water inland is green with weed.
+    pond: "#5F7D62",
     pitch: "#7BA562",
     // Barely green: a quarter of the way from ground to wood, enough to say "not pavement".
     park: "#CEDBD2",
@@ -80,6 +83,7 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     // A tint over the kit house's own vertex colour, not a colour of its own.
     model: "#96999D",
     pool: "#146282",
+    pond: "#33473A",
     pitch: "#4C6340",
     plinth: "#51565E",
     boreRoad: "#282C32",

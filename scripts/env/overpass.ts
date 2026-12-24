@@ -48,7 +48,7 @@ export interface BuildingWay {
 /** Somewhere green: a tree is a point, a tree row a line, a park an area. */
 export interface GreenWay {
   id: string;
-  kind: "tree" | "tree_row" | "wood" | "scrub" | "park" | "grass" | "pool" | "pitch" | "fountain";
+  kind: "tree" | "tree_row" | "wood" | "scrub" | "park" | "grass" | "pool" | "pond" | "pitch" | "fountain";
   /** One point for a tree, a polyline for a row, a closed ring for an area. */
   points: [number, number][];
 }

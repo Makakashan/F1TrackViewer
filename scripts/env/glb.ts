@@ -66,7 +66,7 @@ export async function writeGlb(
     const material = document
       .createMaterial(kind)
       .setBaseColorFactor(srgbToLinear(MESH_COLOR[kind]))
-      .setRoughnessFactor(kind === "water" ? WATER_ROUGHNESS : 0.95)
+      .setRoughnessFactor(kind === "water" || kind === "pond" ? WATER_ROUGHNESS : 0.95)
       .setMetallicFactor(0)
       .setDoubleSided(false);
     // Lit from within: nothing else reaches it under a roof.

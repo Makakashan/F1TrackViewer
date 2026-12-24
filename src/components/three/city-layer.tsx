@@ -141,7 +141,7 @@ function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { he
  * Meshes that z-fight with the ground: the ones that lie *on* it, and the
  * plinth's wall, which the seabed's edge meets in its own plane.
  */
-const DECAL_MESHES = new Set(["park", "pool", "pitch", "plinth"]);
+const DECAL_MESHES = new Set(["park", "pool", "pond", "pitch", "plinth"]);
 
 /**
  * `polygonOffset` instead of lifting the geometry: decals sit 0.12 m up, under the
