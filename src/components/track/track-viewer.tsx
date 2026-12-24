@@ -301,7 +301,9 @@ export default function TrackViewer({
               keeps it out of the surface itself. */}
           {terrainOnly && <CameraTargetReadout onChange={writeTarget} />}
           <CameraNearPlane nearestM={nearestM} />
-          {qualityMode === "auto" && isAlwaysMoving && <PixelRatioWatch watch={ratioWatch} onChange={setPixelRatio} />}
+          {qualityMode === "auto" && (
+            <PixelRatioWatch watch={ratioWatch} isAlwaysMoving={isAlwaysMoving} onChange={setPixelRatio} />
+          )}
           <OrbitControls
             makeDefault
             enableDamping

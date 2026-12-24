@@ -423,8 +423,8 @@ quality setting: a coarser one runs a different race.
 and fewer diorama buildings. `performance` takes it everywhere and drops the shadows and the
 extra pixels too. `quality` takes nothing away.
 
-`auto` also watches the frames while every one is drawn, in a race or on a turning map. Where
-half of them take over 25 ms it draws fewer pixels, 1.25 and then 1 to a CSS pixel instead of 1.5,
+`auto` also watches the frames while they follow one another: in a race, on a turning map and under
+a finger that moves the camera. Where half of them take over 18 ms it draws fewer pixels, 1.25 and then 1 to a CSS pixel instead of 1.5,
 and goes back for good if a step wins nothing, as on a phone held to 30 (`lib/pixel-ratio.ts`).
 
 Measured in a Monaco race on a Redmi Note 12 Pro+ (Mali-G68), at a pixel ratio of 1.5:

@@ -1,8 +1,8 @@
 /** Pixels drawn to a CSS pixel, sharpest first. */
 export const PIXEL_RATIOS = [1.5, 1.25, 1];
 
-/** Slower than 40 frames a second, a moving picture gains more from frames than from sharpness. */
-const SLOW_MS = 25;
+/** Slower than 55 frames a second, a picture under a finger gains more from frames than from sharpness. */
+const SLOW_MS = 18;
 /** Frames a verdict is given on, by their median: a belt of the city landing is one long frame, not a slow phone. */
 const WINDOW = 60;
 /** The frames after a change resize the buffers and say nothing about the picture. */

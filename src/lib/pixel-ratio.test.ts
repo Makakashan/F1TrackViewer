@@ -20,7 +20,7 @@ describe("the pixel ratio follows the frame rate", () => {
   });
 
   test("a slow one gives it up a step at a time, and no further than it must", () => {
-    expect(run((ratio) => 14 * ratio ** 2)).toEqual([1.25]);
+    expect(run((ratio) => 11 * ratio ** 2)).toEqual([1.25]);
     expect(run((ratio) => 20 * ratio ** 2)).toEqual([1.25, 1]);
   });
 
