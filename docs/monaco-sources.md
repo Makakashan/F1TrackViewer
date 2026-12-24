@@ -86,6 +86,9 @@ at the narrow fingers, 18 to 46 m at the wide jetties and along the north quay. 
 where is not real, nor which has a mast: about one in six at the fingers and one in fourteen of the
 yachts, by the look of the pictures. The crowns and boulders on the slopes are noise.
 
+The boulders round the bulge at the pool entry, the lay-by and the walk inside them, and the boats along
+the quay before it: Esri World Imagery. The size of the boulders is by eye.
+
 ### Trees
 
 In the town they stand where IGN's LiDAR HD height over ground (the MNH layer the buildings are measured
