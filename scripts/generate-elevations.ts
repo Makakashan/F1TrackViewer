@@ -4,7 +4,8 @@ import {
   fetchElevations,
   fetchElevationsFromOpenTopoData,
 } from "../src/lib/track/elevation-api";
-import type { CircuitGeoJSON, CircuitLocation } from "../src/lib/f1-circuits";
+import { readCircuitGeoJson } from "./circuit-geojson";
+import type { CircuitLocation } from "../src/lib/f1-circuits";
 
 const RAW_BASE =
   "https://raw.githubusercontent.com/bacinger/f1-circuits/master";
@@ -51,9 +52,8 @@ async function main() {
     : circuits;
 
   for (const circuit of selectedCircuits) {
-    const geojson = await fetchJson<CircuitGeoJSON>(
-      `${RAW_BASE}/circuits/${circuit.id}.geojson`,
-    );
+    const geojson = await readCircuitGeoJson(circuit.id);
+    if (!geojson) continue; // the app does not ship it
     const coords = geojson.features[0]?.geometry.coordinates ?? [];
     const elevations =
       provider === "opentopodata"

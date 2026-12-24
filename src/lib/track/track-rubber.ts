@@ -18,7 +18,6 @@ export function buildRubberGeometry(
   raise: number,
   /** The way the cars drive the curve; `poseAt` flips `across` by it, so the band must too. */
   directionSign: number,
-  hiddenAt?: (s: number) => boolean,
 ): THREE.BufferGeometry | null {
   const profile = sampleCurvature(curve, samples);
   if (!profile) return null;
@@ -52,7 +51,6 @@ export function buildRubberGeometry(
   };
 
   for (let i = 0; i < n; i++) {
-    if (hiddenAt?.((i + 0.5) / n)) continue;
     const j = i + 1;
     // Two quads per station, fading to nothing at both edges.
     for (const edge of [-BAND_HALF_WIDTH_M, BAND_HALF_WIDTH_M]) {

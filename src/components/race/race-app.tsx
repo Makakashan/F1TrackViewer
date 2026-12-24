@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
+import TrackViewer from "@/components/track/lazy-track-viewer";
 import { Globe2, LayoutDashboard, LogOut, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand";
@@ -12,6 +12,7 @@ import { useCircuits } from "@/hooks/use-circuits";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTrackData } from "@/hooks/use-track-data";
 import { useCircuitScene } from "@/hooks/use-circuit-scene";
+import { useUrlSync } from "@/hooks/use-url-sync";
 import { useRaceSimulation } from "@/hooks/use-race-simulation";
 import { raceGridOrder, raceLapCount, raceTyreChoices } from "@/lib/race/race-session";
 import { useUrlState } from "@/lib/url-state";
@@ -34,16 +35,6 @@ import { HudEditOverlay, HudSlot } from "@/components/race/hud-editor";
 import { HudEditToolbar, HudListPanel } from "@/components/race/hud-edit-panels";
 import { anchorOrigin, useHudLayout } from "@/lib/race/hud-layout";
 
-const TrackViewer = dynamic(() => import("@/components/track/track-viewer"), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-full w-full items-center justify-center bg-background text-muted-foreground">
-      <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-      Loading Three.js…
-    </div>
-  ),
-});
-
 /** Race mode: the circuit as it looks on a race weekend, with the HUD a race needs, and — for now. */
 export default function RaceApp() {
   const { t, resolvedTheme } = useAppPref();
@@ -52,7 +43,6 @@ export default function RaceApp() {
   const isMobile = useIsMobile();
 
   const {
-    track: urlTrack,
     trackWidth,
     elevationEnabled,
     environmentEnabled,
@@ -60,14 +50,11 @@ export default function RaceApp() {
     realWidthEnabled,
     qualityMode,
     editMode,
-    hydrated,
     setEnvironmentEnabled: setUrlEnvironmentEnabled,
     setEnvironmentTerrain: setUrlEnvironmentTerrain,
     setRealWidthEnabled: setUrlRealWidthEnabled,
     setQualityMode: setUrlQualityMode,
     setRaceMode,
-    hydrate,
-    syncUrl,
   } = useUrlState();
 
   const { geojson, loadingTrack, elevations } = useTrackData(
@@ -87,7 +74,7 @@ export default function RaceApp() {
     setSelectedDriver(index);
     setCameraFollow(true);
   }, []);
-  const race = useRaceSimulation(qualityMode === "performance");
+  const race = useRaceSimulation();
   const lookCity = useLookLab((s) => s.city);
 
   const hud = useHudLayout((s) => s.layout);
@@ -157,57 +144,13 @@ export default function RaceApp() {
     Math.max(totalLaps, 1),
   );
 
-  // URL state, same contract as the viewer shell
-  const didHydrate = useRef(false);
-  useEffect(() => {
-    if (didHydrate.current) return;
-    didHydrate.current = true;
-    hydrate(circuits);
-  }, [circuits, hydrate]);
-
-  useEffect(() => {
-    if (!hydrated || !selectedId) return;
-    syncUrl({
-      environmentBundleAvailable: !!environmentAvailable,
-      widthProfileAvailable: !!widthProfile,
-    });
-  }, [
-    hydrated,
+  useUrlSync({
+    circuits,
     selectedId,
-    trackWidth,
-    elevationEnabled,
-    environmentEnabled,
-    environmentTerrain,
-    realWidthEnabled,
-    qualityMode,
-    editMode,
-    environmentAvailable,
-    widthProfile,
-    syncUrl,
-  ]);
-
-  const didApplyUrlTrack = useRef(false);
-  useEffect(() => {
-    if (didApplyUrlTrack.current) return;
-    if (!circuits.length || !hydrated) return;
-    didApplyUrlTrack.current = true;
-    if (!urlTrack || selectedId === urlTrack) return;
-    if (!circuits.some((c) => c.id === urlTrack)) return;
-    const timer = window.setTimeout(() => onSelect(urlTrack), 0);
-    return () => window.clearTimeout(timer);
-  }, [circuits, hydrated, onSelect, selectedId, urlTrack]);
-
-  useEffect(() => {
-    if (selectedId && environmentAvailable === false && environmentEnabled) {
-      const timer = window.setTimeout(() => setUrlEnvironmentEnabled(false), 0);
-      return () => window.clearTimeout(timer);
-    }
-  }, [
-    environmentAvailable,
-    environmentEnabled,
-    selectedId,
-    setUrlEnvironmentEnabled,
-  ]);
+    onSelect,
+    environmentAvailable: !!environmentAvailable,
+    widthProfileAvailable: !!widthProfile,
+  });
 
   const exitRace = useCallback(() => {
     race.reset();
@@ -360,7 +303,7 @@ export default function RaceApp() {
             onClick={handleBackToGlobe}
           >
             <Globe2 className="h-4 w-4" />
-            <span className="hidden sm:inline">Earth</span>
+            <span className="hidden sm:inline">{t.earth}</span>
           </Button>
           <Button variant="outline" size="sm" className="gap-2" onClick={exitRace}>
             <LogOut className="h-4 w-4" />

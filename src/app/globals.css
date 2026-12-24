@@ -150,3 +150,16 @@
   background-color: var(--muted-foreground);
 }
 
+/* A blurred panel makes a phone blur the 3D view under it again on every frame, for a third of its
+   frame rate. Panels there are closer to solid instead. */
+@media (pointer: coarse) {
+  *,
+  ::before,
+  ::after {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .bg-background\/80 {
+    background-color: color-mix(in oklab, var(--background) 92%, transparent);
+  }
+}

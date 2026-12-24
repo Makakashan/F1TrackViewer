@@ -3,6 +3,7 @@
  * two grid samples, so the mapped ring is extruded instead of cut into terrain.
  */
 
+import { buildCoastline } from "./coastline";
 import type { HeightField } from "./heightfield";
 import type { ShoreWay } from "./overpass";
 import type { ScenePlane } from "./plane";
@@ -166,8 +167,9 @@ export function buildPiers(
   // Everything that is not a pier is a surveyed shore: the coast, the quays,
   // the basin outlines. A deck's halo stops where one of those begins.
   const shore: { ax: number; az: number; bx: number; bz: number }[] = [];
-  for (const way of ways) {
-    if (way.kind === "pier" || way.kind === "breakwater") continue;
+  const shoreWays = ways.filter(({ kind }) => kind !== "pier" && kind !== "breakwater");
+  const shoreline = buildCoastline(shoreWays, field, plane);
+  for (const way of shoreWays) {
     const points = way.points.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
     for (let i = 0; i < points.length - 1; i++) {
       shore.push({ ax: points[i].x, az: points[i].z, bx: points[i + 1].x, bz: points[i + 1].z });
@@ -222,18 +224,24 @@ export function buildPiers(
     };
   };
 
-  const deckSegments = result.decks.flatMap((deck) =>
-    deck.ring.map((point, i) => {
-      const next = deck.ring[(i + 1) % deck.ring.length];
-      return { ax: point.x, az: point.z, bx: next.x, bz: next.z };
-    }),
-  );
-  const toDeck = index(deckSegments, QUAY_SEARCH_M);
+  const toDeck = (kind: PierDeck["kind"]) =>
+    index(
+      result.decks.filter((deck) => deck.kind === kind).flatMap(({ ring }) =>
+        ring.map((point, i) => {
+          const next = ring[(i + 1) % ring.length];
+          return { ax: point.x, az: point.z, bx: next.x, bz: next.z };
+        }),
+      ),
+      QUAY_SEARCH_M,
+    );
+  const [toPier, toBreakwater] = [toDeck("pier"), toDeck("breakwater")];
   const toShore = index(shore, QUAY_SEARCH_M);
 
   result.clearsTerrain = (x: number, z: number): boolean => {
-    const deck = toDeck(x, z);
-    return deck <= DECK_CLEAR_M && deck < toShore(x, z);
+    const [pier, breakwater, quay] = [toPier(x, z), toBreakwater(x, z), toShore(x, z)];
+    if (breakwater <= DECK_CLEAR_M && breakwater < quay) return true;
+    // Behind the shore's own line it is the quay the pier is moored to.
+    return pier <= DECK_CLEAR_M && pier < quay && !(shoreline.signedDistance(x, z) > 0);
   };
 
   return result;

@@ -27,7 +27,7 @@ export interface ReachLimit {
 }
 
 /** Caps how fast `values` may change from one sample to the next, round the closed lap. */
-function limitSlope(values: Float32Array, step: number): Float32Array {
+export function limitSlope(values: ArrayLike<number>, step: number): Float32Array {
   const n = values.length;
   const out = Float32Array.from(values);
   // Twice each way: a closed lap has no first sample for one pass to start from.
@@ -93,13 +93,31 @@ export function sampleReachLimit(
   };
 }
 
-/** The limit at a normalized arc position, taking the tighter of the two samples around it. */
+/** Room for a verge on each side, sampled evenly round the lap, in metres from the centreline. */
+export interface VergeRoom {
+  plus: number[];
+  minus: number[];
+}
+
+/** The limit for what lies beside the road: the road's own, and the room the town leaves. */
+export function withVergeRoom(limit: ReachLimit, verge: VergeRoom | null | undefined): ReachLimit {
+  if (!verge) return limit;
+  const room = { samples: verge.plus.length, plus: Float32Array.from(verge.plus), minus: Float32Array.from(verge.minus) };
+  const tighter = (values: Float32Array, sign: number) =>
+    values.map((value, i) => Math.min(value, reachLimitAt(room, i / limit.samples, sign)));
+  return { samples: limit.samples, plus: tighter(limit.plus, 1), minus: tighter(limit.minus, -1) };
+}
+
+/** The limit at a normalized arc position. Eased between samples: a step in it is a tooth in the road's edge. */
 export function reachLimitAt(limit: ReachLimit, s: number, sign: number): number {
   const values = sign > 0 ? limit.plus : limit.minus;
   const n = values.length;
   if (n === 0) return Infinity;
-  const i = Math.floor((((s % 1) + 1) % 1) * n);
-  return Math.min(values[i % n], values[(i + 1) % n]);
+  const at = (((s % 1) + 1) % 1) * n;
+  const i = Math.floor(at);
+  const from = values[i % n];
+  const to = values[(i + 1) % n];
+  return from === to ? from : from + (to - from) * (at - i);
 }
 
 /** The half width a ribbon can have without folding or landing on another leg; untouched elsewhere. */

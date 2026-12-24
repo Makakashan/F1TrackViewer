@@ -16,7 +16,6 @@ export function useTrackData(
 	});
 	const [loadingTrack, setLoadingTrack] = useState(false);
 	const [elevations, setElevations] = useState<number[] | null>(null);
-	const [loadingElevations, setLoadingElevations] = useState(false);
 	const [geojson, setGeojson] = useState<CircuitGeoJSON | null>(null);
 
 	useEffect(() => {
@@ -25,7 +24,6 @@ export function useTrackData(
 		let retryTimer: ReturnType<typeof setTimeout> | null = null;
 		// eslint-disable-next-line react-hooks/set-state-in-effect
 		setLoadingTrack(true);
-		setLoadingElevations(true);
 		setElevations(null);
 		setError(null);
 
@@ -33,18 +31,15 @@ export function useTrackData(
 			coords: [number, number][],
 			attempt: number,
 		) {
-			setLoadingElevations(true);
 			const result = await fetchElevations(coords, selectedId!);
 			if (cancelled) return;
 
 			if (result !== null) {
 				setElevations(result);
-				setLoadingElevations(false);
 				return;
 			}
 
 			setElevations([]);
-			setLoadingElevations(false);
 
 			const delay = ELEVATION_RETRY_DELAYS_MS[attempt];
 			if (delay == null) return;
@@ -64,7 +59,6 @@ export function useTrackData(
 			.catch((e) => {
 				if (!cancelled) {
 					setError(`${tRef.current.errLoadTrack} ${selectedId}: ${String(e)}`);
-					setLoadingElevations(false);
 				}
 			})
 			.finally(() => {
@@ -76,5 +70,5 @@ export function useTrackData(
 			if (retryTimer) clearTimeout(retryTimer);
 		};
 	}, [selectedId]);
-	return { geojson, loadingTrack, elevations, loadingElevations };
+	return { geojson, loadingTrack, elevations };
 }

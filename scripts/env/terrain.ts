@@ -2,21 +2,22 @@
 
 import { DEFAULT_HALF_WIDTH_M as RIBBON_HALF_WIDTH_M } from "../../src/lib/track/track-geometry";
 import { BELT_CELL_M, BELT_ORDER, beltAtDistance, type Belt, type Corridor } from "./belts";
-import { DEFAULT_VERGE_M, type HeightField } from "./heightfield";
+import { DEFAULT_TRACK_HALF_WIDTH_M, DEFAULT_VERGE_M, type HeightField } from "./heightfield";
 import { addFlatQuad, createMesh, GridMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
+import { benchEdges, benchLevelAt, type Benches } from "./benches";
 import type { Breaklines } from "./breaklines";
+import { pointInPolygon } from "./overrides";
 import cdt2d from "cdt2d";
-import { clipToCell, type Ribbon } from "./ribbon";
+import { ShapeUtils, Vector2 } from "three";
+import { clipToCell, type Ribbon, type RibbonPoint } from "./ribbon";
 import { SHORE_LIP_M, splitsOnMain, type Ground } from "./ground";
 import type { PierResult } from "./piers";
 import type { Coastline } from "./coastline";
 import { buildShoreDistance } from "./shore-distance";
-import type { PortalHollow } from "./portals";
+import type { GalleryHollow } from "./gallery";
 import { extrude } from "./buildings";
 
-/** Half the racing surface where no width profile exists. */
-export const DEFAULT_TRACK_HALF_WIDTH_M = 6;
 
 /** How far a terrain edge drops where its neighbour is missing, to hide the seam. */
 const SKIRT_M = 3;
@@ -41,14 +42,6 @@ export const SHORE_EDGE_MAX_M = 3;
  * with the water as the camera moves.
  */
 export const WATER_CLEARANCE_M = 0.25;
-
-/**
- * How far the surveyed line may say "water" before the raster overrules it. A pier
- * meeting its quay punches a shallow false hole at the corner.
- */
-const SURVEYED_HOLE_M = 2.5;
-
-const RASTER_CONFIDENT_M = 8;
 
 /** How wet a node cleared for a deck reads. Any negative would do; this keeps the cut's interpolation sane. */
 const DECK_CLEARED_SCALAR_M = 2;
@@ -409,15 +402,20 @@ const TERRAIN_CREASE_DEG = 15;
 /** The road's own ground. A tunnel's hill is not level across, so the vault is left out. */
 const ROAD_HELD_M = DEFAULT_TRACK_HALF_WIDTH_M + DEFAULT_VERGE_M;
 /**
- * The road level at a node, or NaN off it. Banks left under the ribbon poked through the tarmac.
+ * The level of the lap or a street at a node, or NaN off them. Banks left under the ribbon poked
+ * through the tarmac.
  */
 export function roadLevel(
   corridor: Corridor,
   field: HeightField,
   plane: ScenePlane,
   buried: (x: number, z: number) => boolean,
-): (x: number, z: number) => number {
-  return (x, z) => {
+  benches: Benches,
+): (x: number, z: number, belt: Belt) => number {
+  return (x, z, belt) => {
+    // The far belt's cell is wider than a street.
+    const bench = belt === "far" ? null : benches.at(x, z);
+    if (bench && bench.insideM > 0) return bench.level;
     const { distanceM, footX, footZ } = corridor.measure(x, z);
     if (distanceM > ROAD_HELD_M) return Number.NaN;
     const here = field.heightAt(plane.lon(x), plane.lat(z));
@@ -446,14 +444,23 @@ export function atSurveyedWall(
 /** Faces flatter than this count toward a vertex's light; steeper ones are a step, a skirt or a wall. */
 const LIT_FACE_MIN_NY = 0.3;
 /** Passes of averaging each lit place's normal with its neighbours'. */
-const LIGHT_SMOOTH_PASSES = 3;
+const LIGHT_SMOOTH_PASSES = 4;
+
+/** How a vertex takes its light: as its own faces have it, from the faces around it, or that on a bench's edge. */
+const OWN_LIGHT = 0;
+const LIT_AROUND = 1;
+const ON_BENCH = 2;
+/** A face between bench vertices this flat is the bench itself, and its light is its own. */
+const BENCH_MIN_NY = 0.95;
+/** A bank's faces count down to a wall, short of one that is quite upright. */
+const BANK_MIN_NY = 0.02;
 
 /** Area-weighted normals summed across belts, so both sides of a seam light the same. */
 function smoothLight(parts: [Mesh, Uint8Array][]): void {
   const key = (x: number, z: number) => `${Math.round(x * 100)},${Math.round(z * 100)}`;
   const sums = new Map<string, [number, number, number]>();
   const neighbours = new Map<string, Set<string>>();
-  for (const [mesh] of parts) {
+  for (const [mesh, lit] of parts) {
     const p = mesh.positions;
     for (let t = 0; t < mesh.indices.length; t += 3) {
       const [a, b, c] = [mesh.indices[t], mesh.indices[t + 1], mesh.indices[t + 2]];
@@ -464,7 +471,9 @@ function smoothLight(parts: [Mesh, Uint8Array][]): void {
       if (length < 1e-9) continue;
       // Wound either way, the ground faces up.
       if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; }
-      if (ny / length < LIT_FACE_MIN_NY) continue;
+      const onBench = [a, b, c].filter((v) => lit[v] === ON_BENCH).length;
+      if (onBench === 3 && ny / length > BENCH_MIN_NY) continue;
+      if (ny / length < (onBench ? BANK_MIN_NY : LIT_FACE_MIN_NY)) continue;
       if (Math.max(p[a * 3 + 1], p[b * 3 + 1], p[c * 3 + 1]) < 0) continue;
       const keys = [a, b, c].map((v) => key(p[v * 3], p[v * 3 + 2]));
       for (let i = 0; i < 3; i++) {
@@ -502,7 +511,8 @@ function smoothLight(parts: [Mesh, Uint8Array][]): void {
   for (const [mesh, lit] of parts) {
     const p = mesh.positions;
     for (let v = 0; v < lit.length; v++) {
-      if (!lit[v] || p[v * 3 + 1] < 0) continue;
+      if (lit[v] === OWN_LIGHT || p[v * 3 + 1] < 0) continue;
+      if (lit[v] === ON_BENCH && mesh.normals[v * 3 + 1] > BENCH_MIN_NY) continue;
       const normal = normals.get(key(p[v * 3], p[v * 3 + 2]));
       if (normal) [mesh.normals[v * 3], mesh.normals[v * 3 + 1], mesh.normals[v * 3 + 2]] = normal;
     }
@@ -528,12 +538,7 @@ export function buildLandAt(
     // from where the ring is mapped. Keep only the deck.
     if (piers.clearsTerrain(x, z)) return -DECK_CLEARED_SCALAR_M;
     const surveyed = coast.signedDistance(x, z);
-    const raster = rasterShore.at(plane.lon(x), plane.lat(z));
-    const value = Number.isNaN(surveyed) ? raster : surveyed;
-    if (value < 0 && value > -SURVEYED_HOLE_M && raster > RASTER_CONFIDENT_M) {
-      return raster;
-    }
-    return value;
+    return Number.isNaN(surveyed) ? rasterShore.at(plane.lon(x), plane.lat(z)) : surveyed;
   };
 }
 
@@ -545,10 +550,14 @@ export function bakeTerrain(
   rawScalarAt: (x: number, z: number) => number,
   /** Sharp turns of the surveyed line: the lip routes through these. */
   corners: { x: number; z: number }[],
-  hollow: PortalHollow,
+  hollow: GalleryHollow,
   breaklines: Breaklines,
   /** Where the viewer draws the road; its edges are edges of the core belt's mesh. */
   ribbon: Ribbon | null,
+  /** Closed rings with no ground in them: a ramp stands there instead. */
+  cuts: RibbonPoint[][],
+  /** Streets cut level into the slope; their edges are edges of the mesh too. */
+  benches: Benches,
 ): TerrainResult {
   let conformed = 0;
   let worstConform = 0;
@@ -556,6 +565,8 @@ export function bakeTerrain(
   let conformOver1 = 0;
   let conformOver2 = 0;
   let holesFilled = 0;
+  const rings = cuts.map((ring) => ring.map(({ x, z }): [number, number] => [x, z]));
+  const inCut = (x: number, z: number) => rings.some((ring) => pointInPolygon(x, z, ring));
   const meshes = {} as Record<Belt, Mesh>;
   const litByBelt = {} as Record<Belt, Uint8Array>;
   const plinth = createMesh();
@@ -598,6 +609,8 @@ export function bakeTerrain(
     return 0;
   };
 
+  const landScalarAt = (x: number, z: number): number => ponds.overrideAt(x, z) || rawScalarAt(x, z);
+
   /** Metres from the shoreline at a belt's node: positive on land. */
   const landCache = {} as Record<Belt, Map<number, number>>;
   const landOn = (belt: Belt, row: number, col: number): number => {
@@ -606,9 +619,7 @@ export function bakeTerrain(
     const cached = cache.get(key);
     if (cached !== undefined) return cached;
     const cell = BELT_CELL_M[belt];
-    const x = minX + col * cell;
-    const z = minZ + row * cell;
-    const value = ponds.overrideAt(x, z) || rawScalarAt(x, z);
+    const value = landScalarAt(minX + col * cell, minZ + row * cell);
     cache.set(key, value);
     return value;
   };
@@ -715,8 +726,8 @@ export function bakeTerrain(
     // grid splits on its diagonal cannot hold an edge that runs through it, and
     // the hillside beside the road ramped onto the tarmac within one cell.
     const roadInCell = new Map<number, number[][]>();
-    if (ribbon && belt === "core") {
-      for (const edge of ribbon.edges) {
+    if (belt === "core") {
+      for (const edge of [...(ribbon?.edges ?? []), ...cuts]) {
         for (let i = 1; i < edge.length; i++) {
           const a = edge[i - 1];
           const b = edge[i];
@@ -766,7 +777,15 @@ export function bakeTerrain(
         for (const [cx, cz, id] of corners) {
           if (Math.abs(cx - x) < 0.05 && Math.abs(cz - z) < 0.05) return addLocal(cx, cz, id);
         }
-        return addLocal(x, z, roadVertex(x, y, z));
+        return addLocal(x, z, roadVertex(x, blocks.conformsAt(x, z) ? onRim(x, z) : y, z));
+      };
+      // On a seam the point lies on the line between the corners, which is where the other belt has it.
+      const onRim = (x: number, z: number): number => {
+        const y = (corner: number) => grid.mesh.positions[corners[corner][2] * 3 + 1];
+        const [u, v] = [(x - x0) / cell, (z - z0) / cell];
+        const isUpright = Math.min(u, 1 - u) < Math.min(v, 1 - v);
+        const [from, to, t] = isUpright ? (u < 0.5 ? [0, 1, v] : [3, 2, v]) : v < 0.5 ? [0, 3, u] : [1, 2, u];
+        return y(from) + (y(to) - y(from)) * t;
       };
       const addLocal = (x: number, z: number, id: number): number => {
         const found = ids.indexOf(id);
@@ -807,6 +826,7 @@ export function bakeTerrain(
           (points[b][0] - points[a][0]) * (points[c][1] - points[a][1])
           - (points[b][1] - points[a][1]) * (points[c][0] - points[a][0]);
         if (Math.abs(area) < 1e-9) continue;
+        if (inCut((points[a][0] + points[b][0] + points[c][0]) / 3, (points[a][1] + points[b][1] + points[c][1]) / 3)) continue;
         // The grid's own winding, (x0,z0) → (x0,z1) → (x1,z1), is negative here.
         if (area < 0) grid.triangle(ids[a], ids[b], ids[c]);
         else grid.triangle(ids[a], ids[c], ids[b]);
@@ -814,48 +834,80 @@ export function bakeTerrain(
       return true;
     };
 
-    /** Sharp surveyed corners by the cell that holds them, so the lip can miter through them. */
+    /**
+     * Sharp surveyed corners by the cell whose lip miters through them: the one that holds the corner, or the
+     * nearest the shore crosses where only the corner's tip reaches into the next.
+     */
     const cornerCells = new Map<number, { x: number; z: number }[]>();
+    const isShoreCell = (row: number, col: number): boolean => {
+      const dry = landOn(belt, row, col) > 0;
+      return [[1, 0], [1, 1], [0, 1]].some(([dr, dc]) => landOn(belt, row + dr, col + dc) > 0 !== dry);
+    };
     for (const corner of corners) {
-      const key = Math.floor((corner.z - minZ) / cell) * (cols + 2) + Math.floor((corner.x - minX) / cell);
-      const list = cornerCells.get(key);
+      const atRow = (corner.z - minZ) / cell;
+      const atCol = (corner.x - minX) / cell;
+      let nearest = { away: 0.5, key: -1 };
+      for (let row = Math.floor(atRow) - 1; row <= atRow + 1; row++) {
+        for (let col = Math.floor(atCol) - 1; col <= atCol + 1; col++) {
+          const away = Math.hypot(
+            Math.max(row - atRow, 0, atRow - row - 1),
+            Math.max(col - atCol, 0, atCol - col - 1),
+          );
+          if (away < nearest.away && isShoreCell(row, col)) nearest = { away, key: row * (cols + 2) + col };
+        }
+      }
+      if (nearest.key < 0) continue;
+      const list = cornerCells.get(nearest.key);
       if (list) list.push(corner);
-      else cornerCells.set(key, [corner]);
+      else cornerCells.set(nearest.key, [corner]);
     }
     /** Keys for the vertices a surveyed corner adds, clear of every other kind's. */
     const CORNER_VERTEX_KEY = 3e12;
-    /** How far in from its cell's edges a corner has to be: one on an edge would leave the neighbour's edge straight. */
+    /** How far in from its cell's edges a corner is kept: one on an edge would leave the neighbour's edge straight. */
     const CORNER_MARGIN_M = 0.25;
     /**
-     * The surveyed corner nearest a cell's lip. Without it the lip cuts the corner and leaves a
-     * tooth.
+     * The surveyed corners a cell's lip turns at, in the lip's order. Without them the lip cuts the corner and
+     * leaves a tooth.
      */
-    const shoreCorner = (row: number, col: number, inTop: number, outTop: number): [number, number] | null => {
+    const shoreCorners = (row: number, col: number, inTop: number, outTop: number): [number, number][] => {
       const p = grid.mesh.positions;
       const ax = p[inTop * 3], az = p[inTop * 3 + 2];
       const abx = p[outTop * 3] - ax, abz = p[outTop * 3 + 2] - az;
       const lengthSquared = abx * abx + abz * abz;
-      if (lengthSquared < 1e-9) return null;
-      const x0 = minX + col * cell + CORNER_MARGIN_M, x1 = minX + (col + 1) * cell - CORNER_MARGIN_M;
-      const z0 = minZ + row * cell + CORNER_MARGIN_M, z1 = minZ + (row + 1) * cell - CORNER_MARGIN_M;
-      let best: { x: number; z: number } | null = null;
-      let bestDistance = cell / 2;
-      for (const corner of cornerCells.get(row * (cols + 2) + col) ?? []) {
-        if (corner.x < x0 || corner.x > x1 || corner.z < z0 || corner.z > z1) continue;
-        const t = ((corner.x - ax) * abx + (corner.z - az) * abz) / lengthSquared;
-        if (t <= 0.05 || t >= 0.95) continue;
-        const distance = Math.hypot(corner.x - (ax + abx * t), corner.z - (az + abz * t));
-        if (distance < bestDistance) {
-          best = corner;
-          bestDistance = distance;
-        }
-      }
-      if (!best) return null;
-      const surface = ground.at(best.x, best.z, belt);
+      if (lengthSquared < 1e-9) return [];
+      const inside = (value: number, from: number) =>
+        Math.min(from + cell - CORNER_MARGIN_M, Math.max(from + CORNER_MARGIN_M, value));
       const ends = Math.max(p[inTop * 3 + 1], p[outTop * 3 + 1]);
-      const topY = Math.max(WATER_CLEARANCE_M, Math.min(Number.isNaN(surface) ? ends : surface, SHORE_LIP_M));
-      const key = CORNER_VERTEX_KEY + (Math.round(best.x * 4) + 20000) * 50000 + Math.round(best.z * 4) + 20000;
-      return [grid.vertex(key, best.x, topY, best.z), grid.vertex(key + 1, best.x, SHORE_FOOT_M, best.z)];
+      return (cornerCells.get(row * (cols + 2) + col) ?? [])
+        .map((corner) => {
+          const x = inside(corner.x, minX + col * cell);
+          const z = inside(corner.z, minZ + row * cell);
+          const t = ((x - ax) * abx + (z - az) * abz) / lengthSquared;
+          return { x, z, t, awayM: Math.hypot(x - (ax + abx * t), z - (az + abz * t)) };
+        })
+        .filter(({ awayM }) => awayM > 0.05 && awayM < cell * 0.75)
+        .sort((a, b) => a.t - b.t)
+        .map(({ x, z }) => {
+          const surface = ground.at(x, z, belt);
+          const topY = Math.max(WATER_CLEARANCE_M, Math.min(Number.isNaN(surface) ? ends : surface, SHORE_LIP_M));
+          const key = CORNER_VERTEX_KEY + (Math.round(x * 4) + 20000) * 50000 + (Math.round(z * 4) + 20000) * 2;
+          return [grid.vertex(key, x, topY, z), grid.vertex(key + 1, x, SHORE_FOOT_M, z)];
+        });
+    };
+
+    /** A ring's triangles facing up, or null where it crosses itself. */
+    const fillRing = (ring: number[]): [number, number, number][] | null => {
+      const p = grid.mesh.positions;
+      const at = ring.map((id) => new Vector2(p[id * 3], p[id * 3 + 2]));
+      const area = ([a, b, c]: number[]) => ShapeUtils.area([at[a], at[b], at[c]]);
+      const faces = ShapeUtils.triangulateShape(at, []);
+      const whole = ShapeUtils.area(at);
+      // The grid's own winding is negative here.
+      if (whole >= 0 || Math.abs(faces.reduce((sum, face) => sum + Math.abs(area(face)), 0) + whole) > 1e-3) return null;
+      return faces.map((face) => {
+        const [a, b, c] = face.map((i) => ring[i]);
+        return area(face) < 0 ? [a, b, c] : [a, c, b];
+      });
     };
 
     /**
@@ -867,7 +919,15 @@ export function bakeTerrain(
         SHORE_VERTEX_KEY
         + 4 * (Math.min(rowA, rowB) * (cols + 2) + Math.min(colA, colB))
         + (rowA === rowB ? 0 : 2);
-      const t = sA / (sA - sB);
+      // Walked in to where the line is: by a corner the distance to it does not fall evenly along the edge.
+      let [t, dryT, wetT] = [sA / (sA - sB), sA > 0 ? 0 : 1, sA > 0 ? 1 : 0];
+      for (let i = 0; i < 6; i++) {
+        const scalar = landScalarAt(minX + (colA + (colB - colA) * t) * cell, minZ + (rowA + (rowB - rowA) * t) * cell);
+        if (Math.abs(scalar) < 0.02) break;
+        if (scalar > 0) dryT = t;
+        else wetT = t;
+        t = (dryT + wetT) / 2;
+      }
       const x = minX + (colA + (colB - colA) * t) * cell;
       const z = minZ + (rowA + (rowB - rowA) * t) * cell;
       const dry = sA > 0 ? surfaceHeightAt(rowA, colA) : surfaceHeightAt(rowB, colB);
@@ -889,96 +949,66 @@ export function bakeTerrain(
         return shoreVertices(row + dr, col + dc, lands[i], row + nr, col + nc, lands[(i + 1) % 4]);
       });
 
-      // One run of land may miter its lip through a surveyed corner; a saddle's
-      // two runs keep their straight lips.
       const runs = [0, 1, 2, 3].filter((i) => dryAt(i) && !dryAt(i + 3));
-      const one = runs.length === 1 ? runs[0] : -1;
-      let corner: [number, number] | null = null;
-      let oneEnd = one;
-      if (one >= 0) {
-        while (dryAt(oneEnd)) oneEnd++;
-        corner = shoreCorner(row, col, shore[(one + 3) % 4]![0], shore[(oneEnd - 1) % 4]![0]);
-      }
-
-      // The sea side, fanned from the corner's foot where there is one: it
-      // sits on the lip between the run's two feet, so the fan stays inside.
       const wet: number[] = [];
       for (let i = 0; i < 4; i++) {
         if (!dryAt(i)) wet.push(vertexAt(row + walk[i][0], col + walk[i][1]));
         const pair = shore[i];
         if (pair) wet.push(pair[1]);
       }
-      if (corner) {
-        const inAt = wet.indexOf(shore[(one + 3) % 4]![1]);
-        wet.splice(0, wet.length, corner[1], ...wet.slice(inAt + 1), ...wet.slice(0, inAt + 1));
-      }
-      for (let i = 1; i < wet.length - 1; i++) grid.triangle(wet[0], wet[i], wet[i + 1]);
 
       // Each run of dry corners is its own piece of land, from the line it
       // comes in across to the line it goes out across.
-      for (const start of runs) {
-        const [inTop, inFoot] = shore[(start + 3) % 4]!;
-        const dry = [inTop];
+      const pieces = runs.map((start) => {
+        const dry: number[] = [];
         let end = start;
         while (dryAt(end)) {
           dry.push(vertexAt(row + walk[end % 4][0], col + walk[end % 4][1]));
           end++;
         }
-        const [outTop, outFoot] = shore[(end - 1) % 4]!;
-        dry.push(outTop);
-        const landRow = row + walk[start][0];
-        const landCol = col + walk[start][1];
-        if (!corner) {
-          for (let i = 1; i < dry.length - 1; i++) grid.triangle(dry[0], dry[i], dry[i + 1]);
-          addStep(inTop, inFoot, outTop, outFoot, landRow, landCol);
-          continue;
+        return { dry, into: shore[(start + 3) % 4]!, out: shore[(end - 1) % 4]! };
+      });
+
+      // One run of land may turn its lip at surveyed corners; a saddle's two runs keep their straight lips.
+      if (pieces.length === 1) {
+        const [{ dry, into, out }] = pieces;
+        const corners = shoreCorners(row, col, into[0], out[0]);
+        if (corners.length) {
+          const back = [...corners].reverse();
+          const land = fillRing([into[0], ...dry, out[0], ...back.map(([top]) => top)]);
+          const inAt = wet.indexOf(into[1]);
+          const sea = fillRing([...wet.slice(inAt + 1), ...wet.slice(0, inAt + 1), ...corners.map(([, foot]) => foot)]);
+          if (land && sea) {
+            for (const face of [...land, ...sea]) grid.triangle(...face);
+            const lip = [into, ...corners, out];
+            for (let i = 1; i < lip.length; i++) addStep(lip[i - 1], lip[i]);
+            return;
+          }
         }
-        // The corner closes the run between its two lips; fanned from it, the
-        // land covers its cell whichever side of the straight lip it stands.
-        for (let i = 0; i < dry.length - 1; i++) grid.triangle(corner[0], dry[i], dry[i + 1]);
-        addStep(inTop, inFoot, corner[0], corner[1], landRow, landCol);
-        addStep(corner[0], corner[1], outTop, outFoot, landRow, landCol);
+      }
+
+      for (let i = 1; i < wet.length - 1; i++) grid.triangle(wet[0], wet[i], wet[i + 1]);
+      for (const { dry, into, out } of pieces) {
+        const ring = [into[0], ...dry, out[0]];
+        for (let i = 1; i < ring.length - 1; i++) grid.triangle(ring[0], ring[i], ring[i + 1]);
+        addStep(into, out);
       }
     };
 
-    /** The step under the shoreline, wound to face away from the land at (`landRow`, `landCol`). */
-    const addStep = (
-      topA: number, footA: number, topB: number, footB: number,
-      landRow: number, landCol: number,
-    ): void => {
-      const p = grid.mesh.positions;
-      const ax = p[topA * 3], az = p[topA * 3 + 2];
-      const alongX = p[topB * 3] - ax;
-      const alongZ = p[topB * 3 + 2] - az;
-      const landX = minX + landCol * cell - ax;
-      const landZ = minZ + landRow * cell - az;
-      // The face (top A, foot A, foot B) faces (-alongZ, alongX).
-      if (alongX * landZ - alongZ * landX < 0) {
-        grid.triangle(topA, footA, footB);
-        grid.triangle(topA, footB, topB);
-      } else {
-        grid.triangle(topB, footB, footA);
-        grid.triangle(topB, footA, topA);
-      }
+    /** The step under the shoreline between two of its [top, foot] pairs, land on the side the lip has it. */
+    const addStep = ([topA, footA]: [number, number], [topB, footB]: [number, number]): void => {
+      grid.triangle(topB, footB, footA);
+      grid.triangle(topB, footA, topA);
     };
 
-    // The cells a portal took out, and the ones that were built, so the pit can
-    // be walled along its own rim rather than along a guessed rectangle.
-    const voidCells: number[] = [];
-    const built = new Set<number>();
     // Counter-clockwise seen from above, so the normal points at the sky.
     const walk = [[0, 0], [1, 0], [1, 1], [0, 1]] as const;
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
         if (beltOfCell(row, col, cell) !== belt) continue;
-        if (hollow.at(minX + (col + 0.5) * cell, minZ + (row + 0.5) * cell)) {
-          voidCells.push(row * (cols + 2) + col);
-          continue;
-        }
-        built.add(row * (cols + 2) + col);
-
         const heights = walk.map(([dr, dc]) => surfaceHeightAt(row + dr, col + dc));
+        if (hollow.at(minX + (col + 0.5) * cell, minZ + (row + 0.5) * cell, Math.min(...heights))) continue;
         // Seabed wholly under the opaque sea plane is never seen.
         if (heights.every((h) => h < SEABED_HIDDEN_M)) continue;
 
@@ -991,11 +1021,15 @@ export function bakeTerrain(
 
         // The road is land's: a ribbon edge over the sea is a chord the
         // centreline closes across a window, not a road.
-        const pieces = lands.every((s) => s > 0) ? roadInCell.get(row * (cols + 2) + col) : undefined;
-        // A cell on a seam is drawn on the coarse belt's chord; splitting it
-        // would put points on that chord the coarse side does not have.
-        const onSeam = pieces && walk.some(([dr, dc]) => blocks.conformsAt(minX + (col + dc) * cell, minZ + (row + dr) * cell));
-        if (!pieces || onSeam || !splitByRoad(row, col, pieces)) {
+        const isDry = lands.every((s) => s > 0);
+        const pieces = isDry
+          ? [
+              ...(roadInCell.get(row * (cols + 2) + col) ?? []),
+              ...(belt === "far" ? [] : benchEdges(benches, minX + col * cell, minZ + row * cell, cell)),
+            ]
+          : [];
+        if (!pieces.length && inCut(minX + (col + 0.5) * cell, minZ + (row + 0.5) * cell)) continue;
+        if (!pieces.length || !splitByRoad(row, col, pieces)) {
           const a = vertexAt(row, col), b = vertexAt(row + 1, col);
           const c = vertexAt(row + 1, col + 1), d = vertexAt(row, col + 1);
           const y = (id: number) => grid.mesh.positions[id * 3 + 1];
@@ -1019,10 +1053,12 @@ export function bakeTerrain(
     for (let v = 0; v < vertices; v++) {
       const x = mesh.positions[v * 3];
       const z = mesh.positions[v * 3 + 2];
-      if (!atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core)) lit[v] = 1;
+      // A bench keeps its own too, or the bank beside it lights a level street as a rounded one.
+      const onBench = belt !== "far" && !Number.isNaN(benchLevelAt(benches, x, z));
+      if (onBench) lit[v] = ON_BENCH;
+      else if (!atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core)) lit[v] = LIT_AROUND;
     }
     litByBelt[belt] = lit;
-    addVoidWalls(mesh, voidCells, built, hollow, surfaceHeightAt, minX, minZ, cell, cols);
     addTerrainSkirts(mesh, surfaceHeightAt, beltOfCell, belt, minX, minZ, cell, rows, cols);
     addPlinth(plinth, surfaceHeightAt, (row, col) => beltOfCell(row, col, cell) === belt, minX, minZ, cell, rows, cols);
     if (belt === "far") addPlinthFloor(plinth, minX, minZ, minX + cols * cell, minZ + rows * cell);
@@ -1046,62 +1082,6 @@ export function bakeTerrain(
       over2M: conformOver2,
     },
   };
-}
-
-/**
- * Walls round the pit a portal cuts out of the hillside, built from the dropped
- * cells' own rim, so they cannot come out shorter than the hole.
- */
-function addVoidWalls(
-  mesh: Mesh,
-  voidCells: number[],
-  built: Set<number>,
-  hollow: PortalHollow,
-  surfaceHeightAt: (row: number, col: number) => number,
-  minX: number,
-  minZ: number,
-  cell: number,
-  cols: number,
-): void {
-  const stride = cols + 2;
-  for (const key of voidCells) {
-    const row = Math.floor(key / stride);
-    const col = key - row * stride;
-    const centreX = minX + (col + 0.5) * cell;
-    const centreZ = minZ + (row + 0.5) * cell;
-    const floor = hollow.floorAt(centreX, centreZ);
-    for (const [dr, dc] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
-      if (!built.has((row + dr) * stride + col + dc)) continue;
-      // The two grid nodes the dropped cell and its neighbour share. A rim across the
-      // bore would wall off the road, and the sleeve covers that stretch.
-      const edgeX = minX + (col + 0.5 + dc * 0.5) * cell;
-      const edgeZ = minZ + (row + 0.5 + dr * 0.5) * cell;
-      if (hollow.boreAt(edgeX, edgeZ)) continue;
-      const nodes = dc !== 0
-        ? [[row, col + (dc > 0 ? 1 : 0)], [row + 1, col + (dc > 0 ? 1 : 0)]]
-        : [[row + (dr > 0 ? 1 : 0), col], [row + (dr > 0 ? 1 : 0), col + 1]];
-      const top = nodes.map(([r, c]) => ({
-        x: minX + c * cell,
-        y: surfaceHeightAt(r, c),
-        z: minZ + r * cell,
-      }));
-      if (top.some((point) => Number.isNaN(point.y))) continue;
-      const base = Math.min(floor, top[0].y, top[1].y) - 0.5;
-      // Wound so the face looks into the pit, which is the only side of it a
-      // camera can be on.
-      const intoVoid =
-        (centreX - (top[0].x + top[1].x) / 2) * (top[1].z - top[0].z) -
-        (centreZ - (top[0].z + top[1].z) / 2) * (top[1].x - top[0].x);
-      const [a, b] = intoVoid > 0 ? [top[0], top[1]] : [top[1], top[0]];
-      addFlatQuad(
-        mesh,
-        a.x, a.y, a.z,
-        b.x, b.y, b.z,
-        b.x, base, b.z,
-        a.x, base, a.z,
-      );
-    }
-  }
 }
 
 /**
@@ -1204,6 +1184,8 @@ function addTerrainSkirts(
       const h10 = surfaceHeightAt(row, col + 1);
       const h01 = surfaceHeightAt(row + 1, col);
       const h11 = surfaceHeightAt(row + 1, col + 1);
+      // The seabed there is not drawn, and edge-on its skirts sparkled through the sea.
+      if (Math.max(h00, h10, h01, h11) < SEABED_HIDDEN_M) continue;
 
       if (!built(row - 1, col) && !offGrid(row - 1, col)) {
         addFlatQuad(mesh, x0, h00, z0, x1, h10, z0, x1, h10 - SKIRT_M, z0, x0, h00 - SKIRT_M, z0);

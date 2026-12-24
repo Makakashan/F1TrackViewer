@@ -6,6 +6,8 @@ import { join } from "node:path";
 const REPO_ROOT = new URL("..", import.meta.url).pathname;
 const CACHE_DIR = join(REPO_ROOT, ".cache", "circuit-geojson");
 const OUT_DIR = join(REPO_ROOT, "public", "circuits");
+/** Lines corrected against a better survey, one file per circuit. */
+const FIXES_DIR = join(REPO_ROOT, "scripts", "centreline-fixes");
 const RAW_BASE = "https://raw.githubusercontent.com/bacinger/f1-circuits/master";
 
 interface CircuitProperties {
@@ -16,7 +18,11 @@ interface CircuitProperties {
 
 interface CircuitGeoJSON {
   bbox: [number, number, number, number];
-  features: { properties: CircuitProperties }[];
+  features: {
+    properties: CircuitProperties;
+    bbox: [number, number, number, number];
+    geometry: { coordinates: [number, number][] };
+  }[];
 }
 
 async function cachedIds(): Promise<string[]> {
@@ -49,6 +55,26 @@ async function loadCircuit(id: string): Promise<CircuitGeoJSON> {
   }
 }
 
+/**
+ * Lay a corrected line over the dataset's. Elevations are stored one per vertex, so a line with
+ * another vertex count wants `elevations:generate <id>` after it.
+ */
+async function applyFix(id: string, geojson: CircuitGeoJSON): Promise<void> {
+  let raw: string;
+  try {
+    raw = await readFile(join(FIXES_DIR, `${id}.json`), "utf8");
+  } catch {
+    return; // nothing to correct
+  }
+  const { coordinates } = JSON.parse(raw) as { coordinates: [number, number][] };
+  const feature = geojson.features[0];
+  feature.geometry.coordinates = coordinates;
+  const lons = coordinates.map(([lon]) => lon);
+  const lats = coordinates.map(([, lat]) => lat);
+  feature.bbox = [Math.min(...lons), Math.min(...lats), Math.max(...lons), Math.max(...lats)];
+  geojson.bbox = feature.bbox;
+}
+
 async function main(): Promise<void> {
   const ids = [...new Set([...(await indexIds()), ...(await cachedIds())])].sort();
   await mkdir(OUT_DIR, { recursive: true });
@@ -64,6 +90,7 @@ async function main(): Promise<void> {
       missing.push(`${id} (${String(error)})`);
       continue;
     }
+    await applyFix(id, geojson);
     await writeFile(join(OUT_DIR, `${id}.geojson`), JSON.stringify(geojson));
 
     const properties = geojson.features[0]?.properties;

@@ -7,7 +7,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { gunzipSync } from "node:zlib";
 import { join } from "node:path";
 
-import type { ElevationProvider, RasterBBox } from "./raster";
+import type { ElevationProvider } from "./raster";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 const CACHE_DIR = join(REPO_ROOT, "data", "cache", "skadi");
@@ -66,7 +66,7 @@ async function tile(latDeg: number, lonDeg: number): Promise<Int16Array | null> 
 }
 
 /** Bilinear, over whichever tiles the four corners land in. */
-async function sample(lon: number, lat: number): Promise<number> {
+export async function skadiHeightAt(lon: number, lat: number): Promise<number> {
   const latDeg = Math.floor(lat);
   const lonDeg = Math.floor(lon);
   const grid = await tile(latDeg, lonDeg);
@@ -128,7 +128,7 @@ export const SKADI_PROVIDER: ElevationProvider = {
       const lat = bbox.maxLat - ((row + 0.5) / height) * (bbox.maxLat - bbox.minLat);
       for (let col = 0; col < width; col++) {
         const lon = bbox.minLon + ((col + 0.5) / width) * (bbox.maxLon - bbox.minLon);
-        out[row * width + col] = await sample(lon, lat);
+        out[row * width + col] = await skadiHeightAt(lon, lat);
       }
     }
     return out;

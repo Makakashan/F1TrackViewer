@@ -1,4 +1,4 @@
-/** Real track-width profiles derived from the TUMFTM racetrack-database. */
+/** Real track-width profiles, from the TUMFTM racetrack-database or measured by hand. */
 
 export interface TrackWidthProfile {
   version: number;
@@ -14,7 +14,7 @@ export interface TrackWidthProfile {
 }
 
 /** Circuits that ship a real-width profile under public/track-widths/. */
-export const TRACK_WIDTH_CIRCUIT_IDS = new Set([
+const TRACK_WIDTH_CIRCUIT_IDS = new Set([
   "ae-2009",
   "at-1969",
   "au-1953",
@@ -30,16 +30,13 @@ export const TRACK_WIDTH_CIRCUIT_IDS = new Set([
   "hu-1986",
   "it-1922",
   "jp-1962",
+  "mc-1929",
   "mx-1962",
   "my-1999",
   "nl-1948",
   "ru-2014",
   "us-2012",
 ]);
-
-export function hasTrackWidthProfile(circuitId: string): boolean {
-  return TRACK_WIDTH_CIRCUIT_IDS.has(circuitId);
-}
 
 /** Fetch the real-width profile for a circuit. */
 export async function fetchTrackWidthProfile(

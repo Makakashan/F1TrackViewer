@@ -9,9 +9,14 @@ const SLOT_PITCH_M = 8;
 /** Gap between the start line and the front of the pole box. */
 const FIRST_SLOT_SETBACK_M = 6;
 const BOX_LENGTH_M = 5;
-const BOX_WIDTH_M = 2.4;
-/** Painted line thickness. */
-const LINE_M = 0.14;
+const BOX_WIDTH_M = 2.7;
+/** The line a car stops at, and the two that run back from it. */
+const FRONT_M = 0.2;
+const ARM = { widthM: 0.1, lengthM: 3 };
+/** The yellow line that shows the driver, who cannot see the box, where to stop. */
+const GUIDE = { widthM: 0.24, insideM: 0.9, outsideM: 4.4, behindM: 0.35 };
+const WHITE = new THREE.Color("#f2f4f7");
+const YELLOW = new THREE.Color("#f0b400");
 /** Box center offset from the centerline, as a fraction of the half-width. */
 const LATERAL_FRACTION = 0.45;
 
@@ -45,12 +50,21 @@ export interface GridSlot {
   place: number;
 }
 
+/** How one circuit's grid is painted, where it is known. */
+export interface GridLayout {
+  /** The side of the road pole is on, along `across`. */
+  poleSide: 1 | -1;
+  /** Boxes on the road: as many as its longest field has, not only Formula 1. */
+  boxes: number;
+}
+
 /** Where each car stands on the grid — shared by the painted boxes and by whatever is placed in them. */
 export function startGridSlots(
   curve: THREE.CatmullRomCurve3,
   startFinishS: number,
   halfWidth: HalfWidth,
   directionSign: 1 | -1 = 1,
+  layout?: GridLayout,
   slots: number = GRID_SLOTS,
 ): GridSlot[] {
   const totalLength = curve.getLength();
@@ -75,7 +89,8 @@ export function startGridSlots(
     if (across.lengthSq() < 1e-6) across.set(1, 0, 0);
     across.normalize();
 
-    const sideSign: 1 | -1 = slot % 2 === 0 ? 1 : -1;
+    const poleSide = layout?.poleSide ?? 1;
+    const sideSign = (slot % 2 === 0 ? poleSide : -poleSide) as 1 | -1;
     const localHalfWidth = halfWidthAt(halfWidth, s);
     const lateralOffset = sideSign * localHalfWidth * LATERAL_FRACTION;
     result.push({
@@ -92,22 +107,24 @@ export function startGridSlots(
   return result;
 }
 
-/** The grid boxes as flat white quads. */
+/** The grid boxes, and the yellow guide each has, as flat quads. */
 export function buildStartGridGeometry(
   curve: THREE.CatmullRomCurve3,
   startFinishS: number,
   halfWidth: HalfWidth,
   topRaise: number,
   directionSign: 1 | -1 = 1,
+  layout?: GridLayout,
 ): THREE.BufferGeometry | null {
   const totalLength = curve.getLength();
   if (!(totalLength > 0)) return null;
 
-  // Grid needs ~170 m of track behind the line.
-  const gridLength = FIRST_SLOT_SETBACK_M + GRID_SLOTS * SLOT_PITCH_M;
+  const boxes = layout?.boxes ?? GRID_SLOTS;
+  const gridLength = FIRST_SLOT_SETBACK_M + boxes * SLOT_PITCH_M;
   if (totalLength < gridLength * 1.5) return null;
 
   const positions: number[] = [];
+  const colors: number[] = [];
   const indices: number[] = [];
   const point = new THREE.Vector3();
 
@@ -121,6 +138,7 @@ export function buildStartGridGeometry(
     lateralCenter: number,
     alongSize: number,
     lateralSize: number,
+    color: THREE.Color,
   ) {
     const base = positions.length / 3;
     const halfAlong = alongSize / 2;
@@ -137,34 +155,34 @@ export function buildStartGridGeometry(
         .addScaledVector(forward, alongCenter + da)
         .addScaledVector(sideVec, lateralCenter + dl);
       positions.push(point.x, y, point.z);
+      colors.push(color.r, color.g, color.b);
     }
 
     indices.push(base, base + 2, base + 1, base + 1, base + 2, base + 3);
   }
 
-  for (const { position, forward, across } of startGridSlots(
+  for (const { position, forward, across, side } of startGridSlots(
     curve,
     startFinishS,
     halfWidth,
     directionSign,
+    layout,
+    boxes,
   )) {
     // Paint sits on the asphalt: a physical lift reads as levitating markings from inside the car.
     const y = position.y + topRaise;
 
-    // Front transverse line plus two longitudinal sides — an open-backed box.
-    pushRect(position, forward, across, y, BOX_LENGTH_M / 2, 0, LINE_M, BOX_WIDTH_M);
+    // Front transverse line plus two arms back from it: an open-backed box.
+    const front = BOX_LENGTH_M / 2;
+    pushRect(position, forward, across, y, front - FRONT_M / 2, 0, FRONT_M, BOX_WIDTH_M, WHITE);
     for (const edge of [-1, 1]) {
-      pushRect(
-        position,
-        forward,
-        across,
-        y,
-        0,
-        (edge * BOX_WIDTH_M) / 2,
-        BOX_LENGTH_M,
-        LINE_M,
-      );
+      const arm = (edge * (BOX_WIDTH_M - ARM.widthM)) / 2;
+      pushRect(position, forward, across, y, front - ARM.lengthM / 2, arm, ARM.lengthM, ARM.widthM, WHITE);
     }
+    // From inside the box towards the middle of the road and past it.
+    const guide = GUIDE.insideM + GUIDE.outsideM;
+    const inner = -side * (BOX_WIDTH_M / 2 - GUIDE.insideM + guide / 2);
+    pushRect(position, forward, across, y, front - GUIDE.behindM, inner, GUIDE.widthM, guide, YELLOW);
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -172,6 +190,7 @@ export function buildStartGridGeometry(
     "position",
     new THREE.Float32BufferAttribute(positions, 3),
   );
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;

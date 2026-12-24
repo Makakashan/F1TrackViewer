@@ -1,28 +1,20 @@
 /** Do the intervals hold still when the cars do? */
-import { readFile, mkdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { readCircuitGeoJson } from "./circuit-geojson";
 import { buildTrackCurve, computeBounds } from "../src/lib/geo-utils";
+import { PIT_LANES } from "../src/data/pit-lanes";
 import { buildSpeedProfile } from "../src/lib/race/speed-profile";
 import { buildRacingLine } from "../src/lib/track/racing-line";
 import { startGridSlots } from "../src/lib/race/start-grid";
 import { createRaceSim, stepRace, raceStandings } from "../src/lib/race/race-sim";
 
-const CACHE_DIR = ".cache/circuit-geojson";
-const RAW_BASE = "https://raw.githubusercontent.com/bacinger/f1-circuits/master";
 const STEP_HZ = 30;
 const SAMPLE_S = 0.5;
 /** How much a pair's separation may drift and still count as holding station. */
 const HOLDING_STATION_SHARE = 0.12;
 /** Pairs closer than this are nose-to-tail, where both formulas agree anyway. */
 const MIN_SEPARATION_M = 20;
-
-async function fetchGeoJson(id: string) {
-  const path = `${CACHE_DIR}/${id}.geojson`;
-  if (existsSync(path)) return JSON.parse(await readFile(path, "utf8"));
-  const res = await fetch(`${RAW_BASE}/circuits/${id}.geojson`);
-  if (!res.ok) return null;
-  return await res.json();
-}
 
 async function readMarkers(id: string) {
   const path = `public/track-markers/${id}.json`;
@@ -33,8 +25,6 @@ async function readMarkers(id: string) {
 function spread(values: number[]): number {
   return Math.max(...values) - Math.min(...values);
 }
-
-await mkdir(CACHE_DIR, { recursive: true });
 
 const only = process.argv[2];
 const index = JSON.parse(await readFile("public/circuits-index.json", "utf8")) as {
@@ -47,7 +37,7 @@ let worstEstimate = 0;
 for (const circuit of index.circuits) {
   if (only && circuit.id !== only) continue;
 
-  const geojson = await fetchGeoJson(circuit.id);
+  const geojson = await readCircuitGeoJson(circuit.id);
   if (!geojson) continue;
   const feature = geojson.features[0];
   const coords = feature.geometry.coordinates as [number, number][];
@@ -67,6 +57,7 @@ for (const circuit of index.circuits) {
     markers?.startFinish?.s ?? 0,
     halfWidth,
     (markers?.directionSign ?? 1) as 1 | -1,
+    PIT_LANES[circuit.id]?.grid,
   );
   const setup = {
     slots,

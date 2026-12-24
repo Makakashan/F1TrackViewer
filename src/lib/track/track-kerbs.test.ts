@@ -35,4 +35,12 @@ describe("buildKerbGeometry with editor widths", () => {
     );
     expect(buildKerbGeometry(curve, 5, 0, 400, { override })).toBeNull();
   });
+
+  test("with the kerbs surveyed, a corner has only what the points name", () => {
+    const curve = ring(60);
+    const lap = curve.getLength();
+    expect(buildKerbGeometry(curve, 5, 0, 400, { automatic: false })).toBeNull();
+    const override = kerbOverrides(edits([{ id: "p1", s: 0.5, lengthM: 40, kerbMinusM: 1.5 }]), lap);
+    expect(buildKerbGeometry(curve, 5, 0, 400, { automatic: false, override })).not.toBeNull();
+  });
 });

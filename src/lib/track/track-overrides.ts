@@ -15,6 +15,8 @@ import { reachLimitAt, type ReachLimit } from "@/lib/track/track-reach-limit";
 export const TRACK_OVERRIDES_VERSION = 1;
 /** Distance over which a point fades back to the automatic values. */
 export const OVERRIDE_TAPER_M = 15;
+/** A kerb is laid in blocks: it ends within a few metres, not in a long thin tail. */
+const KERB_TAPER_M = 4;
 /** Kept between a pushed-back barrier and the reach limit. */
 const REACH_MARGIN_M = 0.5;
 
@@ -47,6 +49,10 @@ export interface TrackOverridePoint {
 export interface TrackOverrides {
   version: number;
   circuitId: string;
+  /** The points name every kerb the circuit has, so corners get none of their own. */
+  kerbs?: "surveyed";
+  /** Length of one red or white kerb block, where it was measured. */
+  kerbBlockM?: number;
   points: TrackOverridePoint[];
 }
 
@@ -65,6 +71,15 @@ export function sideKey(kind: "barrier" | "kerb", sign: number): OverrideKey {
   return sign > 0 ? "kerbPlusM" : "kerbMinusM";
 }
 
+const taperOf = (key: OverrideKey) => (key === "kerbPlusM" || key === "kerbMinusM" ? KERB_TAPER_M : OVERRIDE_TAPER_M);
+
+/** How strongly a point holds at `s`: 1 over its stretch, falling to 0 across the taper. */
+function weightAt(point: TrackOverridePoint, s: number, lapLengthM: number, taperM: number): number {
+  const apart = Math.abs((((s - point.s) % 1) + 1) % 1);
+  const past = Math.min(apart, 1 - apart) * lapLengthM - point.lengthM / 2;
+  return past <= 0 ? 1 : Math.max(0, 1 - past / taperM);
+}
+
 /** The nearest point that sets `key` at `s`, with how strongly it holds there. */
 export function overrideAt(
   overrides: TrackOverrides | null | undefined,
@@ -77,9 +92,7 @@ export function overrideAt(
   for (const point of overrides.points) {
     const value = point[key];
     if (value === undefined) continue;
-    const apart = Math.abs((((s - point.s) % 1) + 1) % 1);
-    const past = Math.min(apart, 1 - apart) * lapLengthM - point.lengthM / 2;
-    const weight = past <= 0 ? 1 : Math.max(0, 1 - past / OVERRIDE_TAPER_M);
+    const weight = weightAt(point, s, lapLengthM, taperOf(key));
     if (weight > 0 && (!best || weight > best.weight)) best = { value, weight };
   }
   return best;
@@ -100,11 +113,28 @@ export function withWidthOverrides(
   lapLengthM: number,
 ): HalfWidth {
   if (!sets(overrides, ["widthM"])) return halfWidth;
-  return (s: number) => {
-    const override = overrideAt(overrides, "widthM", s, lapLengthM);
-    const half = override ? { value: override.value / 2, weight: override.weight } : null;
-    return blendOverride(halfWidthAt(halfWidth, s), half);
-  };
+  return (s: number) => blendOverride(halfWidthAt(halfWidth, s), mixAt(overrides, "widthM", s, lapLengthM, 0.5));
+}
+
+/** Neighbouring stretches mix where their tapers cross: the nearest alone would step the edge. */
+function mixAt(
+  overrides: TrackOverrides | null | undefined,
+  key: OverrideKey,
+  s: number,
+  lapLengthM: number,
+  scale = 1,
+): OverrideWeight | null {
+  let total = 0;
+  let sum = 0;
+  for (const point of overrides?.points ?? []) {
+    const value = point[key];
+    if (value === undefined) continue;
+    // Eased, so the edge bends into the new value; two eased tapers still add up to one.
+    const weight = THREE.MathUtils.smoothstep(weightAt(point, s, lapLengthM, taperOf(key)), 0, 1);
+    total += weight;
+    sum += weight * value * scale;
+  }
+  return total > 0 ? { value: sum / total, weight: Math.min(1, total) } : null;
 }
 
 /**
@@ -125,7 +155,7 @@ export function withBarrierOverrides(
   for (let i = 0; i < n; i++) {
     const s = i / n;
     for (const sign of [1, -1]) {
-      const override = overrideAt(overrides, sideKey("barrier", sign), s, lapLengthM);
+      const override = mixAt(overrides, sideKey("barrier", sign), s, lapLengthM);
       if (!override) continue;
       const target = sign > 0 ? plus : minus;
       const paving = { value: Math.max(0, override.value - BARRIER_SETBACK_M), weight: override.weight };
@@ -203,5 +233,5 @@ export function kerbOverrides(
   lapLengthM: number,
 ): ((s: number, sign: number) => OverrideWeight | null) | undefined {
   if (!sets(overrides, ["kerbPlusM", "kerbMinusM"])) return undefined;
-  return (s, sign) => overrideAt(overrides, sideKey("kerb", sign), s, lapLengthM);
+  return (s, sign) => mixAt(overrides, sideKey("kerb", sign), s, lapLengthM);
 }

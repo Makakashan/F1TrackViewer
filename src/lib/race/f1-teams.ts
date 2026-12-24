@@ -111,6 +111,20 @@ export const TEAMS_2025: Team[] = [
   },
 ];
 
+/** Garages from the pit entry on: the order the teams finished the season before in (2024). */
+export const PIT_ORDER: Team[] = [
+  "mclaren",
+  "ferrari",
+  "red-bull",
+  "mercedes",
+  "aston-martin",
+  "alpine",
+  "haas",
+  "racing-bulls",
+  "williams",
+  "kick-sauber",
+].map((id) => TEAMS_2025.find((team) => team.id === id)!);
+
 /** Cars per team — the grid is two per constructor. */
 export const CARS_PER_TEAM = 2;
 

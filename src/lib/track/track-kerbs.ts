@@ -23,8 +23,10 @@ export interface KerbOptions {
   widthMeters?: number;
   /** How much paved verge each sample has. */
   room?: ApronRoom;
-  /** Arc length of one red or white block. */
+  /** Arc length one quad covers. */
   stripeMeters?: number;
+  /** Arc length of one red or white block, a whole number of quads. */
+  blockMeters?: number;
   /** Share of the strip's width to lay on the outside of a corner, where a circuit's exit kerb goes. */
   outerWidthShare?: number;
   /** Corner runs are grown by this much at each end, as real kerbs are. */
@@ -37,6 +39,8 @@ export interface KerbOptions {
   exitRadiusMeters?: number;
   /** Height of the strip's outer lip above its inner edge — kerbs are ramped. */
   liftMeters?: number;
+  /** Lay a kerb inside every corner. Off where the override names every kerb there is. */
+  automatic?: boolean;
   /** The track editor's width at a point on one side, blended over the automatic one. */
   override?: (s: number, sign: number) => OverrideWeight | null;
 }
@@ -45,6 +49,7 @@ const DEFAULTS = {
   maxCornerRadiusMeters: CORNER_ENTER_RADIUS_M,
   widthMeters: 1.9,
   stripeMeters: 1,
+  blockMeters: 1,
   // Real circuits do carry exit kerbs, but not at every corner.
   outerWidthShare: 0,
   runPaddingMeters: 10,
@@ -52,6 +57,7 @@ const DEFAULTS = {
   minRunMeters: CORNER_MIN_RUN_M,
   exitRadiusMeters: CORNER_EXIT_RADIUS_M,
   liftMeters: 0.07,
+  automatic: true,
 } satisfies Required<Omit<KerbOptions, "room" | "override">>;
 
 function halfWidthAt(halfWidth: HalfWidth, s: number): number {
@@ -69,19 +75,19 @@ export function buildKerbGeometry(
   raise: number,
   samples: number,
   options: KerbOptions = {},
-  /** Stretches the ribbon is not drawn on; see `buildExtrudedTrack`. */
-  hiddenAt?: (s: number) => boolean,
 ): THREE.BufferGeometry | null {
   const {
     maxCornerRadiusMeters,
     widthMeters,
     stripeMeters,
+    blockMeters,
     runPaddingMeters,
     taperMeters,
     minRunMeters,
     exitRadiusMeters,
     liftMeters,
     outerWidthShare,
+    automatic,
     room,
     override,
   } = { ...DEFAULTS, ...options };
@@ -95,7 +101,7 @@ export function buildKerbGeometry(
 
   const profile = sampleCurvature(curve, n);
   if (!profile) return null;
-  const { tangents, curvature } = profile;
+  const { curvature } = profile;
 
   // side = tangent × up, so the inner edge lies at sign(curvature) * halfWidth.
   const cornerSide = resolveCornerSides(
@@ -107,6 +113,7 @@ export function buildKerbGeometry(
   const padSamples = Math.round(runPaddingMeters / ds);
   const minRunSamples = Math.max(2, Math.round(minRunMeters / ds));
   const stripeCount = Math.max(1, Math.ceil(totalLength / stripeMeters));
+  const quadsPerBlock = Math.max(1, Math.round(blockMeters / stripeMeters));
   const slot = (stripe: number) => ((stripe % stripeCount) + stripeCount) % stripeCount;
 
   const positions: number[] = [];
@@ -149,7 +156,7 @@ export function buildKerbGeometry(
     [-1, new Map()],
   ]);
 
-  for (const { start, count, sign: innerSign } of circularRuns(cornerSide)) {
+  for (const { start, count, sign: innerSign } of automatic ? circularRuns(cornerSide) : []) {
     if (count < minRunSamples) continue;
 
     // Arc length from here on: one quad per curve sample would clamp the stripe to the sample spacing.
@@ -210,9 +217,8 @@ export function buildKerbGeometry(
 
   for (const [side, stripes] of bySide) {
     for (const { stripe, d0, d1, width, taper0, taper1 } of stripes.values()) {
-      if (hiddenAt?.((((d0 + d1) / 2) / totalLength) % 1)) continue;
 
-      color.copy(stripe % 2 === 0 ? KERB_RED : KERB_WHITE);
+      color.copy(Math.floor(stripe / quadsPerBlock) % 2 === 0 ? KERB_RED : KERB_WHITE);
 
       // Bolted to the outside of the road, not carved out of it.
       const s0 = wrap01(d0 / totalLength);
@@ -275,8 +281,8 @@ export function buildTrackEdgeLineGeometry(
   raise: number,
   samples: number,
   lineWidthMeters = 0.18,
-  /** Stretches the ribbon is not drawn on; see `buildExtrudedTrack`. */
-  hiddenAt?: (s: number) => boolean,
+  /** Stretches with no line on that side: where the pit lane joins. */
+  hiddenAt?: (s: number, sign: number) => boolean,
 ): THREE.BufferGeometry {
   const n = samples;
   const pts = curve.getSpacedPoints(n);
@@ -302,7 +308,7 @@ export function buildTrackEdgeLineGeometry(
 
   for (const edgeSign of [1, -1]) {
     for (let i = 0; i < n; i++) {
-      if (hiddenAt?.((i + 0.5) / n)) continue;
+      if (hiddenAt?.((i + 0.5) / n, edgeSign)) continue;
       const j = i + 1;
       const o0 = halfWidthAt(halfWidth, i / n) * edgeSign;
       const o1 = halfWidthAt(halfWidth, j / n) * edgeSign;

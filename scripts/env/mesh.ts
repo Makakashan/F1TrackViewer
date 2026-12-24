@@ -16,6 +16,10 @@ export interface Mesh {
    * the triangle even when degenerate ones are dropped.
    */
   tone?: number;
+  /** Linear colour the tone is a shade of. White where the mesh has one colour. */
+  tint?: [number, number, number];
+  /** Bays along and storeys up the wall a vertex is on, two a vertex; short of the last ones where they are bare. */
+  facade?: number[];
   /** Vertex ranges, as start and end pairs, that the AO pass shades as one: a flat roof. */
   flats?: number[];
 }
@@ -62,7 +66,8 @@ export function addFlatTriangle(
     mesh.albedo ??= [];
     // Catch up over anything added before the first tone was set.
     while (mesh.albedo.length < base * 3) mesh.albedo.push(1);
-    for (let i = 0; i < 3; i++) mesh.albedo.push(mesh.tone, mesh.tone, mesh.tone);
+    const [r, g, b] = mesh.tint ?? [1, 1, 1];
+    for (let i = 0; i < 3; i++) mesh.albedo.push(mesh.tone * r, mesh.tone * g, mesh.tone * b);
   }
   return true;
 }

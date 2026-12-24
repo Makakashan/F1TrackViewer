@@ -141,8 +141,8 @@ export function buildGround(
   breaklines?: Breaklines,
   /** The level the town is built to, where there is a town; see `streets.ts`. */
   streets?: StreetGround,
-  /** The road's level at a node, NaN off it. A node on the road is held there. */
-  roadAt?: (x: number, z: number) => number,
+  /** The level of the lap or a street at a node, NaN off them. A node on one is held there. */
+  roadAt?: (x: number, z: number, belt: Belt) => number,
   /** Metres from the shoreline, positive on land. */
   landAt?: (x: number, z: number) => number,
 ): Ground {
@@ -231,7 +231,7 @@ export function buildGround(
         const lon = plane.lon(x);
         const lat = plane.lat(z);
         let value: number;
-        const road = roadAt?.(x, z) ?? Number.NaN;
+        const road = roadAt?.(x, z, belt) ?? Number.NaN;
         if (!Number.isNaN(road)) {
           held[(row + 1) * width + col + 1] = 1;
           value = road;
@@ -453,7 +453,7 @@ export function buildGround(
       for (let col = -1; col <= grid.cols + 1; col++) {
         const index = (row + 1) * width + col + 1;
         const value = settled[index];
-        if (Number.isNaN(value)) continue;
+        if (Number.isNaN(value) || held[index]) continue;
         if (!streets?.count) continue;
         const town = streets.at(minX + col * grid.cell, minZ + row * grid.cell);
         // Still off the shoreline: a street the survey puts on a seawall half

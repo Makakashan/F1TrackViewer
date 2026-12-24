@@ -38,8 +38,8 @@
     "id": "bh-2002",
     "name": "Bahrain International Circuit",
     "location": "Sakhir",
-    "lat": 26.031485500000002,
-    "lon": 50.514332499999995
+    "lat": 26.03146805,
+    "lon": 50.51431395
   },
   {
     "id": "br-1940",
@@ -136,8 +136,8 @@
     "id": "mc-1929",
     "name": "Circuit de Monaco",
     "location": "Monaco",
-    "lat": 43.736738,
-    "lon": 7.4257895000000005
+    "lat": 43.73674215,
+    "lon": 7.42579475
   },
   {
     "id": "mx-1962",

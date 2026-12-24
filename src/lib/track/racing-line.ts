@@ -1,5 +1,4 @@
 import * as THREE from "three";
-import { sampleCurvature } from "@/lib/track/track-curvature";
 import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
 
 /** The line the cars drive: lateral offsets from the centerline, one per sample. */
@@ -10,55 +9,82 @@ export interface RacingLine {
   totalLength: number;
 }
 
-/** How much of the available half width the line may use. */
-const USABLE_FRACTION = 0.55;
-/** Kept clear between the car's own edge and the track edge, in meters. */
-const EDGE_MARGIN_M = 0.6;
-/** Half the car's width, in meters. */
+/** Half the car's width, in meters, and what it keeps between itself and the white line. */
 const CAR_HALF_WIDTH_M = 1;
-/** Curvature at which the line commits to the full offset, in 1/m. */
-const FULL_OFFSET_CURVATURE = 1 / 120;
-/** Distance over which the line eases out and back, in meters. */
-const EASE_LENGTH_M = 70;
+const EDGE_MARGIN_M = 0.4;
+/**
+ * Over a stretch this long the pull back to the middle weighs as much as the bend it costs.
+ * Without it the line hugs an edge down every straight; 40 m fits what cars drove in
+ * qualifying at Sakhir in 2024 best (position data, openf1.org).
+ */
+const PULL_LENGTH_M = 40;
+/** Coarse to fine, in samples: a long corner is settled in few steps, then its detail. */
+const PASSES = [
+  { stride: 32, sweeps: 240 },
+  { stride: 16, sweeps: 240 },
+  { stride: 8, sweeps: 240 },
+  { stride: 4, sweeps: 240 },
+  { stride: 2, sweeps: 240 },
+  { stride: 1, sweeps: 60 },
+];
+/** Overshoot of one relaxation step; past 2 it never settles. */
+const RELAXATION = 1.5;
 
+/** The path that bends least within the road: in from the outside, over the apex, out again. */
 export function buildRacingLine(
   curve: THREE.CatmullRomCurve3,
   samples: number,
   halfWidth: HalfWidth,
 ): RacingLine | null {
-  // Wider smoothing than the kerbs use: the line responds to a corner as a whole.
-  const profile = sampleCurvature(curve, samples, 12);
-  if (!profile) return null;
+  const totalLength = curve.getLength();
+  const n = samples;
+  if (!(totalLength > 0) || n < PASSES[0].stride * 5) return null;
 
-  const { ds, totalLength, curvature } = profile;
-  const n = profile.samples;
-
-  const target = new Array<number>(n);
+  const up = new THREE.Vector3(0, 1, 0);
+  const centre: THREE.Vector3[] = [];
+  const across: THREE.Vector3[] = [];
+  const room: number[] = [];
   for (let i = 0; i < n; i++) {
-    const k = curvature[i];
-    const hw = halfWidthAt(halfWidth, i / n);
-    const room = Math.max(
-      0,
-      hw * USABLE_FRACTION - CAR_HALF_WIDTH_M - EDGE_MARGIN_M,
-    );
-    const amount = Math.min(1, Math.abs(k) / FULL_OFFSET_CURVATURE);
-    // `across` is tangent × up, so a left-hand turn apexes on the -across side.
-    target[i] = -Math.sign(k) * amount * room;
+    centre.push(curve.getPointAt(i / n));
+    across.push(curve.getTangentAt(i / n).cross(up).setY(0).normalize());
+    room.push(Math.max(0, halfWidthAt(halfWidth, i / n) - CAR_HALF_WIDTH_M - EDGE_MARGIN_M));
   }
 
-  // Both directions, or the line drifts the way the single pass was run.
-  const alpha = 1 - Math.exp(-ds / EASE_LENGTH_M);
-  const offsets = target.slice();
-  for (let pass = 0; pass < 2; pass++) {
-    let value = offsets[n - 1];
-    for (let i = 0; i < n; i++) {
-      value += (offsets[i] - value) * alpha;
-      offsets[i] = value;
+  const offsets = new Array<number>(n).fill(0);
+  for (const { stride, sweeps } of PASSES) {
+    const m = Math.ceil(n / stride);
+    const x = new Float64Array(m);
+    const z = new Float64Array(m);
+    const place = (k: number, offset: number) => {
+      const i = k * stride;
+      offsets[i] = offset;
+      x[k] = centre[i].x + across[i].x * offset;
+      z[k] = centre[i].z + across[i].z * offset;
+    };
+    for (let k = 0; k < m; k++) place(k, offsets[k * stride]);
+
+    const step = (totalLength / n) * stride;
+    const hold = 6 / (6 + (step / PULL_LENGTH_M) ** 4);
+    /** Where the point would lie on the smoothest curve through its two neighbours each side. */
+    const fair = (v: Float64Array, k: number) =>
+      (4 * (v[(k + m - 1) % m] + v[(k + 1) % m]) - v[(k + m - 2) % m] - v[(k + 2) % m]) / 6;
+    for (let sweep = 0; sweep < sweeps; sweep++) {
+      for (let j = 0; j < m; j++) {
+        // Both ways round in turn, or the line drifts the way it is swept.
+        const k = sweep % 2 ? m - 1 - j : j;
+        const i = k * stride;
+        const wanted =
+          ((fair(x, k) - centre[i].x) * across[i].x + (fair(z, k) - centre[i].z) * across[i].z) * hold;
+        const next = offsets[i] + RELAXATION * (wanted - offsets[i]);
+        place(k, THREE.MathUtils.clamp(next, -room[i], room[i]));
+      }
     }
-    value = offsets[0];
-    for (let i = n - 1; i >= 0; i--) {
-      value += (offsets[i] - value) * alpha;
-      offsets[i] = value;
+
+    for (let k = 0; k < m; k++) {
+      const from = k * stride;
+      const to = Math.min(n, from + stride);
+      const [a, b] = [offsets[from], offsets[to % n]];
+      for (let i = from + 1; i < to; i++) offsets[i] = a + ((b - a) * (i - from)) / (to - from);
     }
   }
 

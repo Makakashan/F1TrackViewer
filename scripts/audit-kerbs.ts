@@ -1,7 +1,8 @@
 /** Where do the kerbs actually land? */
 import * as THREE from "three";
-import { readFile, mkdir, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { readCircuitGeoJson } from "./circuit-geojson";
 import { buildTrackCurve, computeBounds } from "../src/lib/geo-utils";
 import { sampleCurvature } from "../src/lib/track/track-curvature";
 import { sampleApronRoom, apronRoomAt } from "../src/lib/track/track-apron";
@@ -10,8 +11,6 @@ import { limitHalfWidth, sampleLegGaps, sampleReachLimit } from "../src/lib/trac
 import { halfWidthAt, type HalfWidth } from "../src/lib/track/track-geometry";
 import { sampleWidthAt, type TrackWidthProfile } from "../src/lib/track/track-width";
 
-const CACHE_DIR = ".cache/circuit-geojson";
-const RAW_BASE = "https://raw.githubusercontent.com/bacinger/f1-circuits/master";
 const SAMPLES = 1200;
 
 /** Mirrors the renderer's thresholds — see track-kerbs.ts. */
@@ -23,17 +22,6 @@ const KERB_WIDTH_M = 1.9;
 const KERB_MIN_VISIBLE_M = 0.4;
 /** The viewer's default half width, for a circuit with no real-width profile. */
 const HALF_WIDTH_M = 7;
-
-async function fetchGeoJson(id: string) {
-  const path = `${CACHE_DIR}/${id}.geojson`;
-  if (existsSync(path)) return JSON.parse(await readFile(path, "utf8"));
-  const res = await fetch(`${RAW_BASE}/circuits/${id}.geojson`);
-  if (!res.ok) return null;
-  const json = await res.json();
-  await mkdir(CACHE_DIR, { recursive: true });
-  await writeFile(path, JSON.stringify(json));
-  return json;
-}
 
 /** The half width the race view draws: the real profile where one ships, the default otherwise. */
 async function halfWidthOf(id: string): Promise<HalfWidth> {
@@ -137,7 +125,7 @@ async function main() {
   );
   for (const id of ids) {
     if (only && id !== only) continue;
-    const geo = await fetchGeoJson(id);
+    const geo = await readCircuitGeoJson(id);
     if (!geo) continue;
     const coords: [number, number][] = geo.features[0].geometry.coordinates;
     const bounds = computeBounds(coords);

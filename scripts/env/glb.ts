@@ -5,7 +5,7 @@ import { Document, NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS, KHRMeshQuantization } from "@gltf-transform/extensions";
 import { meshopt, quantize, reorder } from "@gltf-transform/functions";
 import { MeshoptEncoder } from "meshoptimizer";
-import { BAKED_MESH_COLORS, type BakedMeshKind } from "../../src/lib/env/diorama-palette";
+import { BAKED_MESH_COLORS, WATER_ROUGHNESS, type BakedMeshKind } from "../../src/lib/env/diorama-palette";
 import { isEmpty, type Mesh } from "./mesh";
 
 export type MeshKind = BakedMeshKind;
@@ -56,13 +56,21 @@ export async function writeGlb(
   const buffer = document.createBuffer();
   const scene = document.createScene();
 
+  const facadeAccessor = ({ facade = [], positions }: Mesh) => {
+    const values = new Float32Array((positions.length / 3) * 2);
+    values.set(facade);
+    return document.createAccessor().setType("VEC2").setArray(values).setBuffer(buffer);
+  };
+
   const add = (kind: MeshKind, mesh: Mesh, positions: Float32Array<ArrayBuffer> | Int16Array<ArrayBuffer>) => {
     const material = document
       .createMaterial(kind)
       .setBaseColorFactor(srgbToLinear(MESH_COLOR[kind]))
-      .setRoughnessFactor(kind === "water" ? 0.25 : 0.95)
+      .setRoughnessFactor(kind === "water" ? WATER_ROUGHNESS : 0.95)
       .setMetallicFactor(0)
       .setDoubleSided(false);
+    // Lit from within: nothing else reaches it under a roof.
+    if (kind === "lamp") material.setEmissiveFactor(srgbToLinear(MESH_COLOR.lamp).slice(0, 3) as [number, number, number]);
 
     const primitive = document
       .createPrimitive()
@@ -90,6 +98,7 @@ export async function writeGlb(
               .setBuffer(buffer)
           : null,
       )
+      .setAttribute("TEXCOORD_0", mesh.facade ? facadeAccessor(mesh) : null)
       .setIndices(
         document.createAccessor().setType("SCALAR").setArray(new Uint32Array(mesh.indices)).setBuffer(buffer),
       );

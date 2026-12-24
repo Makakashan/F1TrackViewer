@@ -21,6 +21,8 @@ export type PoseAt = (
   lateral: number,
   position: THREE.Vector3,
   quaternion: THREE.Quaternion,
+  /** Off the road's own direction, in radians, + toward +lateral. */
+  heading?: number,
 ) => void;
 
 export interface StartGridCarsProps {
@@ -94,7 +96,6 @@ function GridFleet({
       position.y += surfaceRaise;
       handle.setCar(index, position, headingQuaternion(slot.forward, quaternion));
     });
-    handle.commit();
     // Placing cars writes instance matrices directly, which r3f cannot see.
     invalidate();
   }, [slots, surfaceRaise, url, invalidate, phase]);
@@ -114,11 +115,10 @@ function GridFleet({
     for (const car of state.cars) {
       if (car.index >= handle.count) continue;
       const pose = interpolateCarPose(car, alpha);
-      poseAt(pose.s, pose.lateral, position, quaternion);
+      poseAt(pose.s, pose.lateral, position, quaternion, pose.heading);
       position.y += surfaceRaise;
       handle.setCar(car.index, position, quaternion);
     }
-    handle.commit();
   });
 
   return (
