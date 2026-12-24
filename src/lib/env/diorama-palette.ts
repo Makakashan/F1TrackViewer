@@ -1,3 +1,4 @@
+import * as THREE from "three";
 /** Color palette for the F1 TV style low-poly diorama. */
 export const DIORAMA_COLORS = {
   terrain: "#ECEEF1",
@@ -88,3 +89,7 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     propDark: "#7D828A",
   },
 };
+
+/** On painted ground the road goes on into the paint, so it is lit as the ground is and takes the same dimming. */
+export const asGround = (color: string, theme: "light" | "dark") =>
+  new THREE.Color(color).multiply(new THREE.Color(BAKED_MESH_COLORS[theme].model));
