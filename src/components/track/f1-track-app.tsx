@@ -149,14 +149,6 @@ export default function F1TrackApp({
     return () => window.clearTimeout(timer);
   }, [circuits, hydrated, onSelect, selectedId, urlTrack]);
 
-  // Auto-disable environment when the selected circuit has no bundle
-  useEffect(() => {
-    if (selectedId && environmentAvailable === false && environmentEnabled) {
-      const timer = window.setTimeout(() => setUrlEnvironmentEnabled(false), 0);
-      return () => window.clearTimeout(timer);
-    }
-  }, [environmentAvailable, environmentEnabled, selectedId, setUrlEnvironmentEnabled]);
-
   // Reset view mode when markers confirm no sectors
   useEffect(() => {
     if (

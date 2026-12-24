@@ -197,18 +197,6 @@ export default function RaceApp() {
     return () => window.clearTimeout(timer);
   }, [circuits, hydrated, onSelect, selectedId, urlTrack]);
 
-  useEffect(() => {
-    if (selectedId && environmentAvailable === false && environmentEnabled) {
-      const timer = window.setTimeout(() => setUrlEnvironmentEnabled(false), 0);
-      return () => window.clearTimeout(timer);
-    }
-  }, [
-    environmentAvailable,
-    environmentEnabled,
-    selectedId,
-    setUrlEnvironmentEnabled,
-  ]);
-
   const exitRace = useCallback(() => {
     race.reset();
     setRaceMode(false);
