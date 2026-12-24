@@ -123,7 +123,8 @@ same paint as the terrain, so grass and run-off reach the white line. OSM's tags
 tyre walls are not mapped at all: they were read off satellite imagery unrolled along each rail, with
 their depth in rows, and drawn into `barriers.add`. Silverstone's rails and tyre walls are painted red
 and white; the same picture says where, and `color` in `barriers.add` carries it. A painted line
-takes the place of the bare one mapped under it, fence and all: two walls on one line flicker.
+takes the place of the bare one mapped under it, fence and all: two walls on one line flicker. With `second`
+too, a tyre wall is painted in blocks of the two, as Lusail's are.
 
 ## Terrain
 
@@ -266,7 +267,10 @@ its ponds: `water.json` laid on the ground as lids, since the sea level never re
 The pictures and letters painted on the run-off have too many colours for a channel each. The
 survey's `art` lists them as coloured rings, bottom first, and `ground-art.webp` holds them as
 plain colour at 0.6 m a pixel, over their own rectangle only. The shader reads it as the colour of
-the light and the painted ground, so grass, streets and tarmac still cut it with a sharp edge.
+the light and the painted ground, so grass, streets and tarmac still cut it with a sharp edge. Where paint ends
+on bare ground, as Lusail's strips and mosaics do, 0.6 m is a blur from the road: with `isArtCut` the survey's
+`paint` is the outline of all the art, a distance field cuts it, and the colours run past that edge. What is
+woven finer, as the band along Lusail's straight, is quads in the pit lane's mesh (`band` in `pit-lanes.ts`).
 
 The manifest's `ground` says which rectangle of the scene they cover and holds the
 colours, and `city-layer` lays them over the terrain in its own material, which costs no draw
@@ -368,7 +372,8 @@ tree on each crown that is left, the tallest first, a crown apart and thinner pa
 Five numbers a tree, the nearest to the lap first; `lib/env/trees.ts` draws them as three instanced
 meshes, 80 triangles a crown for the first 700, 20 for the rest, trunks for the first 3000. Monaco's
 cost 0.05 ms a frame at 1920 by 1014 on an RX 6900 XT. Where there is no surface model, `guessCanopy` makes one up: crowns on what WorldCover calls trees, and on
-the map's woods, rows and single trees, 7 to 16 m tall, nothing on ground the survey traced as cleared.
+the map's woods, rows and single trees, 7 to 16 m tall, nothing on ground the survey traced as cleared. In the
+desert each tree is a dark spot on the picture, so the ground survey's `trees` lists them and nothing is guessed.
 
 Buildings a circuit is recognised by are entries in `landmarks`
 (`scripts/env/landmarks.ts`), and the boxes they replace are listed in `buildings.remove`.
