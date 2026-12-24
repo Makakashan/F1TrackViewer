@@ -44,16 +44,37 @@ export interface PitLane {
     /** Bare concrete behind that corner's kerb: along the lap, and its share of the way to the road at its widest. */
     island?: { fromM: number; toM: number; reach: number };
   };
-  /** Where the pit wall stands. Past its ends the island is painted road, or the ground where it is `grass`. */
-  wall: { fromM: number; toM: number };
+  /**
+   * Where the pit wall stands, how far off the road's edge, and its colour. Past its ends the island is
+   * painted road, or the ground where it is `grass`.
+   */
+  wall: { fromM: number; toM: number; clearanceM?: number; color?: string };
+  /** One colour for the island's paint, where it is not banded red and white. */
+  islandPaint?: string;
   grassIsland?: true;
   /** Paint that is not an edge of the lane. */
   lines: { points: [number, number][]; dashM?: number; yellow?: true }[];
+  /** A woven strip painted along the straight. */
+  band?: WovenBand;
   /** The chequered line races end on, from one edge to the other, where it is not the start line. */
   finish?: { atM: number; fromM: number; toM: number };
   /** The gantry the start lights hang from: where along the lap, and where its two feet stand. */
   gantry: { atM: number } & BuiltGantry;
   grid: GridLayout;
+}
+
+interface WovenBand {
+  fromM: number;
+  toM: number;
+  /** Its edge by the road and the one away from it, metres off the lap's middle. */
+  nearM: number;
+  farM: number;
+  borderM: number;
+  colors: Record<"border" | "field" | "light" | "deep", string>;
+  /** From one large diamond to the next; a small one stands between them. */
+  pitchM: number;
+  /** White bars across it. */
+  barsM: number[];
 }
 
 /** Metres along the lap, metres off its middle, and a lift where the ground is not level with the road. */
@@ -71,6 +92,8 @@ const STEP_M = 4;
 const LINE_WIDTH_M = 0.2;
 /** Clear of the asphalt it is painted on. */
 const PAINT_RAISE_M = 0.02;
+/** Over the ground beside the road, which is not as even as the road. */
+const BAND_LIFT_M = 0.05;
 /** An edge is averaged over this far either way, or the lane swings out in corners. */
 const ROUND_M = 12;
 /** The lane climbs away from the wall: the ground beside a straight does too, and would come through. */
@@ -279,6 +302,9 @@ export function buildPitLaneGeometry(
   const from = pit.lane[0].atM;
   const to = pit.lane[pit.lane.length - 1].atM;
   const { garages } = pit;
+  const islandPaint = pit.islandPaint && new THREE.Color(pit.islandPaint);
+  const wallColor = pit.wall.color ? new THREE.Color(pit.wall.color) : WALL;
+  const clearanceM = pit.wall.clearanceM ?? WALL_CLEARANCE_M;
   const paving = pit.paving ? new THREE.Color(pit.paving) : ASPHALT;
   /** The building's face against where it is by the first garage. */
   const faceAt = (atM: number) => {
@@ -389,20 +415,20 @@ export function buildPitLaneGeometry(
     if (pit.grassIsland) {
       banks.quad([at(m0, road0, -BANK.sinkM), at(m1, road1, -BANK.sinkM), at(m1, e1.inner, -BANK.sinkM), at(m0, e0.inner, -BANK.sinkM)], WHITE, up);
       if (!walled) continue;
-      const [near0, near1] = [road0, road1].map((edge) => edge + WALL_CLEARANCE_M);
+      const [near0, near1] = [road0, road1].map((edge) => edge + clearanceM);
       ledge(m0, m1, [near0 + 0.05, near0 + APRON_M], [near1 + 0.05, near1 + APRON_M], ISLAND_HEIGHT_M, ISLAND);
-      ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, WALL);
+      ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, wallColor);
       continue;
     }
-    const near0 = walled ? Math.min(e0.inner, road0 + WALL_CLEARANCE_M) : e0.inner;
-    const near1 = walled ? Math.min(e1.inner, road1 + WALL_CLEARANCE_M) : e1.inner;
+    const near0 = walled ? Math.min(e0.inner, road0 + clearanceM) : e0.inner;
+    const near1 = walled ? Math.min(e1.inner, road1 + clearanceM) : e1.inner;
     for (let band = 0; band * BAND_M < Math.max(near0 - road0, near1 - road1); band++) {
       const [b0, b1] = [band * BAND_M, (band + 1) * BAND_M];
       strip(
         m0, m1,
         [Math.min(road0 + b0, near0), Math.min(road0 + b1, near0)],
         [Math.min(road1 + b0, near1), Math.min(road1 + b1, near1)],
-        band % 2 ? WHITE : RED,
+        islandPaint || (band % 2 ? WHITE : RED),
         PAINT_RAISE_M / 2,
       );
     }
@@ -410,7 +436,7 @@ export function buildPitLaneGeometry(
     // Set back a touch, or its face and the wall's share a plane and flicker.
     const [set0, set1] = [Math.min(near0 + 0.05, e0.inner), Math.min(near1 + 0.05, e1.inner)];
     ledge(m0, m1, [set0, e0.inner], [set1, e1.inner], ISLAND_HEIGHT_M, ISLAND);
-    ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, WALL);
+    ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, wallColor);
   }
 
   if (pit.terrace) {
@@ -446,6 +472,38 @@ export function buildPitLaneGeometry(
         );
       }
     }
+  }
+
+  if (pit.band) {
+    const { fromM, toM, nearM, farM, borderM, colors, pitchM, barsM } = pit.band;
+    const [border, field, light, deep] = [colors.border, colors.field, colors.light, colors.deep].map((color) => new THREE.Color(color));
+    const [low, high] = [Math.min(nearM, farM), Math.max(nearM, farM)];
+    const middle = (low + high) / 2;
+    const halfM = middle - low - borderM;
+    const pitches = Math.round((toM - fromM) / pitchM);
+    const stepM = (toM - fromM) / pitches;
+    // Every piece is cut to its neighbours: laid one over another, they flicker from afar.
+    const diamond = (m: number, reachM: number, alongM: number, acrossM: number, heart: number) => {
+      strip(m - reachM, m + reachM, [low, low + borderM], [low, low + borderM], border, BAND_LIFT_M);
+      strip(m - reachM, m + reachM, [high - borderM, high], [high - borderM, high], border, BAND_LIFT_M);
+      const place = (along: number, across: number) => at(m + along, middle + across, BAND_LIFT_M);
+      for (const u of [-1, 1]) {
+        for (const v of [-1, 1]) {
+          const [tip, side, edge] = [place(u * alongM, 0), place(0, v * acrossM), place(0, v * halfM)];
+          const [innerTip, innerSide, core] = [place(u * alongM * heart, 0), place(0, v * acrossM * heart), place(0, 0)];
+          surface.quad([tip, place(u * reachM, 0), place(u * reachM, v * halfM), edge], field, up);
+          surface.quad([tip, edge, side, side], field, up);
+          surface.quad([tip, side, innerSide, innerTip], light, up);
+          surface.quad([innerTip, innerSide, core, core], deep, up);
+        }
+      }
+    };
+    for (let i = 0; i < pitches; i++) {
+      const m = fromM + i * stepM;
+      diamond(m + stepM * 0.33, stepM * 0.33, 2.6, 1.6, 0.57);
+      diamond(m + stepM * 0.83, stepM * 0.17, 1.3, 0.8, 0);
+    }
+    for (const m of barsM) strip(m - 0.5, m + 0.5, [low, high], [low, high], WHITE, BAND_LIFT_M + PAINT_RAISE_M * 1.5);
   }
 
   /** A road of its own, by its middle, both edges painted. */
@@ -704,7 +762,7 @@ export function buildPitLaneGeometry(
       );
       return;
     }
-    const wall = frame(mid).road + WALL_CLEARANCE_M + WALL_THICKNESS_M;
+    const wall = frame(mid).road + clearanceM + WALL_THICKNESS_M;
     const [desk, rear] = [wall + 0.15, wall + 0.15 + STAND.depthM];
     const roofTop = ROOF.atM + ROOF.slabM;
     box(mid, STAND.lengthM, desk, rear, ISLAND_HEIGHT_M, STAND.floorM, BLACK);
