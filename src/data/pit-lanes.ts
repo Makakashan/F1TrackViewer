@@ -269,4 +269,86 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     grid: { poleSide: -1, boxes: 31, setbackM: 0.8 },
   },
+  // Metres off satellite imagery of 24 September 2025. The garages and the gantry are off the FIA's red zone plan:
+  // fia.com, 2024 Qatar Grand Prix, Event Notes, "Circuit Map, Pit Lane and Red Zone".
+  "qa-2004": {
+    lane: [
+      { atM: -564, inner: null, outer: null },
+      { atM: -541, inner: null, outer: 10.2 },
+      { atM: -520, inner: null, outer: 14.2 },
+      { atM: -510, inner: null, outer: 16.2 },
+      { atM: -509, inner: 6.4, outer: 16.4 },
+      { atM: -492, inner: 10, outer: 16.7 },
+      { atM: -481, inner: 12, outer: 16.9 },
+      { atM: -470, inner: 12.7, outer: 17 },
+      { atM: -297, inner: 12.7, outer: 17.1 },
+      { atM: -291, inner: 12.7, outer: 16.3 },
+      { atM: -206, inner: 12.7, outer: 16.3 },
+      { atM: -205, inner: 12.7, outer: 26.6 },
+      { atM: 45, inner: 12.7, outer: 26.6 },
+      { atM: 46, inner: 12.7, outer: 16.3 },
+      { atM: 110, inner: 12.7, outer: 16.4 },
+      { atM: 120, inner: 12.7, outer: 17.1 },
+      { atM: 194, inner: 12.7, outer: 17.1 },
+      { atM: 210, inner: 9.9, outer: 17.1 },
+      { atM: 225, inner: 7.1, outer: 17.1 },
+      { atM: 226, inner: null, outer: 17.1 },
+      { atM: 239, inner: null, outer: 16.6 },
+      { atM: 258, inner: null, outer: 11.9 },
+      { atM: 277, inner: null, outer: null },
+    ],
+    // Three doors each of the fifty; the ones between are shared, or the FIA's and FOM's.
+    garages: {
+      offsetM: 29.1,
+      baysPerTeam: 3,
+      rows: [
+        { fromM: -201.7, toM: -181.5, teams: 1 },
+        { fromM: -174.7, toM: -154.5, teams: 1 },
+        { fromM: -154.5, toM: -134.3, teams: 1 },
+        { fromM: -127.5, toM: -107.3, teams: 1 },
+        { fromM: -107.3, toM: -84.2, teams: 1 },
+        { fromM: -70.7, toM: -50.5, teams: 1 },
+        { fromM: -50.5, toM: -30.3, teams: 1 },
+        { fromM: -23.5, toM: -3.3, teams: 1 },
+        { fromM: -3.3, toM: 17.0, teams: 1 },
+        { fromM: 17.0, toM: 37.2, teams: 1 },
+      ],
+    },
+    wall: { fromM: -402, toM: 183, clearanceM: 2.8, color: "#6b1d45" },
+    islandPaint: "#7d2f38",
+    band: {
+      fromM: -480.5,
+      toM: 262,
+      nearM: -6.85,
+      farM: -12.9,
+      borderM: 1.05,
+      colors: { border: "#bdbbda", field: "#3e6cab", light: "#86bde8", deep: "#2f5796" },
+      pitchM: 8.82,
+      barsM: [136.9, 188.5, 240.5],
+    },
+    lines: [
+      // Entry: the first safety car line, and the line that keeps the rest out.
+      { points: [[-583, -6], [-583, 6]] },
+      { points: [[-579, 0.4], [-529, 0.4], [-520, 2.8], [-509, 6.2]] },
+      // Where the speed limit starts and ends.
+      { points: [[-431, 12.7], [-431, 25.5]] },
+      { points: [[-365, 12.7], [-365, 16.9]] },
+      { points: [[139, 12.7], [139, 27.6]] },
+      // Exit: cars from the pits keep right of this one, up to the second safety car line.
+      { points: [[226, 6.9], [259, 1.2], [368, 1.2]] },
+      { points: [[368, 1.2], [368, 6.9]] },
+      { points: [[-313, -6.8], [-313, 6.8]] },
+    ],
+    // Races end 272 m before the start line: 57 laps are that much short of 57 times its length.
+    finish: { atM: -272, fromM: -6.8, toM: 6.8 },
+    // tilke.de, "Lusail race track Qatar": the beam in the airline's colours.
+    gantry: {
+      atM: 26.8,
+      fromM: -20.2,
+      toM: 11.4,
+      color: "#3a3d42",
+      banner: { on: "truss", text: "QATAR AIRWAYS", cloth: "#6b1436", ink: "#f4f4f2" },
+    },
+    grid: { poleSide: -1, boxes: 26, setbackM: 2.1 },
+  },
 };
