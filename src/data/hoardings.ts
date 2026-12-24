@@ -41,4 +41,14 @@ export const HOARDINGS: Record<string, ({ atM: number } & BuiltGantry)[]> = {
       banner: { on: "footbridge", text: "SILVERSTONE", cloth: "#22262f", ink: "#f2f2f4", letterM: 1.3 },
     },
   ],
+  // Every one a mast with an arm out to the far edge, on the satellite picture of September 2025. The race's title sponsor
+  // is a fact; which arm carries its name and which the circuit's is ours.
+  "qa-2004": [
+    { atM: 974, fromM: -21.3, toM: 7, color: "#5d6165", banner: { on: "arm", text: "QATAR AIRWAYS", cloth: "#6b1436", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: 1341, fromM: -8, toM: 20.3, color: "#5d6165", banner: { on: "arm", text: "LUSAIL", cloth: "#f4f4f2", ink: "#6b1436", letterM: 1.3 } },
+    { atM: 2100, fromM: -20.6, toM: 7, color: "#5d6165", banner: { on: "arm", text: "QATAR AIRWAYS", cloth: "#6b1436", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: 3418, fromM: -6.6, toM: 20.5, color: "#5d6165", banner: { on: "arm", text: "LUSAIL", cloth: "#f4f4f2", ink: "#6b1436", letterM: 1.3 } },
+    { atM: 3847, fromM: -7, toM: 24, color: "#5d6165", banner: { on: "arm", text: "QATAR AIRWAYS", cloth: "#6b1436", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: 4452, fromM: -21.5, toM: 8, color: "#5d6165", banner: { on: "arm", text: "LUSAIL", cloth: "#f4f4f2", ink: "#6b1436", letterM: 1.3 } },
+  ],
 };
