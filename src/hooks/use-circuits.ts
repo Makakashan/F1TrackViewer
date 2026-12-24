@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { fetchCircuitIndex, type CircuitLocation } from "@/lib/f1-circuits";
 import { useAppPref } from "@/components/app-pref-provider";
 
@@ -10,7 +10,6 @@ export function useCircuits(setError: (msg: string | null) => void) {
 	});
 	const [circuits, setCircuits] = useState<CircuitLocation[]>([]);
 	const [selectedId, setSelectedId] = useState<string | null>(null);
-	const [loadingIndex, setLoadingIndex] = useState(true);
 
 	useEffect(() => {
 		let canceled = false;
@@ -36,14 +35,11 @@ export function useCircuits(setError: (msg: string | null) => void) {
 			})
 			.catch((e) => {
 				if (!canceled) setError(`${tRef.current.errLoadCircuits}: ${String(e)}`);
-			})
-			.finally(() => !canceled && setLoadingIndex(false));
+			});
 		return () => {
 			canceled = true;
 		};
 	}, []);
 
-	const onSelect = useCallback((id: string) => setSelectedId(id), []);
-
-	return { circuits, selectedId, loadingIndex, onSelect, setSelectedId };
+	return { circuits, selectedId, onSelect: setSelectedId };
 }

@@ -13,6 +13,7 @@ import { useCircuits } from "@/hooks/use-circuits";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTrackData } from "@/hooks/use-track-data";
 import { useCircuitScene } from "@/hooks/use-circuit-scene";
+import { useUrlSync } from "@/hooks/use-url-sync";
 import { useRaceSimulation } from "@/hooks/use-race-simulation";
 import { raceGridOrder, raceLapCount, raceTyreChoices } from "@/lib/race/race-session";
 import { useUrlState } from "@/lib/url-state";
@@ -48,7 +49,6 @@ export default function RaceApp() {
   const isMobile = useIsMobile();
 
   const {
-    track: urlTrack,
     trackWidth,
     elevationEnabled,
     environmentEnabled,
@@ -56,14 +56,11 @@ export default function RaceApp() {
     realWidthEnabled,
     qualityMode,
     editMode,
-    hydrated,
     setEnvironmentEnabled: setUrlEnvironmentEnabled,
     setEnvironmentTerrain: setUrlEnvironmentTerrain,
     setRealWidthEnabled: setUrlRealWidthEnabled,
     setQualityMode: setUrlQualityMode,
     setRaceMode,
-    hydrate,
-    syncUrl,
   } = useUrlState();
 
   const { geojson, loadingTrack, elevations } = useTrackData(
@@ -153,45 +150,13 @@ export default function RaceApp() {
     Math.max(totalLaps, 1),
   );
 
-  // URL state, same contract as the viewer shell
-  const didHydrate = useRef(false);
-  useEffect(() => {
-    if (didHydrate.current) return;
-    didHydrate.current = true;
-    hydrate(circuits);
-  }, [circuits, hydrate]);
-
-  useEffect(() => {
-    if (!hydrated || !selectedId) return;
-    syncUrl({
-      environmentBundleAvailable: !!environmentAvailable,
-      widthProfileAvailable: !!widthProfile,
-    });
-  }, [
-    hydrated,
+  useUrlSync({
+    circuits,
     selectedId,
-    trackWidth,
-    elevationEnabled,
-    environmentEnabled,
-    environmentTerrain,
-    realWidthEnabled,
-    qualityMode,
-    editMode,
-    environmentAvailable,
-    widthProfile,
-    syncUrl,
-  ]);
-
-  const didApplyUrlTrack = useRef(false);
-  useEffect(() => {
-    if (didApplyUrlTrack.current) return;
-    if (!circuits.length || !hydrated) return;
-    didApplyUrlTrack.current = true;
-    if (!urlTrack || selectedId === urlTrack) return;
-    if (!circuits.some((c) => c.id === urlTrack)) return;
-    const timer = window.setTimeout(() => onSelect(urlTrack), 0);
-    return () => window.clearTimeout(timer);
-  }, [circuits, hydrated, onSelect, selectedId, urlTrack]);
+    onSelect,
+    environmentAvailable: !!environmentAvailable,
+    widthProfileAvailable: !!widthProfile,
+  });
 
   const exitRace = useCallback(() => {
     race.reset();

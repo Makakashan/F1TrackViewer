@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import ViewerLoading from "@/components/track/viewer-loading";
 import { RefreshCw, X } from "lucide-react";
@@ -12,6 +12,7 @@ import { type CircuitProperties } from "@/lib/f1-circuits";
 import { useCircuits } from "@/hooks/use-circuits";
 import { useTrackData } from "@/hooks/use-track-data";
 import { useCircuitScene } from "@/hooks/use-circuit-scene";
+import { useUrlSync } from "@/hooks/use-url-sync";
 import type { TrackViewMode } from "@/lib/track/track-markers";
 import type { StartFinishPlacement } from "@/lib/track/start-finish";
 import { TRACK_OVERRIDES } from "@/data/track-overrides";
@@ -41,7 +42,6 @@ export default function F1TrackApp({
   const [error, setError] = useState<string | null>(null);
   const { circuits, selectedId, onSelect } = useCircuits(setError);
   const {
-    track: urlTrack,
     trackWidth,
     elevationEnabled,
     cameraPreset,
@@ -50,7 +50,6 @@ export default function F1TrackApp({
     environmentTerrain,
     realWidthEnabled,
     qualityMode,
-    hydrated,
     setTrack: setUrlTrack,
     setTrackWidth: setUrlTrackWidth,
     setElevationEnabled: setUrlElevationEnabled,
@@ -61,11 +60,9 @@ export default function F1TrackApp({
     setRealWidthEnabled: setUrlRealWidthEnabled,
     setQualityMode: setUrlQualityMode,
     setRaceMode: setUrlRaceMode,
-    hydrate,
-    syncUrl,
   } = useUrlState();
 
-  const { geojson, loadingTrack, elevations, loadingElevations } = useTrackData(
+  const { geojson, loadingTrack, elevations } = useTrackData(
     selectedId,
     setError,
   );
@@ -100,48 +97,13 @@ export default function F1TrackApp({
     return () => window.clearTimeout(timer);
   }, []);
 
-  // Hydrate URL state on mount
-  const didHydrate = useRef(false);
-  useEffect(() => {
-    if (didHydrate.current) return;
-    didHydrate.current = true;
-    hydrate(circuits);
-  }, [circuits, hydrate]);
-
-  // Sync URL when state changes (after hydration)
-  useEffect(() => {
-    if (!hydrated || !selectedId) return;
-    syncUrl({
-      environmentBundleAvailable: !!environmentAvailable,
-      widthProfileAvailable: !!widthProfile,
-    });
-  }, [
-    hydrated,
+  useUrlSync({
+    circuits,
     selectedId,
-    trackWidth,
-    elevationEnabled,
-    cameraPreset,
-    viewMode,
-    environmentEnabled,
-    environmentTerrain,
-    realWidthEnabled,
-    qualityMode,
-    environmentAvailable,
-    widthProfile,
-    syncUrl,
-  ]);
-
-  // Apply URL track selection to useCircuits
-  const didApplyUrlTrack = useRef(false);
-  useEffect(() => {
-    if (didApplyUrlTrack.current) return;
-    if (!circuits.length || !hydrated) return;
-    didApplyUrlTrack.current = true;
-    if (!urlTrack || selectedId === urlTrack) return;
-    if (!circuits.some((c) => c.id === urlTrack)) return;
-    const timer = window.setTimeout(() => onSelect(urlTrack), 0);
-    return () => window.clearTimeout(timer);
-  }, [circuits, hydrated, onSelect, selectedId, urlTrack]);
+    onSelect,
+    environmentAvailable: !!environmentAvailable,
+    widthProfileAvailable: !!widthProfile,
+  });
 
   // Reset view mode when markers confirm no sectors
   useEffect(() => {
