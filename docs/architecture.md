@@ -423,6 +423,10 @@ quality setting: a coarser one runs a different race.
 and fewer diorama buildings. `performance` takes it everywhere and drops the shadows and the
 extra pixels too. `quality` takes nothing away.
 
+`auto` also watches the frames while every one is drawn, in a race or on a turning map. Where
+half of them take over 25 ms it draws fewer pixels, 1.25 and then 1 to a CSS pixel instead of 1.5,
+and goes back for good if a step wins nothing, as on a phone held to 30 (`lib/pixel-ratio.ts`).
+
 Measured in a Monaco race on a Redmi Note 12 Pro+ (Mali-G68), at a pixel ratio of 1.5:
 
 - **The logarithmic depth buffer** halves the frame rate, 54 against 29, because a shader that
@@ -431,7 +435,11 @@ Measured in a Monaco race on a Redmi Note 12 Pro+ (Mali-G68), at a pixel ratio o
   (`camera-near-plane.tsx`).
 - **The cars** are the heaviest thing in the scene, 28 thousand triangles each and as many again
   in the shadow map. `car-fleet.tsx` draws only those the camera sees, which took the rest: 59.
-- The painted façades, the sea, the ground and the anti-aliasing cost nothing that shows.
+- The painted façades, the sea, the ground and the anti-aliasing cost a race nothing that shows.
+- **The map of Monaco** is the heavier view: all of the city and a screen of sea, 33 frames at 1.5
+  pixels and 43 at 1. The sea's shader is ten of them. Reading its noise from a texture did not
+  help, the far water misses the cache, and neither did drawing it last: Mali already skips what is
+  covered.
 
 ## Elevation smoothing
 

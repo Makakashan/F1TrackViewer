@@ -16,6 +16,8 @@ import type { RaceController } from "@/hooks/use-race-simulation";
 import type { TrackOverrides } from "@/lib/track/track-overrides";
 import { forgiveDeadPointers } from "@/lib/pointer-capture";
 import CameraNearPlane from "@/components/three/camera-near-plane";
+import PixelRatioWatch from "@/components/three/pixel-ratio-watch";
+import { PIXEL_RATIOS, watchPixelRatio } from "@/lib/pixel-ratio";
 import TrackMesh from "@/components/three/track-mesh";
 import { useIsMobile, useIsTouch } from "@/hooks/use-mobile";
 import { useStartFinishCalibration } from "@/hooks/use-start-finish-calibration";
@@ -124,6 +126,9 @@ export default function TrackViewer({
   const frugal = qualityMode === "performance";
   const lowDetail = frugal || (qualityMode === "auto" && (isMobile || isTouch));
   const [depthBits] = useState(probeDepthBits);
+  const isAlwaysMoving = autoRotate || !!raceSim?.racing;
+  const [pixelRatio, setPixelRatio] = useState(PIXEL_RATIOS[0]);
+  const [ratioWatch] = useState(watchPixelRatio);
   const circuitId = geojson.features[0]?.properties.id;
   const painted = Boolean(cityManifest?.ground);
   const daylight = cityManifest?.ground?.daylight;
@@ -187,8 +192,8 @@ export default function TrackViewer({
           // Only the look spike's sun casts; a shadow map with no caster is never drawn.
           shadows={raceMode ? "percentage" : false}
           // What moves by itself, a sea and its boats, asks for its own frames: see `SeaTraffic`.
-          frameloop={autoRotate || raceSim?.racing ? "always" : "demand"}
-          dpr={frugal ? 1 : [1, 1.5]}
+          frameloop={isAlwaysMoving ? "always" : "demand"}
+          dpr={frugal ? 1 : [1, qualityMode === "auto" ? pixelRatio : PIXEL_RATIOS[0]]}
           camera={{
             fov: CAMERA_FOV_DEG,
             near: nearestM,
@@ -296,6 +301,7 @@ export default function TrackViewer({
               keeps it out of the surface itself. */}
           {terrainOnly && <CameraTargetReadout onChange={writeTarget} />}
           <CameraNearPlane nearestM={nearestM} />
+          {qualityMode === "auto" && isAlwaysMoving && <PixelRatioWatch watch={ratioWatch} onChange={setPixelRatio} />}
           <OrbitControls
             makeDefault
             enableDamping
