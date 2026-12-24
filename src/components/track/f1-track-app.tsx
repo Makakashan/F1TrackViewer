@@ -282,7 +282,7 @@ export default function F1TrackApp({
                 bacinger/f1-circuits (MIT) · Open-Meteo (CC-BY 4.0) · Jolpica
                 (AGPL-3.0) · TUMFTM/racetrack-database (LGPL-3.0) ·
                 OpenStreetMap (ODbL) · ESA WorldCover (CC-BY 4.0) ·
-                Copernicus Sentinel-2
+                Copernicus Sentinel-2 · OpenF1 (CC BY-NC-SA 4.0)
               </span>
             </span>
             <button

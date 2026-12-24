@@ -57,6 +57,8 @@ road width, barrier distance from the road edge, and kerb width, per side. A poi
 its values over a stretch and fades back to the automatic ones over 15 m
 (`lib/track/track-overrides`). They ship in every build. With
 `"kerbs": "surveyed"` the points name every kerb there is, and corners get none of their own.
+`kerbPaint` gives them other colours than red and white: Silverstone's are white and near black, end in
+long white wedges and are red only at some apexes.
 
 They are made with the track editor, a local tool: `/admin` → Track editor under
 `bun run dev`, which opens race view with `edit=1`. Save writes the JSON and its
@@ -85,7 +87,9 @@ surface, what stands beside it and the teams' name boards, wherever the road is 
 Garages and pit wall stands go to `PIT_ORDER` in `lib/race/f1-teams`, last year's champions
 nearest the entry; where the garages face away from the road the stands are a floor over them,
 behind the windows `pit-upper-floors.ts` builds. A lane above the lap can have a walk past its rail,
-with a parapet over the road below (`pit-terrace.ts`). The same entry holds the start zone: the chequered finish line, the gantry's
+with a parapet over the road below (`pit-terrace.ts`). Silverstone's lies in open grass (`grassIsland`):
+its banks are meshes of the ground's own material, the building's face stands at an angle to the road
+(`garages.offsetM` as a list), and the way in has no walls (`entry.open`). The same entry holds the start zone: the chequered finish line, the gantry's
 two feet and what its banner is on (`truss-gantry.ts`, `footbridge.ts`), the arm the start lights
 hang from where they have one, and how many boxes the grid has and which side pole is on. The barrier leaves the
 road's pit side alone along the lane, and the edge line opens where it joins. The race does
@@ -117,7 +121,8 @@ ribbon would show its side. On painted ground the bank and the strip next to the
 same paint as the terrain, so grass and run-off reach the white line. OSM's tags can be loose, so
 `barriers.kinds` says what they stand for on one circuit: Bahrain's walls and fences are guardrail. Its
 tyre walls are not mapped at all: they were read off satellite imagery unrolled along each rail, with
-their depth in rows, and drawn into `barriers.add`.
+their depth in rows, and drawn into `barriers.add`. Silverstone's rails and tyre belts are painted red
+and white; the same picture says where, and `color` in `barriers.add` carries it.
 
 ## Terrain
 
@@ -190,6 +195,11 @@ node the line calls land but the raster sea, which borrows its neighbours' heigh
 held under the same ceiling (`Ground.ceilingAt`). A scrap of land the sea rings, smaller
 than a filled hole, is drawn as sea: it is the line and the raster disagreeing off a quay.
 
+A 30 m raster is metres off along a flat road, and the cars' own positions are not. Where
+`scripts/lap-heights/<circuitId>.json` holds the lap's heights off race telemetry, `lap-heights.ts` smooths
+the raster to what it really knows, brings the ground beside the road to the lap and lets go of it
+over 250 m; the raster's level is kept, only its shape is not.
+
 The road is burned into the field before anything is meshed: flat to its half width
 and a verge of one terrain cell (`DEFAULT_VERGE_M`, 4 m), then eased back to the ground.
 The verge stops at a surveyed line — a retaining wall beside the road keeps its step —
@@ -247,6 +257,9 @@ Everything past the barriers is OSM's. Monaco's asphalt rings run from wall to w
 stands them, so a barrier or a centreline that moves there needs its ring moved too: asphalt drawn as
 wide as OSM's line showed past the walls.
 
+Where a whole property was traced, as Silverstone's airfield is, the survey's `grounds` holds what lies
+past the barriers, at a coarser grain, and OSM's car parks and lawns give way to it.
+
 The pictures and letters painted on the run-off have too many colours for a channel each. The
 survey's `art` lists them as coloured rings, bottom first, and `ground-art.webp` holds them as
 plain colour at 0.6 m a pixel, over their own rectangle only. The shader reads it as the colour of
@@ -287,6 +300,10 @@ Both dissolve into the haze of the sky, and the camera stops 5 km out, before th
 costs two draw calls and the sky's. The land's normals are read off the relief, not off its own
 long triangles, which streaked the hillsides, and at the rim they are the block's own: once every
 belt is in, `meetLight` eases one into the other over 380 m, or the light changes on a line.
+
+With `hasFields` in the paint the picture is drawn inside the block too, under all that is mapped:
+open country is its fields, and a rim between painted and seen meadows would show. What is brighter
+than its kind is held back there, or white roofs and tents come out as patches of fog.
 
 The satellite's ten metres to a pixel are a smear beside the model, so for 2.3 km past the rim
 `scripts/env/outskirts.ts` draws the ground as the block's is drawn: `outskirts.webp` holds the
@@ -347,12 +364,13 @@ ground, leaves out roofs, roads, water, jetties, the pits and what is planted by
 tree on each crown that is left, the tallest first, a crown apart and thinner past 450 m from the lap.
 Five numbers a tree, the nearest to the lap first; `lib/env/trees.ts` draws them as three instanced
 meshes, 80 triangles a crown for the first 700, 20 for the rest, trunks for the first 3000. Monaco's
-cost 0.05 ms a frame at 1920 by 1014 on an RX 6900 XT. A circuit with no surface model has none.
+cost 0.05 ms a frame at 1920 by 1014 on an RX 6900 XT. Where there is no surface model, `guessCanopy` makes one up: crowns on what WorldCover calls trees, and on
+the map's woods, rows and single trees, 7 to 16 m tall, nothing on ground the survey traced as cleared.
 
 Buildings a circuit is recognised by are entries in `landmarks`
 (`scripts/env/landmarks.ts`), and the boxes they replace are listed in `buildings.remove`.
 Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower,
-flats behind balconies, a sea wall, a flat deck — set on a front line that faces the track or
+flats behind balconies, a sea wall, a flat deck, a lane over the lap — set on a front line that faces the track or
 on an outline. They ship as one mesh with a colour at every vertex:
 one draw call, about 40k triangles in Bahrain. Land newer than the height model is laid by
 `terrain.made`, an outline with spot heights; where its edge has to be straight a deck covers it,
