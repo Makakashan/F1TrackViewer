@@ -118,7 +118,7 @@ export function surveyBarriers(
   const bins = Math.ceil(alongM[alongM.length - 1] / COVERAGE_BIN_M);
   const covered = new Set<number>();
   const out: SurveyedBarrier[] = [];
-  const keep = (line: Omit<SurveyedBarrier, "points">, points: Point[]) => {
+  const keep = (line: Omit<SurveyedBarrier, "points">, points: Point[], reachM: number) => {
     const { kind, fence, rows, color } = line;
     let run: SurveyedBarrier["points"] = [];
     const close = () => {
@@ -135,7 +135,7 @@ export function surveyBarriers(
       const { index, distance } = nearest(point);
       const y = groundAt(point[0], point[1]);
       const [lon, lat] = lapLonLat[index];
-      if (distance > BARRIER_REACH_M || distance < ROAD_CLEARANCE_M || Number.isNaN(y) || tunnels.buried(lon, lat)) {
+      if (distance > reachM || distance < ROAD_CLEARANCE_M || Number.isNaN(y) || tunnels.buried(lon, lat)) {
         close();
         continue;
       }
@@ -149,10 +149,11 @@ export function surveyBarriers(
     close();
   };
 
-  const stand = (line: (typeof drawn)[number]) => {
-    for (const piece of without(line.points, inPlaceOf(line))) keep(line, resample(piece));
+  const stand = (line: (typeof drawn)[number], reachM: number) => {
+    for (const piece of without(line.points, inPlaceOf(line))) keep(line, resample(piece), reachM);
   };
-  for (const line of drawn) stand(line);
+  // What is drawn by hand is the circuit's, however deep the run-off before it.
+  for (const line of drawn) stand(line, Infinity);
   for (const line of mapped) {
     const points = resample(line.points);
     // Grounds and grandstands are fenced too; only what faces the road is the circuit's.
@@ -164,7 +165,7 @@ export function surveyBarriers(
           other !== line && other.points.some((p, i) => i > 0 && crosses(point, road, other.points[i - 1], p)),
       );
     });
-    if (near.length && facing.length * 2 >= near.length) stand(line);
+    if (near.length && facing.length * 2 >= near.length) stand(line, BARRIER_REACH_M);
   }
   return covered.size / (bins * 2) >= MIN_COVERAGE ? out : undefined;
 }
