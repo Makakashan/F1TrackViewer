@@ -357,13 +357,14 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   // A guess knows nothing of what was cleared beside the lap.
   const cleared = canopy === mnh ? [] : await surveyedRings(circuitId, plane);
   const single = paint ? await surveyedTrees(circuitId, plane, standOn, (x, z) => corridor.distance(x, z)) : [];
-  const trees = single.length ? single : paint && canopy
+  const found = paint && canopy
     ? await findTrees(
         canopy, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac, ...cleared], streetWays,
         occupied([landmarks, props.models]), standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
         canopy === mnh ? undefined : GUESS_SPACING_M,
       )
     : [];
+  const trees = [...single, ...found];
   const bays = paint ? buildBays(await surveyedBays(circuitId), plane, standOn) : createMesh();
   const groundMap = paint
     ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, inputs.coords, {
@@ -372,7 +373,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
         streets: streetWays,
         surfaces: inputs.surfaceWays,
         houses: buildingWays.filter(({ id }) => !overrides?.buildings?.remove?.includes(id)),
-        woods: single.length ? [] : woodFloor(trees),
+        woods: woodFloor(found),
         masks: overrides?.masks ?? [],
       })
     : undefined;
@@ -381,7 +382,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     await writeFile(join(outDir, groundMap.trees), new Uint8Array(packTrees(trees).buffer));
   }
   if (paint && groundMap && !options.blockOnly) {
-    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), trees.length > 0 && !single.length);
+    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0);
   }
 
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {
