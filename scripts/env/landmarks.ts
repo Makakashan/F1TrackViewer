@@ -7,6 +7,7 @@
 import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
+import { hospitality, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import { toLinear } from "./props";
@@ -23,7 +24,7 @@ interface Straight {
 export type Landmark = { note?: string } & (
   | (Straight & { kind: "tent-stand"; bays: number; /** Lantern towers behind the roof, one to a bay. */ lanterns?: boolean })
   | (Straight & { kind: "truss-stand" })
-  | (Straight & { kind: "scaffold-stand" })
+  | (Straight & { kind: "scaffold-stand"; /** Two shades of its benches. */ seats?: [string, string] })
   /** Under a saw-toothed white roof on thin posts. */
   | (Straight & { kind: "canopy-stand" })
   /** A stretched roof with nothing under it but what else stands there. */
@@ -33,6 +34,18 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "lodge" })
   /** A lane over the lap, foot to foot; its girders lie between `spanM` along it. */
   | (Straight & { kind: "road-bridge"; spanM: [number, number]; hoarding?: string })
+  /** `teams` are the stretches where the pit lane draws the garages itself. */
+  | (Straight & { kind: "pit-building"; teams: [number, number][] })
+  /** `ramps` are how far along it one winds up behind, and the way round it goes. */
+  | (Straight & { kind: "long-stand"; ramps: number[] })
+  | (Straight & { kind: "team-houses"; count: number })
+  | (Straight & { kind: "paddock-gate" })
+  | (Straight & { kind: "hospitality"; heightM: number })
+  | { kind: "lattice-tree"; centre: LonLat; radiusM: number; heightM: number }
+  /** Floodlights, each with its height and the compass bearing it faces. */
+  | { kind: "light-masts"; at: [lon: number, lat: number, heightM: number, bearingDeg: number][] }
+  /** Low walls and terraces, as high over the ground as they are. */
+  | { kind: "plinths"; outlines: LonLat[][]; heightM: number; color?: string }
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
   | (Straight & { kind: "block"; heightM: number; color?: string; top?: string })
   | ({ kind: "storeys" } & Storeys)
@@ -324,11 +337,11 @@ function trussStand(b: Builder, f: Frame, length: number, depth: number) {
 }
 
 /** Open seats on scaffolding, put up for the race. */
-function scaffoldStand(b: Builder, f: Frame, length: number, depth: number) {
+function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, seats = SEATS_BLUE) {
   const p = f.at;
   const rows = Math.max(3, Math.round(depth / 0.9));
   const top = 1.4 + depth * 0.45;
-  rake(b, f, length, 0, depth, 1.4, top, rows, SEATS_BLUE);
+  rake(b, f, length, 0, depth, 1.4, top, rows, seats);
   // A cloth all over the back, and the rail of the last row above it.
   b.quad(p(0, depth, 0), p(length, depth, 0), p(length, depth, top + 1.1), p(0, depth, top + 1.1), f.back, STEEL);
   b.quad(p(0, depth - 0.05, top), p(length, depth - 0.05, top), p(length, depth - 0.05, top + 1.1), p(0, depth - 0.05, top + 1.1), minus(f.back), STEEL);
@@ -789,6 +802,30 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       );
       continue;
     }
+    if (landmark.kind === "lattice-tree") {
+      const { x, z } = scene(landmark.centre);
+      const base = groundAt(x, z);
+      latticeTree(b, { at: (u, v, y) => [x + u, base + y, z + v], along: [1, 0, 0], back: [0, 0, 1] }, landmark.radiusM, landmark.heightM);
+      continue;
+    }
+    if (landmark.kind === "light-masts") {
+      for (const [lon, lat, heightM, bearingDeg] of landmark.at) {
+        const { x, z } = scene([lon, lat]);
+        const base = groundAt(x, z);
+        const bearing = (bearingDeg * Math.PI) / 180;
+        const [sin, cos] = [Math.sin(bearing), Math.cos(bearing)];
+        lightMast(b, { at: (u, v, y) => [x + cos * u - sin * v, base + y, z + sin * u + cos * v], along: [cos, 0, sin], back: [-sin, 0, cos] }, heightM);
+      }
+      continue;
+    }
+    if (landmark.kind === "plinths") {
+      for (const outline of landmark.outlines) {
+        const ring = outline.map(scene).map(({ x, z }) => new Vector2(x, z));
+        const base = Math.min(...ring.map(({ x, y }) => groundAt(x, y)));
+        slab(b, ring, base + landmark.heightM, base - 1, landmark.color);
+      }
+      continue;
+    }
     if (landmark.kind === "sea-wall") {
       seaWall(b, landmark.line.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.heightM, landmark.plain);
       continue;
@@ -834,10 +871,10 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     const levels = [0, 0.5, 1].map((s) => Math.min(...[0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z))));
     const base = Math.min(...levels) - 0.1;
     // These are too long to be level: their floor runs with the ground from end to end.
-    const isLong = landmark.kind === "wing" || landmark.kind === "canopy-stand";
+    const isLong = ["wing", "canopy-stand", "pit-building", "long-stand"].includes(landmark.kind);
     const [start, climb] = isLong ? [levels[0] - 0.1, levels[2] - levels[0]] : [base, 0];
     /** The garages' floor is level with the pit lane, which is laid as high as the road. */
-    const floor = landmark.kind === "wing" ? TRACK_SURFACE_RAISE + 0.1 : 0;
+    const floor = landmark.kind === "wing" || landmark.kind === "pit-building" ? TRACK_SURFACE_RAISE + 0.1 : 0;
     const frame: Frame = {
       at: (u, v, y) => {
         const { x, z } = at(u, v);
@@ -848,9 +885,14 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     };
     if (landmark.kind === "tent-stand") tentStand(b, frame, length, depthM, landmark.bays, !!landmark.lanterns);
     else if (landmark.kind === "truss-stand") trussStand(b, frame, length, depthM);
-    else if (landmark.kind === "scaffold-stand") scaffoldStand(b, frame, length, depthM);
+    else if (landmark.kind === "scaffold-stand") scaffoldStand(b, frame, length, depthM, landmark.seats);
     else if (landmark.kind === "canopy-stand") canopyStand(b, frame, length, depthM);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
+    else if (landmark.kind === "pit-building") pitBuilding(b, frame, length, depthM, landmark.teams);
+    else if (landmark.kind === "long-stand") longStand(b, frame, length, depthM, landmark.ramps);
+    else if (landmark.kind === "team-houses") teamHouses(b, frame, length, depthM, landmark.count);
+    else if (landmark.kind === "paddock-gate") paddockGate(b, frame, length, depthM);
+    else if (landmark.kind === "hospitality") hospitality(b, frame, length, depthM, landmark.heightM);
     else if (landmark.kind === "skybridge") skybridge(b, frame, length, depthM, landmark.deckM, landmark.legs);
     else if (landmark.kind === "road-bridge") {
       const [near, far] = [levels[0] - base, levels[2] - base];
