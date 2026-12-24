@@ -22,7 +22,7 @@ import { useStartFinishCalibration } from "@/hooks/use-start-finish-calibration"
 import {
   CAMERA_FOV_DEG,
   DEFAULT_EXPOSURE,
-  canCreateWebGLContext,
+  probeDepthBits,
   getSceneBackground,
 } from "@/lib/scene-config";
 import CalibrationPanel from "@/components/three/calibration-panel";
@@ -120,9 +120,7 @@ export default function TrackViewer({
   const isMobile = useIsMobile();
   const lowDetail =
     qualityMode === "performance" ? true : qualityMode === "quality" ? false : isMobile;
-  const [webglAvailable] = useState(() =>
-    typeof document === "undefined" ? true : canCreateWebGLContext(),
-  );
+  const [depthBits] = useState(probeDepthBits);
   const circuitId = geojson.features[0]?.properties.id;
   const painted = Boolean(cityManifest?.ground);
   const daylight = cityManifest?.ground?.daylight;
@@ -170,7 +168,7 @@ export default function TrackViewer({
           />
         )}
 
-        {webglAvailable === false ? (
+        {depthBits === 0 ? (
           <div className="flex h-full w-full items-center justify-center bg-background px-6 text-center">
             <div className="max-w-sm rounded-md border border-border bg-card/60 p-4 shadow-sm">
               <div className="text-sm font-semibold text-foreground">
@@ -198,8 +196,8 @@ export default function TrackViewer({
             gl={{
               antialias: true,
               alpha: true,
-              // Added to stop z-fighting flicker on phones, where the depth buffer is often 16-bit.
-              logarithmicDepthBuffer: isMobile,
+              // Halves the frame rate of a phone, so only for a buffer too coarse without it.
+              logarithmicDepthBuffer: depthBits < 24,
               powerPreference: "high-performance",
             }}
             onCreated={({ gl }) => {
