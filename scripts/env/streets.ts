@@ -143,8 +143,21 @@ export function buildStreetGround(
       return { count: 0, at: () => null };
   }
 
+  // Steepness and requested correction read off the raster, not per query, or it flickers.
+  const bare = new Float64Array(rows * cols);
+  for (let row = 0; row < rows; row++) {
+    for (let col = 0; col < cols; col++) {
+      const height = field.heightAt(
+        plane.lon(minX + col * CELL_M),
+        plane.lat(minZ + row * CELL_M),
+      );
+      bare[row * cols + col] = height;
+    }
+  }
+
   // A surveyed wall or cliff is the reason two sides sit at different heights,
-  // so nothing crosses one: not the fill, not the smoothing, not the reach.
+  // so nothing crosses one: not the fill, not the smoothing, not the reach. Nor water:
+  // the harbour's streets are not the level of the mole across it.
   const wallRight = new Uint8Array(rows * cols);
   const wallDown = new Uint8Array(rows * cols);
   if (breaklines?.count) {
@@ -167,9 +180,9 @@ export function buildStreetGround(
   // Distance to the nearest wall cell, in cells, by the same two sweeps.
   const wallAway = new Float32Array(rows * cols).fill(1e9);
   const openRight = (row: number, col: number) =>
-    row >= 0 && row < rows && col >= 0 && col < cols - 1 && !wallRight[row * cols + col];
+    row >= 0 && row < rows && col >= 0 && col < cols - 1 && !wallRight[row * cols + col] && !Number.isNaN(bare[row * cols + col] + bare[row * cols + col + 1]);
   const openDown = (row: number, col: number) =>
-    row >= 0 && row < rows - 1 && col >= 0 && col < cols && !wallDown[row * cols + col];
+    row >= 0 && row < rows - 1 && col >= 0 && col < cols && !wallDown[row * cols + col] && !Number.isNaN(bare[row * cols + col] + bare[(row + 1) * cols + col]);
 
   if (breaklines?.count) {
     for (let row = 0; row < rows; row++) {
@@ -289,18 +302,6 @@ export function buildStreetGround(
     const swap = level;
     level = next;
     next = swap;
-  }
-
-  // Steepness and requested correction read off the raster, not per query, or it flickers.
-  const bare = new Float64Array(rows * cols);
-  for (let row = 0; row < rows; row++) {
-    for (let col = 0; col < cols; col++) {
-      const height = field.heightAt(
-        plane.lon(minX + col * CELL_M),
-        plane.lat(minZ + row * CELL_M),
-      );
-      bare[row * cols + col] = height;
-    }
   }
 
   let weight = new Float64Array(rows * cols);
