@@ -22,7 +22,10 @@ Photographs and Esri's imagery were looked at and measured, never baked.
 - Heights: SRTM, 30 m, is metres off along the road. The lap's own come from the cars' positions in
   qualifying on 5 July 2025 (https://openf1.org, session 9943, median of 18 laps; CC BY-NC-SA 4.0). The
   Environment Agency's 1 m lidar would be better and refuses scripts.
-- Grass, gravel, tarmac and paving over the whole property: the April picture sorted by colour; round
+- Past the barriers: OSM's lawns, car parks and roads, read December 2026, and the April picture between them. Bays
+  lie either side of OSM's aisles, and by eye where a car park has none. Roofs are that picture's colours; the
+  walls are a guess.
+- Grass, gravel and tarmac inside the barriers: the April picture sorted by colour; round
   the lap the edges are drawn by hand, after June where that is clear of cloud and tarmac had gone
   back to gravel. Fields past it: Sentinel-2, 19 June 2025. Woods: ESA WorldCover 2021 and OSM.
   Trees have no survey, so their heights are guesses.

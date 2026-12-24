@@ -78,7 +78,7 @@ width at each point: `track-widths` are written from it. The bake and the race a
 from `public/circuits`, so a fix reaches all of them; after one the city is baked again, and
 `elevations:generate <id>` run if the number of points changed. The hand corrections and the pit
 lane are measured along and off this line, so they move with it. Hand corrections also reach
-the map view where it draws a real road, on painted ground with sectors off.
+the map view where it draws a real road, on painted ground.
 
 A pit lane is an entry in `src/data/pit-lanes.ts`: its edges, lines and garages in metres along
 the lap and off the centreline, and the roads in and out of it where they run apart from the lap.
@@ -261,7 +261,10 @@ stands them, so a barrier or a centreline that moves there needs its ring moved 
 wide as OSM's line showed past the walls.
 
 Where a whole property was traced, as Silverstone's airfield is, the survey's `grounds` holds what lies
-past the barriers, at a coarser grain, and OSM's car parks, lawns and runways give way to it. Open country also keeps
+past the barriers: OSM's sand, lawns, car parks and roads where the picture agrees with them, and between
+them the picture with its edges straightened. Worn `tarmac` is told from fresh `asphalt`, which is the road's own.
+Its `bays` are rows of car park bays; `scripts/env/bays.ts` lays each as a strip on the ground and
+`lib/env/bay-paint` draws the lines by the share of a pixel they cover, so they pale with distance and never shimmer. Open country also keeps
 its ponds: `water.json` laid on the ground as lids, since the sea level never reaches them.
 
 The pictures and letters painted on the run-off have too many colours for a channel each. The
@@ -277,8 +280,8 @@ colours, and `city-layer` lays them over the terrain in its own material, which 
 call. The same list swaps the kit's trees for palms and leaves out the park lids, which the
 picture already has. Paving OSM lacks goes in `overrides.json` as masks of kind `paved`,
 and pale ground no garden may be guessed on as `bare`; within 7 m of a coastline nothing is green either. The
-map view with sectors off draws asphalt and kerbs there instead of the red ribbon, lit as the
-ground is and in the run-off's own colour, so the two read as one surface.
+map view draws asphalt, kerbs, walls and the pit lane there instead of the red ribbon, lit as the
+ground is and in the run-off's own colour, so the two read as one surface; the sectors' colours lie on the road alone.
 
 Nobody maps a villa's garden, and the satellite calls it built-up, so it came out as paving. With
 `hasGardens` in the paint (`scripts/env/gardens.ts`), ground less than 42 % under roofs and roads is
@@ -388,7 +391,7 @@ from photographs, and heights are estimates.
 ## Buildings
 
 A circuit with a survey in `scripts/roof-surveys/<circuitId>.json` has a town in its own
-colours (`scripts/env/city-colors.ts`): eight kinds of roof, read off satellite imagery by OSM
+colours (`scripts/env/city-colors.ts`): ten kinds of roof, read off satellite imagery by OSM
 id, and walls that go with them. The roofs are what the picture shows; the walls are a palette,
 since nothing seen from above says what colour a facade is. The colour is baked into the
 vertices over the occlusion, so it costs nothing to draw.
