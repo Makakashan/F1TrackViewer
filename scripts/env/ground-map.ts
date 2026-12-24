@@ -351,8 +351,8 @@ export async function bakeGroundMap(
     const shortM = BED_MIN_M - meanWidth(ring);
     if (shortM > 0) lawns.line([...ring, ring[0]], shortM);
   }
-  lawns.add(grounds("grass"));
   lawns.cut(lap);
+  lawns.add(grounds("grass"));
   lawns.add(surveyed("grass"));
   if (paint.beyond.houses.hasGardens && !seenAt) {
     await plantGardens(lawns, { minX, minZ, widthM, depthM }, plane, ways.houses, streets, paved, onPlane(coords), LAP_CLEAR_M);
@@ -381,21 +381,21 @@ export async function bakeGroundMap(
     // A lane inside a car park is the same tarmac as the bays beside it.
     for (const { points } of surfaces("paved")) tarmac.cut([onPlane(points)]);
     tarmac.cut(grounds("paved"));
-    tarmac.add(grounds("tarmac"));
   }
   // A survey of the whole property shows how much of an old airfield is still paved.
   if (!survey.grounds) for (const kind of ["runway", "taxiway"] as const) {
     for (const way of surfaces(kind)) tarmac.line(onPlane(way.points), AIRFIELD_WIDTH_M[kind]);
   }
   tarmac.cut(lap);
+  tarmac.add(grounds("tarmac"));
 
   const asphalt = field(FINE_PX);
   for (const way of surfaces("kart")) asphalt.line(onPlane(way.points), KART_WIDTH_M);
   const drawn = (way: SurfaceWay) =>
     way.points.every(([lon, lat]) => survey.asphalt.some((ring) => pointInPolygon(lon, lat, ring)));
   for (const way of surfaces("raceway")) if (!drawn(way)) asphalt.line(onPlane(way.points), RACEWAY_WIDTH_M);
-  asphalt.add(grounds("asphalt"));
   asphalt.cut(lap);
+  asphalt.add(grounds("asphalt"));
   asphalt.add(surveyed("asphalt"));
 
   return {
