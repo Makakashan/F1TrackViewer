@@ -106,7 +106,9 @@ export function wing(b: Builder, f: Frame, length: number, depth: number) {
       if (under(roofAt(u)) > terraceM + 0.5) b.box(f, [u - 0.12, u + 0.12], [face - 0.2, face], [terraceM, under(roofAt(u))], SOFFIT);
     }
   }
-  b.quad(p(length, 0, 0), p(length, depth, 0), p(length, depth, terraceM), p(length, 0, terraceM), f.along, CLADDING);
+  // Clear of the ends of the floors it covers.
+  const end = length + 0.3;
+  b.quad(p(end, 0, 0), p(end, depth, 0), p(end, depth, terraceM), p(end, 0, terraceM), f.along, CLADDING);
 
   // The raised end: the roof folds up to a rim that leans out over the pit entry.
   const y = roofAt(from);
