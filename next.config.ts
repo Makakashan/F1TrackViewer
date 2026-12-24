@@ -10,6 +10,8 @@ export default function config(phase: string): NextConfig {
     images: { unoptimized: true },
     typescript: { ignoreBuildErrors: true },
     reactStrictMode: false,
+    // A phone on this machine's hotspot opens the dev server by this address.
+    allowedDevOrigins: ["10.42.0.1"],
     // A `*.dev.ts` route exists only under `next dev`: the track editor's save writes into the source tree.
     pageExtensions:
       phase === PHASE_DEVELOPMENT_SERVER
