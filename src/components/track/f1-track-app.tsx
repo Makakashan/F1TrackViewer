@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import dynamic from "next/dynamic";
-import ViewerLoading from "@/components/track/viewer-loading";
+import TrackViewer from "@/components/track/lazy-track-viewer";
 import { RefreshCw, X } from "lucide-react";
 import TrackSettingsPanel from "@/components/track/track-settings-panel";
 import { TrackScene } from "@/components/track/track-scene";
@@ -18,12 +17,6 @@ import type { StartFinishPlacement } from "@/lib/track/start-finish";
 import { TRACK_OVERRIDES } from "@/data/track-overrides";
 import { useUrlState } from "@/lib/url-state";
 import { readPref, writePref } from "@/lib/local-pref";
-
-// Three.js scene must be client-only — no SSR for WebGL.
-const TrackViewer = dynamic(() => import("@/components/track/track-viewer"), {
-  ssr: false,
-  loading: () => <ViewerLoading />,
-});
 
 interface F1TrackAppProps {
   startFinishCalibration?: boolean;

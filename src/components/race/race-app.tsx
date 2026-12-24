@@ -1,8 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import dynamic from "next/dynamic";
-import ViewerLoading from "@/components/track/viewer-loading";
+import TrackViewer from "@/components/track/lazy-track-viewer";
 import { Globe2, LayoutDashboard, LogOut, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand";
@@ -35,11 +34,6 @@ import { TRACK_OVERRIDES } from "@/data/track-overrides";
 import { HudEditOverlay, HudSlot } from "@/components/race/hud-editor";
 import { HudEditToolbar, HudListPanel } from "@/components/race/hud-edit-panels";
 import { anchorOrigin, useHudLayout } from "@/lib/race/hud-layout";
-
-const TrackViewer = dynamic(() => import("@/components/track/track-viewer"), {
-  ssr: false,
-  loading: () => <ViewerLoading />,
-});
 
 /** Race mode: the circuit as it looks on a race weekend, with the HUD a race needs, and — for now. */
 export default function RaceApp() {
