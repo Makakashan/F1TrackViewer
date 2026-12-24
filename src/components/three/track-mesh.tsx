@@ -654,8 +654,8 @@ export default function TrackMesh({
       vergeLimit,
       (s, sign) =>
         !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
-      // A run-off has a floor of its own, and the bank would come out behind its wall.
-      (s, sign) => !!runOffs && besideRunOff(runOffs, s, sign, curve.getLength()),
+      // A run-off has a floor of its own, and the bank would come out behind its wall, which stands on race day.
+      (s, sign) => raceView && !!runOffs && besideRunOff(runOffs, s, sign, curve.getLength()),
     );
     // On the bank's mesh and under its paint.
     const geometry = runOffs
@@ -665,7 +665,7 @@ export default function TrackMesh({
         ])
       : bank;
     return ground ? drapeUv(geometry, ground) : geometry;
-  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs]);
+  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView]);
   useEffect(() => () => bankGeometry?.dispose(), [bankGeometry]);
 
   const rubberGeometry = useMemo(() => {
