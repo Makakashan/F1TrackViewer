@@ -13,9 +13,14 @@ import { PNG } from "pngjs";
 import type { HeightField } from "./heightfield";
 import { addFlatQuad, addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { PierResult } from "./piers";
+import { PALM_MODEL, palmModel } from "./palm";
+import { PINE_MODEL, pineModel } from "./pine";
 import type { ScenePlane } from "./plane";
 
 export type PropKind = "yacht" | "crane" | "grandstand";
+
+/** Models made here rather than read from a kit. */
+const BUILT_MODELS: Record<string, () => Mesh> = { [PALM_MODEL]: palmModel, [PINE_MODEL]: pineModel };
 
 export interface PropPlacement {
   kind?: PropKind;
@@ -673,7 +678,7 @@ export async function buildProps(
   const library = new Map<string, Mesh>();
   for (const placement of placements) {
     if (!placement.model || library.has(placement.model)) continue;
-    const mesh = await readModel(`${repoRoot}/${placement.model}`);
+    const mesh = BUILT_MODELS[placement.model]?.() ?? (await readModel(`${repoRoot}/${placement.model}`));
     recolour?.(placement.model, mesh);
     library.set(placement.model, mesh);
   }

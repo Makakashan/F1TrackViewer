@@ -43,7 +43,8 @@ function clean(body: unknown, circuitId: string): TrackOverrides {
     return point;
   });
   cleaned.sort((a, b) => a.s - b.s);
-  return { version: TRACK_OVERRIDES_VERSION, circuitId, points: cleaned };
+  const { kerbs, kerbBlockM } = body as { kerbs?: unknown; kerbBlockM?: unknown };
+  return { version: TRACK_OVERRIDES_VERSION, circuitId, ...(kerbs === "surveyed" && { kerbs }), ...(kerbBlockM !== undefined && { kerbBlockM: numberIn(kerbBlockM, "kerb block", 0.5, 10) }), points: cleaned };
 }
 
 /** One import per saved circuit, so a deployed build carries the corrections without a fetch. */

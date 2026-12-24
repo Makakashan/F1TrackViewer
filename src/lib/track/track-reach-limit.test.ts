@@ -6,6 +6,7 @@ import {
   reachLimitAt,
   sampleLegGaps,
   sampleReachLimit,
+  withVergeRoom,
 } from "@/lib/track/track-reach-limit";
 
 function ring(radius: number): THREE.CatmullRomCurve3 {
@@ -89,5 +90,16 @@ describe("sampleLegGaps", () => {
     const i = sampleNearest(curve, samples, 0, 0);
     expect(gaps.plus[i]).toBe(Infinity);
     expect(gaps.minus[i]).toBe(Infinity);
+  });
+});
+
+describe("withVergeRoom", () => {
+  test("a house beside the road holds the verge back on its own side only", () => {
+    const limit = sampleReachLimit(ring(300), 1200);
+    const verge = { plus: Array(400).fill(17), minus: Array(400).fill(8) };
+    const held = withVergeRoom(limit, verge);
+    expect(reachLimitAt(held, 0.3, -1)).toBeCloseTo(8, 3);
+    expect(reachLimitAt(held, 0.3, 1)).toBeCloseTo(17, 3);
+    expect(withVergeRoom(limit, undefined)).toBe(limit);
   });
 });

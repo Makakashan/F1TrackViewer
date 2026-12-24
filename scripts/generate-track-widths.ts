@@ -1,6 +1,9 @@
-/** Generate static real-track-width profiles from the TUMFTM racetrack-database. */
+/**
+ * Generate static real-track-width profiles from the TUMFTM racetrack-database, or from the
+ * widths measured along a corrected centreline where there are any.
+ */
 
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { CircuitGeoJSON } from "../src/lib/f1-circuits";
 
@@ -39,6 +42,10 @@ const CIRCUIT_TO_TUMFTM: Record<string, string> = {
   "us-2012": "Austin", // Circuit of the Americas
 };
 
+/** Circuits measured by hand: the widths lie beside the centreline they were read along. */
+const SURVEYED = ["mc-1929"];
+const FIXES_DIR = join(process.cwd(), "scripts", "centreline-fixes");
+
 const args = process.argv.slice(2);
 if (args.includes("--help") || args.includes("-h")) {
   console.log(`Usage:
@@ -46,7 +53,8 @@ if (args.includes("--help") || args.includes("-h")) {
   bun run widths:generate -- it-1922 gb-1948
 
 Generates static real-track-width profiles in public/track-widths/*.json
-from the TUMFTM racetrack-database. Pass circuit ids to limit generation.`);
+from the TUMFTM racetrack-database, and from widthsM in scripts/centreline-fixes/*.json.
+Pass circuit ids to limit generation.`);
   process.exit(0);
 }
 const requestedIds = new Set(
@@ -238,6 +246,29 @@ async function generate(id: string, tumName: string) {
     samples.push(Number(aligned[idx].toFixed(3)));
   }
 
+  await write(id, tumName, samples, {
+    source: "TUMFTM/racetrack-database",
+    license: "LGPL-3.0",
+    tumftmTrack: tumName,
+    alignment: {
+      directionSign: sign,
+      offsetFraction: Number((offset / ALIGN_RES).toFixed(4)),
+      curvatureScore: Number(score.toFixed(3)),
+    },
+  });
+}
+
+async function generateSurveyed(id: string) {
+  const fix = JSON.parse(await readFile(join(FIXES_DIR, `${id}.json`), "utf8")) as {
+    source: string;
+    coordinates: [number, number][];
+    widthsM: number[];
+  };
+  const { values } = resampleClosed(projectLonLat(fix.coordinates), SAMPLES, fix.widthsM.slice(0, -1));
+  await write(id, "survey", values.map((w) => Number(w.toFixed(3))), { source: fix.source });
+}
+
+async function write(id: string, from: string, samples: number[], origin: object) {
   let min = Infinity;
   let max = -Infinity;
   let sum = 0;
@@ -249,16 +280,9 @@ async function generate(id: string, tumName: string) {
 
   const out = {
     version: WIDTH_VERSION,
-    source: "TUMFTM/racetrack-database",
-    license: "LGPL-3.0",
+    ...origin,
     generatedAt: new Date().toISOString(),
     circuitId: id,
-    tumftmTrack: tumName,
-    alignment: {
-      directionSign: sign,
-      offsetFraction: Number((offset / ALIGN_RES).toFixed(4)),
-      curvatureScore: Number(score.toFixed(3)),
-    },
     meanWidthMeters: Number((sum / samples.length).toFixed(2)),
     minWidthMeters: Number(min.toFixed(2)),
     maxWidthMeters: Number(max.toFixed(2)),
@@ -272,13 +296,15 @@ async function generate(id: string, tumName: string) {
     `${JSON.stringify(out, null, 2)}\n`,
   );
   console.log(
-    `wrote ${id} ← ${tumName}: mean ${out.meanWidthMeters}m ` +
-      `[${out.minWidthMeters}–${out.maxWidthMeters}m] ` +
-      `align ${sign > 0 ? "+" : "-"} score ${out.alignment.curvatureScore}`,
+    `wrote ${id} ← ${from}: mean ${out.meanWidthMeters}m ` +
+      `[${out.minWidthMeters}–${out.maxWidthMeters}m]`,
   );
 }
 
 async function main() {
+  for (const id of SURVEYED) {
+    if (requestedIds.size === 0 || requestedIds.has(id)) await generateSurveyed(id);
+  }
   const entries = Object.entries(CIRCUIT_TO_TUMFTM).filter(
     ([id]) => requestedIds.size === 0 || requestedIds.has(id),
   );

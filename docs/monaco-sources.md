@@ -21,10 +21,7 @@ sources are look-only.
   in use. Not adopted.
 
 Still approximation: the field over Monaco is the 3.9 m DTM in use. It predates
-the Mareterra reclamation (delivered 2024, Renzo Piano): 15 buildings of Le
-Renzo I/II stand on what the raster calls sea and are dropped. Fixing that
-takes either a Monaco source above or hand `terrainPoints` in
-`public/environments/mc-1929/overrides.json`.
+the Mareterra reclamation, whose ground is laid by hand; see below.
 
 ## Building heights
 
@@ -47,6 +44,35 @@ MNH reads above local ground, so on slopes it sits below the architectural
 figure (measured from the lowest entrance); the three checks above show the
 gap is a metre, not a storey. OSM tags remain the fallback (672 buildings).
 
+### Buildings that are not there
+
+OSM tags as `building` what is a deck, a court or a garden level with the ground, and the bake
+extruded it. Every footprint over 150 m² with less than half of it above 2.5 m in the IGN surface
+model (61 of them) was looked at on Esri World Imagery, since a house newer than the model reads the
+same. The ones with no roof are in `buildings.remove`, with a few smaller ones found by their tags.
+Among them are the garden with the open-air theatre east of the Oceanographic Museum
+(`relation/11384697`, tagged both `building` and `leisure=garden`) and Fort Antoine
+(`way/573030549`). The pines round the garden are placed by eye on the same imagery.
+
+### Mareterra
+
+The quarter off Portier, on land made for it and opened in December 2024. No open height model has it,
+so its ground is `terrain.made` in `overrides.json`, and its houses are landmarks.
+
+- Outlines of the land and the houses, and the floors of Les Jardins d'Eau (8 to 12): OSM.
+- The little harbour, its quays, the basins, the trees and the slabs of Le Renzo: Esri World Imagery.
+- Le Renzo's 17 floors, about 70 m, on columns over the plaza:
+  https://www.wallpaper.com/architecture/mareterra-new-neighbourhood-monaco,
+  https://www.arcadata.com/en/exclu/mareterra-monaco-56. Its lower slabs' floors are counted on
+  https://commons.wikimedia.org/wiki/File:Le_Renzo,_Mareterra,_Monaco_(cropped).jpg.
+- The ribbed caissons, the wooded hill and the villas:
+  https://commons.wikimedia.org/wiki/File:Mareterra_drone_shot_in_2024.png,
+  https://www.dezeen.com/2024/12/05/mareterra-monaco-land-extension/,
+  https://www.architecturalrecord.com/articles/17423-a-new-waterfront-enclave-expands-monacos-diminutive-footprint-by-3-percent.
+
+By eye: the hill's height (17 m), the deck's (7.4 m, level with the old promenade), the quays', the
+villas' floors, and every colour.
+
 ## Walls, coast, street truth
 
 - OSM `barrier=retaining_wall`, `natural=cliff`, `man_made=quay`,
@@ -57,3 +83,107 @@ gap is a metre, not a storey. OSM tags remain the fallback (672 buildings).
 - Google Photorealistic 3D Tiles / Apple / Bing 3D: reference only, never
   baked (their terms forbid extraction). Used to look at Beau Rivage stacking,
   the Fairmont slab over the west portal, and the Basse Corniche walls.
+
+### Light and colour
+
+Set by eye beside one photograph of the 2024 race weekend from above La Rascasse. The town behind it
+has a median of (169, 157, 148) at a saturation of 0.18; the scene from the harbour has
+(182, 173, 162) at 0.18, and had (141, 139, 118) at 0.12. The sea is bluer than any one photograph.
+The strip along the rocks, 45 m, is by eye on Esri World Imagery; off the beaches it is the satellite's.
+
+## The race weekend
+
+Confirmed by a plan or a picture:
+
+- Garages, the building over them, the pit lane and its way in: the pit lane drawing in the
+  FIA's 2024 event notes
+  (https://www.fia.com/sites/default/files/decision-document/2024%20Monaco%20Grand%20Prix%20-%20Event%20Notes%20-%20Circuit%20Map,%20Pit%20Lane%20Drawing%20and%20Red%20Zone.pdf),
+  laid over satellite imagery by the pool's corner and the road. Where cars ran in the pit lane in
+  2025 (OpenF1) and the garden inside the last corner fall on it to about a metre. The garages
+  back on to the road and the teams watch from the lane side of the building
+  (https://redbullracing.com/int-en/bulls-guide-to-monaco). Pole is on the right.
+- The 13 m between garages 09 and 10, with two blocks of team rooms and the toilets in it: the
+  same drawing. It gives their outlines and names; the heights, two floors and one, and the
+  colours are by eye.
+- No stands on the pit wall: each team's is inside, a floor over its garages, and looks out on the
+  lane and the pool's exit
+  (https://www.williamsf1.com/posts/e7337645-01a7-4416-bf23-28005c89f6d6/five-things-to-know-ahead-of-the-monaco-grand-prix,
+  https://www.redbullracing.com/int-en/bulls-guide-to-monaco).
+- The building's face on the lane, with its open windows, bowed balconies, red canopies and leaning
+  glass: https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Pit_Lane_(54798540117).jpg and
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Pit_Lane_(54799715330).jpg. The
+  balconies' bow is off the FIA's drawing; the heights are scaled off the first photograph, and
+  the stands themselves are the ones we have elsewhere: a stool, two monitors and an intercom panel
+  to a place, as McLaren describes its own
+  (https://www.mclaren.com/racing/formula-1/2026/who-sits-on-mclarens-pit-wall/). Six places is a
+  middle figure, teams have from three to eight.
+- The walk between the pit lane and the road out of the pool, level with the lane, with a parapet over
+  the road: the second photograph above, and its width off the FIA's drawing. Autosport's Adam Cooper
+  called it a "'secondary' pit wall" over the pool, four or five metres up
+  (https://www.autosport.com/f1/news/postcard-from-monaco-5010859/5010859/); ours is about three. No
+  source puts a team's stand on it. The guard rail, lamps and scaffolds are in the photographs, where
+  along the walk they stand is by eye.
+- The start line, the way out of the pits, the stands and the trees along the straight: the plan
+  in the Automobile Club de Monaco's 2026 media kit
+  (https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf). The line had been
+  34 m too far on; what is left of the grid's paint on Esri World Imagery agrees with the plan.
+- Roof colours and what is planted: Esri World Imagery.
+- The footbridge past the start line, its lattice and columns (its stairs are left out):
+  https://commons.wikimedia.org/wiki/File:Grid_de_largada_(3530968433).jpg (2009). It still stood
+  there in 2025, hoardings in black, with the start lights on an arm from the town side before it:
+  the onboard of that year's pole lap on formula1.com.
+- The start lights stand about 16 m past the line and the footbridge about 34 m, scaled off the
+  start of the 2024 broadcast to 4 m or so.
+- The way out of the pits: the FIA's event notes above, and where cars drove in the 2025 practice
+  sessions by OpenF1's positions (https://openf1.org, compared against and not shipped). They keep
+  right of a solid yellow line and join past Sainte Dévote
+  (https://en.wikipedia.org/wiki/Circuit_de_Monaco).
+- The lap's centreline and road widths: Esri World Imagery and the plans above, every ten metres.
+  Heights against the cars' own from OpenF1: within a metre but for Portier, where ours are up to
+  1.5 m higher and agree with RGE ALTI.
+- Sainte Dévote's wide kerb with bare concrete behind it, and the yellow line's sweep inside:
+  https://commons.wikimedia.org/wiki/File:2013_Monaco_Grand_Prix_-_Sunday_(15272209777).jpg.
+  The run-off is a shallow wedge of the tiled square: the same picture, laid over the imagery by the
+  road's own markings, puts the wall one to five metres off the asphalt. The rail straight on across its
+  end: pictures from May 2022, such as
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Virage_de_Sainte-Dévote_(54763470773).jpg.
+  The road's outer edge on the way in is a metre inside that rail, so to 2 m or so.
+  Tiles right at the wall in 2025:
+  https://www.formula1.com/en/latest/article/watch-piastri-brings-out-the-red-flags-during-fp2-in-monaco-after-finding.7netgSmvtvfQiR8P4F2S2G.
+  The kerb along the wall on the way out, from before the hoarding on:
+  https://www.formula1.com/en/latest/video.2023-monaco-gp-qualifying-sergio-perez-out-of-qualifying-in-q1-after-crash-at-sainte-devote.1767058620965450354.html.
+- The chicane's long lane straight on, with the barrier along the house fronts, its big-block kerb
+  that ends just past the second apex, and no kiosk on the lane (OSM way 432751363 is not there on
+  a race weekend): pictures of 23 May 2022, such as
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Chicane_du_port_(54783713474).jpg.
+  The lane does not come back to the road: a barrier with a red and white nose parts them, and trees
+  stand behind it (https://www.motor.es/formula-1/monaco-f1-moderna-obras-2027-2026117279.html,
+  https://www.the-race.com/formula-1/f1-already-has-a-2026-monaco-passing-fix-it-could-deploy).
+  How far its walls go down the avenue is a guess.
+- Mirabeau's run-off is the open street straight on, with three white blocks across its mouth and a
+  straight wall along the hotel
+  (https://www.formula1.com/en/video/2025-monaco-gp-fp1-leclerc-takes-to-the-run-off-after-locking-up-at-mirabeau.1832912425271109904).
+  The barrier's nose on the corner, and the one right behind the inside kerb:
+  https://www.formula1.com/en/video/2023-monaco-gp-fp3-final-practice-red-flagged-after-hamilton-hits-the-wall-at-mirabeau.1767048836554779171.
+- The yellow Pirelli hoarding past Sainte Dévote: the 2013 picture above and the May 2022 set. It is
+  placed by eye, to 5 m or so.
+- The swimming pool's exit: the road, the walls, and the stands are off the FIA's plan above. The
+  first apex has a rail with its kerb, the second only a short kerb with a yellow hump behind it and
+  open asphalt up to the wall, as in the pictures of
+  https://commons.wikimedia.org/wiki/Category:Piscine_(Circuit_de_Monaco), such as
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Vibreur_du_virage_de_la_piscine_(54782875642).jpg.
+  The outside wall between the two apexes is by eye. The plan's kerb is a sketch that stands up to a metre
+  into the road; ours keeps to the white line.
+- Portier has no run-off: the onboard of a car in the barrier there in 2025 shows the wall right at
+  the road's edge
+  (https://www.formula1.com/en/video/2025-monaco-grand-prix-bortoleto-crashes-on-lap-1-in-tussle-with-antonelli.1833100940504091288).
+- The tunnel starts and ends where the buildings over it do (OSM relation 2093796 and way
+  176722821). Its flat roof, tiled wall, lamps and the row of columns to the sea: pictures from
+  May 2022 on Wikimedia Commons, such as
+  https://commons.wikimedia.org/wiki/File:Tunnel_Monaco_IMG_1019.jpg.
+
+Still approximation: where the run-offs' walls stand (Sainte Dévote, Mirabeau, the
+chicane, Louis Chiron, the swimming pool), to 2 m or so, and the tunnel's height of 4.6 m; the
+rake and height of the stands, the pit building's height of 10 m and its glass, the
+footbridge's height and lettering, the pines' size, 24 grid boxes, the paving's tone, and every
+facade colour. The barriers are not surveyed: the lap wears the plain ones.

@@ -4,6 +4,7 @@ import { fullApronRoom, apronRoomAt } from "@/lib/track/track-apron";
 import { BARRIER_SETBACK_M } from "@/lib/track/track-barriers";
 import { halfWidthAt } from "@/lib/track/track-geometry";
 import {
+  kerbOverrides,
   OVERRIDE_TAPER_M,
   overrideAt,
   withCentrelineOverrides,
@@ -39,10 +40,42 @@ describe("overrideAt", () => {
 });
 
 describe("applying overrides", () => {
+  test("a kerb runs into the next edit's without a step", () => {
+    const at = kerbOverrides(
+      overrides([
+        { id: "p1", s: 0.5, lengthM: 20, kerbMinusM: 0 },
+        { id: "p2", s: 0.52, lengthM: 20, kerbMinusM: 1.2 },
+      ]),
+      LAP_M,
+    )!;
+    const width = (m: number) => {
+      const edit = at(m / LAP_M, -1);
+      return edit ? edit.value * edit.weight : 0;
+    };
+    expect(width(500)).toBeCloseTo(0, 5);
+    expect(width(520)).toBeCloseTo(1.2, 5);
+    for (let m = 495; m < 520; m += 0.5) expect(Math.abs(width(m + 0.5) - width(m))).toBeLessThan(0.3);
+  });
+
   test("the road takes half the edited width inside the stretch", () => {
     const halfWidth = withWidthOverrides(7, overrides([{ id: "p1", s: 0.5, lengthM: 40, widthM: 9 }]), LAP_M);
     expect(halfWidthAt(halfWidth, 0.5)).toBe(4.5);
     expect(halfWidthAt(halfWidth, 0.1)).toBe(7);
+  });
+
+  test("two stretches a taper apart hand the width over without a step", () => {
+    const halfWidth = withWidthOverrides(
+      7,
+      overrides([
+        { id: "p1", s: 0.4, lengthM: 40, widthM: 12 },
+        { id: "p2", s: 0.4 + (40 + OVERRIDE_TAPER_M) / LAP_M, lengthM: 40, widthM: 18 },
+      ]),
+      LAP_M,
+    );
+    expect(halfWidthAt(halfWidth, 0.42 + OVERRIDE_TAPER_M / 2 / LAP_M)).toBeCloseTo(7.5, 5);
+    for (let m = 400; m < 450; m++) {
+      expect(halfWidthAt(halfWidth, (m + 1) / LAP_M) - halfWidthAt(halfWidth, m / LAP_M)).toBeLessThan(0.35);
+    }
   });
 
   test("the paving reaches to where the barrier was put, less the barrier's setback", () => {

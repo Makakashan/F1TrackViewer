@@ -4,12 +4,13 @@ import { ShapeUtils, Vector2 } from "three";
 import type { BuildingsFile } from "../../src/lib/env/environment-types";
 import { beltAtDistance, type Belt, type Corridor } from "./belts";
 import { addFlatQuad, addFlatTriangle, createMesh, type Mesh } from "./mesh";
+import type { BuildingColors } from "./city-colors";
 import type { ScenePlane } from "./plane";
 import type { BuildingWay } from "./overpass";
 import type { Ground } from "./ground";
 import type { KitResult } from "./kit";
 import type { PierDeck } from "./piers";
-import type { PortalHollow } from "./portals";
+import { type GalleryCut, type GalleryHollow, MOUTH_FRONT_M } from "./gallery";
 
 /** Ground the track corridor owns; a footprint inside it is pushed out. */
 export const TRACK_CLEARANCE_M = 8;
@@ -83,6 +84,8 @@ interface PreparedBuilding {
   centreX: number;
   centreZ: number;
   belt: Belt;
+  /** It stands on the tunnel's roof: the road beside it is not hemmed in by it. */
+  onRoof?: true;
 }
 
 /** How far the ground under an edge may stray from the straight wall before it gains a vertex. */
@@ -260,9 +263,11 @@ export function prepareBuildings(
   groundAt: (x: number, z: number) => number,
   plane: ScenePlane,
   corridor: Corridor,
-  hollow: PortalHollow,
+  hollow: GalleryHollow,
   road: RoadIndex,
   measured: Map<string, { measured: number }>,
+  /** Roofs whose level over the sea is known, by building id. */
+  roofs: Record<string, number>,
   result: BuildingResult,
   /** Pontoon decks: a harbour building's ground is its deck, water to the terrain. */
   decks: PierDeck[],
@@ -286,6 +291,14 @@ export function prepareBuildings(
     return null;
   };
 
+  // Over the tunnel's roof the road is nobody's: what stands there is cut round it instead.
+  const measure = (x: number, z: number) => {
+    const found = corridor.measure(x, z);
+    const free = found.distanceM < TRACK_CLEARANCE_M && (hollow.over(found.footX, found.footZ) || inCut(hollow, x, z));
+    return free ? { ...found, distanceM: Infinity } : found;
+  };
+  const openRoad: Corridor = { ...corridor, measure, distance: (x, z) => measure(x, z).distanceM };
+
   for (const building of buildings.buildings) {
     // The measurement wins where there is one; the tag is the fallback.
     const height = measured.get(building.id)?.measured ?? building.height;
@@ -306,7 +319,7 @@ export function prepareBuildings(
       continue;
     }
 
-    const pushed = pushOffTrack(ring, corridor);
+    const pushed = pushOffTrack(ring, openRoad);
     if (!pushed) {
       result.droppedOnTrack++;
       continue;
@@ -319,7 +332,7 @@ export function prepareBuildings(
       carvedOffRoad ||= split.carved;
       pieces.push(...split.rings);
     }
-    if (!pieces.length) {
+    if (!pieces.length && !carved.over.length) {
       result.droppedOnTrack++;
       continue;
     }
@@ -329,9 +342,10 @@ export function prepareBuildings(
     // and each stands on its own ground. A piece still spanning a slope is
     // terraced first, so each terrace stands on its own middle.
     let emitted = 0;
+    const own = prepared.length;
     for (const carvedShape of pieces) {
       const firstTerrace = prepared.length;
-      const mayAdd = (x: number, z: number) => corridor.distance(x, z) >= TRACK_CLEARANCE_M;
+      const mayAdd = (x: number, z: number) => openRoad.distance(x, z) >= TRACK_CLEARANCE_M;
       // On a cliff the surface model reads the brow's roofs over the foot's
       // ground: a nine-metre house by Le Rocher measured fifty-nine. There the
       // survey's tag is the better guess.
@@ -371,11 +385,13 @@ export function prepareBuildings(
       // Each wall vertex meets the drawn ground where it stands. If the denser ring cannot
       // be pushed clear of the track, keep the corner ring.
       const followed = followGround(shape, groundAt, (x, z) =>
-        corridor.distance(x, z) >= TRACK_CLEARANCE_M);
-      const wallRing = pushOffTrack(followed, corridor)?.ring ?? shape;
+        openRoad.distance(x, z) >= TRACK_CLEARANCE_M);
+      const wallRing = stepOverRoof(pushOffTrack(followed, openRoad)?.ring ?? shape, hollow);
       const footAt = wallRing.map((point) => {
         const under = groundAt(point.x, point.z);
-        return Math.min(Number.isNaN(under) ? base : under, base);
+        const foot = Math.min(Number.isNaN(under) ? base : under, base);
+        const roof = hollow.roofAt(point.x, point.z);
+        return Number.isNaN(roof) ? foot : Math.max(foot, roof);
       });
 
       let centreX = 0;
@@ -395,13 +411,34 @@ export function prepareBuildings(
         wallRing,
         footAt,
         base,
-        heightM: pieceHeight,
+        heightM: roofs[building.id] === undefined ? pieceHeight : Math.max(MIN_BUILDING_HEIGHT_M, roofs[building.id] - base),
         centreX,
         centreZ,
         belt: beltAtDistance(corridor.distance(centreX, centreZ)),
       });
       }
       levelRoofs(prepared.slice(firstTerrace));
+    }
+    // What stands over a mouth starts at the tunnel's roof and ends at the roof it is part of.
+    for (const { ring: shape, floorY } of carved.over) {
+      const centreX = shape.reduce((sum, { x }) => sum + x, 0) / shape.length;
+      const centreZ = shape.reduce((sum, { z }) => sum + z, 0) / shape.length;
+      const away = (piece: PreparedBuilding) => Math.hypot(piece.centreX - centreX, piece.centreZ - centreZ);
+      const beside = prepared.slice(own).sort((a, b) => away(a) - away(b))[0];
+      const heightM = beside ? beside.base + beside.heightM - floorY : height;
+      if (heightM < MIN_BUILDING_HEIGHT_M) continue;
+      prepared.push({
+        id: `${building.id}#${emitted++}`,
+        ring: shape,
+        wallRing: shape,
+        footAt: shape.map(() => floorY),
+        base: floorY,
+        heightM,
+        centreX,
+        centreZ,
+        belt: beltAtDistance(corridor.distance(centreX, centreZ)),
+        onRoof: true,
+      });
     }
   }
 
@@ -451,6 +488,7 @@ export function bakeBuildings(
   result: BuildingResult,
   /** Footprints a kit model has already taken; their roofs come with it. */
   taken: Set<string>,
+  colorsOf: ((id: string) => BuildingColors) | null = null,
 ): void {
   const meshes = result.meshes;
   const tops = prepared.map((building) => building.base + building.heightM);
@@ -475,7 +513,7 @@ export function bakeBuildings(
     let seed = 0;
     for (let i = 0; i < id.length; i++) seed = (seed * 31 + id.charCodeAt(i)) % 1_000_003;
     const roofTone = ROOF_TONE.low + (ROOF_TONE.high - ROOF_TONE.low) * hashAt(seed, 0);
-    extrude(meshes[belt], wallRing, footAt, top, near ? PARAPET_M : 0, roofTone, inside);
+    extrude(meshes[belt], wallRing, footAt, top, near ? PARAPET_M : 0, roofTone, inside, colorsOf?.(id));
     result.built++;
   }
 }
@@ -711,48 +749,65 @@ export function buildRoadIndex(points: { x: number; z: number }[]): RoadIndex {
   };
 }
 
-/**
- * Cut the tunnel cutting out of a footprint that contains it whole, as three
- * non-overlapping half-plane clips. The front stays open for the road.
- */
+/** Where a point is in a mouth's box: metres in from the mouth, and to the right of its middle. */
+function inBox(cut: GalleryCut, { x, z }: { x: number; z: number }): { along: number; across: number } {
+  const [dx, dz] = [x - cut.x, z - cut.z];
+  return { along: dx * cut.ux + dz * cut.uz, across: dz * cut.ux - dx * cut.uz };
+}
+
+function inCut(hollow: GalleryHollow, x: number, z: number): boolean {
+  return hollow.cuts.some((cut) => {
+    const { along, across } = inBox(cut, { x, z });
+    return along >= -MOUTH_FRONT_M && along <= cut.backM && across >= -cut.leftM && across <= cut.rightM;
+  });
+}
+
+/** Points along every wall that crosses the tunnel, so its foot can step up to the roof there. */
+function stepOverRoof(ring: { x: number; z: number }[], hollow: GalleryHollow): { x: number; z: number }[] {
+  return ring.flatMap((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 0.5);
+    const along = Array.from({ length: Math.max(0, steps - 1) }, (_, k) => {
+      const t = (k + 1) / steps;
+      return { x: a.x + (b.x - a.x) * t, z: a.z + (b.z - a.z) * t };
+    });
+    const over = [a, ...along, b].map(({ x, z }) => !Number.isNaN(hollow.roofAt(x, z)));
+    // Only the two points either side of each edge of the roof.
+    return [a, ...along.filter((_, k) => over[k + 1] !== over[k] || over[k + 1] !== over[k + 2])];
+  });
+}
+
+/** Cut the tunnel's mouths out of a footprint: what is left on the ground, and what stands over the roof. */
 function carveOutOfCut(
   ring: { x: number; z: number }[],
-  hollow: PortalHollow,
-): { rings: { x: number; z: number }[][]; carved: boolean } {
+  hollow: GalleryHollow,
+): { rings: { x: number; z: number }[][]; over: { ring: { x: number; z: number }[]; floorY: number }[]; carved: boolean } {
   let rings = [ring];
+  const over: { ring: { x: number; z: number }[]; floorY: number }[] = [];
   let carved = false;
+  const worth = (piece: { x: number; z: number }[]) => piece.length >= 3 && ringAreaXZ(piece) >= MIN_CARVED_AREA_M2;
   for (const cut of hollow.cuts) {
-    const along = (p: { x: number; z: number }) => (p.x - cut.x) * cut.ux + (p.z - cut.z) * cut.uz;
-    const across = (p: { x: number; z: number }) => (p.x - cut.x) * -cut.uz + (p.z - cut.z) * cut.ux;
+    const along = (p: { x: number; z: number }) => inBox(cut, p).along;
+    const across = (p: { x: number; z: number }) => inBox(cut, p).across;
     const next: { x: number; z: number }[][] = [];
     for (const current of rings) {
-      const touches = current.some(
-        (p) => Math.abs(across(p)) <= cut.halfM && along(p) >= cut.frontM && along(p) <= cut.backM,
-      );
-      // A footprint can swallow the cutting whole, so "does any vertex sit in
-      // it" is not the test — the centre of the cutting being inside is.
-      const swallows = pointInRingXZ(current, cut.x, cut.z);
-      if (!touches && !swallows) {
+      const lane = clipHalfPlane(clipHalfPlane(current, (p) => cut.rightM - across(p)), (p) => across(p) + cut.leftM);
+      const inside = clipHalfPlane(clipHalfPlane(lane, (p) => along(p) + MOUTH_FRONT_M), (p) => cut.backM - along(p));
+      if (!worth(inside)) {
         next.push(current);
         continue;
       }
-      const pieces = [
-        clipHalfPlane(current, (p) => across(p) - cut.halfM),
-        clipHalfPlane(current, (p) => -cut.halfM - across(p)),
-        clipHalfPlane(
-          clipHalfPlane(
-            clipHalfPlane(current, (p) => along(p) - cut.backM),
-            (p) => cut.halfM - across(p),
-          ),
-          (p) => across(p) + cut.halfM,
-        ),
-      ].filter((piece) => piece.length >= 3 && ringAreaXZ(piece) >= MIN_CARVED_AREA_M2);
       carved = true;
-      next.push(...pieces);
+      over.push({ ring: inside, floorY: cut.floorY });
+      next.push(...[
+        clipHalfPlane(current, (p) => across(p) - cut.rightM),
+        clipHalfPlane(current, (p) => -cut.leftM - across(p)),
+        clipHalfPlane(lane, (p) => along(p) - cut.backM),
+      ].filter(worth));
     }
     rings = next;
   }
-  return { rings, carved };
+  return { rings, over, carved };
 }
 
 /** Smallest piece of a carved footprint worth building: below this it is a sliver. */
@@ -849,7 +904,9 @@ export function extrude(
   roofTone = 1,
   /** Per ring edge (point i to i + 1): inside a roof another piece continues, so no rim. */
   inside?: boolean[],
+  colors?: BuildingColors,
 ): void {
+  mesh.tint = colors?.wall;
   const contour = ring.map((point) => new Vector2(point.x, -point.z));
   const clockwise = ShapeUtils.area(contour) < 0;
   const order = ring.map((_, i) => i);
@@ -879,6 +936,7 @@ export function extrude(
   // `triangulateShape` already winds (x, -z) to face the sky, so keep it. One shade
   // per roof, or a dark corner streaks long triangles.
   mesh.tone = roofTone;
+  mesh.tint = colors?.roof;
   const roofStart = mesh.positions.length / 3;
   for (const [i, j, k] of ShapeUtils.triangulateShape(orderedContour, [])) {
     addFlatTriangle(

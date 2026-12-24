@@ -1,55 +1,24 @@
 /** Circuit centreline and bbox for the city generator. */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
-import { join } from "node:path";
-
+import { readCircuitGeoJson } from "../circuit-geojson";
 import type { RasterBBox } from "./raster";
-
-const RAW_BASE = "https://raw.githubusercontent.com/bacinger/f1-circuits/master";
-const REPO_ROOT = new URL("../..", import.meta.url).pathname;
-const CACHE_DIR = join(REPO_ROOT, "data", "raw", "circuits");
 
 /** Matches the padding the existing environments were generated with. */
 export const DEFAULT_PADDING_M = 1_000;
 
 const METERS_PER_DEG_LAT = 111_320;
 
-interface CircuitGeoJSON {
-  features: {
-    geometry: { type: string; coordinates: [number, number][] };
-  }[];
-}
-
 /** Centreline in lon/lat, as the circuit is drawn: a closed loop. */
 export async function loadCircuitCoords(circuitId: string): Promise<[number, number][]> {
-  const cachePath = join(CACHE_DIR, `${circuitId}.geojson`);
-  let text: string;
-  try {
-    text = await readFile(cachePath, "utf8");
-  } catch {
-    const res = await fetch(`${RAW_BASE}/circuits/${circuitId}.geojson`);
-    if (!res.ok) throw new Error(`circuit ${circuitId}: HTTP ${res.status}`);
-    text = await res.text();
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, text);
-  }
-
-  const geo = JSON.parse(text) as CircuitGeoJSON;
-  const line = geo.features?.find((f) => f.geometry?.type === "LineString");
-  if (!line) throw new Error(`circuit ${circuitId}: no LineString in the GeoJSON`);
+  const line = (await readCircuitGeoJson(circuitId))?.features[0];
+  if (!line) throw new Error(`circuit ${circuitId}: not in public/circuits, run circuits:generate`);
   return line.geometry.coordinates;
 }
 
 /** The lap length the viewer uses for ribbon sampling. Null for a fixture. */
 export async function circuitLengthM(circuitId: string): Promise<number | null> {
-  try {
-    const text = await readFile(join(REPO_ROOT, "public", "circuits", `${circuitId}.geojson`), "utf8");
-    const length = (JSON.parse(text) as { features?: { properties?: { length?: number } }[] }).features?.[0]
-      ?.properties?.length;
-    return typeof length === "number" && length > 0 ? length : null;
-  } catch {
-    return null;
-  }
+  const length = (await readCircuitGeoJson(circuitId))?.features[0]?.properties.length;
+  return length && length > 0 ? length : null;
 }
 
 export function circuitBBox(

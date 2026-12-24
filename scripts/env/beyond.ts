@@ -1,0 +1,188 @@
+/**
+ * The country round the block: its real relief, what covers it and its roads, coarse, for the
+ * horizon the viewer grows from the block's rim.
+ */
+
+import { writeFile } from "node:fs/promises";
+import { join } from "node:path";
+import sharp from "sharp";
+import { Color } from "three";
+
+import type { BeyondMap } from "../../src/lib/env/city-loader";
+import { COVER, isSea, landCoverAt } from "./land-cover";
+import { bakeOutskirts, type OutskirtsPaint } from "./outskirts";
+import type { BuildingWay, StreetWay } from "./overpass";
+import type { ScenePlane } from "./plane";
+import type { RasterBBox } from "./raster";
+import { loadSatellite } from "./satellite";
+import { skadiHeightAt } from "./skadi";
+
+/** Metres from the centre to the map's edge. */
+const REACH_M = 9000;
+const HEIGHT_CELL_M = 100;
+const PAINT_PX = 2048;
+const SEABED_M = -6;
+/** The lowest the land lies, clear of the sea. */
+const SHORE_M = 1.5;
+/**
+ * The paint cuts the coast, not the heights, which are five times as coarse: so the land's
+ * height runs on under the water for this many cells, and its colour for this many pixels.
+ */
+const SHORE_CELLS = 3;
+const SHORE_PX = 12;
+/** How much of the satellite's contrast is kept over the palette's own colours. */
+const CONTRAST = 0.8;
+/** Where one kind of cover gives way to the next. */
+const COVER_BLUR_PX = 4;
+
+export interface BeyondPaint {
+  trees: string;
+  scrub: string;
+  /** Meadows and fields. */
+  grass: string;
+  bare: string;
+  built: string;
+  roads: string;
+  /** Metres past the rim over which the satellite's detail comes in: more where the block is plain. */
+  easeM: number;
+  /** The Sentinel-2 scene its detail is read from, a clear day picked by hand. */
+  scene: string;
+  houses: OutskirtsPaint;
+  /** The satellite looks to the bed of its sea beside the shore. */
+  hasShoals?: true;
+}
+
+/** The square the map covers, which is what its roads are asked for in. */
+export const beyondBox = (plane: ScenePlane): RasterBBox => ({
+  minLon: plane.lon(-REACH_M),
+  maxLon: plane.lon(REACH_M),
+  minLat: plane.lat(REACH_M),
+  maxLat: plane.lat(-REACH_M),
+});
+
+/** Spreads what is known into the blanks beside it, a cell a step. */
+function spread(blank: Uint8Array, side: number, steps: number, copy: (to: number, from: number) => void) {
+  let open = Array.from(blank.keys()).filter((i) => blank[i]);
+  for (let step = 0; step < steps; step++) {
+    const reached: [number, number][] = [];
+    for (const i of open) {
+      const col = i % side;
+      const near = [col && i - 1, col < side - 1 && i + 1, i - side, i + side].find((j) => j !== false && blank[j] === 0);
+      if (near) reached.push([i, near]);
+    }
+    for (const [i, near] of reached) {
+      copy(i, near);
+      blank[i] = 0;
+    }
+    open = open.filter((i) => blank[i]);
+  }
+}
+
+export async function bakeBeyond(
+  outDir: string,
+  plane: ScenePlane,
+  paint: BeyondPaint,
+  /** The rectangle of the scene the block fills. */
+  block: { minX: number; minZ: number; widthM: number; depthM: number },
+  roads: StreetWay[],
+  houses: BuildingWay[],
+  isBlockWet: (x: number, z: number) => boolean,
+): Promise<BeyondMap> {
+  const coverAt = (x: number, z: number) => landCoverAt(plane.lon(x), plane.lat(z));
+
+  const side = (2 * REACH_M) / HEIGHT_CELL_M + 1;
+  // Decimetres: a metre's step is a terrace on flat ground.
+  const heights = new Int16Array(side * side).fill(SEABED_M * 10);
+  const sea = new Uint8Array(side * side);
+  for (let i = 0; i < heights.length; i++) {
+    const [x, z] = [(i % side) * HEIGHT_CELL_M - REACH_M, Math.floor(i / side) * HEIGHT_CELL_M - REACH_M];
+    const height = await skadiHeightAt(plane.lon(x), plane.lat(z));
+    if (!(height > SHORE_M * 2) && isSea(await coverAt(x, z))) sea[i] = 1;
+    else heights[i] = Math.round(Math.max(SHORE_M, height || 0) * 10);
+  }
+  spread(sea, side, SHORE_CELLS, (to, from) => (heights[to] = heights[from]));
+  await writeFile(join(outDir, "beyond.bin"), new Uint8Array(heights.buffer));
+
+  const colorOf = (hex: string) => new Color(hex).convertLinearToSRGB().toArray().map((c) => c * 255);
+  const { bare, built, trees, scrub, grass } = paint;
+  const kinds = [bare, built, trees, scrub, grass].map(colorOf);
+  const kindOf = new Map([[COVER.built, 1], [COVER.trees, 2], [COVER.scrub, 3], [COVER.grass, 4], [COVER.crops, 4]]);
+  const seenAt = await loadSatellite(paint.scene, plane.lon(0), plane.lat(0), REACH_M);
+
+  const count = PAINT_PX * PAINT_PX;
+  const kind = new Uint8Array(count);
+  const seen = new Float32Array(count * 3);
+  const shown = Buffer.alloc(count);
+  const blank = new Uint8Array(count);
+  const texelM = (2 * REACH_M) / PAINT_PX;
+  const sums = kinds.map(() => [0, 0, 0, 0]);
+  const place = (i: number) => [((i % PAINT_PX) + 0.5) * texelM - REACH_M, (Math.floor(i / PAINT_PX) + 0.5) * texelM - REACH_M];
+  for (let i = 0; i < count; i++) {
+    const [x, z] = place(i);
+    const cover = await coverAt(x, z);
+    blank[i] = isSea(cover) ? 1 : 0;
+    if (blank[i]) continue;
+    shown[i] = 255;
+    kind[i] = kindOf.get(cover) ?? 0;
+    const color = seenAt(plane.lon(x), plane.lat(z));
+    seen.set(color, i * 3);
+    color.forEach((value, c) => (sums[kind[i]][c] += value));
+    sums[kind[i]][3]++;
+  }
+  spread(blank, PAINT_PX, SHORE_PX, (to, from) => {
+    kind[to] = kind[from];
+    seen.copyWithin(to * 3, from * 3, from * 3 + 3);
+  });
+
+  // A kind keeps the palette's colour on the whole; what the satellite adds is how each pixel
+  // of it differs from the rest of its kind.
+  const raw = { width: PAINT_PX, height: PAINT_PX };
+  const rgb = { raw: { ...raw, channels: 3 as const } };
+  const byKind = (colors: number[][]) => {
+    const pixels = Buffer.alloc(count * 3);
+    for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) pixels[i * 3 + c] = Math.round(colors[kind[i]][c]);
+    return sharp(pixels, rgb).blur(COVER_BLUR_PX).raw().toBuffer();
+  };
+  const [flat, usual] = await Promise.all([
+    byKind(kinds),
+    byKind(sums.map(([r, g, b, n]) => [r, g, b].map((sum) => sum / Math.max(1, n)))),
+  ]);
+  const pixels = Buffer.alloc(count * 3);
+  for (let i = 0; i < count; i++) {
+    const [x, z] = place(i);
+    const past = Math.hypot(
+      Math.max(0, block.minX - x, x - block.minX - block.widthM),
+      Math.max(0, block.minZ - z, z - block.minZ - block.depthM),
+    );
+    const detail = !shown[i] ? 0 : CONTRAST * Math.min(1, past / paint.easeM);
+    for (let c = i * 3; c < i * 3 + 3; c++) pixels[c] = Math.min(255, Math.max(0, Math.round(flat[c] + detail * (seen[c] - usual[c]))));
+  }
+
+  const lines = roads.map(({ points, lanes, area }) => {
+    const path = points
+      .map(([lon, lat]) => [plane.x(lon), plane.z(lat)].map((at) => ((at + REACH_M) / texelM).toFixed(2)).join(","))
+      .join("L");
+    return area ? `<path d="M${path}Z" fill="${paint.roads}"/>` : `<path d="M${path}" stroke-width="${(lanes / texelM).toFixed(2)}"/>`;
+  });
+  const drawn = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${PAINT_PX}" height="${PAINT_PX}" fill="none" stroke="${paint.roads}" stroke-linejoin="round" stroke-linecap="round">${lines.join("")}</svg>`,
+  );
+  const painted = await sharp(pixels, rgb).composite([{ input: await sharp(drawn, { unlimited: true }).png().toBuffer() }]).removeAlpha().raw().toBuffer();
+
+  // Smoothed and cut again, or the coast is the squares it was mapped in.
+  const coast = await sharp(shown, { raw: { ...raw, channels: 1 } })
+    .blur(2.5)
+    .linear(3, -255)
+    // Never nought: the encoder drops the colour of what is not shown at all.
+    .linear(254 / 255, 1)
+    .extractChannel(0)
+    .raw()
+    .toBuffer();
+  await sharp(painted, rgb)
+    .joinChannel(coast, { raw: { ...raw, channels: 1 } })
+    .webp({ quality: 75, alphaQuality: 60 })
+    .toFile(join(outDir, "beyond.webp"));
+
+  const outskirts = await bakeOutskirts(outDir, plane, paint.houses, block, roads, houses, paint.hasShoals && { seenAt, isBlockWet });
+  return { heights: "beyond.bin", paint: "beyond.webp", reachM: REACH_M, cellM: HEIGHT_CELL_M, outskirts };
+}

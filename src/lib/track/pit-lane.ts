@@ -1,0 +1,629 @@
+import * as THREE from "three";
+import type { GridLayout } from "@/lib/race/start-grid";
+import type { BuiltGantry } from "@/lib/track/start-finish";
+import { STAND, buildStand } from "@/lib/track/pit-stand";
+import { buildTerrace, type PitTerrace } from "@/lib/track/pit-terrace";
+import { FLOOR, buildUpperFloors } from "@/lib/track/pit-upper-floors";
+import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
+
+/**
+ * The pit lane beside the lap, in the lap's own coordinates: metres along it from s = 0,
+ * negative before it, and metres off the centreline, positive on the +side.
+ */
+export interface PitLane {
+  /** Both edges, with their corners rounded. `null` is the road's own edge: the lane is part of it. */
+  lane: { atM: number; inner: number | null; outer: number | null }[];
+  /**
+   * The face of the pit building, and its garages, row by row from the pit entry. They stand
+   * before it and open on the lane: away from the road where the building is between the two.
+   */
+  garages: { offsetM: number; facesAway?: true; rows: { fromM: number; toM: number; teams: number }[] };
+  /** The pit building, where the bake has none: its road side and its height. */
+  building?: { backM: number; heightM: number; spans: [number, number][] };
+  /** The lane's own paving, where it is not the road's. */
+  paving?: string;
+  /** A guard rail along the far side too: nothing else stands there. */
+  outerRail?: true;
+  /** What lies past that rail, where the lane runs above the lap. */
+  terrace?: PitTerrace;
+  /** The road into the lane where it leaves the lap at a right angle: its middle, up to the lane. */
+  entry?: { points: [number, number][]; widthM: number };
+  /** A road of its own back to the lap, where the way out leaves the straight again to pass inside a corner. */
+  exit?: {
+    points: [number, number][];
+    widthM: number;
+    /** Bare concrete behind that corner's kerb: along the lap, and its share of the way to the road at its widest. */
+    island?: { fromM: number; toM: number; reach: number };
+  };
+  /** Where the pit wall stands. Past its ends the island is painted road. */
+  wall: { fromM: number; toM: number };
+  /** Paint that is not an edge of the lane. */
+  lines: { points: [number, number][]; dashM?: number; yellow?: true }[];
+  /** The chequered line races end on, from one edge to the other, where it is not the start line. */
+  finish?: { atM: number; fromM: number; toM: number };
+  /** The gantry the start lights hang from: where along the lap, and where its two feet stand. */
+  gantry: { atM: number } & BuiltGantry;
+  grid: GridLayout;
+}
+
+/** Whose garages they are: the colours their gear is painted in. */
+export interface PitTeam {
+  name: string;
+  body: string;
+  accent: string;
+}
+
+/** Along the lap, how far apart the lane is sampled. */
+const STEP_M = 4;
+const LINE_WIDTH_M = 0.2;
+/** Clear of the asphalt it is painted on. */
+const PAINT_RAISE_M = 0.02;
+/** An edge is averaged over this far either way, or the lane swings out in corners. */
+const ROUND_M = 12;
+/** The lane climbs away from the wall: the ground beside a straight does too, and would come through. */
+const CROSSFALL = 0.02;
+/** The fast lane may be this wide at most (FIA F1 Sporting Regulations, pit lane article). */
+const FAST_LANE_M = 3.5;
+const SKIRT_M = 1.4;
+
+/** Between the road's edge and the pit wall. */
+const WALL_CLEARANCE_M = 0.8;
+const WALL_THICKNESS_M = 0.4;
+const WALL_HEIGHT_M = 1.1;
+/** Three beams on posts, on a concrete foot. */
+const RAIL = { footM: 0.2, beamsM: [[0.28, 0.52], [0.56, 0.8], [0.84, 1.08]], depthM: 0.1, postM: 0.14 };
+/** Where its own road meets the lap and the lane, there is no wall across the way. */
+const ENTRY_OPEN_M = 12;
+/** A road of its own turns tighter than the lane beside a straight. */
+const ROAD_STEP_M = 1.5;
+const ISLAND_HEIGHT_M = 0.15;
+/** The island's noses and the foot of the wall are painted along in bands this wide. */
+const BAND_M = 0.7;
+
+/** Over a stand on the wall. */
+const ROOF = { atM: 2.9, slabM: 0.35 };
+
+/** Bays in front of the building's face, by a hair: what is baked there is a blank wall. */
+const GARAGE = { clearM: 0.4, baysPerTeam: 4, pierM: 0.5, depthM: 1.8, openM: 3.3, topM: 4.5, lampM: 0.25 };
+/** Where a car stops to be served, off the fast lane's line. */
+const BOX = { offLineM: 1.4, lengthM: 5.6, widthM: 2.4 };
+/** The arm over a box that carries the air lines and the lights. */
+const BOOM = { heightM: 2.9, reachM: 4.2, halfM: 0.11 };
+const TYRES = { widthM: 1.5, heightM: 1.5, depthM: 0.7 };
+/** The board with the team's name: over two of its bays, and along the edge of its stand's roof. */
+const BOARD = { lengthM: 13.6, heightM: 0.85 };
+/** A pit building's upper floors are glass on both sides. */
+const BUILDING = { stepM: 8, glassM: [[5.2, 7.1], [7.9, 9.4]] };
+const FINISH = { rows: 4, rowM: 0.24, cellM: 0.72 };
+
+const ASPHALT = new THREE.Color("#5f5e5b");
+/** Where the cars are worked on: concrete, not asphalt. */
+const WORKING_LANE = new THREE.Color("#7c7a75");
+const WHITE = new THREE.Color("#f2f4f7");
+const YELLOW = new THREE.Color("#f0c419");
+const ISLAND = new THREE.Color("#ada398");
+const BARE_CONCRETE = new THREE.Color("#a7a49a");
+const RED = new THREE.Color("#c8322b");
+const WALL = new THREE.Color("#d9dadc");
+const STEEL = new THREE.Color("#a6abad");
+const BLACK = new THREE.Color("#17181b");
+const SCREEN = new THREE.Color("#2f4a63");
+const GARAGE_BACK = new THREE.Color("#b4bac1");
+const GARAGE_LAMP = new THREE.Color("#ffffff");
+
+export interface PitLaneGeometry {
+  /** The lane and its paint, drawn as the road is. */
+  surface: THREE.BufferGeometry;
+  /** What stands beside it: the island, the wall, the teams' stands and the garages. */
+  solids: THREE.BufferGeometry;
+  /** Name boards. Each reads one row of a picture that has a row to a team. */
+  boards: THREE.BufferGeometry;
+}
+
+class Surface {
+  private readonly positions: number[] = [];
+  private readonly colors: number[] = [];
+  private readonly a = new THREE.Vector3();
+  private readonly b = new THREE.Vector3();
+
+  /** Corners in order round the face; `facing` is the way it is seen from. */
+  quad(corners: THREE.Vector3[], color: THREE.Color, facing: THREE.Vector3) {
+    const [p, q, r, s] = corners;
+    // Off the diagonals, so a face pinched to a triangle still tells its sides apart.
+    this.a.subVectors(r, p);
+    this.b.subVectors(s, q);
+    const triangles = this.a.cross(this.b).dot(facing) >= 0 ? [[p, q, r], [p, r, s]] : [[p, r, q], [p, s, r]];
+    for (const [u, v, w] of triangles) {
+      // Where the lane tapers to a point, half of its last face is nothing.
+      if (this.a.subVectors(v, u).cross(this.b.subVectors(w, u)).lengthSq() < 1e-8) continue;
+      for (const corner of [u, v, w]) {
+        this.positions.push(corner.x, corner.y, corner.z);
+        this.colors.push(color.r, color.g, color.b);
+      }
+    }
+  }
+
+  build(): THREE.BufferGeometry {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position", new THREE.Float32BufferAttribute(this.positions, 3));
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(this.colors, 3));
+    geometry.computeVertexNormals();
+    geometry.computeBoundingSphere();
+    return geometry;
+  }
+}
+
+/** Whether `s` is alongside the lane, where the road's +side has no barrier. */
+export function besidePitLane(pit: PitLane, s: number, lapLengthM: number): boolean {
+  const from = pit.lane[0].atM;
+  const to = pit.lane[pit.lane.length - 1].atM;
+  const past = (((s * lapLengthM - from) % lapLengthM) + lapLengthM) % lapLengthM;
+  return past <= to - from || leavesFor(pit, s, lapLengthM) || besideExit(pit, s, lapLengthM);
+}
+
+/** Whether `s` is alongside the exit's own road. */
+function besideExit({ exit }: PitLane, s: number, lapLengthM: number): boolean {
+  if (!exit) return false;
+  const past = wrapAt(s * lapLengthM - exit.points[0][0], lapLengthM);
+  return past >= 0 && past <= exit.points[exit.points.length - 1][0] - exit.points[0][0];
+}
+
+/** Whether `s` is where the lane's own road leaves the lap. */
+function leavesFor({ entry }: PitLane, s: number, lapLengthM: number): boolean {
+  return !!entry && Math.abs(wrapAt(s * lapLengthM - entry.points[0][0], lapLengthM)) < entry.widthM / 2;
+}
+
+/** Whether a car may cross the road's own edge into the lane, or out of it. */
+export function opensToPitLane(pit: PitLane, s: number, lapLengthM: number): boolean {
+  const edges = edgesAt(pit, wrapAt(s * lapLengthM, lapLengthM), 0);
+  return (!!edges && edges.joined) || leavesFor(pit, s, lapLengthM) || besideExit(pit, s, lapLengthM);
+}
+
+/** Lap distance as the data counts it: negative over the second half. */
+function wrapAt(m: number, lapLengthM: number): number {
+  const at = ((m % lapLengthM) + lapLengthM) % lapLengthM;
+  return at > lapLengthM / 2 ? at - lapLengthM : at;
+}
+
+function edgesAt(pit: PitLane, atM: number, roadEdge: number) {
+  const first = pit.lane[0].atM;
+  const last = pit.lane[pit.lane.length - 1].atM;
+  if (atM < first || atM > last) return null;
+  const raw = (m: number) => {
+    const next = Math.max(1, pit.lane.findIndex((point) => point.atM >= m));
+    const [a, b] = [pit.lane[next - 1], pit.lane[next]];
+    const t = (m - a.atM) / (b.atM - a.atM);
+    const mix = (from: number | null, to: number | null) =>
+      THREE.MathUtils.lerp(from ?? roadEdge, to ?? roadEdge, t);
+    return { inner: mix(a.inner, b.inner), outer: mix(a.outer, b.outer), joined: a.inner === null || b.inner === null };
+  };
+  const { joined } = raw(atM);
+  // Narrower toward the lane's ends, where it has to meet the road exactly.
+  const reach = Math.min(ROUND_M, atM - first, last - atM);
+  // The same where the island starts, or its nose begins beside the road's edge line.
+  const island = pit.lane.filter((point) => point.inner !== null);
+  const innerReach = Math.max(0, Math.min(reach, atM - island[0].atM, island[island.length - 1].atM - atM));
+  let inner = 0;
+  let outer = 0;
+  for (let k = -3; k <= 3; k++) {
+    inner += raw(atM + (innerReach * k) / 3).inner / 7;
+    outer += raw(atM + (reach * k) / 3).outer / 7;
+  }
+  if (joined) inner = roadEdge;
+  return { inner, outer: Math.max(inner, outer), joined };
+}
+
+export function buildPitLaneGeometry(
+  pit: PitLane,
+  curve: THREE.CatmullRomCurve3,
+  halfWidth: HalfWidth,
+  /** Height of the driving surface above the curve. */
+  raise: number,
+  /** From the pit entry on. */
+  teams: PitTeam[],
+): PitLaneGeometry {
+  const lapLengthM = curve.getLength();
+  const surface = new Surface();
+  const solids = new Surface();
+  const up = new THREE.Vector3(0, 1, 0);
+
+  const frames = new Map<number, { p: THREE.Vector3; side: THREE.Vector3; along: THREE.Vector3; road: number }>();
+  const frame = (atM: number) => {
+    let found = frames.get(atM);
+    if (!found) {
+      const s = (((atM / lapLengthM) % 1) + 1) % 1;
+      const along = curve.getTangentAt(s).setY(0).normalize();
+      found = {
+        p: curve.getPointAt(s),
+        along,
+        side: new THREE.Vector3().crossVectors(along, up),
+        road: halfWidthAt(halfWidth, s),
+      };
+      frames.set(atM, found);
+    }
+    return found;
+  };
+  /** A point on the lane, or `lift` over it. */
+  const at = (atM: number, offset: number, lift = 0) => {
+    const { p, side, road } = frame(atM);
+    const y = p.y + raise + Math.max(0, offset - road) * CROSSFALL + lift;
+    return new THREE.Vector3(p.x + side.x * offset, y, p.z + side.z * offset);
+  };
+
+  const from = pit.lane[0].atM;
+  const to = pit.lane[pit.lane.length - 1].atM;
+  const { garages } = pit;
+  const paving = pit.paving ? new THREE.Color(pit.paving) : ASPHALT;
+  const garagesFrom = garages.rows[0].fromM;
+  const garagesTo = garages.rows[garages.rows.length - 1].toM;
+  /** The way the garages open, along `side`. */
+  const outward = garages.facesAway ? 1 : -1;
+  // Every bend in the data is a sample, or the lane cuts its own corners.
+  const stops = new Set(pit.lane.map((point) => point.atM));
+  for (let m = Math.ceil(from / STEP_M) * STEP_M; m < to; m += STEP_M) stops.add(m);
+  const marks = [...stops].sort((a, b) => a - b);
+
+  /** A strip between two offsets at each end. */
+  const strip = (m0: number, m1: number, o0: [number, number], o1: [number, number], color: THREE.Color, lift = 0) => {
+    if (o0[1] - o0[0] < 0.01 && o1[1] - o1[0] < 0.01) return;
+    surface.quad([at(m0, o0[0], lift), at(m1, o1[0], lift), at(m1, o1[1], lift), at(m0, o0[1], lift)], color, up);
+  };
+
+  /** A strip that stands up: its top and its two long sides. */
+  const ledge = (m0: number, m1: number, o0: [number, number], o1: [number, number], height: number, color: THREE.Color) => {
+    const back = frame(m0).side;
+    solids.quad([at(m0, o0[0], height), at(m1, o1[0], height), at(m1, o1[1], height), at(m0, o0[1], height)], color, up);
+    solids.quad([at(m0, o0[0], height), at(m1, o1[0], height), at(m1, o1[0], -0.2), at(m0, o0[0], -0.2)], color, back.clone().negate());
+    solids.quad([at(m0, o0[1], height), at(m1, o1[1], height), at(m1, o1[1], -SKIRT_M), at(m0, o0[1], -SKIRT_M)], color, back);
+  };
+
+  const box = (atM: number, lengthM: number, one: number, other: number, bottom: number, top: number, color: THREE.Color) => {
+    const [m0, m1] = [atM - lengthM / 2, atM + lengthM / 2];
+    const [near, far] = [Math.min(one, other), Math.max(one, other)];
+    const { along, side } = frame(atM);
+    const c = (m: number, o: number, lift: number) => at(m, o, lift);
+    solids.quad([c(m0, near, top), c(m1, near, top), c(m1, far, top), c(m0, far, top)], color, up);
+    solids.quad([c(m0, near, bottom), c(m1, near, bottom), c(m1, near, top), c(m0, near, top)], color, side.clone().negate());
+    solids.quad([c(m0, far, bottom), c(m1, far, bottom), c(m1, far, top), c(m0, far, top)], color, side);
+    solids.quad([c(m0, near, bottom), c(m0, far, bottom), c(m0, far, top), c(m0, near, top)], color, along.clone().negate());
+    solids.quad([c(m1, near, bottom), c(m1, far, bottom), c(m1, far, top), c(m1, near, top)], color, along);
+  };
+
+  const tools = {
+    at, box,
+    out: (atM: number) => frame(atM).side.clone(),
+    quad: (corners: THREE.Vector3[], color: THREE.Color, facing: THREE.Vector3) => solids.quad(corners, color, facing),
+  };
+
+  /** The line between the fast lane, which is the side away from the garages, and the working one. */
+  const fastLineAt = ({ inner, outer }: { inner: number; outer: number }) =>
+    garages.facesAway ? Math.max(inner, outer - FAST_LANE_M) : Math.min(outer, inner + FAST_LANE_M);
+
+  for (let i = 0; i + 1 < marks.length; i++) {
+    const m0 = marks[i];
+    const m1 = marks[i + 1];
+    const e0 = edgesAt(pit, m0, frame(m0).road)!;
+    const e1 = edgesAt(pit, m1, frame(m1).road)!;
+    const byGarages = m0 >= garagesFrom - STEP_M && m1 <= garagesTo + STEP_M;
+    const joined = e0.joined && e1.joined;
+
+    const [fast0, fast1] = [e0, e1].map(fastLineAt);
+    if (byGarages) {
+      const [near, far] = garages.facesAway ? [WORKING_LANE, paving] : [paving, WORKING_LANE];
+      strip(m0, m1, [e0.inner, fast0], [e1.inner, fast1], near);
+      strip(m0, m1, [fast0, e0.outer], [fast1, e1.outer], far);
+      strip(m0, m1, [fast0, fast0 + LINE_WIDTH_M], [fast1, fast1 + LINE_WIDTH_M], WHITE, PAINT_RAISE_M);
+    } else {
+      strip(m0, m1, [e0.inner, e0.outer], [e1.inner, e1.outer], paving);
+      strip(m0, m1, [e0.outer - LINE_WIDTH_M, e0.outer], [e1.outer - LINE_WIDTH_M, e1.outer], WHITE, PAINT_RAISE_M);
+    }
+    // Closes the slab in the ground.
+    solids.quad(
+      [at(m0, e0.outer), at(m1, e1.outer), at(m1, e1.outer, -SKIRT_M), at(m0, e0.outer, -SKIRT_M)],
+      ASPHALT,
+      frame(m0).side,
+    );
+    if (pit.outerRail) {
+      ledge(m0, m1, [e0.outer, e0.outer + WALL_THICKNESS_M], [e1.outer, e1.outer + WALL_THICKNESS_M], RAIL.footM, WALL);
+      const { side } = frame(m0);
+      for (const [bottom, top] of RAIL.beamsM) {
+        const [near0, near1] = [e0.outer + 0.1, e1.outer + 0.1];
+        const [far0, far1] = [near0 + RAIL.depthM, near1 + RAIL.depthM];
+        solids.quad([at(m0, near0, bottom), at(m1, near1, bottom), at(m1, near1, top), at(m0, near0, top)], STEEL, side.clone().negate());
+        solids.quad([at(m0, far0, bottom), at(m1, far1, bottom), at(m1, far1, top), at(m0, far0, top)], STEEL, side);
+        solids.quad([at(m0, near0, top), at(m1, near1, top), at(m1, far1, top), at(m0, far0, top)], STEEL, up);
+      }
+      const post = e0.outer + 0.1 + RAIL.depthM;
+      box(m0, RAIL.postM, post, post + RAIL.postM, RAIL.footM, WALL_HEIGHT_M, STEEL);
+    }
+    if (joined) continue;
+
+    strip(m0, m1, [e0.inner, e0.inner + LINE_WIDTH_M], [e1.inner, e1.inner + LINE_WIDTH_M], WHITE, PAINT_RAISE_M);
+
+    // The island between the road and the lane, and the pit wall along its road side.
+    const [road0, road1] = [frame(m0).road, frame(m1).road];
+    const walled = m0 >= pit.wall.fromM && m1 <= pit.wall.toM;
+    const near0 = walled ? Math.min(e0.inner, road0 + WALL_CLEARANCE_M) : e0.inner;
+    const near1 = walled ? Math.min(e1.inner, road1 + WALL_CLEARANCE_M) : e1.inner;
+    for (let band = 0; band * BAND_M < Math.max(near0 - road0, near1 - road1); band++) {
+      const [b0, b1] = [band * BAND_M, (band + 1) * BAND_M];
+      strip(
+        m0, m1,
+        [Math.min(road0 + b0, near0), Math.min(road0 + b1, near0)],
+        [Math.min(road1 + b0, near1), Math.min(road1 + b1, near1)],
+        band % 2 ? WHITE : RED,
+        PAINT_RAISE_M / 2,
+      );
+    }
+    if (!walled) continue;
+    // Set back a touch, or its face and the wall's share a plane and flicker.
+    const [set0, set1] = [Math.min(near0 + 0.05, e0.inner), Math.min(near1 + 0.05, e1.inner)];
+    ledge(m0, m1, [set0, e0.inner], [set1, e1.inner], ISLAND_HEIGHT_M, ISLAND);
+    ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, WALL);
+  }
+
+  if (pit.terrace) {
+    buildTerrace(
+      tools,
+      pit.terrace,
+      // Under the rail's foot.
+      (m) => edgesAt(pit, m, frame(m).road)!.outer + WALL_THICKNESS_M / 2,
+    );
+  }
+
+  for (const line of pit.lines) {
+    const paint = line.yellow ? YELLOW : WHITE;
+    for (let i = 0; i + 1 < line.points.length; i++) {
+      const [m0, o0] = line.points[i];
+      const [m1, o1] = line.points[i + 1];
+      const half = LINE_WIDTH_M / 2;
+      if (m0 === m1) {
+        const corners = [at(m0 - half, o0), at(m0 + half, o0), at(m0 + half, o1), at(m0 - half, o1)];
+        for (const corner of corners) corner.y += PAINT_RAISE_M;
+        surface.quad(corners, paint, up);
+        continue;
+      }
+      const stepM = line.dashM ?? STEP_M;
+      const count = Math.max(1, Math.round((m1 - m0) / stepM));
+      for (let k = 0; k < count; k += line.dashM ? 2 : 1) {
+        const [a, b] = [k / count, (k + 1) / count];
+        const [oa, ob] = [o0 + (o1 - o0) * a, o0 + (o1 - o0) * b];
+        strip(
+          m0 + (m1 - m0) * a, m0 + (m1 - m0) * b,
+          [oa - half, oa + half], [ob - half, ob + half],
+          paint, PAINT_RAISE_M * 1.5,
+        );
+      }
+    }
+  }
+
+  /** A road of its own, by its middle, both edges painted. */
+  const road = (
+    { points, widthM }: { points: [number, number][]; widthM: number },
+    leftPaint: THREE.Color,
+    color: THREE.Color,
+    /** The sides that end in the open, and where along them a wall stands. */
+    sides: number[],
+    walled: (alongM: number, lengthM: number) => boolean,
+  ) => {
+    const middle = new THREE.CatmullRomCurve3(points.map(([m, o]) => at(m, o)));
+    const half = widthM / 2;
+    const lengthM = middle.getLength();
+    const steps = Math.ceil(lengthM / ROAD_STEP_M);
+    const edges = Array.from({ length: steps + 1 }, (_, i) => {
+      const p = middle.getPointAt(i / steps);
+      const across = middle.getTangentAt(i / steps).setY(0).normalize().cross(up);
+      return (o: number, lift = 0) => p.clone().addScaledVector(across, o).setY(p.y + lift);
+    });
+    for (let i = 0; i < steps; i++) {
+      const [a, b] = [edges[i], edges[i + 1]];
+      surface.quad([a(-half), b(-half), b(half), a(half)], color, up);
+      for (const edge of [-half, half - LINE_WIDTH_M]) {
+        const inner = edge + LINE_WIDTH_M;
+        surface.quad(
+          [a(edge, PAINT_RAISE_M), b(edge, PAINT_RAISE_M), b(inner, PAINT_RAISE_M), a(inner, PAINT_RAISE_M)],
+          edge < 0 ? leftPaint : WHITE, up,
+        );
+      }
+      for (const side of sides) {
+        const edge = side * half;
+        const height = walled((i + 0.5) * ROAD_STEP_M, lengthM) ? WALL_HEIGHT_M : 0;
+        const out = a(edge).sub(a(0));
+        const top = edge + side * WALL_THICKNESS_M;
+        solids.quad([a(top, height), b(top, height), b(top, -SKIRT_M), a(top, -SKIRT_M)], WALL, out);
+        solids.quad([a(edge, height), b(edge, height), b(edge), a(edge)], WALL, out.clone().negate());
+        solids.quad([a(edge, height), b(edge, height), b(top, height), a(top, height)], WALL, up);
+      }
+    }
+    return edges.map((edge) => edge(-half));
+  };
+
+  // Walled between the lap's own barrier and the lane's.
+  if (pit.entry) road(pit.entry, WHITE, paving, [-1, 1], (m, lengthM) => m >= ENTRY_OPEN_M && m <= lengthM - ENTRY_OPEN_M);
+  if (pit.exit) {
+    const left = road(pit.exit, YELLOW, ASPHALT, [1], () => true);
+    // What lies between the corner's kerb and that road is paved too, bare concrete first.
+    const { points, island } = pit.exit;
+    const [first, last] = [points[0][0], points[points.length - 1][0]];
+    const slices = left.map((far, i) => {
+      const m = first + ((last - first) * i) / (left.length - 1);
+      const along = island ? THREE.MathUtils.clamp((m - island.fromM) / (island.toM - island.fromM), 0, 1) : 0;
+      const near = at(m, frame(m).road, -PAINT_RAISE_M / 2);
+      const middle = near.clone().lerp(far, (island?.reach ?? 0) * Math.sqrt(Math.sin(Math.PI * along)));
+      return { near, middle, far };
+    });
+    for (let i = 0; i + 1 < slices.length; i++) {
+      const [a, b] = [slices[i], slices[i + 1]];
+      surface.quad([a.near, b.near, b.middle, a.middle], BARE_CONCRETE, up);
+      surface.quad([a.middle, b.middle, b.far, a.far], ASPHALT, up);
+    }
+  }
+
+  // Two rows of squares between two plain ones, as the line is painted.
+  const { finish } = pit;
+  const cells = finish ? Math.round((finish.toM - finish.fromM) / FINISH.cellM) : 0;
+  for (let row = 0; finish && row < FINISH.rows; row++) {
+    const m0 = finish.atM + (row - FINISH.rows / 2) * FINISH.rowM;
+    for (let cell = 0; cell < cells; cell++) {
+      const dark = row > 0 && row < FINISH.rows - 1 && (row + cell) % 2 === 0;
+      const [o0, o1] = [cell, cell + 1].map((k) => finish.fromM + ((finish.toM - finish.fromM) * k) / cells);
+      strip(m0, m0 + FINISH.rowM, [o0, o1], [o0, o1], dark ? BLACK : WHITE, PAINT_RAISE_M);
+    }
+  }
+
+  const boards = { positions: [] as number[], uvs: [] as number[], indices: [] as number[] };
+  /** A team's row of the picture on a face seen from the road, or from the lane behind it. */
+  const board = (
+    team: number, m0: number, m1: number, offset: (atM: number) => number,
+    bottom: number, top: number, fromRoad: boolean, pieces = 1,
+  ) => {
+    const [left, right] = fromRoad ? [m1, m0] : [m0, m1];
+    const base = boards.positions.length / 3;
+    for (let i = 0; i <= pieces; i++) {
+      const m = left + ((right - left) * i) / pieces;
+      for (const [y, v] of [[bottom, 1], [top, 0]]) {
+        const point = at(m, offset(m), y);
+        boards.positions.push(point.x, point.y, point.z);
+        boards.uvs.push(i / pieces, 1 - (team + v) / teams.length);
+      }
+      const k = base + i * 2;
+      if (i < pieces) boards.indices.push(k, k + 2, k + 3, k, k + 3, k + 1);
+    }
+  };
+
+  const back = garages.offsetM + outward * GARAGE.clearM;
+  const front = back + outward * GARAGE.depthM;
+  const mark = (m0: number, m1: number, o0: number, o1: number, color: THREE.Color) =>
+    strip(m0, m1, [o0, o1], [o0, o1], color, PAINT_RAISE_M * 1.5);
+
+  if (pit.building) {
+    const { backM, heightM, spans } = pit.building;
+    for (const [m0, m1] of spans) {
+      const count = Math.ceil((m1 - m0) / BUILDING.stepM);
+      const step = (m1 - m0) / count;
+      for (let i = 0; i < count; i++) {
+        const atM = m0 + (i + 0.5) * step;
+        // Level with the garages where no team has any.
+        const face = garages.rows.some((row) => atM > row.fromM && atM < row.toM) ? garages.offsetM : front;
+        // Glass between courses of wall, not over it: laid on, it flickered from afar.
+        let foot = -SKIRT_M;
+        for (const [bottom, top] of BUILDING.glassM) {
+          box(atM, step, backM, face, foot, bottom, WALL);
+          box(atM, step, backM, face, bottom, top, SCREEN);
+          foot = top;
+        }
+        box(atM, step, backM, face, foot, heightM, WALL);
+      }
+    }
+  }
+
+  const places = garages.rows.flatMap((row) => {
+    const teamM = (row.toM - row.fromM) / row.teams;
+    return Array.from({ length: row.teams }, (_, i) => ({ from: row.fromM + i * teamM, teamM, first: i === 0 }));
+  });
+  teams.forEach((team, index) => {
+    const { from, teamM, first } = places[index];
+    const bayM = teamM / GARAGE.baysPerTeam;
+    const body = new THREE.Color(team.body);
+    const accent = new THREE.Color(team.accent);
+    const mid = from + teamM / 2;
+
+    for (let bay = 0; bay < GARAGE.baysPerTeam; bay++) {
+      const atM = from + (bay + 0.5) * bayM;
+      const [m0, m1] = [atM - bayM / 2, atM + bayM / 2];
+      const facing = frame(atM).side.clone().multiplyScalar(outward);
+      const lampAt = GARAGE.openM - GARAGE.lampM;
+      const panel = (bottom: number, top: number, color: THREE.Color) =>
+        solids.quad([at(m0, back, bottom), at(m1, back, bottom), at(m1, back, top), at(m0, back, top)], color, facing);
+      panel(0, 1.2, body);
+      panel(1.2, 1.35, accent);
+      panel(1.35, lampAt, GARAGE_BACK);
+      panel(lampAt, GARAGE.openM, GARAGE_LAMP);
+      box(atM, bayM, front, back, GARAGE.openM, GARAGE.topM, BLACK);
+      // Half as wide next to another team's.
+      const pierM = bay ? GARAGE.pierM : GARAGE.pierM / 2;
+      box(bay ? m0 : m0 + pierM / 2, pierM, front, back, 0, GARAGE.openM, body);
+      // Sets of tyres waiting against a pier.
+      box(m0 + GARAGE.pierM / 2 + TYRES.widthM / 2, TYRES.widthM, back + outward * TYRES.depthM, back + outward * 0.05, 0.1, TYRES.heightM, BLACK);
+    }
+    box(from + teamM - GARAGE.pierM / 4, GARAGE.pierM / 2, front, back, 0, GARAGE.openM, body);
+    box(mid, teamM - 0.4, front + outward * 0.06, front, GARAGE.topM - 0.16, GARAGE.topM, body);
+    board(
+      index, mid - BOARD.lengthM / 2, mid + BOARD.lengthM / 2, () => front + outward * 0.08,
+      GARAGE.openM + 0.1, GARAGE.openM + 0.1 + BOARD.heightM, !garages.facesAway,
+    );
+
+    // One box on the ground, and where its wheels go.
+    const lane = edgesAt(pit, mid, frame(mid).road)!;
+    const line = fastLineAt(lane);
+    const near = garages.facesAway ? line - BOX.offLineM - BOX.widthM : line + BOX.offLineM;
+    const [b0, b1] = [mid - BOX.lengthM / 2, mid + BOX.lengthM / 2];
+    for (const m of [b0, b1]) mark(m - 0.1, m + 0.1, near, near + BOX.widthM, body);
+    for (const o of [near, near + BOX.widthM - 0.2]) mark(b0, b1, o, o + 0.2, body);
+    for (const m of [mid - 1.8, mid + 1.8]) {
+      for (const o of [near + 0.3, near + BOX.widthM - 0.8]) mark(m - 0.12, m + 0.12, o, o + 0.5, WHITE);
+    }
+    if (!first) mark(from - LINE_WIDTH_M / 2, from + LINE_WIDTH_M / 2, Math.min(line, front), Math.max(line, front), WHITE);
+    for (const m of [mid - 2.6, mid + 2.6]) {
+      box(m, BOOM.halfM * 2, front + outward * BOOM.reachM, front, BOOM.heightM, BOOM.heightM + BOOM.halfM * 2, body);
+      box(m, BOOM.halfM * 5, front + outward * BOOM.reachM, front + outward * (BOOM.reachM - 0.5), BOOM.heightM - 0.25, BOOM.heightM, accent);
+    }
+
+    // With the building in between, the teams sit in it, a floor over their garages.
+    if (garages.facesAway) {
+      buildStand(tools, { midM: mid, frontM: front - 0.15, inward: -1, floorM: FLOOR.roomM }, body, accent);
+      buildUpperFloors(
+        {
+          ...tools,
+          board: (offset, m0, m1, bottom, top, pieces) => board(index, m0, m1, offset, bottom, top, false, pieces),
+        },
+        { fromM: from, toM: from + teamM, back, front },
+      );
+      return;
+    }
+    const wall = frame(mid).road + WALL_CLEARANCE_M + WALL_THICKNESS_M;
+    const [desk, rear] = [wall + 0.15, wall + 0.15 + STAND.depthM];
+    const roofTop = ROOF.atM + ROOF.slabM;
+    box(mid, STAND.lengthM, desk, rear, ISLAND_HEIGHT_M, STAND.floorM, BLACK);
+    buildStand(tools, { midM: mid, frontM: desk, inward: 1, floorM: STAND.floorM }, body, accent);
+    box(mid, STAND.lengthM + 0.3, desk - 0.2, rear, ROOF.atM, roofTop, body);
+    box(mid, STAND.lengthM + 0.34, desk - 0.22, rear + 0.02, ROOF.atM - 0.08, ROOF.atM, accent);
+    for (const end of [-1, 1]) {
+      box(mid + end * (STAND.lengthM / 2 - 0.1), 0.14, rear - 0.2, rear - 0.06, STAND.floorM, ROOF.atM, BLACK);
+      box(mid + end * (STAND.lengthM / 2 - 0.05), 0.1, desk, desk + 0.7, STAND.deskM, ROOF.atM, body);
+    }
+    const [nameFrom, nameTo] = [mid - STAND.lengthM * 0.41, mid + STAND.lengthM * 0.41];
+    board(index, nameFrom, nameTo, () => desk - 0.24, ROOF.atM, roofTop, true);
+    board(index, nameFrom, nameTo, () => rear + 0.04, ROOF.atM, roofTop, false);
+  });
+
+  const boardGeometry = new THREE.BufferGeometry();
+  boardGeometry.setAttribute("position", new THREE.Float32BufferAttribute(boards.positions, 3));
+  boardGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(boards.uvs, 2));
+  boardGeometry.setIndex(boards.indices);
+  boardGeometry.computeVertexNormals();
+  return { surface: surface.build(), solids: solids.build(), boards: boardGeometry };
+}
+
+/** The picture the boards read: a team's name on its colour, one row each. */
+export function paintTeamBoards(teams: PitTeam[]): THREE.CanvasTexture {
+  const [width, row] = [1024, 64];
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = row * teams.length;
+  const pen = canvas.getContext("2d")!;
+  pen.textAlign = "center";
+  pen.textBaseline = "middle";
+  pen.font = `800 ${row * 0.72}px Inter, "Helvetica Neue", Arial, sans-serif`;
+  teams.forEach(({ name, body }, index) => {
+    pen.fillStyle = body;
+    pen.fillRect(0, index * row, width, row);
+    const { r, g, b } = new THREE.Color(body);
+    // Linear light: past this a white name washes out.
+    pen.fillStyle = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.45 ? "#17181b" : "#ffffff";
+    pen.fillText(name.toUpperCase(), width / 2, (index + 0.54) * row, width * 0.94);
+  });
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+}

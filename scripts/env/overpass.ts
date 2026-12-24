@@ -6,6 +6,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import type { BarrierKind } from "../../src/lib/track/surveyed-barriers";
 import type { RasterBBox } from "./raster";
 
 const ENDPOINTS = [
@@ -146,6 +147,14 @@ const STREET_WIDTH_M: Record<string, number> = {
   pedestrian: 6, footway: 3, path: 2, track: 3, steps: 2, cycleway: 2.5,
 };
 
+/** A carriageway's width as tagged, in metres or in lanes. */
+function carriagewayM(tags: Record<string, string>): number | null {
+  const width = Number.parseFloat(tags.width ?? "");
+  if (width > 0) return width;
+  const lanes = Number.parseFloat(tags.lanes ?? "");
+  return lanes > 0 ? lanes * 3.2 : null;
+}
+
 export async function fetchStreetWays(
   circuitId: string,
   bbox: RasterBBox,
@@ -170,17 +179,11 @@ export async function fetchStreetWays(
     const highway = tags.highway ?? tags["area:highway"] ?? "";
     const base = highway.replace(/_link$/, "");
     if (!STREET_KINDS.has(highway) && !STREET_KINDS.has(base)) continue;
-    const width = Number.parseFloat(tags.width ?? "");
-    const lanes = Number.parseFloat(tags.lanes ?? "");
     ways.push({
       id: `way/${element.id}`,
       points: element.geometry.map((p) => [p.lon, p.lat] as [number, number]),
       highway,
-      lanes: Number.isFinite(width) && width > 0
-        ? width
-        : Number.isFinite(lanes) && lanes > 0
-          ? lanes * 3.2
-          : (STREET_WIDTH_M[base] ?? STREET_WIDTH_M[highway] ?? 6),
+      lanes: carriagewayM(tags) ?? STREET_WIDTH_M[base] ?? STREET_WIDTH_M[highway] ?? 6,
       offGround:
         tags.tunnel !== undefined
         || tags.bridge !== undefined
@@ -588,6 +591,151 @@ export async function fetchGreenWays(
   if (ways.length && !unanswered) {
     await mkdir(CACHE_DIR, { recursive: true });
     await writeFile(cachePath, JSON.stringify({ asked, ways } satisfies GreenCache));
+  }
+  return ways;
+}
+
+/** Metres across, runway shoulders and all, where OSM only draws the middle. */
+export const AIRFIELD_WIDTH_M = { runway: 60, taxiway: 25 };
+
+/** Paving that is not a street: car parks, airfields, other racing tarmac. */
+export interface SurfaceWay {
+  id: string;
+  kind: "paved" | "raceway" | "kart" | "runway" | "taxiway";
+  points: [number, number][];
+}
+
+function surfaceKind(tags: Record<string, string>): SurfaceWay["kind"] | null {
+  if (tags.highway === "raceway") return tags.sport === "karting" ? "kart" : "raceway";
+  if (tags.amenity === "parking" || tags.aeroway === "apron") return "paved";
+  if (tags.aeroway === "runway" || tags.aeroway === "taxiway") return tags.aeroway;
+  return null;
+}
+
+export async function fetchSurfaceWays(
+  circuitId: string,
+  bbox: RasterBBox,
+  refresh = false,
+): Promise<SurfaceWay[]> {
+  const cachePath = join(CACHE_DIR, `${circuitId}-surfaces.json`);
+  if (!refresh) {
+    try {
+      return JSON.parse(await readFile(cachePath, "utf8")) as SurfaceWay[];
+    } catch {
+      // not cached yet
+    }
+  }
+
+  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+  const response = await run(`[out:json][timeout:120];
+(
+  way["highway"="raceway"](${box});
+  way["amenity"="parking"](${box});
+  way["aeroway"~"^(apron|runway|taxiway)$"](${box});
+);
+out geom tags;`);
+  const ways: SurfaceWay[] = [];
+  for (const element of response?.elements ?? []) {
+    const kind = surfaceKind(element.tags ?? {});
+    if (!kind || element.type !== "way" || !element.geometry?.length) continue;
+    ways.push({ id: `way/${element.id}`, kind, points: element.geometry.map((p) => [p.lon, p.lat]) });
+  }
+  if (ways.length) {
+    await mkdir(CACHE_DIR, { recursive: true });
+    await writeFile(cachePath, JSON.stringify(ways));
+  } else {
+    console.warn(`  overpass: no surfaces came back for ${circuitId}, not cached`);
+  }
+  return ways;
+}
+
+/** Lanes of a car park and drives to a door: from past the rim they are blots. */
+const YARD_WAYS = "parking_aisle|driveway|drive-through|emergency_access";
+/** One direction of a road nobody counted the lanes of, against the whole of it. */
+const ONE_WAY = 0.6;
+
+/** The roads and airfields of the country round the block. A bridge counts as ground there, and a tunnel is left out. */
+export async function fetchCountryWays(circuitId: string, bbox: RasterBBox, refresh = false): Promise<StreetWay[]> {
+  const cachePath = join(CACHE_DIR, `${circuitId}-country-streets.json`);
+  if (!refresh) {
+    const cached = await readFile(cachePath, "utf8").catch(() => null);
+    if (cached) return JSON.parse(cached) as StreetWay[];
+  }
+  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+  const response = await run(`[out:json][timeout:180];
+(
+  way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$"][!"tunnel"]["covered"!="yes"]["service"!~"^(${YARD_WAYS})$"](${box});
+  way["aeroway"~"^(apron|runway|taxiway)$"](${box});
+);
+out geom tags;`);
+  const ways: StreetWay[] = [];
+  for (const { type, id, tags = {}, geometry } of response?.elements ?? []) {
+    if (type !== "way" || !geometry?.length) continue;
+    const highway = tags.highway ?? tags.aeroway;
+    const usualM = STREET_WIDTH_M[highway.replace(/_link$/, "")] * (tags.oneway === "yes" ? ONE_WAY : 1);
+    ways.push({
+      id: `way/${id}`,
+      points: geometry.map((p) => [p.lon, p.lat]),
+      highway,
+      lanes: AIRFIELD_WIDTH_M[highway as keyof typeof AIRFIELD_WIDTH_M] ?? carriagewayM(tags) ?? (usualM || 0),
+      offGround: false,
+      area: highway === "apron" || tags.area === "yes",
+    });
+  }
+  if (ways.length) {
+    await mkdir(CACHE_DIR, { recursive: true });
+    await writeFile(cachePath, JSON.stringify(ways));
+  } else {
+    console.warn(`  overpass: no country roads came back for ${circuitId}, not cached`);
+  }
+  return ways;
+}
+
+/** What stands beside the lap, as mapped. */
+export interface BarrierWay {
+  id: string;
+  kind: BarrierKind;
+  points: [number, number][];
+}
+
+const BARRIER_KINDS: Record<string, BarrierKind> = {
+  wall: "concrete",
+  jersey_barrier: "concrete",
+  guard_rail: "guardrail",
+  crash_barrier: "guardrail",
+  tyres: "tyres",
+  fence: "fence",
+};
+
+export async function fetchBarrierWays(
+  circuitId: string,
+  bbox: RasterBBox,
+  refresh = false,
+): Promise<BarrierWay[]> {
+  const cachePath = join(CACHE_DIR, `${circuitId}-barriers.json`);
+  if (!refresh) {
+    try {
+      return JSON.parse(await readFile(cachePath, "utf8")) as BarrierWay[];
+    } catch {
+      // not cached yet
+    }
+  }
+
+  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+  const response = await run(`[out:json][timeout:120];
+way["barrier"~"^(${Object.keys(BARRIER_KINDS).join("|")})$"](${box});
+out geom tags;`);
+  const ways: BarrierWay[] = [];
+  for (const element of response?.elements ?? []) {
+    const kind = BARRIER_KINDS[element.tags?.barrier ?? ""];
+    if (!kind || element.type !== "way" || !element.geometry?.length) continue;
+    ways.push({ id: `way/${element.id}`, kind, points: element.geometry.map((p) => [p.lon, p.lat]) });
+  }
+  if (ways.length) {
+    await mkdir(CACHE_DIR, { recursive: true });
+    await writeFile(cachePath, JSON.stringify(ways));
+  } else {
+    console.warn(`  overpass: no barriers came back for ${circuitId}, not cached`);
   }
   return ways;
 }

@@ -1,4 +1,4 @@
-/** Real track-width profiles derived from the TUMFTM racetrack-database. */
+/** Real track-width profiles, from the TUMFTM racetrack-database or measured by hand. */
 
 export interface TrackWidthProfile {
   version: number;
@@ -30,6 +30,7 @@ export const TRACK_WIDTH_CIRCUIT_IDS = new Set([
   "hu-1986",
   "it-1922",
   "jp-1962",
+  "mc-1929",
   "mx-1962",
   "my-1999",
   "nl-1948",

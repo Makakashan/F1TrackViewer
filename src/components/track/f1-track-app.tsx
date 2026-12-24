@@ -13,6 +13,7 @@ import { useTrackData } from "@/hooks/use-track-data";
 import { useCircuitScene } from "@/hooks/use-circuit-scene";
 import type { TrackViewMode } from "@/lib/track/track-markers";
 import type { StartFinishPlacement } from "@/lib/track/start-finish";
+import { TRACK_OVERRIDES } from "@/data/track-overrides";
 import { useUrlState } from "@/lib/url-state";
 import { readPref, writePref } from "@/lib/local-pref";
 
@@ -221,6 +222,7 @@ export default function F1TrackApp({
               widthProfile={widthProfile ?? null}
               realWidthEnabled={realWidthEnabled}
               qualityMode={qualityMode}
+              overrides={selectedId ? TRACK_OVERRIDES[selectedId] : null}
             />
           ) : (
             <div className="flex h-full w-full items-center justify-center text-muted-foreground">
@@ -338,7 +340,8 @@ export default function F1TrackApp({
                 </span>{" "}
                 bacinger/f1-circuits (MIT) · Open-Meteo (CC-BY 4.0) · Jolpica
                 (AGPL-3.0) · TUMFTM/racetrack-database (LGPL-3.0) ·
-                OpenStreetMap (ODbL)
+                OpenStreetMap (ODbL) · ESA WorldCover (CC-BY 4.0) ·
+                Copernicus Sentinel-2
               </span>
             </span>
             <button

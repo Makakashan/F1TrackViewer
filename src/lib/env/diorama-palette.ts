@@ -58,12 +58,17 @@ export type BakedMeshKind =
   | "pitch"
   | "plinth"
   | "boreRoad"
+  | "gallery"
+  | "lamp"
   | "park";
 
 /**
  * Baked mesh colours per theme. The light set is in the GLB, the dark set is applied
  * by `city-layer.tsx`. `model` is white because kit houses carry vertex colour.
  */
+/** A sheen, not a mirror: glossier, the sun's glint covers the whole bay from a height. */
+export const WATER_ROUGHNESS = 0.6;
+
 export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, string>> = {
   light: {
     terrain: DIORAMA_COLORS.terrain,
@@ -79,12 +84,15 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     prop: DIORAMA_COLORS.building,
     model: "#FFFFFF",
     pool: DIORAMA_COLORS.waterTop,
-    pitch: DIORAMA_COLORS.landuseGrass,
+    pitch: "#7BA562",
     // Barely green: a quarter of the way from ground to wood, enough to say "not pavement".
     park: "#CEDBD2",
     plinth: DIORAMA_COLORS.plinth,
     // The road going in, which is what says the hole leads somewhere.
     boreRoad: "#4A4F56",
+    // Its walls, roof and road have their own colours, as a model does.
+    gallery: "#FFFFFF",
+    lamp: "#FFEBC4",
     // A hull, a crane leg, a stand frame: what sits below the deck line.
     propDark: DIORAMA_COLORS.buildingSide,
   },
@@ -102,9 +110,11 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     // A tint over the kit house's own vertex colour, not a colour of its own.
     model: "#96999D",
     pool: "#146282",
-    pitch: "#306A29",
+    pitch: "#4C6340",
     plinth: "#51565E",
     boreRoad: "#282C32",
+    gallery: "#96999D",
+    lamp: "#FFEBC4",
     park: "#8FA398",
     propDark: "#7D828A",
   },

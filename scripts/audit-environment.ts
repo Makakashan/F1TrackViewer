@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 import type { BuildingsFile, WaterFile } from "../src/lib/env/environment-types";
 import { buildCircuitGround, loadBakeInputs } from "./env/bake";
+import { galleryHollow } from "./env/gallery";
 import { fromOverpass } from "./env/buildings";
 import {
   atSurveyedWall,
@@ -32,7 +33,9 @@ import { buildCoastline, type Coastline } from "./env/coastline";
 import { buildPiers } from "./env/piers";
 import { buildGround, type Ground } from "./env/ground";
 import { buildShoreDistance, type ShoreDistance } from "./env/shore-distance";
-import { fetchBreaklineWays, fetchBuildingWays, fetchShoreWays, fetchStreetWays } from "./env/overpass";
+import { fetchBreaklineWays, fetchBuildingWays, fetchShoreWays, fetchStreetWays, fetchSurfaceWays } from "./env/overpass";
+import { groundPaintFor } from "./env/ground-map";
+import { benchLevelAt, type Benches, buildTownBenches, NO_BENCHES } from "./env/benches";
 import { buildStreetGround, type StreetGround } from "./env/streets";
 import { buildRibbon } from "./env/ribbon";
 import { circuitLengthM } from "./env/circuit";
@@ -274,6 +277,8 @@ function checkRibbon(
  * not the raster, so the two differ there on purpose.
  */
 const SHORE_EXEMPT_M = 16;
+/** Across the bank between two benches: a vertex on it takes its height from both. */
+const STEP_REACH_M = 1.2;
 
 function checkTerrain(
   meshes: { name: string; positions: Float32Array }[],
@@ -285,6 +290,8 @@ function checkTerrain(
   blocks: BeltBlocks,
   /** A vertex the ribbon's edge put there: it stands at the road, not on the surface. */
   onRibbonEdge: (x: number, z: number) => boolean,
+  /** A bench's edge cuts across the grid the surface is read from. */
+  benches: Benches,
 ): {
   worst: number; sampled: number; shore: number; worstShore: number; worstShoreAt: { x: number; z: number } | null;
   seam: number; worstSeam: number;
@@ -341,7 +348,18 @@ function checkTerrain(
       // Standing under another vertex: a skirt, not the surface.
       if (y < (topAt.get(footprint(x, z)) ?? y) - 0.05) continue;
       // Measured against the belt's own filtered surface, not the raw field.
-      const ground = surface.at(x, z, belt);
+      let ground = surface.at(x, z, belt);
+      const bench = belt === "far" ? null : benches.at(x, z);
+      const edgeM = BELT_CELL_M[belt] / 4;
+      if (bench && bench.insideM > edgeM) ground = bench.level;
+      // A bench ends in a step, down to the ground or to the next bench, and anything between is right.
+      else if (bench && bench.insideM > -edgeM) {
+        const levels = [ground, bench.level];
+        for (const [dx, dz] of [[STEP_REACH_M, 0], [-STEP_REACH_M, 0], [0, STEP_REACH_M], [0, -STEP_REACH_M]]) {
+          levels.push(benches.at(x + dx, z + dz)?.level ?? ground, surface.at(x + dx, z + dz, belt));
+        }
+        ground = Math.max(Math.min(...levels), Math.min(Math.max(...levels), y));
+      }
       if (Number.isNaN(ground)) continue;
       // The surface is held clear of the sea plane, so that is the height it is
       // meant to have where the raster reads at or below the datum.
@@ -745,7 +763,8 @@ function checkCoastline(water: WaterFile, field: HeightField): { agree: number; 
 // run
 async function audit(circuitId: string): Promise<Check[]> {
   // The same recipe the bake used, so a disagreement here is a real one.
-  const { coords, plane, field, corridor, tunnels } = buildCircuitGround(await loadBakeInputs(circuitId));
+  const { coords, plane, field, hill, corridor, tunnels, vaults, overrides } = buildCircuitGround(await loadBakeInputs(circuitId));
+  const gallery = galleryHollow(vaults, hill, plane, overrides?.tunnels?.gallery);
 
   const dir = join(ENVIRONMENTS, circuitId);
   const manifest = JSON.parse(await readFile(join(dir, "city-manifest.json"), "utf8")) as {
@@ -803,8 +822,9 @@ async function audit(circuitId: string): Promise<Check[]> {
     const surveyed = cutLine.signedDistance(x, z);
     return Number.isNaN(surveyed) ? rasterShore.at(plane.lon(x), plane.lat(z)) : surveyed;
   };
+  const streetWays = await fetchStreetWays(circuitId, field.bbox);
   const streets = buildStreetGround(
-    await fetchStreetWays(circuitId, field.bbox),
+    streetWays,
     coords,
     field,
     plane,
@@ -813,17 +833,23 @@ async function audit(circuitId: string): Promise<Check[]> {
   );
   // The ground's own land test: the line, the raster where it is sure, the decks.
   const terrainLand = buildLandAt(field, plane, cutLine, buildPiers(shoreWays, field, plane));
+  const benches = groundPaintFor(circuitId)
+    ? buildTownBenches(
+        streetWays, await fetchSurfaceWays(circuitId, field.bbox), field, plane, corridor, vaults.under, terrainLand,
+      )
+    : NO_BENCHES;
   const surface = buildGround(
     field, plane, breaklines, streets,
-    roadLevel(corridor, field, plane, (x, z) => tunnels.buried(plane.lon(x), plane.lat(z))),
+    roadLevel(corridor, field, plane, (x, z) => vaults.under(plane.lon(x), plane.lat(z)), benches),
     terrainLand,
   );
   const blocks = buildBeltBlocks(field, plane, corridor, terrainLand);
-  // The band the bake keeps creased: the core's cell, on every belt.
-  const kept = (x: number, z: number) => atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core);
+  // What the bake keeps creased: benches, and the core's cell round a surveyed wall, on every belt.
+  const kept = (x: number, z: number) =>
+    !Number.isNaN(benchLevelAt(benches, x, z)) || atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core);
 
   // The ribbon the viewer draws, and the edge the core belt was meshed to.
-  const hidden = (x: number, z: number) => tunnels.buried(plane.lon(x), plane.lat(z));
+  const hidden = (x: number, z: number) => vaults.under(plane.lon(x), plane.lat(z));
   const ribbon = buildRibbon(
     coords,
     manifest.track.elevations,
@@ -907,6 +933,9 @@ async function audit(circuitId: string): Promise<Check[]> {
         // a bug. What separates them is how high above the ground it is.
         const ground = field.heightAt(plane.lon(x), plane.lat(z));
         if (!Number.isNaN(ground) && y - ground > EAVE_CLEARANCE_M) continue;
+        // By the tunnel what counts is its own room: on its roof or behind its wall is clear of the road.
+        const roof = gallery.roofAt(x, z);
+        if (Number.isNaN(roof) ? gallery.over(x, z) : y >= roof - QUANTISATION_SLACK_M) continue;
         buildingVerticesOnTrack++;
         worstIntrusionM = Math.max(worstIntrusionM, TRACK_CLEARANCE_M - distance);
       }
@@ -929,7 +958,7 @@ async function audit(circuitId: string): Promise<Check[]> {
     // than one per face.
     checkStanding(meshes, ["building", "model"], ground, standing);
 
-    const terrain = checkTerrain(meshes, belt, surface, plane, cutLine, rasterShore, blocks, onRibbonEdge);
+    const terrain = checkTerrain(meshes, belt, surface, plane, cutLine, rasterShore, blocks, onRibbonEdge, benches);
     if (terrain.worst > worstTerrain) worstTerrain = terrain.worst;
     terrainSamples += terrain.sampled;
     shoreSamples += terrain.shore;

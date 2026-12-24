@@ -318,7 +318,7 @@ export default function RaceCameraRig({
     if (!car) return;
 
     const pose = interpolateCarPose(car, raceSim.alphaRef.current);
-    poseAt(pose.s, pose.lateral, s.position, s.quaternion);
+    poseAt(pose.s, pose.lateral, s.position, s.quaternion, pose.heading);
     s.target.copy(s.position).addScaledVector(UP, TARGET_HEIGHT_M);
 
     s.forward.copy(NOSE).applyQuaternion(s.quaternion).normalize();

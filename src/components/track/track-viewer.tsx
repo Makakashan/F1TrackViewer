@@ -15,6 +15,7 @@ import type { GridEntry } from "@/lib/race/f1-teams";
 import type { RaceController } from "@/hooks/use-race-simulation";
 import type { TrackOverrides } from "@/lib/track/track-overrides";
 import PointerCaptureBoundary from "@/components/pointer-capture-boundary";
+import CameraNearPlane from "@/components/three/camera-near-plane";
 import TrackMesh from "@/components/three/track-mesh";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useStartFinishCalibration } from "@/hooks/use-start-finish-calibration";
@@ -79,6 +80,9 @@ function SceneSpinner() {
   );
 }
 
+/** Pale ground lights the walls that stand on it. Without that a wall turned from the sun is black. */
+const PAINTED_BOUNCE = "#8f877b";
+
 export default function TrackViewer({
   geojson,
   elevations,
@@ -120,6 +124,9 @@ export default function TrackViewer({
     typeof document === "undefined" ? true : canCreateWebGLContext(),
   );
   const circuitId = geojson.features[0]?.properties.id;
+  const painted = Boolean(cityManifest?.ground);
+  const daylight = cityManifest?.ground?.daylight;
+  const sceneTheme = daylight ? "light" : resolvedTheme;
   const calibrationEnabled = startFinishCalibration;
   const { t } = useAppPref();
   const targetLabel = useRef<HTMLSpanElement>(null);
@@ -138,7 +145,10 @@ export default function TrackViewer({
 
   const calibration = useStartFinishCalibration(circuitId, resolvedStartFinishS);
 
-  const { bgGradient, sceneBackgroundColor } = getSceneBackground(resolvedTheme);
+  // Race mode parks the camera a few meters from a car.
+  const nearestM = raceMode ? 1 : isMobile ? 8 : 2;
+
+  const { bgGradient, sceneBackgroundColor } = getSceneBackground(sceneTheme);
 
   return (
     <PointerCaptureBoundary>
@@ -183,8 +193,7 @@ export default function TrackViewer({
             dpr={[1, 1.5]}
             camera={{
               fov: CAMERA_FOV_DEG,
-              // Race mode parks the camera a few meters from a car.
-              near: raceMode ? 1 : isMobile ? 8 : 2,
+              near: nearestM,
               far: 20000,
               position: [400, 300, 400],
             }}
@@ -203,32 +212,39 @@ export default function TrackViewer({
             }}
             style={{ background: bgGradient, touchAction: "none" }}
           >
-            {newLook ? (
-              <LookSun />
+            {newLook || daylight ? (
+              <LookSun latitude={geojson.features[0]?.geometry.coordinates[0]?.[1] ?? 0} bounce={painted ? PAINTED_BOUNCE : "#5d564c"} daylight={daylight} />
             ) : (
               <>
-                <ambientLight intensity={resolvedTheme === "dark" ? 0.42 : 0.55} />
+                <ambientLight intensity={resolvedTheme === "dark" ? (painted ? 0.8 : 0.42) : 0.55} />
                 <hemisphereLight
                   args={
                     resolvedTheme === "dark"
-                      ? ["#AFC2FF", "#07080C", 0.58]
-                      : ["#AAB4D8", "#16181D", 0.48]
+                      ? ["#AFC2FF", painted ? PAINTED_BOUNCE : "#07080C", painted ? 1 : 0.58]
+                      : ["#AAB4D8", painted ? PAINTED_BOUNCE : "#16181D", 0.48]
                   }
                 />
                 <directionalLight
                   position={[500, 800, 400]}
-                  intensity={resolvedTheme === "dark" ? 1.45 : 1.05}
+                  intensity={resolvedTheme === "dark" ? (painted ? 2.6 : 1.45) : painted ? 1.9 : 1.05}
                 />
-                <directionalLight
-                  position={[-400, 300, -500]}
-                  intensity={0.5}
-                  color="#7D9BFF"
-                />
-                <directionalLight
-                  position={[0, 260, -900]}
-                  intensity={0.55}
-                  color="#E10600"
-                />
+                {painted ? (
+                  // Painted ground has colours of its own, and blue and red rims turned sand and asphalt pink.
+                  <directionalLight position={[-400, 300, -500]} intensity={0.75} color="#F4EFE6" />
+                ) : (
+                  <>
+                    <directionalLight
+                      position={[-400, 300, -500]}
+                      intensity={0.5}
+                      color="#7D9BFF"
+                    />
+                    <directionalLight
+                      position={[0, 260, -900]}
+                      intensity={0.55}
+                      color="#E10600"
+                    />
+                  </>
+                )}
               </>
             )}
 
@@ -239,9 +255,10 @@ export default function TrackViewer({
                 geojson={geojson}
                 trackWidth={trackWidth}
                 elevations={elevations}
-                resolvedTheme={resolvedTheme}
+                resolvedTheme={sceneTheme}
                 cameraPreset={cameraPreset}
-                calibratedStartFinishS={calibration.calibratedStartFinishS}
+                // An old calibration kept in the browser would move the line for its owner alone.
+                calibratedStartFinishS={calibrationEnabled ? calibration.calibratedStartFinishS : null}
                 onStartFinishResolved={setResolvedStartFinishS}
                 calibrationEnabled={calibrationEnabled}
                 onCalibrateStartFinish={calibration.updateCalibratedStartFinish}
@@ -280,6 +297,7 @@ export default function TrackViewer({
                 above the surface it is looking at, and `CameraGroundClamp`
                 keeps it out of the surface itself. */}
             {terrainOnly && <CameraTargetReadout onChange={writeTarget} />}
+            <CameraNearPlane nearestM={nearestM} />
             <OrbitControls
               makeDefault
               enableDamping
@@ -287,6 +305,8 @@ export default function TrackViewer({
               autoRotate={autoRotate}
               autoRotateSpeed={0.5}
               maxPolarAngle={Math.PI / 2 - 0.02}
+              // The country round a painted circuit is mapped this far and no further.
+              maxDistance={cityManifest?.ground?.beyond ? 5000 : Infinity}
             />
           </Canvas>
         ) : null}

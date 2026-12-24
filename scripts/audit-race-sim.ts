@@ -1,30 +1,20 @@
 /** Does the race simulation behave? */
-import { readFile, writeFile, mkdir } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
+import { readCircuitGeoJson } from "./circuit-geojson";
 import { buildTrackCurve, computeBounds } from "../src/lib/geo-utils";
+import { PIT_LANES } from "../src/data/pit-lanes";
 import { buildSpeedProfile } from "../src/lib/race/speed-profile";
 import { buildRacingLine } from "../src/lib/track/racing-line";
 import { startGridSlots } from "../src/lib/race/start-grid";
 import { createRaceSim, stepRace, raceStandings } from "../src/lib/race/race-sim";
 import { fetchTrackMarkers } from "../src/lib/track/track-markers";
 
-const RAW_BASE = "https://raw.githubusercontent.com/bacinger/f1-circuits/master";
-const CACHE_DIR = ".cache/circuit-geojson";
 const STEP_HZ = 30;
 const MAX_SIM_SECONDS = 400;
 /** Two cars closer than this, side by side, are inside each other. */
 const CAR_LENGTH_M = 5.6;
 const CAR_WIDTH_M = 2;
-
-async function fetchGeoJson(id: string) {
-  const path = `${CACHE_DIR}/${id}.geojson`;
-  if (existsSync(path)) return JSON.parse(await readFile(path, "utf8"));
-  const res = await fetch(`${RAW_BASE}/circuits/${id}.geojson`);
-  if (!res.ok) return null;
-  const json = await res.json();
-  await writeFile(path, JSON.stringify(json));
-  return json;
-}
 
 async function readMarkers(id: string) {
   const path = `public/track-markers/${id}.json`;
@@ -32,7 +22,6 @@ async function readMarkers(id: string) {
   return JSON.parse(await readFile(path, "utf8"));
 }
 
-await mkdir(CACHE_DIR, { recursive: true });
 void fetchTrackMarkers;
 
 const only = process.argv[2];
@@ -46,7 +35,7 @@ let failures = 0;
 for (const circuit of index.circuits) {
   if (only && circuit.id !== only) continue;
 
-  const geojson = await fetchGeoJson(circuit.id);
+  const geojson = await readCircuitGeoJson(circuit.id);
   if (!geojson) continue;
   const feature = geojson.features[0];
   const coords = feature.geometry.coordinates as [number, number][];
@@ -68,7 +57,7 @@ for (const circuit of index.circuits) {
     continue;
   }
 
-  const slots = startGridSlots(curve, startFinishS, halfWidth, directionSign);
+  const slots = startGridSlots(curve, startFinishS, halfWidth, directionSign, PIT_LANES[circuit.id]?.grid);
   const setup = {
     slots,
     speedProfile,

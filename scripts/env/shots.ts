@@ -64,9 +64,8 @@ export const SHOTS: Record<string, Shot[]> = {
     },
     {
       name: "tunnel-mouth",
-      watch: "bore, portal, the buried span",
-      // The seaward portal, from the road's own line: the bore runs from
-      // (370, -391) to (181, -111), and the ring stands 5 m out of the cutting.
+      watch: "the gallery's lintel, its lamps, the columns to the sea",
+      // The mouth past Portier, from the road's own line.
       target: { x: 363, z: -385, y: 9.7 },
       azimuthDeg: 171,
       elevationDeg: 4,
@@ -74,8 +73,8 @@ export const SHOTS: Record<string, Shot[]> = {
     },
     {
       name: "tunnel-west",
-      watch: "the other mouth: headwall, lid, the road going in",
-      // Inland portal, square to its bore, from higher up so the Fairmont over it shows.
+      watch: "the other mouth: lintel, roof, the road going in",
+      // The mouth to the harbour, square to the road, from higher up so the Fairmont over it shows.
       target: { x: 189, z: -120, y: 9.5 },
       azimuthDeg: 296,
       elevationDeg: 20,

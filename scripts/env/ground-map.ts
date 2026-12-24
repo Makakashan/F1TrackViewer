@@ -1,0 +1,295 @@
+/**
+ * The ground's paint, seen from straight above: car parks, streets and lawns off the map, and
+ * between the lap's barriers what a survey traced there, over bare land. Each kind is a map of distances to its own edge, which the viewer
+ * cuts sharp: drawn as colour, a 5 m road is three blurred texels.
+ */
+
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+import sharp from "sharp";
+
+import type { Daylight, GroundMap } from "../../src/lib/env/city-loader";
+import type { BeyondPaint } from "./beyond";
+import { DistanceField, type Point } from "./distance-field";
+import { plantGardens } from "./gardens";
+import { pointInPolygon, type CityOverrides } from "./overrides";
+import { AIRFIELD_WIDTH_M, type BuildingWay, type GreenWay, type ShoreWay, type StreetWay, type SurfaceWay } from "./overpass";
+import { PALM_MODEL } from "./palm";
+import { PINE_MODEL } from "./pine";
+import type { ScenePlane } from "./plane";
+import type { RasterBBox } from "./raster";
+
+interface GroundPaint {
+  /** Land nothing is mapped on. */
+  base: string;
+  green: string;
+  /** Car parks and aprons. */
+  paved: string;
+  /** The light ground beside the lap. */
+  concrete: string;
+  /** Run-off painted over in the circuit's colours. */
+  painted: string;
+  /** Streets. */
+  tarmac: string;
+  /** Run-off and other racing tarmac; the road is drawn in it too. */
+  asphalt: string;
+  /** The country past the block's edge. */
+  beyond: BeyondPaint;
+  sky: GroundMap["sky"];
+  daylight?: Daylight;
+  /** What stands for its trees. */
+  trees: string[];
+}
+
+/** Matched by eye to the satellite picture, under the light painted ground gets. */
+const DESERT: GroundPaint = {
+  base: "#D3BA93",
+  green: "#93A667",
+  paved: "#A29A89",
+  concrete: "#E9DDC3",
+  painted: "#84BDC5",
+  tarmac: "#857D70",
+  asphalt: "#5F5E5B",
+  beyond: {
+    trees: "#93A667", scrub: "#BDB183", grass: "#A8AC72", bare: "#D3BA93", built: "#C4B697", roads: "#857D70",
+    easeM: 300, scene: "39/R/VJ/2025/2/S2B_39RVJ_20250202_0_L2A",
+    houses: { roofs: { small: ["#EDE6D8", "#D9CFBC", "#F3EEE6"], large: ["#E6E1D6", "#C9C2B4"] }, walls: ["#E9DFCB", "#F0E8D8", "#DCCFB6"], untaggedM: { small: [3.5, 7], large: [5, 10] }, hasGardens: false },
+  },
+  sky: { light: { haze: "#D8CDBD", zenith: "#A9BFD3" }, dark: { haze: "#2F2925", zenith: "#080A11" } },
+  trees: [PALM_MODEL],
+};
+
+/** Pale stone and paving between the houses, dry scrub on the slopes. */
+const RIVIERA: GroundPaint = {
+  base: "#D6CDBD",
+  green: "#74875A",
+  paved: "#B9B0A2",
+  // Grey and dull red tiles, before the chapel of Sainte Dévote.
+  concrete: "#ADA097",
+  painted: "#96847A",
+  tarmac: "#85827D",
+  asphalt: "#5F5E5B",
+  beyond: {
+    hasShoals: true,
+    trees: "#566E4B", scrub: "#74875A", grass: "#93A070", bare: "#BDB6A6", built: "#B59A84", roads: "#85827D",
+    easeM: 20, scene: "32/T/LP/2023/9/S2A_32TLP_20230926_0_L2A",
+    houses: {
+      roofs: { small: ["#CE8564", "#CE8564", "#D8AA8A", "#C57B5C", "#D9CFBC"], large: ["#D9CFBC", "#B3AEA3", "#CE8564", "#F3EEE6"] },
+      walls: ["#F2DDB4", "#F6E8CF", "#EDC79C", "#FAF5EA", "#EFC9AE", "#F4E3C4"],
+      untaggedM: { small: [6, 10], large: [9, 20] },
+      hasGardens: true,
+    },
+  },
+  sky: { light: { haze: "#D2E3EF", zenith: "#5B9BD6" }, dark: { haze: "#20272E", zenith: "#070A12" } },
+  // By eye beside photographs of the 2024 race from La Rascasse and the chicane.
+  daylight: { sky: "#E6EEF7", bounce: "#D2CABB", sun: "#FFF8EC", sea: "#14639A", shoal: "#35B4B8", fill: 1.7, exposure: 1.2 },
+  trees: [PINE_MODEL, PINE_MODEL, PALM_MODEL],
+};
+
+/** Circuits whose ground is painted. The rest keep the plain one. */
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "mc-1929": RIVIERA };
+
+export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
+
+const SURVEYS_DIR = join(new URL("../..", import.meta.url).pathname, "scripts", "ground-surveys");
+
+/** Longest side of the map for roads. Twice this is four times the texture memory on a phone. */
+const FINE_PX = 2048;
+/** Lawns and car parks are wider than roads, and half the detail holds their edge. */
+const BROAD_PX = 1024;
+/** The run-off's pictures: a letter's stroke is 2 m. */
+const ART_TEXEL_M = 0.6;
+/** Distances are kept this far each side of an edge, and are flat beyond. */
+const EDGE_RANGE_M = 8;
+/** Ways for feet: thinner than the map can hold. */
+const FOOTWAYS = new Set(["footway", "path", "steps", "track", "cycleway"]);
+/** A driveway shorter than this that ends in the open is a scratch on the ground. */
+const STUB_M = 80;
+/** No garden is guessed nearer the lap than this. */
+const LAP_CLEAR_M = 40;
+/** Rock and sea wall: nothing grows this near the open sea. */
+const SHORE_BARE_M = 7;
+const RACEWAY_WIDTH_M = 12;
+const KART_WIDTH_M = 8;
+
+const nodeKey = ([lon, lat]: [number, number]) => `${lon},${lat}`;
+
+/** How many ways pass each node of the map. */
+function countNodes(ways: { points: [number, number][] }[]): Map<string, number> {
+  const uses = new Map<string, number>();
+  for (const way of ways) {
+    for (const node of new Set(way.points.map(nodeKey))) uses.set(node, (uses.get(node) ?? 0) + 1);
+  }
+  return uses;
+}
+
+/** Streets worth drawing: no footways, and no short driveway that leads nowhere. */
+export function drawnStreets(streets: StreetWay[], surfaces: SurfaceWay[], plane: ScenePlane): StreetWay[] {
+  const uses = countNodes([...streets, ...surfaces]);
+  // A driveway into a garage under the hill leads nowhere the ground shows.
+  const usesInSight = countNodes([...streets.filter((way) => !way.offGround), ...surfaces]);
+  return streets.filter((way) => {
+    if (way.offGround || FOOTWAYS.has(way.highway)) return false;
+    if (way.area) return true;
+    let length = 0;
+    for (let i = 1; i < way.points.length; i++) {
+      const [a, b] = [way.points[i - 1], way.points[i]];
+      length += Math.hypot(plane.x(b[0]) - plane.x(a[0]), plane.z(b[1]) - plane.z(a[1]));
+    }
+    const seen = way.highway === "service" ? usesInSight : uses;
+    const loose = [way.points[0], way.points[way.points.length - 1]].some((end) => seen.get(nodeKey(end)) === 1);
+    return length >= STUB_M || !loose;
+  });
+}
+
+/** What lies between the barriers of one lap, traced from above. Rings of lon/lat; a ring within a ring is a hole. */
+type Rings = [number, number][][];
+type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & {
+  /** Pictures and letters on the run-off, each laid over the ones before it. */
+  art: { color: string; rings: Rings }[];
+};
+
+async function loadSurvey(circuitId: string): Promise<GroundSurvey> {
+  return JSON.parse(await readFile(join(SURVEYS_DIR, `${circuitId}.json`), "utf8")) as GroundSurvey;
+}
+
+export async function bakeGroundMap(
+  outDir: string,
+  circuitId: string,
+  paint: GroundPaint,
+  bbox: RasterBBox,
+  plane: ScenePlane,
+  coords: [number, number][],
+  ways: {
+    green: GreenWay[];
+    shore: ShoreWay[];
+    streets: StreetWay[];
+    surfaces: SurfaceWay[];
+    houses: BuildingWay[];
+    /** Paving and bare ground nobody has mapped, drawn by hand in `overrides.json`. */
+    masks: NonNullable<CityOverrides["masks"]>;
+  },
+): Promise<GroundMap> {
+  const survey = await loadSurvey(circuitId);
+  const minX = plane.x(bbox.minLon);
+  const minZ = plane.z(bbox.maxLat);
+  const widthM = plane.x(bbox.maxLon) - minX;
+  const depthM = plane.z(bbox.minLat) - minZ;
+
+  const onPlane = (points: [number, number][]) => points.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
+  const surveyed = (kind: Exclude<keyof GroundSurvey, "art">) => survey[kind].map(onPlane);
+  const surfaces = (kind: SurfaceWay["kind"]) => ways.surfaces.filter((way) => way.kind === kind);
+  const drawnWays = drawnStreets(ways.streets, ways.surfaces, plane);
+  // A promenade is paved in pale stone, not tarmac.
+  const isWalk = (way: StreetWay) => way.highway === "pedestrian" && !way.area;
+  const [walks, streets] = [drawnWays.filter(isWalk), drawnWays.filter((way) => !isWalk(way))];
+
+  const field = (longest: number) => {
+    const scale = longest / Math.max(widthM, depthM);
+    const width = Math.round(widthM * scale);
+    return new DistanceField(width, Math.round(depthM * scale), { x: minX, z: minZ }, widthM / width, EDGE_RANGE_M);
+  };
+  /** One field to a channel. Lossless: a compressed distance is a wavy edge. */
+  const write = async (file: string, fields: [DistanceField, DistanceField, DistanceField]) => {
+    const [{ width, height }] = fields;
+    const pixels = new Uint8Array(width * height * 3);
+    fields.forEach(({ values }, channel) => {
+      for (let i = 0; i < values.length; i++) {
+        pixels[i * 3 + channel] = Math.round(127.5 * (1 + values[i] / EDGE_RANGE_M));
+      }
+    });
+    await sharp(pixels, { raw: { width, height, channels: 3 } }).webp({ lossless: true }).toFile(join(outDir, file));
+    return file;
+  };
+
+  // Many colours, so it is drawn as colour. Its background is the light ground it is painted on.
+  const writeArt = async (file: string) => {
+    const art = [{ color: paint.painted, rings: survey.paint }, ...survey.art].map(({ color, rings }) => ({
+      color,
+      rings: rings.map(onPlane),
+    }));
+    const points = art.flatMap(({ rings }) => rings.flat());
+    const span = (axis: "x" | "z") => {
+      const values = points.map((point) => point[axis]);
+      const from = Math.min(...values) - ART_TEXEL_M * 8;
+      const pixels = Math.ceil((Math.max(...values) - from) / ART_TEXEL_M) + 8;
+      return { from, pixels };
+    };
+    const [x, z] = [span("x"), span("z")];
+    const path = (rings: Point[][]) =>
+      rings
+        .map((ring) => `M${ring.map((p) => `${((p.x - x.from) / ART_TEXEL_M).toFixed(2)},${((p.z - z.from) / ART_TEXEL_M).toFixed(2)}`).join("L")}Z`)
+        .join("");
+    const shapes = art
+      .map(({ color, rings }) => `<path fill="${color}" fill-rule="evenodd" d="${path(rings)}"/>`)
+      .join("");
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${x.pixels}" height="${z.pixels}"><rect width="100%" height="100%" fill="${paint.concrete}"/>${shapes}</svg>`;
+    await sharp(Buffer.from(svg), { unlimited: true }).removeAlpha().webp({ quality: 90 }).toFile(join(outDir, file));
+    return { file, minX: x.from, minZ: z.from, widthM: x.pixels * ART_TEXEL_M, depthM: z.pixels * ART_TEXEL_M };
+  };
+
+  const paved = field(BROAD_PX);
+  for (const mask of ways.masks) if (mask.kind === "paved") paved.add([onPlane(mask.polygon)]);
+  for (const way of [...surfaces("paved"), ...streets.filter((way) => way.area)]) paved.add([onPlane(way.points)]);
+
+  const lap = surveyed("concrete");
+  const concrete = field(BROAD_PX);
+  concrete.add(lap);
+
+  const lawns = field(BROAD_PX);
+  for (const way of ways.green) {
+    if (way.points.length > 3 && way.kind !== "tree_row") lawns.add([onPlane(way.points)]);
+  }
+  lawns.cut(lap);
+  lawns.add(surveyed("grass"));
+  if (paint.beyond.houses.hasGardens) {
+    await plantGardens(lawns, { minX, minZ, widthM, depthM }, plane, ways.houses, streets, paved, onPlane(coords), LAP_CLEAR_M);
+  }
+  const bare = field(BROAD_PX);
+  for (const mask of ways.masks) if (mask.kind === "bare") bare.add([onPlane(mask.polygon)]);
+  for (const way of ways.shore) if (way.kind === "coastline") bare.line(onPlane(way.points), 2 * SHORE_BARE_M);
+  for (const way of walks) bare.line(onPlane(way.points), way.lanes);
+  bare.values.forEach((metres, i) => {
+    lawns.values[i] = Math.min(lawns.values[i], -metres);
+  });
+
+  const painted = field(FINE_PX);
+  painted.add(surveyed("paint"));
+
+  // Between the barriers the survey is what there is; the map's roads there are a line down the middle.
+  const tarmac = field(FINE_PX);
+  const joined = countNodes(streets);
+  const isEnd = (point: [number, number]) => joined.get(nodeKey(point)) === 1;
+  for (const { area, points, lanes } of streets) {
+    if (!area) tarmac.line(onPlane(points), lanes, { from: isEnd(points[0]), to: isEnd(points[points.length - 1]) });
+  }
+  for (const kind of ["runway", "taxiway"] as const) {
+    for (const way of surfaces(kind)) tarmac.line(onPlane(way.points), AIRFIELD_WIDTH_M[kind]);
+  }
+  tarmac.cut(lap);
+
+  const asphalt = field(FINE_PX);
+  for (const way of surfaces("kart")) asphalt.line(onPlane(way.points), KART_WIDTH_M);
+  const drawn = (way: SurfaceWay) =>
+    way.points.every(([lon, lat]) => survey.asphalt.some((ring) => pointInPolygon(lon, lat, ring)));
+  for (const way of surfaces("raceway")) if (!drawn(way)) asphalt.line(onPlane(way.points), RACEWAY_WIDTH_M);
+  asphalt.cut(lap);
+  asphalt.add(surveyed("asphalt"));
+
+  return {
+    minX,
+    minZ,
+    widthM,
+    depthM,
+    rangeM: EDGE_RANGE_M,
+    base: paint.base,
+    sky: paint.sky,
+    daylight: paint.daylight,
+    asphalt: paint.asphalt,
+    layers: [
+      { file: await write("ground-broad.webp", [paved, concrete, lawns]), colors: [paint.paved, paint.concrete, paint.green] },
+      { file: await write("ground-fine.webp", [painted, tarmac, asphalt]), colors: [paint.painted, paint.tarmac, paint.asphalt] },
+    ],
+    art: await writeArt("ground-art.webp"),
+  };
+}

@@ -1,0 +1,75 @@
+import { expect, test } from "bun:test";
+import { Vector3 } from "three";
+
+import { buildLandmarks, type Landmark } from "./landmarks";
+import type { ScenePlane } from "./plane";
+
+// Metres straight through: lon is x, lat is z.
+const plane = { x: (lon: number) => lon, z: (lat: number) => lat } as ScenePlane;
+const GROUND = 7;
+const front: [[number, number], [number, number]] = [[0, 0], [90, 0]];
+
+const landmarks: Landmark[] = [
+  { kind: "tent-stand", front, depthM: 28, bays: 2, lanterns: true },
+  { kind: "truss-stand", front, depthM: 17 },
+  { kind: "tent-hall", front, depthM: 25, heightM: 10, bays: 2, masts: 3, blockM: 8 },
+  { kind: "block", front, depthM: 20, heightM: 9 },
+  { kind: "round-tower", centre: [45, 15], radiusM: 15, floors: 5 },
+];
+
+for (const landmark of landmarks) {
+  test(`a ${landmark.kind} stands on its ground, behind its front, with a colour at every vertex`, () => {
+    const { positions, normals, albedo, indices } = buildLandmarks([landmark], plane, () => GROUND);
+    const axis = (k: number) => positions.filter((_, i) => i % 3 === k);
+    expect(Math.min(...axis(1))).toBeCloseTo(GROUND - 0.1, 0);
+    // A roof reaches a few metres past the walls, no more.
+    expect(Math.min(...axis(2))).toBeGreaterThan(-5);
+    expect(Math.max(...axis(2))).toBeLessThan(40);
+    expect(normals.length).toBe(positions.length);
+    expect(albedo!.length).toBe(positions.length);
+    expect(Math.max(...indices)).toBeLessThan(positions.length / 3);
+    expect(positions.every(Number.isFinite)).toBe(true);
+  });
+}
+
+const outline: [number, number][] = [[0, 0], [30, 0], [30, 12], [0, 12]];
+const heights = (landmark: Landmark) => buildLandmarks([landmark], plane, () => GROUND).positions.filter((_, i) => i % 3 === 1);
+
+test("flats stand on their deck, on columns, floor over floor, whichever way they are walked", () => {
+  for (const ring of [outline, [...outline].reverse()]) {
+    const ys = heights({ kind: "storeys", outline: ring, floors: 4, floorM: 3, baseM: 5, stiltsM: 6, blank: [0] });
+    expect(Math.min(...ys)).toBeCloseTo(5, 0);
+    expect(Math.max(...ys)).toBeGreaterThan(5 + 6 + 4 * 3 - 0.2);
+    expect(Math.max(...ys)).toBeLessThan(5 + 6 + 4 * 3 + 2);
+  }
+});
+
+test("a slab and a sea wall reach from under the sea to their height over it, not over the ground", () => {
+  for (const landmark of [
+    { kind: "slab", outline, topM: 3 },
+    { kind: "sea-wall", line: [[0, 0], [30, 0]], heightM: 3 },
+  ] satisfies Landmark[]) {
+    const ys = heights(landmark);
+    expect(Math.min(...ys)).toBeLessThan(0);
+    expect(Math.max(...ys)).toBeCloseTo(3, 1);
+  }
+});
+
+test("every face of a slab looks the way its corners are wound", () => {
+  for (const ring of [outline, [...outline].reverse()]) {
+    const { positions, normals, indices } = buildLandmarks([{ kind: "slab", outline: ring, topM: 3 }], plane, () => GROUND);
+    const point = (list: ArrayLike<number>, i: number) => new Vector3(list[i * 3], list[i * 3 + 1], list[i * 3 + 2]);
+    for (let t = 0; t < indices.length; t += 3) {
+      const [a, b, c] = [0, 1, 2].map((k) => point(positions, indices[t + k]));
+      const wound = b.sub(a).cross(c.sub(a)).normalize();
+      expect(wound.dot(point(normals, indices[t]))).toBeCloseTo(1, 3);
+    }
+  }
+});
+
+test("a stand's seats look at the track", () => {
+  const { positions, normals } = buildLandmarks([landmarks[1]], plane, () => GROUND);
+  // The wall under the first row is the front-most upright face.
+  const at = positions.findIndex((z, i) => i % 3 === 2 && Math.abs(z - 0.5) < 1e-6);
+  expect(normals[at]).toBeCloseTo(-1);
+});

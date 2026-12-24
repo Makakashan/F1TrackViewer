@@ -4,14 +4,19 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { BuildingFeature, BuildingsFile } from "../../src/lib/env/environment-types";
+import type { BarrierKind } from "../../src/lib/track/surveyed-barriers";
+import type { GallerySurvey } from "./gallery";
 import type { HeightField } from "./heightfield";
+import type { Landmark } from "./landmarks";
 import type { ShoreWay } from "./overpass";
 import type { ScenePlane } from "./plane";
 import type { PropPlacement } from "./props";
+import type { Underpass } from "./underpass";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 
-export type MaskKind = "water" | "no-build" | "tunnel";
+/** `bare` is pale ground no garden is guessed on. */
+export type MaskKind = "water" | "no-build" | "tunnel" | "paved" | "bare";
 
 export interface CityOverrides {
   schemaVersion: 1;
@@ -22,17 +27,34 @@ export interface CityOverrides {
     remove?: string[];
     /** Metres, by building id. */
     height?: Record<string, number>;
+    /** Metres over the sea to the roof, by building id: for a block on ground the survey has as its own deck. */
+    top?: Record<string, number>;
     add?: BuildingFeature[];
   };
+  /** Lawns and courts of the map that are not there, by way id. */
+  greens?: { remove: string[] };
   terrain?: {
     /** Pulls the ground to `elevation` within `radiusM`, easing out to the edge. */
     points?: { lon: number; lat: number; elevation: number; radiusM: number }[];
+    /** Land won from the sea after the raster was flown: its outline, and heights between which the ground eases. */
+    made?: { polygon: [number, number][]; spots: [lon: number, lat: number, elevation: number][]; note?: string }[];
   };
   masks?: { kind: MaskKind; polygon: [number, number][]; note?: string }[];
+  barriers?: {
+    /** What the map's tags stand for here, where they are known to be loose. */
+    kinds?: Partial<Record<BarrierKind, BarrierKind>>;
+    /** Barriers the map lacks. */
+    add?: { kind: BarrierKind; fence?: boolean; rows?: number; points: [number, number][]; note?: string }[];
+  };
   tunnels?: {
     /** Ways the matcher found that are not tunnels the circuit drives through. */
     ignoreWays?: string[];
+    gallery?: GallerySurvey;
   };
+  /** Buildings drawn as themselves; the boxes they replace are listed in `buildings.remove`. */
+  landmarks?: Landmark[];
+  /** Roads that dive under the lap in ramps of their own. */
+  underpasses?: Underpass[];
   splines?: {
     kind: "quay" | "breakwater";
     points: [number, number][];
@@ -129,6 +151,25 @@ export function applyTerrainOverrides(
         field.data[index] = Number.isNaN(current)
           ? point.elevation
           : current + (point.elevation - current) * weight;
+      }
+    }
+    stats.terrainPoints++;
+  }
+
+  for (const { polygon, spots } of overrides.terrain?.made ?? []) {
+    for (let row = 0; row < field.height; row++) {
+      for (let col = 0; col < field.width; col++) {
+        const lon = field.bbox.minLon + ((field.bbox.maxLon - field.bbox.minLon) * col) / (field.width - 1);
+        const lat = field.bbox.maxLat - ((field.bbox.maxLat - field.bbox.minLat) * row) / (field.height - 1);
+        if (!pointInPolygon(lon, lat, polygon)) continue;
+        let total = 0;
+        let sum = 0;
+        for (const [spotLon, spotLat, elevation] of spots) {
+          const weight = 1 / (1 + Math.hypot(plane.x(lon) - plane.x(spotLon), plane.z(lat) - plane.z(spotLat)) ** 3);
+          total += weight;
+          sum += weight * elevation;
+        }
+        field.data[row * field.width + col] = sum / total;
       }
     }
     stats.terrainPoints++;

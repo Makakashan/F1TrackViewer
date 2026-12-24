@@ -18,7 +18,7 @@ const SEA_Y = 0;
 /** The names the bake gives the ground. Buildings are not in it: they are scenery. */
 const GROUND_MESHES = new Set(["terrain", "pier"]);
 /** The tunnel's own body: under its roof the road runs below the hill, and the camera follows it in. */
-const TUNNEL_MESHES = new Set(["tunnel", "portal"]);
+const TUNNEL_MESHES = new Set(["tunnel", "portal", "gallery"]);
 
 interface GroundGrid {
   minX: number;
