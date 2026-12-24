@@ -109,7 +109,7 @@ interface OverpassWay {
 }
 
 function query(bbox: RasterBBox): string {
-  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+  const box = boxOf(bbox);
   // Only the ways that change what the ground does. The full road network is a
   // separate concern and is not baked yet.
   return `[out:json][timeout:90];
@@ -123,7 +123,7 @@ out geom tags;`;
 
 /** Every street, path and square, which is the ground the town is built to. */
 function streetQuery(bbox: RasterBBox): string {
-  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+  const box = boxOf(bbox);
   return `[out:json][timeout:180];
 (
   way["highway"](${box});
@@ -155,49 +155,93 @@ function carriagewayM(tags: Record<string, string>): number | null {
   return lanes > 0 ? lanes * 3.2 : null;
 }
 
+/** A way's line as the bake keeps it. */
+const lineOf = (geometry: { lat: number; lon: number }[]) => geometry.map((p) => [p.lon, p.lat] as [number, number]);
+
+const boxOf = (bbox: RasterBBox) => `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+
+const cachePathOf = (name: string) => join(CACHE_DIR, `${name}.json`);
+
+async function readCache<T>(name: string): Promise<T | null> {
+  try {
+    return JSON.parse(await readFile(cachePathOf(name), "utf8")) as T;
+  } catch {
+    return null;
+  }
+}
+
+async function writeCache(name: string, value: unknown) {
+  await mkdir(CACHE_DIR, { recursive: true });
+  await writeFile(cachePathOf(name), JSON.stringify(value));
+}
+
+/**
+ * A layer from the cache, or asked for and then cached. An empty answer is never written down: it is
+ * a refusal more often than the truth, and cached it would leave an empty city no later run corrects.
+ */
+async function cachedLayer<T>(name: string, refresh: boolean, ask: () => Promise<T[]>): Promise<T[]> {
+  const cached = refresh ? null : await readCache<T[]>(name);
+  if (cached) return cached;
+  const ways = await ask();
+  if (ways.length) await writeCache(name, ways);
+  else console.warn(`  overpass: nothing came back for ${name}, not cached`);
+  return ways;
+}
+
+/** The answer to a query no city can be baked without. */
+async function mustRun(name: string, query: string): Promise<OverpassWay[]> {
+  const response = await run(query);
+  if (!response) throw new Error(`overpass: no endpoint answered for ${name}`);
+  return response.elements;
+}
+
+/** The answers to queries a city can go without, and how many of them never came. */
+async function tryRun(circuitId: string, what: string, queries: string[]) {
+  const elements: OverpassWay[] = [];
+  for (const [index, query] of queries.entries()) {
+    const response = await run(query);
+    if (response) {
+      elements.push(...response.elements);
+      continue;
+    }
+    // The rest would go to the same endpoints and wait out the same failure.
+    const unanswered = queries.length - index;
+    console.warn(`  overpass: ${unanswered} ${what} quer(y|ies) unanswered for ${circuitId}`);
+    return { elements, unanswered };
+  }
+  return { elements, unanswered: 0 };
+}
+
 export async function fetchStreetWays(
   circuitId: string,
   bbox: RasterBBox,
   refresh = false,
 ): Promise<StreetWay[]> {
-  const cachePath = join(CACHE_DIR, `${circuitId}-streets.json`);
-  if (!refresh) {
-    try {
-      return JSON.parse(await readFile(cachePath, "utf8")) as StreetWay[];
-    } catch {
-      // not cached yet
+  return cachedLayer(`${circuitId}-streets`, refresh, async () => {
+    const elements = await mustRun(`${circuitId}-streets`, streetQuery(bbox));
+
+    const ways: StreetWay[] = [];
+    for (const element of elements) {
+      if (element.type !== "way" || !element.geometry?.length) continue;
+      const tags = element.tags ?? {};
+      const highway = tags.highway ?? tags["area:highway"] ?? "";
+      const base = highway.replace(/_link$/, "");
+      if (!STREET_KINDS.has(highway) && !STREET_KINDS.has(base)) continue;
+      ways.push({
+        id: `way/${element.id}`,
+        points: lineOf(element.geometry),
+        highway,
+        lanes: carriagewayM(tags) ?? STREET_WIDTH_M[base] ?? STREET_WIDTH_M[highway] ?? 6,
+        offGround:
+          tags.tunnel !== undefined
+          || tags.bridge !== undefined
+          || tags.covered === "yes"
+          || (Number.parseInt(tags.layer ?? "0", 10) || 0) !== 0,
+        area: tags.area === "yes" || tags["area:highway"] !== undefined,
+      });
     }
-  }
-
-  const response = await run(streetQuery(bbox));
-  if (!response) throw new Error(`overpass: no endpoint answered for ${circuitId} streets`);
-
-  const ways: StreetWay[] = [];
-  for (const element of response.elements) {
-    if (element.type !== "way" || !element.geometry?.length) continue;
-    const tags = element.tags ?? {};
-    const highway = tags.highway ?? tags["area:highway"] ?? "";
-    const base = highway.replace(/_link$/, "");
-    if (!STREET_KINDS.has(highway) && !STREET_KINDS.has(base)) continue;
-    ways.push({
-      id: `way/${element.id}`,
-      points: element.geometry.map((p) => [p.lon, p.lat] as [number, number]),
-      highway,
-      lanes: carriagewayM(tags) ?? STREET_WIDTH_M[base] ?? STREET_WIDTH_M[highway] ?? 6,
-      offGround:
-        tags.tunnel !== undefined
-        || tags.bridge !== undefined
-        || tags.covered === "yes"
-        || (Number.parseInt(tags.layer ?? "0", 10) || 0) !== 0,
-      area: tags.area === "yes" || tags["area:highway"] !== undefined,
-    });
-  }
-
-  if (ways.length) {
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, JSON.stringify(ways));
-  }
-  return ways;
+    return ways;
+  });
 }
 
 /**
@@ -264,7 +308,7 @@ async function runOnce(body: string, waitMs: number): Promise<OverpassResponse |
 }
 
 function buildingQuery(bbox: RasterBBox): string {
-  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+  const box = boxOf(bbox);
   // Ways and relations: multipolygon buildings (the Casino block) carry the tag on the
   // relation. `out geom`, since the `tags` modifier drops relation members.
   return `[out:json][timeout:180];
@@ -282,7 +326,7 @@ out geom;`;
 function outerRing(element: OverpassWay): [number, number][] | null {
   const parts = (element.members ?? [])
     .filter((member) => member.type === "way" && member.role !== "inner" && member.geometry?.length)
-    .map((member) => member.geometry!.map((p) => [p.lon, p.lat] as [number, number]));
+    .map((member) => lineOf(member.geometry!));
   if (!parts.length) return null;
 
   const close = (a: [number, number], b: [number, number]) =>
@@ -314,47 +358,31 @@ export async function fetchBuildingWays(
   bbox: RasterBBox,
   refresh = false,
 ): Promise<BuildingWay[]> {
-  const cachePath = join(CACHE_DIR, `${circuitId}-buildings.json`);
-  if (!refresh) {
-    try {
-      return JSON.parse(await readFile(cachePath, "utf8")) as BuildingWay[];
-    } catch {
-      // not cached yet
+  return cachedLayer(`${circuitId}-buildings`, refresh, async () => {
+    const elements = await mustRun(`${circuitId}-buildings`, buildingQuery(bbox));
+
+    const ways: BuildingWay[] = [];
+    for (const element of elements) {
+      const tags = (element.tags ?? {}) as BuildingWay["tags"];
+      if (element.type === "way" && element.geometry && element.geometry.length >= 4) {
+        ways.push({
+          id: `way/${element.id}`,
+          footprint: lineOf(element.geometry),
+          tags,
+        });
+        continue;
+      }
+      if (element.type !== "relation") continue;
+      const ring = outerRing(element);
+      if (!ring) continue;
+      ways.push({ id: `relation/${element.id}`, footprint: ring, tags });
     }
-  }
-
-  const response = await run(buildingQuery(bbox));
-  if (!response) throw new Error(`overpass: no endpoint answered for ${circuitId} buildings`);
-
-  const ways: BuildingWay[] = [];
-  for (const element of response.elements) {
-    const tags = (element.tags ?? {}) as BuildingWay["tags"];
-    if (element.type === "way" && element.geometry && element.geometry.length >= 4) {
-      ways.push({
-        id: `way/${element.id}`,
-        footprint: element.geometry.map((p) => [p.lon, p.lat] as [number, number]),
-        tags,
-      });
-      continue;
-    }
-    if (element.type !== "relation") continue;
-    const ring = outerRing(element);
-    if (!ring) continue;
-    ways.push({ id: `relation/${element.id}`, footprint: ring, tags });
-  }
-
-  // Nothing is never written down: an empty answer is a failed query wearing a
-  // successful one's clothes, and caching it makes an empty city that no later
-  // run will ever correct.
-  if (ways.length) {
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, JSON.stringify(ways));
-  }
-  return ways;
+    return ways;
+  });
 }
 
 function shoreQuery(bbox: RasterBBox): string {
-  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+  const box = boxOf(bbox);
   return `[out:json][timeout:90];
 (
   way["natural"="coastline"](${box});
@@ -371,50 +399,35 @@ export async function fetchShoreWays(
   bbox: RasterBBox,
   refresh = false,
 ): Promise<ShoreWay[]> {
-  const cachePath = join(CACHE_DIR, `${circuitId}-shore.json`);
-  if (!refresh) {
-    try {
-      return JSON.parse(await readFile(cachePath, "utf8")) as ShoreWay[];
-    } catch {
-      // not cached yet
+  return cachedLayer(`${circuitId}-shore`, refresh, async () => {
+    const elements = await mustRun(`${circuitId}-shore`, shoreQuery(bbox));
+
+    const ways: ShoreWay[] = [];
+    for (const element of elements) {
+      if (element.type !== "way" || !element.geometry?.length) continue;
+      const tags = element.tags ?? {};
+      // A basin drawn as an area, not as a line: a beach or a dock where OSM
+      // carries no coastline. Its ring is the water's edge all the same.
+      const kind: ShoreWay["kind"] | undefined =
+        tags.natural === "coastline"
+          ? "coastline"
+          : tags.natural === "water" || tags.waterway === "dock"
+            ? "water"
+            : (tags.man_made as ShoreWay["kind"] | undefined);
+      if (!kind) continue;
+      ways.push({
+        id: `way/${element.id}`,
+        points: lineOf(element.geometry),
+        kind,
+        name: tags.name,
+      });
     }
-  }
-
-  const response = await run(shoreQuery(bbox));
-  if (!response) throw new Error(`overpass: no endpoint answered for ${circuitId} shore`);
-
-  const ways: ShoreWay[] = [];
-  for (const element of response.elements) {
-    if (element.type !== "way" || !element.geometry?.length) continue;
-    const tags = element.tags ?? {};
-    // A basin drawn as an area, not as a line: a beach or a dock where OSM
-    // carries no coastline. Its ring is the water's edge all the same.
-    const kind: ShoreWay["kind"] | undefined =
-      tags.natural === "coastline"
-        ? "coastline"
-        : tags.natural === "water" || tags.waterway === "dock"
-          ? "water"
-          : (tags.man_made as ShoreWay["kind"] | undefined);
-    if (!kind) continue;
-    ways.push({
-      id: `way/${element.id}`,
-      points: element.geometry.map((p) => [p.lon, p.lat] as [number, number]),
-      kind,
-      name: tags.name,
-    });
-  }
-
-  // An empty answer is not written down: it is a refusal more often than it
-  // is the truth, and cached it would never be asked again.
-  if (ways.length) {
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, JSON.stringify(ways));
-  }
-  return ways;
+    return ways;
+  });
 }
 
 function breaklineQueries(bbox: RasterBBox): string[] {
-  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
+  const box = boxOf(bbox);
   // One tag per query, for the reason `greenQueries` gives: asked together
   // these two answer 504, asked apart they answer in seconds.
   return [`way["natural"="cliff"](${box});`, `way["barrier"="retaining_wall"](${box});`].map(
@@ -428,59 +441,29 @@ export async function fetchBreaklineWays(
   bbox: RasterBBox,
   refresh = false,
 ): Promise<BreaklineWay[]> {
-  const cachePath = join(CACHE_DIR, `${circuitId}-breaklines.json`);
-  if (!refresh) {
-    try {
-      return JSON.parse(await readFile(cachePath, "utf8")) as BreaklineWay[];
-    } catch {
-      // not cached yet
+  return cachedLayer(`${circuitId}-breaklines`, refresh, async () => {
+    // Like greenery, a layer a circuit can be baked without: no barrier line
+    // means the filter averages as it did before, which is where we came from.
+    const { elements } = await tryRun(circuitId, "breakline", breaklineQueries(bbox));
+
+    const ways: BreaklineWay[] = [];
+    for (const element of elements) {
+      if (element.type !== "way" || !element.geometry?.length) continue;
+      const tags = element.tags ?? {};
+      const kind: BreaklineWay["kind"] | null =
+        tags.natural === "cliff" ? "cliff" : tags.barrier === "retaining_wall" ? "retaining_wall" : null;
+      if (!kind) continue;
+      ways.push({
+        id: `way/${element.id}`,
+        kind,
+        points: lineOf(element.geometry),
+        ...(tags.name ? { name: tags.name } : {}),
+      });
     }
-  }
-
-  // Like greenery, a layer a circuit can be baked without: no barrier line
-  // means the filter averages as it did before, which is where we came from.
-  const elements: OverpassWay[] = [];
-  let unanswered = 0;
-  const queries = breaklineQueries(bbox);
-  for (const [index, query] of queries.entries()) {
-    const response = await run(query);
-    if (!response) {
-      unanswered = queries.length - index;
-      break;
-    }
-    elements.push(...response.elements);
-  }
-  if (unanswered) {
-    console.warn(`  overpass: ${unanswered} breakline quer(y|ies) unanswered for ${circuitId}`);
-  }
-
-  const ways: BreaklineWay[] = [];
-  for (const element of elements) {
-    if (element.type !== "way" || !element.geometry?.length) continue;
-    const tags = element.tags ?? {};
-    const kind: BreaklineWay["kind"] | null =
-      tags.natural === "cliff" ? "cliff" : tags.barrier === "retaining_wall" ? "retaining_wall" : null;
-    if (!kind) continue;
-    ways.push({
-      id: `way/${element.id}`,
-      kind,
-      points: element.geometry.map((p) => [p.lon, p.lat] as [number, number]),
-      ...(tags.name ? { name: tags.name } : {}),
-    });
-  }
-
-  if (ways.length) {
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, JSON.stringify(ways));
-  }
-  return ways;
+    return ways;
+  });
 }
 
-/** Ways in the bbox that are tunnelled, bridged or covered, with their tags. */
-/**
- * One query per tag: the combined query timed out on big circuits, and plain
- * equality queries come back in seconds.
- */
 /** What the cached greenery was asked for, so a longer list invalidates it. */
 interface GreenCache {
   asked: string;
@@ -508,9 +491,9 @@ function greenTags(): string[] {
 }
 
 function greenQueries(bbox: RasterBBox): string[] {
-  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
-  // One tag per query. Pools, pitches and plazas are not green but are the same
-  // shape of answer: surveyed area that is neither building nor bare ground.
+  const box = boxOf(bbox);
+  // One tag per query: the combined one timed out on big circuits. Pools, pitches and plazas are
+  // not green, but they are the same shape of answer: area that is neither building nor bare ground.
   return greenTags().map((tag) => {
     const [key, value] = tag.split("=");
     const type = tag === "natural=tree" ? "node" : "way";
@@ -537,34 +520,14 @@ export async function fetchGreenWays(
   bbox: RasterBBox,
   refresh = false,
 ): Promise<GreenWay[]> {
-  const cachePath = join(CACHE_DIR, `${circuitId}-green.json`);
+  const name = `${circuitId}-green`;
   // The cache remembers which tags produced it, so adding a tag invalidates it.
   const asked = greenTags().join(",");
-  if (!refresh) {
-    try {
-      const cached = JSON.parse(await readFile(cachePath, "utf8")) as GreenCache;
-      if (cached.asked === asked) return cached.ways;
-    } catch {
-      // not cached yet, or written before the cache carried its question
-    }
-  }
+  const cached = refresh ? null : await readCache<GreenCache>(name);
+  if (cached?.asked === asked) return cached.ways;
 
   // Greenery is optional: an unanswered query warns, stays uncached and is asked again next run.
-  const elements: OverpassWay[] = [];
-  const queries = greenQueries(bbox);
-  let unanswered = 0;
-  for (const [index, query] of queries.entries()) {
-    const response = await run(query);
-    if (!response) {
-      // Skip the rest: they hit the same endpoints and would wait out the same failure.
-      unanswered = queries.length - index;
-      break;
-    }
-    elements.push(...response.elements);
-  }
-  if (unanswered) {
-    console.warn(`  overpass: ${unanswered} greenery quer(y|ies) unanswered for ${circuitId}`);
-  }
+  const { elements, unanswered } = await tryRun(circuitId, "greenery", greenQueries(bbox));
 
   const ways: GreenWay[] = [];
   for (const element of elements) {
@@ -580,7 +543,7 @@ export async function fetchGreenWays(
     ways.push({
       id: `way/${element.id}`,
       kind,
-      points: element.geometry.map((p) => [p.lon, p.lat] as [number, number]),
+      points: lineOf(element.geometry),
     });
   }
 
@@ -588,10 +551,7 @@ export async function fetchGreenWays(
   if (!ways.length) {
     console.warn(`  overpass: no greenery came back for ${circuitId} — not cached`);
   }
-  if (ways.length && !unanswered) {
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, JSON.stringify({ asked, ways } satisfies GreenCache));
-  }
+  if (ways.length && !unanswered) await writeCache(name, { asked, ways } satisfies GreenCache);
   return ways;
 }
 
@@ -617,36 +577,23 @@ export async function fetchSurfaceWays(
   bbox: RasterBBox,
   refresh = false,
 ): Promise<SurfaceWay[]> {
-  const cachePath = join(CACHE_DIR, `${circuitId}-surfaces.json`);
-  if (!refresh) {
-    try {
-      return JSON.parse(await readFile(cachePath, "utf8")) as SurfaceWay[];
-    } catch {
-      // not cached yet
-    }
-  }
-
-  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
-  const response = await run(`[out:json][timeout:120];
+  return cachedLayer(`${circuitId}-surfaces`, refresh, async () => {
+    const box = boxOf(bbox);
+    const response = await run(`[out:json][timeout:120];
 (
   way["highway"="raceway"](${box});
   way["amenity"="parking"](${box});
   way["aeroway"~"^(apron|runway|taxiway)$"](${box});
 );
 out geom tags;`);
-  const ways: SurfaceWay[] = [];
-  for (const element of response?.elements ?? []) {
-    const kind = surfaceKind(element.tags ?? {});
-    if (!kind || element.type !== "way" || !element.geometry?.length) continue;
-    ways.push({ id: `way/${element.id}`, kind, points: element.geometry.map((p) => [p.lon, p.lat]) });
-  }
-  if (ways.length) {
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, JSON.stringify(ways));
-  } else {
-    console.warn(`  overpass: no surfaces came back for ${circuitId}, not cached`);
-  }
-  return ways;
+    const ways: SurfaceWay[] = [];
+    for (const element of response?.elements ?? []) {
+      const kind = surfaceKind(element.tags ?? {});
+      if (!kind || element.type !== "way" || !element.geometry?.length) continue;
+      ways.push({ id: `way/${element.id}`, kind, points: lineOf(element.geometry) });
+    }
+    return ways;
+  });
 }
 
 /** Lanes of a car park and drives to a door: from past the rim they are blots. */
@@ -656,39 +603,30 @@ const ONE_WAY = 0.6;
 
 /** The roads and airfields of the country round the block. A bridge counts as ground there, and a tunnel is left out. */
 export async function fetchCountryWays(circuitId: string, bbox: RasterBBox, refresh = false): Promise<StreetWay[]> {
-  const cachePath = join(CACHE_DIR, `${circuitId}-country-streets.json`);
-  if (!refresh) {
-    const cached = await readFile(cachePath, "utf8").catch(() => null);
-    if (cached) return JSON.parse(cached) as StreetWay[];
-  }
-  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
-  const response = await run(`[out:json][timeout:180];
+  return cachedLayer(`${circuitId}-country-streets`, refresh, async () => {
+    const box = boxOf(bbox);
+    const response = await run(`[out:json][timeout:180];
 (
   way["highway"~"^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service)(_link)?$"][!"tunnel"]["covered"!="yes"]["service"!~"^(${YARD_WAYS})$"](${box});
   way["aeroway"~"^(apron|runway|taxiway)$"](${box});
 );
 out geom tags;`);
-  const ways: StreetWay[] = [];
-  for (const { type, id, tags = {}, geometry } of response?.elements ?? []) {
-    if (type !== "way" || !geometry?.length) continue;
-    const highway = tags.highway ?? tags.aeroway;
-    const usualM = STREET_WIDTH_M[highway.replace(/_link$/, "")] * (tags.oneway === "yes" ? ONE_WAY : 1);
-    ways.push({
-      id: `way/${id}`,
-      points: geometry.map((p) => [p.lon, p.lat]),
-      highway,
-      lanes: AIRFIELD_WIDTH_M[highway as keyof typeof AIRFIELD_WIDTH_M] ?? carriagewayM(tags) ?? (usualM || 0),
-      offGround: false,
-      area: highway === "apron" || tags.area === "yes",
-    });
-  }
-  if (ways.length) {
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, JSON.stringify(ways));
-  } else {
-    console.warn(`  overpass: no country roads came back for ${circuitId}, not cached`);
-  }
-  return ways;
+    const ways: StreetWay[] = [];
+    for (const { type, id, tags = {}, geometry } of response?.elements ?? []) {
+      if (type !== "way" || !geometry?.length) continue;
+      const highway = tags.highway ?? tags.aeroway;
+      const usualM = STREET_WIDTH_M[highway.replace(/_link$/, "")] * (tags.oneway === "yes" ? ONE_WAY : 1);
+      ways.push({
+        id: `way/${id}`,
+        points: lineOf(geometry),
+        highway,
+        lanes: AIRFIELD_WIDTH_M[highway as keyof typeof AIRFIELD_WIDTH_M] ?? carriagewayM(tags) ?? (usualM || 0),
+        offGround: false,
+        area: highway === "apron" || tags.area === "yes",
+      });
+    }
+    return ways;
+  });
 }
 
 /** What stands beside the lap, as mapped. */
@@ -712,71 +650,44 @@ export async function fetchBarrierWays(
   bbox: RasterBBox,
   refresh = false,
 ): Promise<BarrierWay[]> {
-  const cachePath = join(CACHE_DIR, `${circuitId}-barriers.json`);
-  if (!refresh) {
-    try {
-      return JSON.parse(await readFile(cachePath, "utf8")) as BarrierWay[];
-    } catch {
-      // not cached yet
-    }
-  }
-
-  const box = `${bbox.minLat},${bbox.minLon},${bbox.maxLat},${bbox.maxLon}`;
-  const response = await run(`[out:json][timeout:120];
+  return cachedLayer(`${circuitId}-barriers`, refresh, async () => {
+    const box = boxOf(bbox);
+    const response = await run(`[out:json][timeout:120];
 way["barrier"~"^(${Object.keys(BARRIER_KINDS).join("|")})$"](${box});
 out geom tags;`);
-  const ways: BarrierWay[] = [];
-  for (const element of response?.elements ?? []) {
-    const kind = BARRIER_KINDS[element.tags?.barrier ?? ""];
-    if (!kind || element.type !== "way" || !element.geometry?.length) continue;
-    ways.push({ id: `way/${element.id}`, kind, points: element.geometry.map((p) => [p.lon, p.lat]) });
-  }
-  if (ways.length) {
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, JSON.stringify(ways));
-  } else {
-    console.warn(`  overpass: no barriers came back for ${circuitId}, not cached`);
-  }
-  return ways;
+    const ways: BarrierWay[] = [];
+    for (const element of response?.elements ?? []) {
+      const kind = BARRIER_KINDS[element.tags?.barrier ?? ""];
+      if (!kind || element.type !== "way" || !element.geometry?.length) continue;
+      ways.push({ id: `way/${element.id}`, kind, points: lineOf(element.geometry) });
+    }
+    return ways;
+  });
 }
 
+/** Ways in the bbox that are tunnelled, bridged or covered, with their tags. */
 export async function fetchStructureWays(
   circuitId: string,
   bbox: RasterBBox,
   refresh = false,
 ): Promise<StructureWay[]> {
-  const cachePath = join(CACHE_DIR, `${circuitId}.json`);
-  if (!refresh) {
-    try {
-      return JSON.parse(await readFile(cachePath, "utf8")) as StructureWay[];
-    } catch {
-      // not cached yet
+  return cachedLayer(circuitId, refresh, async () => {
+    const elements = await mustRun(circuitId, query(bbox));
+
+    const ways: StructureWay[] = [];
+    for (const element of elements) {
+      if (element.type !== "way" || !element.geometry?.length) continue;
+      const tags = element.tags ?? {};
+      ways.push({
+        id: `way/${element.id}`,
+        points: lineOf(element.geometry),
+        highway: tags.highway ?? "",
+        tunnel: tags.tunnel ?? (tags.covered === "yes" ? "covered" : undefined),
+        bridge: tags.bridge,
+        layer: Number.parseInt(tags.layer ?? "0", 10) || 0,
+        name: tags.name,
+      });
     }
-  }
-
-  const response = await run(query(bbox));
-  if (!response) throw new Error(`overpass: no endpoint answered for ${circuitId}`);
-
-  const ways: StructureWay[] = [];
-  for (const element of response.elements) {
-    if (element.type !== "way" || !element.geometry?.length) continue;
-    const tags = element.tags ?? {};
-    ways.push({
-      id: `way/${element.id}`,
-      points: element.geometry.map((p) => [p.lon, p.lat] as [number, number]),
-      highway: tags.highway ?? "",
-      tunnel: tags.tunnel ?? (tags.covered === "yes" ? "covered" : undefined),
-      bridge: tags.bridge,
-      layer: Number.parseInt(tags.layer ?? "0", 10) || 0,
-      name: tags.name,
-    });
-  }
-
-  // An empty answer is not written down: it is a refusal more often than it
-  // is the truth, and cached it would never be asked again.
-  if (ways.length) {
-    await mkdir(CACHE_DIR, { recursive: true });
-    await writeFile(cachePath, JSON.stringify(ways));
-  }
-  return ways;
+    return ways;
+  });
 }
