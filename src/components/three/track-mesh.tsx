@@ -61,6 +61,7 @@ import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
 import { besidePitLane, buildPitLaneGeometry, leavesFor, opensToPitLane, paintTeamBoards } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
+import { TRAFFIC } from "@/data/traffic";
 import { HOARDINGS } from "@/data/hoardings";
 import { RUN_OFFS } from "@/data/run-offs";
 import { WALLED_CIRCUITS } from "@/data/walled-circuits";
@@ -90,6 +91,7 @@ import EnvironmentLayer from "@/components/three/environment-layer";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import CityLayer from "@/components/three/city-layer";
 import CameraGroundClamp from "@/components/three/camera-ground-clamp";
+import SeaTraffic from "@/components/three/sea-traffic";
 import type { CityManifest } from "@/lib/env/city-loader";
 import StudioStage from "@/components/three/studio-stage";
 import type { CameraPreset } from "@/components/track/track-viewer";
@@ -512,6 +514,7 @@ export default function TrackMesh({
     [reachLimit, cityManifest],
   );
 
+  const traffic = TRAFFIC[feature.properties.id];
   const pitLane = paved ? PIT_LANES[feature.properties.id] : undefined;
   // Always sampled, even with nothing to bump into. The editor's barriers move its edge.
   const apronRoom = useMemo(() => {
@@ -1060,6 +1063,7 @@ export default function TrackMesh({
             hideBarrier={raceView ? !walled || (newLook && lookBarriers) : paved}
             terrainOnly={terrainOnly}
           />
+          {traffic && !terrainOnly && <SeaTraffic traffic={traffic} isStill={!!lowDetail} />}
           <CameraGroundClamp version={beltsLoaded} isFollowing={raceView && !!cameraFollow} />
         </>
       )}

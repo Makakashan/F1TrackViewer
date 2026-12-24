@@ -188,7 +188,7 @@ export default function TrackViewer({
             eventSource={canvasEventSource}
             // Only the look spike's sun casts; a shadow map with no caster is never drawn.
             shadows={raceMode ? "percentage" : false}
-            // Nothing in this scene animates on its own — no useFrame outside the globe's own canvas.
+            // What moves by itself, a sea and its boats, asks for its own frames: see `SeaTraffic`.
             frameloop={autoRotate || raceSim?.racing ? "always" : "demand"}
             dpr={[1, 1.5]}
             camera={{
