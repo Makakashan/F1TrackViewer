@@ -440,6 +440,9 @@ Measured in a Monaco race on a Redmi Note 12 Pro+ (Mali-G68), at a pixel ratio o
   pixels and 43 at 1. The sea's shader is ten of them. Reading its noise from a texture did not
   help, the far water misses the cache, and neither did drawing it last: Mali already skips what is
   covered.
+- **A blurred panel** over the canvas is blurred again on every frame: 46 frames against 65 with a
+  finger turning the map of Monaco at 1. `globals.css` takes the blur off touch screens, in every
+  quality.
 
 ## Elevation smoothing
 
