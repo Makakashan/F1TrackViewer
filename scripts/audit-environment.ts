@@ -933,6 +933,8 @@ async function audit(circuitId: string): Promise<Check[]> {
         // a bug. What separates them is how high above the ground it is.
         const ground = field.heightAt(plane.lon(x), plane.lat(z));
         if (!Number.isNaN(ground) && y - ground > EAVE_CLEARANCE_M) continue;
+        // Paving at the drawn road's level lies wholly between the ground and that road; a wall stands on the ground.
+        if (y > ground + QUANTISATION_SLACK_M && y <= ground + TRACK_SURFACE_RAISE) continue;
         // By the tunnel what counts is its own room: on its roof or behind its wall is clear of the road.
         const roof = gallery.roofAt(x, z);
         if (Number.isNaN(roof) ? gallery.over(x, z) : y >= roof - QUANTISATION_SLACK_M) continue;
