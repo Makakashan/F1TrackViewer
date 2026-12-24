@@ -9,6 +9,7 @@ import sharp from "sharp";
 
 import type { Outskirts } from "../../src/lib/env/city-loader";
 import { fromOverpass } from "./buildings";
+import { packTrees, type Tree } from "./canopy";
 import { DistanceField } from "./distance-field";
 import { COVER, isSea, landCoverAt } from "./land-cover";
 import { sealedShare, TOWN, type Area } from "./gardens";
@@ -40,9 +41,28 @@ const GARDENS = { from: 0.03, quarryM: 50 };
  * open sea to a beach. Off rocks the shoal is narrower than the satellite's pixel, and is drawn this
  * wide. Past `beachM` what is pale is a yacht at anchor. A harbour is dredged and has none: water is open within reach of some that lies `offM` out.
  */
-const SHOAL = { deep: 19, beach: 42, beachM: 260, rocksM: 45, atRocks: 0.75, offM: 200, reachM: 260 };
+const SHOAL = { deep: 19, beach: 42, beachM: 260, rocksM: 32, atRocks: 0.7, offM: 200, reachM: 260, moleM: 18 };
+/** Water lies calm where land stands within `reachM` on most sides of it: from this share of them on, and wholly so at that. */
+const SHELTER = { rays: 16, reachM: 600, from: 0.6, whole: 0.88 };
+/**
+ * No survey reaches past the block, so trees are scattered there as thick as they stand along its
+ * inside edge, `rim` to a cell, on what the satellite calls green, and thin out to none: a wood that
+ * ends with the block draws its outline. Heights are spread as the block's are, about a middle one.
+ */
+const TREES = {
+  reachM: 750,
+  cellM: 11,
+  rim: 0.24,
+  clumpM: 55,
+  offRoadM: 3,
+  offHouseM: 3,
+  tallM: { middle: 8.1, least: 3.4, most: 17 },
+  share: new Map([[COVER.trees, 1.6], [COVER.scrub, 0.9], [COVER.grass, 0.6], [COVER.crops, 0.3], [COVER.built, 0.7]]),
+};
 /** Sheds are not worth a box. */
 const SHED_M2 = 45;
+/** Numbers to a house in the file. */
+const HOUSE_NUMBERS = 7;
 /** Under this a tiled roof is likelier than a flat one. */
 const COTTAGE_M2 = 260;
 
@@ -90,8 +110,7 @@ export async function bakeOutskirts(
   block: Area,
   roads: StreetWay[],
   houses: BuildingWay[],
-  /** Where its sea has shoals to show. */
-  shoals?: Shoals,
+  { shoals, hasTrees }: { /** Where its sea has shoals to show. */ shoals?: Shoals; hasTrees: boolean },
 ): Promise<Outskirts> {
   const minX = block.minX - GROUND_M;
   const minZ = block.minZ - GROUND_M;
@@ -187,15 +206,74 @@ export async function bakeOutskirts(
     const [col, row] = [Math.floor(((x - minX) / widthM) * width), Math.floor(((z - minZ) / depthM) * height)];
     return col >= 0 && row >= 0 && col < width && row < height && sea[row * width + col] > 0;
   };
-  await writeFile(join(outDir, "outskirts.bin"), new Uint8Array(boxHouses(houses, plane, paint, block, isWet).buffer));
+  const boxes = boxHouses(houses, plane, paint, block, isWet);
+  await writeFile(join(outDir, "outskirts.bin"), new Uint8Array(boxes.buffer));
+  if (hasTrees) {
+    const reader = (values: Float32Array, across: number, down: number) => (x: number, z: number) =>
+      values[Math.floor(((z - minZ) / depthM) * down) * across + Math.floor(((x - minX) / widthM) * across)];
+    const [greenAt, tarmacAt, pavedAt] = [reader(green, width, height), reader(tarmac.values, roadCols, roadRows), reader(paved.values, roadCols, roadRows)];
+    const thickness = (x: number, z: number) => {
+      if (isWet(x, z) || greenAt(x, z) < 1 || Math.max(tarmacAt(x, z), pavedAt(x, z)) > -TREES.offRoadM) return 0;
+      return TREES.share.get(cover[Math.floor((z - minZ) / COVER_M) * cols + Math.floor((x - minX) / COVER_M)]) ?? 0;
+    };
+    await writeFile(join(outDir, "outskirts-trees.bin"), new Uint8Array(packTrees(scatterTrees(block, boxes, thickness)).buffer));
+  }
   return {
     minX, minZ, widthM, depthM, rangeM: RANGE_M,
     paint: "outskirts.webp",
     roads: "outskirts-roads.webp",
     houses: "outskirts.bin",
+    ...(hasTrees && { trees: "outskirts-trees.bin" }),
     roofs: [...paint.roofs.small, ...paint.roofs.large],
     walls: paint.walls,
   };
+}
+
+/** A repeatable 0 to 1 for a place. */
+function chance(x: number, z: number): number {
+  const value = Math.sin(x * 127.1 + z * 311.7) * 43758.5453;
+  return value - Math.floor(value);
+}
+
+/** Trees past the rim, whose height is over the ground there: only the viewer knows how high that lies. */
+export function scatterTrees(block: Area, houses: Int16Array, thickness: (x: number, z: number) => number): Tree[] {
+  const { reachM, cellM, rim, clumpM, offHouseM, tallM } = TREES;
+  // Woods and clearings: chance at corners `clumpM` apart, eased between.
+  const clump = (x: number, z: number) => {
+    const [col, row] = [Math.floor(x / clumpM), Math.floor(z / clumpM)];
+    const [u, v] = [x / clumpM - col, z / clumpM - row].map((t) => t * t * (3 - 2 * t));
+    const [north, south] = [row, row + 1].map((r) => chance(col, r) * (1 - u) + chance(col + 1, r) * u);
+    return north * (1 - v) + south * v;
+  };
+  const isHoused = (x: number, z: number) => {
+    for (let i = 0; i < houses.length; i += HOUSE_NUMBERS) {
+      const [dx, dz] = [x - houses[i] / 2, z - houses[i + 1] / 2];
+      const [across, deep] = [houses[i + 2] / 20 + offHouseM, houses[i + 3] / 20 + offHouseM];
+      if (Math.hypot(dx, dz) > across + deep) continue;
+      const [cos, sin] = [Math.cos(houses[i + 5] / 10_000), Math.sin(houses[i + 5] / 10_000)];
+      if (Math.abs(dx * cos + dz * sin) < across && Math.abs(dz * cos - dx * sin) < deep) return true;
+    }
+    return false;
+  };
+  const trees: Tree[] = [];
+  for (let row = -Math.ceil(reachM / cellM); row * cellM < block.depthM + reachM; row++) {
+    for (let col = -Math.ceil(reachM / cellM); col * cellM < block.widthM + reachM; col++) {
+      const x = block.minX + (col + chance(col, row)) * cellM;
+      const z = block.minZ + (row + chance(col + 0.5, row)) * cellM;
+      const past = Math.hypot(
+        Math.max(0, block.minX - x, x - block.minX - block.widthM),
+        Math.max(0, block.minZ - z, z - block.minZ - block.depthM),
+      );
+      if (past === 0 || past > reachM) continue;
+      const share = rim * (1 - past / reachM) ** 1.5 * (0.2 + 1.6 * clump(x, z));
+      if (chance(col, row + 0.5) >= share * thickness(x, z) || isHoused(x, z)) continue;
+      const [a, b] = [chance(col + 0.25, row), chance(col, row + 0.25)];
+      const spread = Math.exp(0.9 * (a + b - 1));
+      const heightM = Math.min(tallM.most, Math.max(tallM.least, tallM.middle * spread));
+      trees.push({ x, z, y: 0, heightM, crownM: Math.min(heightM * 0.55, cellM * (0.55 + 0.2 * b)) });
+    }
+  }
+  return trees;
 }
 
 /** Each house past the rim as a box: x and z in half metres, its sides and height in decimetres, its turn, its colours. */

@@ -47,6 +47,8 @@ export interface Outskirts {
   roads: string;
   /** Int16, seven to a house; see `buildOutskirts`. */
   houses: string;
+  /** As the block's own trees, but for their height, which is over the ground there. */
+  trees?: string;
   roofs: string[];
   walls: string[];
 }
@@ -136,7 +138,7 @@ export function treesUrl(circuitId: string, file: string): string {
 
 export function beyondUrls(circuitId: string, { heights, paint, outskirts }: BeyondMap) {
   const url = (file: string) => `${cityBaseUrl(circuitId)}/${file}`;
-  return { heights: url(heights), paint: url(paint), nearPaint: url(outskirts.paint), nearRoads: url(outskirts.roads), houses: url(outskirts.houses) };
+  return { heights: url(heights), paint: url(paint), nearPaint: url(outskirts.paint), nearRoads: url(outskirts.roads), houses: url(outskirts.houses), trees: outskirts.trees && url(outskirts.trees) };
 }
 
 /** A circuit with a manifest takes the baked path; without one, the runtime diorama. */

@@ -13,7 +13,7 @@ import { paintFacades } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts, paintShoals } from "@/lib/env/outskirts";
-import { buildTrees } from "@/lib/env/trees";
+import { buildTrees, standTrees } from "@/lib/env/trees";
 import {
   beyondUrls,
   CITY_BELT_ORDER,
@@ -77,6 +77,7 @@ interface Beyond {
   nearPaint: THREE.Texture;
   nearRoads: THREE.Texture;
   houses: Int16Array;
+  trees: Int16Array | null;
 }
 
 async function numbers(url: string): Promise<Int16Array> {
@@ -88,9 +89,10 @@ async function numbers(url: string): Promise<Int16Array> {
 async function loadBeyond(circuitId: string, beyond: BeyondMap): Promise<Beyond> {
   const urls = beyondUrls(circuitId, beyond);
   const loader = new THREE.TextureLoader();
-  const [heights, houses, paint, nearPaint, nearRoads] = await Promise.all([
+  const [heights, houses, trees, paint, nearPaint, nearRoads] = await Promise.all([
     numbers(urls.heights),
     numbers(urls.houses),
+    urls.trees ? numbers(urls.trees) : null,
     loader.loadAsync(urls.paint),
     loader.loadAsync(urls.nearPaint),
     loader.loadAsync(urls.nearRoads),
@@ -98,7 +100,7 @@ async function loadBeyond(circuitId: string, beyond: BeyondMap): Promise<Beyond>
   paint.colorSpace = THREE.SRGBColorSpace;
   // One channel, or a map this fine is four times the memory.
   nearRoads.format = THREE.RedFormat;
-  return { heights, houses, paint, nearPaint, nearRoads };
+  return { heights, houses, trees, paint, nearPaint, nearRoads };
 }
 
 function disposeBeyond(beyond: Beyond | null) {
@@ -108,7 +110,7 @@ function disposeBeyond(beyond: Beyond | null) {
 }
 
 /** On painted ground the block has no cut face: the country goes on from where the wall stood. */
-function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, nearPaint, nearRoads, houses }: Beyond) {
+function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, nearPaint, nearRoads, houses, trees }: Beyond) {
   const plinth = group.getObjectByName("plinth");
   if (!(plinth instanceof THREE.Mesh)) return null;
   const { land, sea, groundAt, meetLight } = buildHorizon(plinth, heights, map);
@@ -126,6 +128,7 @@ function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { he
   );
   water.name = "water";
   group.add(water, horizon, ...buildOutskirts(houses, map.outskirts, groundAt));
+  if (trees) group.add(...buildTrees(standTrees(trees, groundAt), true));
   plinth.removeFromParent();
   plinth.geometry.dispose();
   (plinth.material as THREE.Material).dispose();

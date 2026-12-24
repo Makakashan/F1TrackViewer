@@ -7,6 +7,8 @@ export const TREE_STRIDE = 5;
 /** So many by the lap are drawn leafy, and so many with a trunk. */
 const LEAFY_COUNT = 700;
 const TRUNK_COUNT = 3000;
+/** The land past the block is long triangles, and a tree a little over one floats. */
+const SUNK_M = 1;
 /** The crown hangs from this share of the height up. */
 const CROWN_FROM = 0.28;
 const TRUNK = { radius: 0.09, color: new THREE.Color("#6B5B4A") };
@@ -40,9 +42,16 @@ function trunk(): THREE.BufferGeometry {
   return post;
 }
 
-export function buildTrees(trees: Int16Array): THREE.InstancedMesh[] {
+/** Lifts trees whose heights are over the ground to where it lies, and a little into it. */
+export function standTrees(trees: Int16Array, groundAt: (x: number, z: number) => number): Int16Array {
+  return trees.map((value, i) =>
+    i % TREE_STRIDE === 1 ? Math.round((groundAt(trees[i - 1] / 10, trees[i + 1] / 10) - SUNK_M) * 10) : value);
+}
+
+/** The first of them are drawn finer, unless all are far from the lap. */
+export function buildTrees(trees: Int16Array, areFar = false): THREE.InstancedMesh[] {
   const total = trees.length / TREE_STRIDE;
-  const [leafy, trunks] = [LEAFY_COUNT, TRUNK_COUNT].map((count) => Math.min(count, total));
+  const [leafy, trunks] = [LEAFY_COUNT, TRUNK_COUNT].map((count) => (areFar ? 0 : Math.min(count, total)));
   const material = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
   const rows: [THREE.BufferGeometry, number, number, boolean][] = [
     [crown(true), 0, leafy, true],
@@ -50,7 +59,7 @@ export function buildTrees(trees: Int16Array): THREE.InstancedMesh[] {
     [trunk(), 0, trunks, false],
   ];
   const place = new THREE.Object3D();
-  return rows.map(([geometry, from, to, isGreen]) => {
+  return rows.filter(([, from, to]) => to > from).map(([geometry, from, to, isGreen]) => {
     const mesh = new THREE.InstancedMesh(geometry, material(), to - from);
     // Named as the models are, whose colours are their own in either theme.
     mesh.name = "model";

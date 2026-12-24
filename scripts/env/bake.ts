@@ -745,7 +745,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     await writeFile(join(outDir, groundMap.trees), new Uint8Array(packTrees(trees).buffer));
   }
   if (paint && groundMap && !options.blockOnly) {
-    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)));
+    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), trees.length > 0);
   }
 
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {

@@ -121,6 +121,7 @@ export async function bakeBeyond(
   roads: StreetWay[],
   houses: BuildingWay[],
   isBlockWet: (x: number, z: number) => boolean,
+  hasTrees: boolean,
 ): Promise<BeyondMap> {
   const coverAt = (x: number, z: number) => landCoverAt(plane.lon(x), plane.lat(z));
 
@@ -224,6 +225,9 @@ export async function bakeBeyond(
     .webp({ quality: 75, alphaQuality: 60 })
     .toFile(join(outDir, "beyond.webp"));
 
-  const outskirts = await bakeOutskirts(outDir, plane, paint.houses, block, roads, houses, paint.hasShoals && { seenAt, isBlockWet });
+  const outskirts = await bakeOutskirts(outDir, plane, paint.houses, block, roads, houses, {
+    ...(paint.hasShoals && { shoals: { seenAt, isBlockWet } }),
+    hasTrees,
+  });
   return { heights: "beyond.bin", paint: "beyond.webp", reachM: REACH_M, cellM: HEIGHT_CELL_M, outskirts };
 }
