@@ -61,6 +61,16 @@ const DESERT: GroundPaint = {
   trees: [PALM_MODEL],
 };
 
+/** Greyer sand than Bahrain's; its gravel beds are painted, so their tone is the pictures' background. */
+const GULF_COAST: GroundPaint = {
+  ...DESERT,
+  base: "#E0D2B3",
+  green: "#5F6A3D",
+  concrete: "#ABA18B",
+  tarmac: "#6E6A64",
+  beyond: { ...DESERT.beyond!, bare: "#E0D2B3", scene: "39/R/WJ/2025/11/S2B_39RWJ_20251129_0_L2A" },
+};
+
 /** Pale stone and paving between the houses, dry scrub on the slopes. */
 const RIVIERA: GroundPaint = {
   base: "#D6CDBD",
@@ -113,7 +123,7 @@ const MIDLANDS: GroundPaint = {
 };
 
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA };
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "qa-2004": GULF_COAST };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 
