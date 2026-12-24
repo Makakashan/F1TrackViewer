@@ -100,6 +100,8 @@ export interface BakeReport {
   /** Off the surface model; the map's own are props. */
   trees: number;
   circuitId: string;
+  /** Whose heights the ground is. */
+  elevation: string;
   belts: Record<Belt, { bytes: number; triangles: number; drawCalls: number }>;
   buildings: BuildingResult;
   cellsByBelt: Record<Belt, number>;
@@ -435,6 +437,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     belts,
     buildings,
     cellsByBelt: terrain.cellsByBelt,
+    elevation: inputs.dtm.header.provider,
     conform: terrain.conform,
     holesFilled: terrain.holesFilled,
     inletsFilled: terrain.inletsFilled,
@@ -528,7 +531,7 @@ async function writeManifest(
     ground,
     barriers,
     sources: {
-      elevation: "ign-geoplateforme",
+      elevation: report.elevation,
       buildings: "openstreetmap",
       centreline: "bacinger/f1-circuits",
     },
