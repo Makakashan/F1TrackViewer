@@ -406,6 +406,7 @@ export default function TrackMesh({
           automatic: overrides?.kerbs !== "surveyed",
           ...(overrides?.kerbBlockM && { stripeMeters: overrides.kerbBlockM / 2, blockMeters: overrides.kerbBlockM }),
           override: kerbOverrides(overrides, curve.getLength()),
+          paint: overrides?.kerbPaint,
         },
       ),
     [curve, halfWidth, samples, apronRoom, overrides],

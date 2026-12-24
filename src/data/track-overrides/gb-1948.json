@@ -1,0 +1,353 @@
+{
+  "version": 1,
+  "circuitId": "gb-1948",
+  "kerbs": "surveyed",
+  "kerbBlockM": 2.44,
+  "kerbPaint": {
+    "blocks": [
+      "#eceeef",
+      "#33363b"
+    ],
+    "wedgeM": 9,
+    "red": {
+      "minus": [
+        [
+          481,
+          485
+        ],
+        [
+          491,
+          496
+        ],
+        [
+          501,
+          506
+        ],
+        [
+          902,
+          926
+        ],
+        [
+          1122,
+          1134
+        ],
+        [
+          1868,
+          1881
+        ],
+        [
+          3462,
+          3530
+        ],
+        [
+          3758,
+          3770
+        ],
+        [
+          5391,
+          5397
+        ]
+      ],
+      "plus": [
+        [
+          290,
+          300
+        ],
+        [
+          777,
+          783
+        ],
+        [
+          1967,
+          1973
+        ],
+        [
+          1987,
+          1993
+        ],
+        [
+          2043,
+          2049
+        ],
+        [
+          2077,
+          2083
+        ],
+        [
+          2110,
+          2116
+        ],
+        [
+          2952,
+          2973
+        ],
+        [
+          3590,
+          3602
+        ],
+        [
+          3885,
+          3891
+        ],
+        [
+          3897,
+          3903
+        ],
+        [
+          3907,
+          3913
+        ],
+        [
+          4936,
+          4942
+        ],
+        [
+          4947,
+          4953
+        ],
+        [
+          4957,
+          4963
+        ],
+        [
+          5465,
+          5477
+        ],
+        [
+          5640,
+          5658
+        ]
+      ]
+    }
+  },
+  "points": [
+    {
+      "id": "kerb-l1",
+      "s": 0.03273,
+      "lengthM": 91,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r1",
+      "s": 0.05211,
+      "lengthM": 85,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l2",
+      "s": 0.08085,
+      "lengthM": 177,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r2",
+      "s": 0.10397,
+      "lengthM": 39,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l3",
+      "s": 0.12046,
+      "lengthM": 71,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r3",
+      "s": 0.13364,
+      "lengthM": 40,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l4",
+      "s": 0.14086,
+      "lengthM": 49,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r4",
+      "s": 0.1503,
+      "lengthM": 24,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l5",
+      "s": 0.1588,
+      "lengthM": 74,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r5",
+      "s": 0.17444,
+      "lengthM": 114,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l6",
+      "s": 0.1917,
+      "lengthM": 27,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r6",
+      "s": 0.20972,
+      "lengthM": 135,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-r7",
+      "s": 0.29269,
+      "lengthM": 109,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l7",
+      "s": 0.31394,
+      "lengthM": 109,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r8",
+      "s": 0.34735,
+      "lengthM": 252,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l8",
+      "s": 0.37592,
+      "lengthM": 96,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r9",
+      "s": 0.41698,
+      "lengthM": 107,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l9",
+      "s": 0.44767,
+      "lengthM": 524,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r10",
+      "s": 0.50581,
+      "lengthM": 52,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l10",
+      "s": 0.52588,
+      "lengthM": 132,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r11",
+      "s": 0.57408,
+      "lengthM": 119,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l11",
+      "s": 0.59448,
+      "lengthM": 75,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r12",
+      "s": 0.61165,
+      "lengthM": 67,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l12",
+      "s": 0.62993,
+      "lengthM": 212,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r13",
+      "s": 0.63877,
+      "lengthM": 72,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-r14",
+      "s": 0.66351,
+      "lengthM": 127,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-r15",
+      "s": 0.68502,
+      "lengthM": 4,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l13",
+      "s": 0.68621,
+      "lengthM": 100,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r16",
+      "s": 0.70389,
+      "lengthM": 132,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l14",
+      "s": 0.81933,
+      "lengthM": 40,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r17",
+      "s": 0.84075,
+      "lengthM": 112,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l15",
+      "s": 0.86745,
+      "lengthM": 138,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r18",
+      "s": 0.90604,
+      "lengthM": 40,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l16",
+      "s": 0.91752,
+      "lengthM": 49,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r19",
+      "s": 0.92628,
+      "lengthM": 86,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l17",
+      "s": 0.94192,
+      "lengthM": 62,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-r20",
+      "s": 0.96062,
+      "lengthM": 26,
+      "kerbPlusM": 1.05
+    },
+    {
+      "id": "kerb-l18",
+      "s": 0.97975,
+      "lengthM": 147,
+      "kerbMinusM": 1.05
+    }
+  ]
+}

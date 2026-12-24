@@ -2,6 +2,7 @@ import { mkdir, readdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import {
   TRACK_OVERRIDES_VERSION,
+  type KerbPaint,
   type TrackOverridePoint,
   type TrackOverrides,
 } from "@/lib/track/track-overrides";
@@ -43,8 +44,8 @@ function clean(body: unknown, circuitId: string): TrackOverrides {
     return point;
   });
   cleaned.sort((a, b) => a.s - b.s);
-  const { kerbs, kerbBlockM } = body as { kerbs?: unknown; kerbBlockM?: unknown };
-  return { version: TRACK_OVERRIDES_VERSION, circuitId, ...(kerbs === "surveyed" && { kerbs }), ...(kerbBlockM !== undefined && { kerbBlockM: numberIn(kerbBlockM, "kerb block", 0.5, 10) }), points: cleaned };
+  const { kerbs, kerbBlockM, kerbPaint } = body as { kerbs?: unknown; kerbBlockM?: unknown; kerbPaint?: KerbPaint };
+  return { version: TRACK_OVERRIDES_VERSION, circuitId, ...(kerbs === "surveyed" && { kerbs }), ...(kerbBlockM !== undefined && { kerbBlockM: numberIn(kerbBlockM, "kerb block", 0.5, 10) }), ...(kerbPaint && { kerbPaint }), points: cleaned };
 }
 
 /** One import per saved circuit, so a deployed build carries the corrections without a fetch. */

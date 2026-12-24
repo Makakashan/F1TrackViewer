@@ -15,7 +15,7 @@ import { reachLimitAt, type ReachLimit } from "@/lib/track/track-reach-limit";
 export const TRACK_OVERRIDES_VERSION = 1;
 /** Distance over which a point fades back to the automatic values. */
 export const OVERRIDE_TAPER_M = 15;
-/** A kerb is laid in blocks: it ends within a few metres, not in a long thin tail. */
+/** A kerb is laid in blocks: it ends within a few metres, unless its paint names a longer wedge. */
 const KERB_TAPER_M = 4;
 /** Kept between a pushed-back barrier and the reach limit. */
 const REACH_MARGIN_M = 0.5;
@@ -53,7 +53,17 @@ export interface TrackOverrides {
   kerbs?: "surveyed";
   /** Length of one red or white kerb block, where it was measured. */
   kerbBlockM?: number;
+  kerbPaint?: KerbPaint;
   points: TrackOverridePoint[];
+}
+
+/** Kerbs that are not red and white. */
+export interface KerbPaint {
+  /** The two colours the blocks take in turn. The first is also the wedges' at both ends. */
+  blocks: [string, string];
+  wedgeM: number;
+  /** Where blocks of the second colour are red, on each side: metres along the lap, from and to. */
+  red?: { plus: [number, number][]; minus: [number, number][] };
 }
 
 export interface OverrideWeight {
@@ -71,7 +81,8 @@ export function sideKey(kind: "barrier" | "kerb", sign: number): OverrideKey {
   return sign > 0 ? "kerbPlusM" : "kerbMinusM";
 }
 
-const taperOf = (key: OverrideKey) => (key === "kerbPlusM" || key === "kerbMinusM" ? KERB_TAPER_M : OVERRIDE_TAPER_M);
+const taperOf = ({ kerbPaint }: TrackOverrides, key: OverrideKey) =>
+  key === "kerbPlusM" || key === "kerbMinusM" ? (kerbPaint?.wedgeM ?? KERB_TAPER_M) : OVERRIDE_TAPER_M;
 
 /** How strongly a point holds at `s`: 1 over its stretch, falling to 0 across the taper. */
 function weightAt(point: TrackOverridePoint, s: number, lapLengthM: number, taperM: number): number {
@@ -92,7 +103,7 @@ export function overrideAt(
   for (const point of overrides.points) {
     const value = point[key];
     if (value === undefined) continue;
-    const weight = weightAt(point, s, lapLengthM, taperOf(key));
+    const weight = weightAt(point, s, lapLengthM, taperOf(overrides, key));
     if (weight > 0 && (!best || weight > best.weight)) best = { value, weight };
   }
   return best;
@@ -124,13 +135,14 @@ function mixAt(
   lapLengthM: number,
   scale = 1,
 ): OverrideWeight | null {
+  if (!overrides) return null;
   let total = 0;
   let sum = 0;
-  for (const point of overrides?.points ?? []) {
+  for (const point of overrides.points) {
     const value = point[key];
     if (value === undefined) continue;
     // Eased, so the edge bends into the new value; two eased tapers still add up to one.
-    const weight = THREE.MathUtils.smoothstep(weightAt(point, s, lapLengthM, taperOf(key)), 0, 1);
+    const weight = THREE.MathUtils.smoothstep(weightAt(point, s, lapLengthM, taperOf(overrides, key)), 0, 1);
     total += weight;
     sum += weight * value * scale;
   }

@@ -43,4 +43,16 @@ describe("buildKerbGeometry with editor widths", () => {
     const override = kerbOverrides(edits([{ id: "p1", s: 0.5, lengthM: 40, kerbMinusM: 1.5 }]), lap);
     expect(buildKerbGeometry(curve, 5, 0, 400, { automatic: false, override })).not.toBeNull();
   });
+
+  test("a kerb in its own paint starts and ends on a wedge of its first colour, red only where it is named", () => {
+    const curve = ring(400);
+    const lap = curve.getLength();
+    const paint = { blocks: ["#ffffff", "#000000"] as [string, string], wedgeM: 9, red: { plus: [[lap / 2 - 6, lap / 2 + 6]] as [number, number][], minus: [] } };
+    const override = kerbOverrides({ ...edits([{ id: "p1", s: 0.5, lengthM: 60, kerbPlusM: 1.5 }]), kerbs: "surveyed", kerbPaint: paint }, lap);
+    const geometry = buildKerbGeometry(curve, 5, 0, 2000, { override, paint })!;
+    const color = geometry.getAttribute("color");
+    const seen = new Set(Array.from({ length: color.count }, (_, i) => [color.getX(i), color.getY(i), color.getZ(i)].map((v) => Math.round(v * 9)).join()));
+    expect(seen.size).toBe(3);
+    expect([0, 1, 2].map((k) => color.getComponent(0, k))).toEqual([1, 1, 1]);
+  });
 });

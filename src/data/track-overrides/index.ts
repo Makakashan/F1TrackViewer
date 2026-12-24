@@ -1,9 +1,11 @@
 import type { TrackOverrides } from "@/lib/track/track-overrides";
 import cbh_2002 from "./bh-2002.json";
+import cgb_1948 from "./gb-1948.json";
 import cmc_1929 from "./mc-1929.json";
 
 /** Written by the track editor's development endpoint: one import per circuit with corrections. */
 export const TRACK_OVERRIDES: Record<string, TrackOverrides> = {
   "bh-2002": cbh_2002 as TrackOverrides,
+  "gb-1948": cgb_1948 as TrackOverrides,
   "mc-1929": cmc_1929 as TrackOverrides,
 };
