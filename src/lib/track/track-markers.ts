@@ -33,12 +33,6 @@ export interface TrackMarkers {
 /** How the circuit is drawn. */
 export type TrackViewMode = "normal" | "sectors" | "realistic";
 
-/** Marker colors for split lines and other overlays. */
-export const MARKER_COLORS = {
-  sectorSplit: "#FFFFFF",
-  startFinish: "#FFFFFF",
-} as const;
-
 /** Fetch track markers (sector definitions) for a given circuit. */
 export async function fetchTrackMarkers(
   circuitId: string,
