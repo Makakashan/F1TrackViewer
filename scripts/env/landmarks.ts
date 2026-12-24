@@ -4,7 +4,7 @@
  * flats behind balconies.
  */
 
-import { ShapeUtils, Vector2 } from "three";
+import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
@@ -27,8 +27,14 @@ export type Landmark = { note?: string } & (
   | ({ kind: "storeys" } & Storeys)
   /** Caissons facing the sea, walked with the sea on the left. Heights over the sea. */
   | { kind: "sea-wall"; line: LonLat[]; heightM: number; plain?: boolean }
-  /** A flat deck with an upright edge down to the sea, which the terrain raster is too coarse for. */
-  | { kind: "slab"; outline: LonLat[]; topM: number; color?: string; top?: string }
+  /** Boulders heaped against a shore, walked with the sea on the left. Heights over the sea. */
+  | { kind: "riprap"; line: LonLat[]; widthM: number; topM: number }
+  /** A bed of bushes on a roof, where no tree of the town's can stand. `topM` is their height over the sea. */
+  | { kind: "shrubs"; line: LonLat[]; widthM: number; topM: number }
+  /** A deck with an upright edge down to `footM`, or to the sea: what the terrain raster is too coarse for. `topM` may be given corner by corner, where it slopes. One that `hangs` has an underside. */
+  | { kind: "slab"; outline: LonLat[]; topM: number | number[]; /** One level, or one to a corner, as the top. */ footM?: number | number[]; hangs?: boolean; color?: string; top?: string }
+  /** Sunshades on a terrace. `baseM` is its height over the sea. */
+  | { kind: "parasols"; at: LonLat[]; baseM: number; color?: string }
   | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
   /** A retaining wall on arches, walked with the open side on the left. `tops` are the wall's heights over the sea at the line's points. */
   | { kind: "arcade"; line: LonLat[]; tops: number[]; footM: number; everyM: number; archM: number }
@@ -471,8 +477,21 @@ function storeys(b: Builder, outline: Vector2[], base: number, options: Storeys)
   });
 }
 
-/** Ribs down the face of the caissons, which break the swell. */
-const SEA_WALL = { footM: -1.5, thickM: 1.6, ribEveryM: 3.2, ribM: 0.9, ribOutM: 0.8, capM: 1 };
+const PARASOL = { radiusM: 1.7, eaveM: 2.3, tipM: 3, sides: 6, poleM: 0.05 };
+
+function parasol(b: Builder, x: number, z: number, base: number, color: string) {
+  const { radiusM, eaveM, tipM, sides, poleM } = PARASOL;
+  const tip: Point = [x, base + tipM, z];
+  const rim = (k: number): Point => [x + Math.cos((k / sides) * 2 * Math.PI) * radiusM, base + eaveM, z + Math.sin((k / sides) * 2 * Math.PI) * radiusM];
+  for (let k = 0; k < sides; k++) b.flat([rim(k), rim(k + 1), tip], UP, color);
+  b.bar([x, base, z], tip, poleM, STONE_SHADE);
+}
+
+/**
+ * Ribs down the face of the caissons, which break the swell. The face stands clear of its line: the
+ * ground's own edge follows that to within 0.4 m either way, and would show through in patches.
+ */
+const SEA_WALL = { footM: -1.5, thickM: 1.6, standM: 0.7, ribEveryM: 3.2, ribM: 0.9, ribOutM: 0.8, capM: 1 };
 
 function seaWall(b: Builder, line: Vector2[], height: number, plain = false) {
   const { footM, thickM, ribEveryM, ribM, ribOutM, capM } = SEA_WALL;
@@ -495,15 +514,60 @@ function seaWall(b: Builder, line: Vector2[], height: number, plain = false) {
   }
 }
 
-function slab(b: Builder, outline: Vector2[], height: number, color = CONCRETE, top = color) {
-  const ring = ShapeUtils.area(outline) < 0 ? [...outline].reverse() : outline;
-  ring.forEach((from, i) => {
-    const to = ring[(i + 1) % ring.length];
-    const along = to.clone().sub(from).normalize();
-    const at = (p: Vector2, y: number): Point => [p.x, y, p.y];
-    b.quad(at(from, SEA_WALL.footM), at(to, SEA_WALL.footM), at(to, height), at(from, height), [along.y, 0, -along.x], color);
+const RIPRAP = { everyM: 1.5, rowM: 1.25, fallM: 0.5, sizeM: 1, heightM: 1.5, colors: ["#cdc7b4", "#bcb5a2", "#dad5c6"] };
+const SHRUBS = { everyM: 2.8, rowM: 2.2, fallM: null, sizeM: 1.3, heightM: 1.8, colors: ["#55753a", "#456430", "#6a8a48"] };
+
+/** Lumps in rows along a line, no two alike: boulders from the shore down into the water, or bushes on the level. */
+function heap(b: Builder, line: Vector2[], widthM: number, topM: number, style: typeof RIPRAP | typeof SHRUBS) {
+  const { everyM, rowM, fallM, sizeM, heightM, colors } = style;
+  const curve = new SplineCurve(line);
+  const count = Math.round(curve.getLength() / everyM);
+  const rows = Math.max(1, Math.round(widthM / rowM));
+  let seed = 1;
+  const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let row = 0; row < rows; row++) {
+    for (let k = 0; k < count; k++) {
+      const u = (k + 0.2 + 0.6 * chance() + (row % 2) / 2) / (count + 0.5);
+      const at = curve.getPointAt(u);
+      const along = curve.getTangentAt(u);
+      const down = (row + 0.3 + 0.4 * chance()) / rows;
+      const across = (down - 0.5) * widthM;
+      // Level over the shore, which the ground follows only to a metre or two, then down.
+      const fall = fallM === null ? 0 : (topM + fallM) * Math.max(0, down - 0.5) * 2;
+      const top = topM - fall + (chance() - 0.5) * 0.5;
+      const turn = chance() * Math.PI;
+      const corners = [0, 1, 2, 3, 4].map((i) => {
+        const angle = turn + ((i + chance() * 0.6) * 2 * Math.PI) / 5;
+        const reach = sizeM * (0.75 + 0.45 * chance());
+        return [Math.cos(angle) * reach, Math.sin(angle) * reach];
+      });
+      const [x, z] = [at.x + along.y * across, at.y - along.x * across];
+      const ring = (size: number, y: number, tilt: number) => corners.map(([cx, cz]): Point => [x + cx * size, y + cx * tilt, z + cz * size]);
+      const [lid, foot] = [ring(0.6, top, (chance() - 0.5) * 0.5), ring(1, top - heightM, 0)];
+      const color = colors[Math.floor(chance() * colors.length)];
+      for (let i = 0; i < 5; i++) {
+        const j = (i + 1) % 5;
+        const out: Facing = [corners[i][0] + corners[j][0], 0.5, corners[i][1] + corners[j][1]];
+        b.quad(foot[i], foot[j], lid[j], lid[i], out, color);
+        if (i > 1) b.flat([lid[0], lid[i - 1], lid[i]], UP, color);
+      }
+    }
+  }
+}
+
+function slab(b: Builder, outline: Vector2[], height: number | number[], foot: number | number[] = SEA_WALL.footM, color = CONCRETE, top = color, hangs = false) {
+  const rim = outline.map(({ x, y }, i) => ({ at: new Vector2(x, y), topY: typeof height === "number" ? height : height[i], footY: typeof foot === "number" ? foot : foot[i] }));
+  if (ShapeUtils.area(outline) < 0) rim.reverse();
+  rim.forEach((from, i) => {
+    const to = rim[(i + 1) % rim.length];
+    const along = to.at.clone().sub(from.at).normalize();
+    const point = (p: Vector2, y: number): Point => [p.x, y, p.y];
+    b.quad(point(from.at, from.footY), point(to.at, to.footY), point(to.at, to.topY), point(from.at, from.topY), [along.y, 0, -along.x], color);
   });
-  for (const corners of ShapeUtils.triangulateShape(ring, [])) b.flat(corners.map((i): Point => [ring[i].x, height, ring[i].y]), UP, top);
+  for (const corners of ShapeUtils.triangulateShape(rim.map(({ at }) => at), [])) {
+    b.flat(corners.map((i): Point => [rim[i].at.x, rim[i].topY, rim[i].at.y]), UP, top);
+    if (hangs) b.flat(corners.map((i): Point => [rim[i].at.x, rim[i].footY, rim[i].at.y]), DOWN, color);
+  }
 }
 
 const ARCADE = { capM: 1.1, crownM: 0.9, deepM: 1.4, backM: 5.5, stepsPerArch: 8, leastM: 0.7 };
@@ -627,8 +691,17 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       seaWall(b, landmark.line.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.heightM, landmark.plain);
       continue;
     }
+    if (landmark.kind === "riprap" || landmark.kind === "shrubs") {
+      const line = landmark.line.map(scene).map(({ x, z }) => new Vector2(x, z));
+      heap(b, line, landmark.widthM, landmark.topM, landmark.kind === "riprap" ? RIPRAP : SHRUBS);
+      continue;
+    }
     if (landmark.kind === "slab") {
-      slab(b, landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.topM, landmark.color, landmark.top);
+      slab(b, landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.topM, landmark.footM, landmark.color, landmark.top, landmark.hangs);
+      continue;
+    }
+    if (landmark.kind === "parasols") {
+      for (const { x, z } of landmark.at.map(scene)) parasol(b, x, z, landmark.baseM, landmark.color ?? STEEL);
       continue;
     }
     if (landmark.kind === "storeys") {

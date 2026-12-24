@@ -95,7 +95,7 @@ test("a dome and a belfry reach the heights they were given, over their own cent
   for (const landmark of over) {
     const { positions, albedo } = buildLandmarks([landmark], plane, () => GROUND);
     const axis = (k: number) => positions.filter((_, i) => i % 3 === k);
-    expect(Math.abs(Math.max(...axis(1)) - ("topM" in landmark ? landmark.topM : 0))).toBeLessThan(0.2);
+    expect(Math.abs(Math.max(...axis(1)) - ("topM" in landmark ? Number(landmark.topM) : 0))).toBeLessThan(0.2);
     expect((Math.min(...axis(0)) + Math.max(...axis(0))) / 2).toBeCloseTo(40, 0);
     expect(positions.every(Number.isFinite)).toBe(true);
     expect(albedo!.length).toBe(positions.length);
