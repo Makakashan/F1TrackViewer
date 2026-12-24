@@ -441,27 +441,31 @@ export async function fetchBreaklineWays(
   bbox: RasterBBox,
   refresh = false,
 ): Promise<BreaklineWay[]> {
-  return cachedLayer(`${circuitId}-breaklines`, refresh, async () => {
-    // Like greenery, a layer a circuit can be baked without: no barrier line
-    // means the filter averages as it did before, which is where we came from.
-    const { elements } = await tryRun(circuitId, "breakline", breaklineQueries(bbox));
+  const name = `${circuitId}-breaklines`;
+  const cached = refresh ? null : await readCache<BreaklineWay[]>(name);
+  if (cached) return cached;
 
-    const ways: BreaklineWay[] = [];
-    for (const element of elements) {
-      if (element.type !== "way" || !element.geometry?.length) continue;
-      const tags = element.tags ?? {};
-      const kind: BreaklineWay["kind"] | null =
-        tags.natural === "cliff" ? "cliff" : tags.barrier === "retaining_wall" ? "retaining_wall" : null;
-      if (!kind) continue;
-      ways.push({
-        id: `way/${element.id}`,
-        kind,
-        points: lineOf(element.geometry),
-        ...(tags.name ? { name: tags.name } : {}),
-      });
-    }
-    return ways;
-  });
+  // Like greenery, a layer a circuit can be baked without: no barrier line
+  // means the filter averages as it did before, which is where we came from.
+  const { elements, unanswered } = await tryRun(circuitId, "breakline", breaklineQueries(bbox));
+
+  const ways: BreaklineWay[] = [];
+  for (const element of elements) {
+    if (element.type !== "way" || !element.geometry?.length) continue;
+    const tags = element.tags ?? {};
+    const kind: BreaklineWay["kind"] | null =
+      tags.natural === "cliff" ? "cliff" : tags.barrier === "retaining_wall" ? "retaining_wall" : null;
+    if (!kind) continue;
+    ways.push({
+      id: `way/${element.id}`,
+      kind,
+      points: lineOf(element.geometry),
+      ...(tags.name ? { name: tags.name } : {}),
+    });
+  }
+  // Half an answer is used but not kept, or the other half would never be asked for again.
+  if (ways.length && !unanswered) await writeCache(name, ways);
+  return ways;
 }
 
 /** What the cached greenery was asked for, so a longer list invalidates it. */
