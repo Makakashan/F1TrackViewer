@@ -97,6 +97,8 @@ not use the lane yet.
 
 ## Barriers
 
+A mapped wall that steps aside and goes on the same way is baked as two, with a way out between them (`scripts/env/barriers.ts`).
+
 A street circuit with no survey wears a plain wall along the paving's edge (`track-barriers.ts`).
 Where a run-off is wider than an offset from a tight bend can reach, `src/data/run-offs.ts` draws
 its wall as a line of its own, in metres along and across the lap; the plain one gives way to it.
