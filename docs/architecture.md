@@ -292,7 +292,8 @@ The satellite's ten metres to a pixel are a smear beside the model, so for 2.3 k
 `scripts/env/outskirts.ts` draws the ground as the block's is drawn: `outskirts.webp` holds the
 distances to the edge of what is green and what is land, `outskirts-roads.webp` those of the roads,
 four times as fine and one channel, and the shader (`src/lib/env/outskirts.ts`)
-lays that over the picture and lets go of it over the last 500 m. Roads are as wide as OSM's lanes
+lays that over the picture and lets go of it over the last 500 m. Its green is the block's own at the
+block's edge and turns into the picture's over 900 m, or the picture would start on a line. Roads are as wide as OSM's lanes
 make them; drives and the lanes of car parks are left out. OSM's houses stand on it out to
 2.5 km as boxes of their own area and turn, seven numbers each in `outskirts.bin`: two instanced
 draw calls, ten triangles a house, 5,200 houses round Monaco. Few of them are tagged with a height;

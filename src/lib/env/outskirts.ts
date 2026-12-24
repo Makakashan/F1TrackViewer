@@ -9,6 +9,8 @@ import type { BeyondMap, GroundMap, Outskirts } from "@/lib/env/city-loader";
 
 /** The drawn ground gives way to the picture over this much, at its map's edge. */
 const GIVE_WAY_M = 500;
+/** The block's green gives way to the picture's over this much past its edge. */
+const TO_PICTURE_M = 900;
 /** A box goes this far into the hill, which falls away under its lower side. */
 const FOOT_M = 9;
 /** Numbers to a house in the file. */
@@ -19,7 +21,9 @@ uniform sampler2D nearMap;
 uniform sampler2D nearRoads;
 uniform vec2 nearFrom;
 uniform vec2 nearSize;
-uniform vec3 nearColors[2];
+uniform vec3 nearColors[3];
+uniform vec2 blockFrom;
+uniform vec2 blockSize;
 uniform float edgeRange;
 uniform float reach;
 
@@ -46,7 +50,10 @@ float drawn = smoothstep(0.0, ${GIVE_WAY_M.toFixed(1)}, min(fromEdge.x, fromEdge
 // Its pixels are ten metres; crowns and boulders are ours, gone before they are too small to draw.
 float rough = (canopy(onGround / 7.0) - 0.5) * (1.0 - smoothstep(2.0, 5.0, seen)) + (canopy(onGround / 29.0) - 0.5) * (1.0 - smoothstep(8.0, 20.0, seen));
 diffuseColor.rgb *= 1.0 + 0.55 * rough * near.r;
-vec3 ground = mix(mix(nearColors[0] * diffuse, diffuseColor.rgb, near.r), nearColors[1] * diffuse, near.b);
+// At the block's edge the green is the block's own, or the picture starts on a line.
+vec2 pastBlock = max(max(blockFrom - onGround, onGround - blockFrom - blockSize), 0.0);
+vec3 wooded = mix(nearColors[2] * diffuse, diffuseColor.rgb, smoothstep(0.0, ${TO_PICTURE_M.toFixed(1)}, length(pastBlock)));
+vec3 ground = mix(mix(nearColors[0] * diffuse, wooded, near.r), nearColors[1] * diffuse, near.b);
 diffuseColor.rgb = mix(diffuseColor.rgb, ground, drawn);
 diffuseColor.a = mix(diffuseColor.a, near.g, drawn);`;
 
@@ -59,13 +66,15 @@ export function paintOutskirts(
   roads: THREE.Texture,
 ) {
   const { minX, minZ, widthM, depthM, rangeM } = outskirts;
-  const colors = [ground.base, ground.layers[1].colors[1]].map((color) => new THREE.Color(color));
+  const colors = [ground.base, ground.layers[1].colors[1], ground.layers[0].colors[2]].map((color) => new THREE.Color(color));
   material.onBeforeCompile = (shader) => {
     shader.uniforms.nearMap = { value: paint };
     shader.uniforms.nearRoads = { value: roads };
     shader.uniforms.nearFrom = { value: new THREE.Vector2(minX + reachM, reachM - minZ - depthM) };
     shader.uniforms.nearSize = { value: new THREE.Vector2(widthM, depthM) };
     shader.uniforms.nearColors = { value: colors };
+    shader.uniforms.blockFrom = { value: new THREE.Vector2(ground.minX - minX, minZ + depthM - ground.minZ - ground.depthM) };
+    shader.uniforms.blockSize = { value: new THREE.Vector2(ground.widthM, ground.depthM) };
     shader.uniforms.edgeRange = { value: rangeM };
     shader.uniforms.reach = { value: reachM };
     shader.fragmentShader = shader.fragmentShader
