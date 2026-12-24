@@ -232,6 +232,27 @@ Confirmed by a plan or a picture:
   https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Vibreur_du_virage_de_la_piscine_(54782875642).jpg.
   The outside wall between the two apexes is by eye. The plan's kerb is a sketch that stands up to a metre
   into the road; ours keeps to the white line.
+- Beau Rivage and Massenet: no kerb on the right, the rail along the edge of the road, the inside kerb only from
+  the middle of the corner on, the row of shops behind that rail with the hotel's terrace on it, and the UBS
+  hoarding at the top of the hill: a set of 23 May 2022 on Wikimedia Commons, such as
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Virage_de_Massenet_(54762429812).jpg and
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Beau_Rivage_(54763478059).jpg. The 2013 picture,
+  https://commons.wikimedia.org/wiki/File:2013_Monaco_Grand_Prix_-_Sunday.jpg, has the shops and the hoarding too.
+  The pavements and the shops' line are off Esri World Imagery; the shops stand up to 3.4 m further from
+  the road than they do. Their height is off the laser survey of the terrace, and where the kerb starts and
+  ends is by eye.
+- The swimming pool: its water is OSM way 167625723, and the tower at its end is way 952067351, a diving tower ten
+  metres tall that the map calls a building. The round column, the white floors, the blue slide winding down beside
+  them, the blue strip round the water and the yellow sunshades:
+  https://commons.wikimedia.org/wiki/File:Pileta_en_monaco_-_panoramio.jpg. By eye: the floors at 3 and 5 m, the
+  slide's turns, the terrace's height and where each sunshade is.
+- Before Massenet, the terrace on the houses below lies level with the pavement: brick with a well by the road,
+  a garden and a pool behind. Its outline is OSM way 160004394, the rest off Esri World Imagery; that it is level,
+  and the parapets' height, are read off the same picture.
+- The quay under the chicane's exit: the road's retaining wall (OSM way 1342546034), the lane and the parking along
+  the water (way 446542427), its paving and jetty off Esri World Imagery. The wall stands about 3 m further from the
+  road than it does, and the heights and the kiosk's are by eye.
+- Out of Portier the walk along the sea wall is level with the road, by eye: the maps have the two at one level.
 - Portier has no run-off: the onboard of a car in the barrier there in 2025 shows the wall right at
   the road's edge
   (https://www.formula1.com/en/video/2025-monaco-grand-prix-bortoleto-crashes-on-lap-1-in-tussle-with-antonelli.1833100940504091288).
