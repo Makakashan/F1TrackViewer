@@ -7,7 +7,7 @@ const GRID_SLOTS = 20;
 /** Longitudinal gap between consecutive (staggered) boxes. Same-side rows end up 16 m apart. */
 const SLOT_PITCH_M = 8;
 /** Gap between the start line and the front of the pole box. */
-const FIRST_SLOT_SETBACK_M = 6;
+const FIRST_SLOT_SETBACK_M = 3.5;
 const BOX_LENGTH_M = 5;
 const BOX_WIDTH_M = 2.7;
 /** The line a car stops at, and the two that run back from it. */
@@ -43,7 +43,7 @@ export interface GridSlot {
   lateralOffset: number;
   /** 1 for pole, 2 for second, and so on. */
   place: number;
-  /** How far behind the start line it sits, in metres. */
+  /** How far behind the start line its center is, in metres. */
   setbackM: number;
 }
 
@@ -53,7 +53,7 @@ export interface GridLayout {
   poleSide: 1 | -1;
   /** Boxes on the road: as many as its longest field has, not only Formula 1. */
   boxes: number;
-  /** From the start line back to pole. */
+  /** From the start line back to the front of the pole box. */
   setbackM?: number;
 }
 
@@ -73,7 +73,7 @@ export function startGridSlots(
   const result: GridSlot[] = [];
 
   for (let slot = 0; slot < slots; slot++) {
-    const distanceBehind = (layout?.setbackM ?? FIRST_SLOT_SETBACK_M) + slot * SLOT_PITCH_M;
+    const distanceBehind = (layout?.setbackM ?? FIRST_SLOT_SETBACK_M) + BOX_LENGTH_M / 2 + slot * SLOT_PITCH_M;
     // Behind the line means against the direction of travel.
     const s = wrap01(
       startFinishS - (directionSign * distanceBehind) / totalLength,
