@@ -19,6 +19,12 @@ const COVERAGE_BIN_M = 10;
 /** The road is drawn above its ground: a wall this close stands level with it, one past the second on the ground. */
 const LEVEL_WITH_ROAD_M = [13, 17];
 
+/** A painted line within this of a bare one is the same barrier, seen closer. */
+const SAME_LINE_M = 1.3;
+const CUT_STEP_M = 0.5;
+/** Metres; the fence over a painted line is this much of it, or it is only passing by. */
+const FENCED_SHARE = 0.6;
+
 type Point = [number, number];
 
 function resample(points: Point[]): Point[] {
@@ -38,6 +44,35 @@ function crosses(a: Point, b: Point, c: Point, d: Point): boolean {
   return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
 }
 
+/** Whether `point` has `line` beside it, not merely an end of it nearby. */
+function runsAlong([x, z]: Point, line: Point[]): boolean {
+  return line.some(([bx, bz], i) => {
+    if (!i) return false;
+    const [ax, az] = line[i - 1];
+    const [dx, dz] = [bx - ax, bz - az];
+    const t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz);
+    return t >= 0 && t <= 1 && Math.hypot(ax + dx * t - x, az + dz * t - z) < SAME_LINE_M;
+  });
+}
+
+/** What is left of a line where none of `others` runs along it: its corners, and the ends of each piece. */
+function without(points: Point[], others: Point[][]): Point[][] {
+  const pieces: { point: Point; isCorner: boolean }[][] = [[]];
+  const put = (point: Point, isCorner: boolean) => {
+    if (others.some((other) => runsAlong(point, other))) pieces.push([]);
+    else pieces[pieces.length - 1].push({ point, isCorner });
+  };
+  for (let i = 1; i < points.length; i++) {
+    const [[ax, az], [bx, bz]] = [points[i - 1], points[i]];
+    const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / CUT_STEP_M));
+    for (let k = 0; k < steps; k++) put([ax + ((bx - ax) * k) / steps, az + ((bz - az) * k) / steps], k === 0);
+  }
+  put(points[points.length - 1], true);
+  return pieces
+    .filter((piece) => piece.length > 1)
+    .map((piece) => piece.filter(({ isCorner }, k) => isCorner || k === 0 || k === piece.length - 1).map(({ point }) => point));
+}
+
 /** Undefined where the map is too thin to say, so the caller keeps its generic wall. */
 export function surveyBarriers(
   ways: BarrierWay[],
@@ -50,13 +85,19 @@ export function surveyBarriers(
   const toScene = ([lon, lat]: [number, number]): Point => [plane.x(lon), plane.z(lat)];
   const kinds = overrides?.barriers?.kinds ?? {};
   const mapped = ways.map(({ kind, points }) => ({ kind: kinds[kind] ?? kind, points: points.map(toScene) }));
-  const drawn = (overrides?.barriers?.add ?? []).map(({ kind, fence, rows, color, points }) => ({
-    kind,
-    ...(fence && { fence }),
-    ...(rows && { rows }),
-    ...(color && { color }),
-    points: points.map(toScene),
-  }));
+  const fences = mapped.filter(({ kind }) => kind === "fence").map(({ points }) => points);
+  const drawn = (overrides?.barriers?.add ?? []).map((line) => {
+    const { kind, rows, color } = line;
+    const points = line.points.map(toScene);
+    const along = resample(points);
+    const fenced = color && along.filter((point) => fences.some((other) => runsAlong(point, other))).length;
+    const fence = line.fence || (fenced && fenced >= along.length * FENCED_SHARE);
+    return { kind, ...(fence && { fence: true }), ...(rows && { rows }), ...(color && { color }), points };
+  });
+  // The paint was read off the barrier the map has bare: one of the two stands, and carries the fence.
+  const painted = drawn.filter(({ color }) => color);
+  const inPlaceOf = ({ kind, color }: { kind: SurveyedBarrier["kind"]; color?: string }) =>
+    color ? [] : painted.filter(({ fence }) => kind !== "fence" || fence).map(({ points }) => points);
   if (!mapped.length && !drawn.length) return undefined;
 
   const lap = lapLonLat.map(toScene);
@@ -108,7 +149,10 @@ export function surveyBarriers(
     close();
   };
 
-  for (const line of drawn) keep(line, resample(line.points));
+  const stand = (line: (typeof drawn)[number]) => {
+    for (const piece of without(line.points, inPlaceOf(line))) keep(line, resample(piece));
+  };
+  for (const line of drawn) stand(line);
   for (const line of mapped) {
     const points = resample(line.points);
     // Grounds and grandstands are fenced too; only what faces the road is the circuit's.
@@ -120,7 +164,7 @@ export function surveyBarriers(
           other !== line && other.points.some((p, i) => i > 0 && crosses(point, road, other.points[i - 1], p)),
       );
     });
-    if (near.length && facing.length * 2 >= near.length) keep(line, points);
+    if (near.length && facing.length * 2 >= near.length) stand(line);
   }
   return covered.size / (bins * 2) >= MIN_COVERAGE ? out : undefined;
 }
