@@ -506,19 +506,24 @@ export function bakeBuildings(
     const id = building.id.split("#")[0];
     // No rim where a neighbour's wall stands on the same edge and rises past this
     // roof: the rim's face lay in that wall and the two flickered. Nor where
-    // another terrace of this building carries the same roof on.
+    // another terrace of this building carries the same roof on, and of two
+    // neighbours as high as each other one has the rim for both.
     const inside = wallRing.map((point, i) =>
       walls.sharing(index, point, wallRing[(i + 1) % wallRing.length]).some((other) =>
         !taken.has(prepared[other].id) &&
         (tops[other] > top + ROOF_SAME_M ||
-          (Math.abs(tops[other] - top) <= ROOF_SAME_M && prepared[other].id.split("#")[0] === id))));
+          (Math.abs(tops[other] - top) <= ROOF_SAME_M && (other < index || prepared[other].id.split("#")[0] === id)))));
     // Keyed on the building, not the terrace, so one block keeps one roof.
     let seed = 0;
     for (let i = 0; i < id.length; i++) seed = (seed * 31 + id.charCodeAt(i)) % 1_000_003;
     const roofTone = ROOF_TONE.low + (ROOF_TONE.high - ROOF_TONE.low) * hashAt(seed, 0);
     const colors = colorsOf?.(id);
     const facade = colors && facadeFor({ building: tagOf(id), surveyed: colors.facade, isTiled: colors.isTiled, heightM, baseM: base, seed });
-    extrude(meshes[belt], wallRing, footAt, top, near ? PARAPET_M : 0, roofTone, inside, colors, facade);
+    const ring = stepBack(wallRing, wallRing.map((point, i) =>
+      walls.behind(index, point, wallRing[(i + 1) % wallRing.length], (other) =>
+        !taken.has(prepared[other].id) &&
+        (tops[other] > top + ROOF_SAME_M || (tops[other] > top - ROOF_SAME_M && other < index)))));
+    extrude(meshes[belt], ring, footAt, top, near ? PARAPET_M : 0, roofTone, inside, colors, facade);
     result.built++;
   }
 }
@@ -526,15 +531,44 @@ export function bakeBuildings(
 /** Two roofs this close in height are one roof plane. */
 const ROOF_SAME_M = 0.01;
 /** How far apart two walls may lie and still be one wall. */
-const WALL_SHARED_M = 0.05;
+const WALL_SHARED_M = 0.12;
+/** The map lays a building's parts over its outline: of two such walls facing one way, the lower stands this far behind. */
+const STEP_BACK_M = 0.15;
+/** Walls at a slight angle cross: up to this much between them, and this far apart where they part. */
+const TIE_SLANT = 0.06;
+const TIE_PART_M = 0.6;
+/** Walls that run together for less than this are only touching. */
+const TIE_RUN_M = 0.3;
 /** Bucket size of the wall index. */
 const WALL_BUCKET_M = 16;
+
+/** The ring with each edge moved in by its own distance. */
+export function stepBack(ring: { x: number; z: number }[], backM: number[]): { x: number; z: number }[] {
+  if (!backM.some((back) => back > 0)) return ring;
+  const turn = Math.sign(ShapeUtils.area(ring.map(({ x, z }) => new Vector2(x, z))));
+  const inward = ring.map(({ x, z }, i) => {
+    const to = ring[(i + 1) % ring.length];
+    const length = Math.hypot(to.x - x, to.z - z) || 1;
+    return { x: (-(to.z - z) / length) * turn, z: ((to.x - x) / length) * turn };
+  });
+  return ring.map(({ x, z }, i) => {
+    const before = (i + ring.length - 1) % ring.length;
+    const [m, n, p, q] = [inward[before], inward[i], backM[before], backM[i]];
+    const cross = m.x * n.z - m.z * n.x;
+    // On a straight run the corner is a point of one wall, and goes as far as the further of the two.
+    if (Math.abs(cross) < 0.2) return { x: x + n.x * Math.max(p, q), z: z + n.z * Math.max(p, q) };
+    return { x: x + (p * n.z - q * m.z) / cross, z: z + (q * m.x - p * n.x) / cross };
+  });
+}
 
 /** Every wall of every footprint, found by the edge another footprint shares with it. */
 class WallIndex {
   private readonly buckets = new Map<string, { owner: number; a: { x: number; z: number }; b: { x: number; z: number } }[]>();
+  /** Which way round each footprint runs. */
+  private readonly turns: number[];
 
   constructor(prepared: PreparedBuilding[]) {
+    this.turns = prepared.map(({ wallRing }) => Math.sign(ShapeUtils.area(wallRing.map(({ x, z }) => new Vector2(x, z)))));
     for (const [owner, { wallRing }] of prepared.entries()) {
       for (let i = 0; i < wallRing.length; i++) {
         const a = wallRing[i];
@@ -569,6 +603,35 @@ class WallIndex {
       }
     }
     return [...found];
+  }
+
+  /** How far the edge a–b has to move in to stand behind the walls in its plane that face the same way. */
+  behind(self: number, a: { x: number; z: number }, b: { x: number; z: number }, isInFront: (other: number) => boolean): number {
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    if (length < TIE_RUN_M) return 0;
+    const [ux, uz] = [(b.x - a.x) / length, (b.z - a.z) / length];
+    const turn = this.turns[self];
+    let deepest = 0;
+    // Each wall in front takes a step of its own, or two behind the same one would tie again.
+    const front = new Set<number>();
+    for (const key of this.keys(a, b)) {
+      for (const wall of this.buckets.get(key) ?? []) {
+        if (wall.owner === self) continue;
+        const [from, to] = turn === this.turns[wall.owner] ? [wall.a, wall.b] : [wall.b, wall.a];
+        const along = (p: { x: number; z: number }) => (p.x - a.x) * ux + (p.z - a.z) * uz;
+        const inside = (p: { x: number; z: number }) => ((p.z - a.z) * ux - (p.x - a.x) * uz) * turn;
+        const [start, end] = [along(from), along(to)];
+        const [lo, hi] = [Math.max(0, start), Math.min(length, end)];
+        if (hi - lo < TIE_RUN_M) continue;
+        const insideAt = (t: number) => inside(from) + ((inside(to) - inside(from)) * (t - start)) / (end - start);
+        const [least, most] = [insideAt(lo), insideAt(hi)].sort((p, q) => p - q);
+        if (least > WALL_SHARED_M || most < -WALL_SHARED_M || most > TIE_PART_M || most - least > TIE_SLANT * (hi - lo)) continue;
+        if (!isInFront(wall.owner)) continue;
+        front.add(wall.owner);
+        deepest = Math.max(deepest, most);
+      }
+    }
+    return front.size * STEP_BACK_M + deepest;
   }
 
   private keys(a: { x: number; z: number }, b: { x: number; z: number }): string[] {

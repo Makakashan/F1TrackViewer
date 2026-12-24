@@ -361,7 +361,9 @@ sixteen terraces), and each terrace stands on its own middle with its walls run 
 the ground under each vertex. Terraces of one building whose roofs come within a storey
 of each other share the higher roof, and no rim runs along the edge between them: at 4 m
 and a roof per terrace, a hillside block was a dozen rimmed steps and the city read as a
-heap of them (9,694 pieces from 4,808 footprints; 5,947 now). A roof is a step darker
+heap of them (9,694 pieces from 4,808 footprints; 5,947 now). Where the map lays a part over
+its outline, two walls share a plane and flicker; the lower one stands back into its own
+building (`stepBack`). A roof is a step darker
 than its walls, by a tone picked per building, and takes one shade over its whole face —
 read per corner, a corner by a taller neighbour drew a dark streak along every long
 triangle of it. On a cliff — ground steeper than 40° along a footprint's walls (`onCliff`) —
