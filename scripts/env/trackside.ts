@@ -293,7 +293,8 @@ export function roadBridge(b: Builder, f: Frame, length: number, depth: number, 
       const [u0, u1] = [rails[i], rails[i + 1]];
       const [y0, y1] = [laneAt(u0), laneAt(u1)];
       const low = i === 1 ? girderM : 0.3;
-      const top = parapetM;
+      // Cloth hangs from over the rail to under the girder.
+      const top = i === 1 && hoarding ? parapetM + 0.9 : parapetM;
       b.quad(p(u0, outer, y0 - low), p(u1, outer, y1 - low), p(u1, outer, y1 + top), p(u0, outer, y0 + top), toward, i === 1 ? (hoarding ?? GIRDER) : SOFFIT);
       b.quad(p(u0, inner, y0), p(u1, inner, y1), p(u1, inner, y1 + top), p(u0, inner, y0 + top), minus(toward), SOFFIT);
       b.quad(p(u0, outer, y0 + top), p(u1, outer, y1 + top), p(u1, inner, y1 + top), p(u0, inner, y0 + top), UP, i === 1 ? CLADDING_LIGHT : SOFFIT);
