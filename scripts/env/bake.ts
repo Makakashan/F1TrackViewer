@@ -719,9 +719,13 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   await mkdir(outDir, { recursive: true });
 
   const paint = groundPaintFor(circuitId);
+  // Masts and lorries read as trees too, on a quay or a car park.
+  const tarmac = (overrides?.masks ?? [])
+    .filter(({ kind }) => kind === "tarmac")
+    .map(({ polygon }) => polygon.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
   const trees = paint && mnh
     ? await findTrees(
-        mnh, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords)], streetWays, occupied([landmarks, props.models]),
+        mnh, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac], streetWays, occupied([landmarks, props.models]),
         standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
       )
     : [];
