@@ -131,6 +131,9 @@ const LOOK_ASPHALT_COLOR = "#5c5c60";
 const LOOK_GROUND_COLOR = "#cbc5ba";
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Placing twenty cars sixty times a second is not worth forty vectors a frame. */
+const poseTangent = new THREE.Vector3();
+const poseAcross = new THREE.Vector3();
 
 /** Paint on the road: unlit as it always was, or lit so the look spike's shadows land on it. */
 /** What a vertex colour has to be for `color` to come out of a material painted `material`. */
@@ -805,15 +808,8 @@ export default function TrackMesh({
       heading = 0,
     ) => {
       const wrapped = ((s % 1) + 1) % 1;
-      const point = curve.getPointAt(wrapped);
-      const tangent = curve
-        .getTangentAt(wrapped)
-        .normalize()
-        .multiplyScalar(markers?.directionSign ?? 1);
-      const across = new THREE.Vector3()
-        .crossVectors(tangent, UP)
-        .normalize();
-      position.copy(point).addScaledVector(across, lateral);
+      const tangent = curve.getTangentAt(wrapped, poseTangent).multiplyScalar(markers?.directionSign ?? 1);
+      curve.getPointAt(wrapped, position).addScaledVector(poseAcross.crossVectors(tangent, UP).normalize(), lateral);
       quaternion.setFromAxisAngle(UP, Math.atan2(tangent.x, tangent.z) - heading);
     },
     [curve, markers?.directionSign],
