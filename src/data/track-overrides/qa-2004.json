@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "circuitId": "qa-2004",
+  "kerbs": "surveyed",
+  "kerbBlockM": 2.45,
+  "kerbPaint": {
+    "blocks": [
+      "#eceeef",
+      "#4b1a26"
+    ],
+    "wedgeM": 8.0
+  },
+  "points": [
+    {
+      "id": "kerb-l1",
+      "s": 0.06395,
+      "lengthM": 180,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-l2",
+      "s": 0.11808,
+      "lengthM": 92,
+      "kerbMinusM": 1.75
+    },
+    {
+      "id": "kerb-l3",
+      "s": 0.15383,
+      "lengthM": 136,
+      "kerbMinusM": 1.0
+    },
+    {
+      "id": "kerb-l4",
+      "s": 0.18428,
+      "lengthM": 45,
+      "kerbMinusM": 1.0
+    },
+    {
+      "id": "kerb-l5",
+      "s": 0.23261,
+      "lengthM": 312,
+      "kerbMinusM": 1.6
+    },
+    {
+      "id": "kerb-l6",
+      "s": 0.28674,
+      "lengthM": 76,
+      "kerbMinusM": 1.6
+    },
+    {
+      "id": "kerb-l7",
+      "s": 0.3212,
+      "lengthM": 102,
+      "kerbMinusM": 1.65
+    },
+    {
+      "id": "kerb-l8",
+      "s": 0.35866,
+      "lengthM": 86,
+      "kerbMinusM": 0.95
+    },
+    {
+      "id": "kerb-l9",
+      "s": 0.40731,
+      "lengthM": 98,
+      "kerbMinusM": 1.0
+    },
+    {
+      "id": "kerb-l10",
+      "s": 0.46969,
+      "lengthM": 186,
+      "kerbMinusM": 1.65
+    },
+    {
+      "id": "kerb-l11",
+      "s": 0.50903,
+      "lengthM": 102,
+      "kerbMinusM": 1.6
+    },
+    {
+      "id": "kerb-l12",
+      "s": 0.56703,
+      "lengthM": 392,
+      "kerbMinusM": 1.0
+    },
+    {
+      "id": "kerb-l13",
+      "s": 0.63213,
+      "lengthM": 98,
+      "kerbMinusM": 1.0
+    },
+    {
+      "id": "kerb-l14",
+      "s": 0.67267,
+      "lengthM": 82,
+      "kerbMinusM": 1.6
+    },
+    {
+      "id": "kerb-l15",
+      "s": 0.70727,
+      "lengthM": 123,
+      "kerbMinusM": 1.7
+    },
+    {
+      "id": "kerb-l16",
+      "s": 0.74749,
+      "lengthM": 130,
+      "kerbMinusM": 1.7
+    },
+    {
+      "id": "kerb-l17",
+      "s": 0.78615,
+      "lengthM": 82,
+      "kerbMinusM": 1.0
+    },
+    {
+      "id": "kerb-l18",
+      "s": 0.84908,
+      "lengthM": 107,
+      "kerbMinusM": 1.05
+    },
+    {
+      "id": "kerb-l19",
+      "s": 0.89893,
+      "lengthM": 154,
+      "kerbMinusM": 1.7
+    },
+    {
+      "id": "kerb-r1",
+      "s": 0.09725,
+      "lengthM": 170,
+      "kerbPlusM": 1.0
+    },
+    {
+      "id": "kerb-r2",
+      "s": 0.13692,
+      "lengthM": 37,
+      "kerbPlusM": 1.0
+    },
+    {
+      "id": "kerb-r3",
+      "s": 0.17281,
+      "lengthM": 58,
+      "kerbPlusM": 1.8
+    },
+    {
+      "id": "kerb-r4",
+      "s": 0.19608,
+      "lengthM": 76,
+      "kerbPlusM": 1.0
+    },
+    {
+      "id": "kerb-r5",
+      "s": 0.27163,
+      "lengthM": 98,
+      "kerbPlusM": 0.85
+    },
+    {
+      "id": "kerb-r6",
+      "s": 0.303,
+      "lengthM": 98,
+      "kerbPlusM": 0.85
+    },
+    {
+      "id": "kerb-r7",
+      "s": 0.34184,
+      "lengthM": 78,
+      "kerbPlusM": 0.9
+    },
+    {
+      "id": "kerb-r8",
+      "s": 0.37782,
+      "lengthM": 104,
+      "kerbPlusM": 1.6
+    },
+    {
+      "id": "kerb-r9",
+      "s": 0.43417,
+      "lengthM": 152,
+      "kerbPlusM": 0.8
+    },
+    {
+      "id": "kerb-r10",
+      "s": 0.49526,
+      "lengthM": 77,
+      "kerbPlusM": 0.9
+    },
+    {
+      "id": "kerb-r11",
+      "s": 0.55377,
+      "lengthM": 96,
+      "kerbPlusM": 1.55
+    },
+    {
+      "id": "kerb-r12",
+      "s": 0.65291,
+      "lengthM": 114,
+      "kerbPlusM": 0.9
+    },
+    {
+      "id": "kerb-r13",
+      "s": 0.68802,
+      "lengthM": 69,
+      "kerbPlusM": 0.85
+    },
+    {
+      "id": "kerb-r14",
+      "s": 0.72704,
+      "lengthM": 84,
+      "kerbPlusM": 0.95
+    },
+    {
+      "id": "kerb-r15",
+      "s": 0.76744,
+      "lengthM": 103,
+      "kerbPlusM": 1.0
+    },
+    {
+      "id": "kerb-r16",
+      "s": 0.80771,
+      "lengthM": 156,
+      "kerbPlusM": 1.7
+    },
+    {
+      "id": "kerb-r17",
+      "s": 0.87257,
+      "lengthM": 110,
+      "kerbPlusM": 1.0
+    }
+  ]
+}
