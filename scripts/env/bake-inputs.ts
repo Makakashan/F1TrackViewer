@@ -1,0 +1,212 @@
+/** What a bake starts from: every read from outside, and the ground both the bake and the audit stand on. */
+
+import { buildCorridor } from "./belts";
+import { buildHeightField, DEFAULT_TRACK_HALF_WIDTH_M, type HeightField } from "./heightfield";
+import { scenePlaneFor, type ScenePlane } from "./plane";
+import {
+  fetchBarrierWays,
+  fetchBuildingWays,
+  fetchStreetWays,
+  fetchGreenWays,
+  fetchBreaklineWays,
+  fetchShoreWays,
+  fetchCountryWays,
+  fetchSurfaceWays,
+  fetchStructureWays,
+  type BarrierWay,
+  type BreaklineWay,
+  type BuildingWay,
+  type StreetWay,
+  type GreenWay,
+  type ShoreWay,
+  type StructureWay,
+  type SurfaceWay,
+} from "./overpass";
+import { BARRIER_REACH_M } from "./barriers";
+import { beyondBox } from "./beyond";
+import { HOUSES_M } from "./outskirts";
+import { groundPaintFor } from "./ground-map";
+import { buildBreaklines } from "./breaklines";
+import { loadKitHouses, loadKitPaths, type KitModel } from "./kit";
+import {
+  fetchElevationRaster,
+  providerFor,
+  sampleRaster,
+  type Raster,
+  type RasterBBox,
+} from "./raster";
+import {
+  applyTerrainOverrides,
+  emptyOverrideStats,
+  loadOverrides,
+  pointInPolygon,
+  type CityOverrides,
+  type OverrideStats,
+} from "./overrides";
+import { buildTunnelMask, type TunnelMask } from "./tunnels";
+import { DEFAULT_PADDING_M, circuitBBox, loadCircuitCoords } from "./circuit";
+import { type VaultedRuns, vaultedRuns } from "./gallery";
+
+const REPO_ROOT = new URL("../..", import.meta.url).pathname;
+
+/**
+ * Everything the bake reads from outside. Nothing below fetches, so the same pipeline
+ * runs on a circuit and on a committed fixture.
+ */
+export interface BakeInputs {
+  circuitId: string;
+  /** Centreline in lon/lat, the closed loop as the circuit is drawn. */
+  coords: [number, number][];
+  /** The window baked. A circuit's is its own padded bbox; a fixture's is smaller. */
+  bbox: RasterBBox;
+  dtm: Raster;
+  /** Surface model, where a provider has one. Building heights come off it. */
+  mnh: Raster | null;
+  structures: StructureWay[];
+  shoreWays: ShoreWay[];
+  buildingWays: BuildingWay[];
+  greenWays: GreenWay[];
+  breaklineWays: BreaklineWay[];
+  /** The street network: what the town's ground is built to. */
+  streetWays: StreetWay[];
+  overrides: CityOverrides | null;
+  kitHouses: KitModel[];
+  /** Boat model paths, as the props pass wants them. */
+  kitBoats: string[];
+  /** Sand, car parks and other racing tarmac, for circuits whose ground is painted. */
+  surfaceWays: SurfaceWay[];
+  /** Roads and airfields for kilometres round, for the same circuits. */
+  countryWays: StreetWay[];
+  /** The town's houses past the block, for the same circuits. */
+  countryHouses: BuildingWay[];
+  /** Walls, rails and fences as mapped, near the lap. */
+  barrierWays: BarrierWay[];
+  /** Kit trees, planted at the survey's own tree nodes. */
+  kitTrees: string[];
+}
+
+/** The reads, all of them, in one place. */
+export async function loadBakeInputs(circuitId: string, refresh = false): Promise<BakeInputs> {
+  const coords = await loadCircuitCoords(circuitId);
+  const bbox = circuitBBox(coords);
+  const dtm = await fetchElevationRaster({ kind: "dtm", bbox, refresh });
+  // Use a surface model only if the raster came back with data; providers claim boxes
+  // they hold nothing for.
+  const surface = providerFor(bbox)?.layerFor("mnh")
+    ? await fetchElevationRaster({ kind: "mnh", bbox, refresh })
+    : null;
+
+  const paint = groundPaintFor(circuitId);
+
+  return {
+    circuitId,
+    coords,
+    bbox,
+    dtm,
+    mnh: surface && surface.header.validCount > 0 ? surface : null,
+    structures: await fetchStructureWays(circuitId, bbox, refresh),
+    shoreWays: await fetchShoreWays(circuitId, bbox, refresh),
+    buildingWays: await fetchBuildingWays(circuitId, bbox, refresh),
+    greenWays: await fetchGreenWays(circuitId, bbox, refresh),
+    breaklineWays: await fetchBreaklineWays(circuitId, bbox, refresh),
+    streetWays: await fetchStreetWays(circuitId, bbox, refresh),
+    surfaceWays: paint ? await fetchSurfaceWays(circuitId, bbox, refresh) : [],
+    countryWays: paint ? await fetchCountryWays(circuitId, beyondBox(scenePlaneFor(coords)), refresh) : [],
+    countryHouses: paint ? await fetchBuildingWays(`${circuitId}-country`, circuitBBox(coords, DEFAULT_PADDING_M + HOUSES_M), refresh) : [],
+    barrierWays: await fetchBarrierWays(circuitId, circuitBBox(coords, BARRIER_REACH_M), refresh),
+    overrides: await loadOverrides(circuitId),
+    // Kit house packs, switched off: a stretched model reads as a different city. The
+    // list is the switch.
+    kitHouses: await loadKitHouses(REPO_ROOT, []),
+    kitTrees: paint
+      ? paint.trees
+      : await loadKitPaths(REPO_ROOT, "assets/models/kenney-city-suburban", ["tree-"]),
+    // Switched off for the same reason: a kit's painted speedboat among the
+    // harbour's white yachts was a toy in somebody else's colours. The short
+    // berths take the parametric yacht at their own length instead.
+    kitBoats: await loadKitPaths(REPO_ROOT, "assets/models/kenney-watercraft", []),
+  };
+}
+
+/**
+ * Everything the bake and the audit both need, built once from one recipe so they
+ * cannot disagree.
+ */
+export interface CircuitGround {
+  circuitId: string;
+  overrides: CityOverrides | null;
+  overrideStats: OverrideStats;
+  coords: [number, number][];
+  bbox: ReturnType<typeof circuitBBox>;
+  plane: ScenePlane;
+  field: HeightField;
+  /** The ground before cuttings were burned in. The tunnel's roof is measured against this. */
+  hill: HeightField;
+  corridor: ReturnType<typeof buildCorridor>;
+  tunnels: TunnelMask;
+  vaults: VaultedRuns;
+}
+
+export function buildCircuitGround(inputs: BakeInputs): CircuitGround {
+  const { circuitId, coords, bbox, dtm, structures, overrides } = inputs;
+  const plane = scenePlaneFor(coords);
+  // The surveyed lines, indexed on the raster so the burn can stop at them.
+  const lines = buildBreaklines(dtm.header, inputs.breaklineWays, inputs.shoreWays);
+  const overrideStats = emptyOverrideStats();
+
+  const found = buildTunnelMask(coords, structures, plane, {
+    ignoreWays: overrides?.tunnels?.ignoreWays,
+    groundAt: (lon, lat) => sampleRaster(dtm, lon, lat),
+  });
+  overrideStats.ignoredTunnelWays = overrides?.tunnels?.ignoreWays?.length ?? 0;
+
+  const tunnelMasks = (overrides?.masks ?? []).filter((mask) => mask.kind === "tunnel");
+  overrideStats.tunnelMasks = tunnelMasks.length;
+  const tunnels: TunnelMask = tunnelMasks.length
+    ? {
+        ...found,
+        buried: (lon, lat) =>
+          found.buried(lon, lat) ||
+          tunnelMasks.some((mask) => pointInPolygon(lon, lat, mask.polygon)),
+      }
+    : found;
+
+  // Two passes: the first keeps the whole tagged tunnel unburned to measure the hill,
+  // the second burns in the approaches as cuttings.
+  const survey = buildHeightField({
+    dtm,
+    track: {
+      coords,
+      halfWidthM: DEFAULT_TRACK_HALF_WIDTH_M,
+      buried: tunnels.buried,
+    },
+  });
+  const vaults = vaultedRuns(survey, plane, tunnels, overrides?.tunnels?.gallery);
+  const field = buildHeightField({
+    dtm,
+    track: {
+      coords,
+      halfWidthM: DEFAULT_TRACK_HALF_WIDTH_M,
+      buried: tunnels.buried,
+      vaulted: vaults.covers,
+      walls: lines.crossesLonLat,
+    },
+  });
+  // Applied after the burn-in: a hand-set height is the last word, over both
+  // the raster and the road.
+  applyTerrainOverrides(field, overrides, plane, overrideStats);
+
+  return {
+    circuitId,
+    overrides,
+    overrideStats,
+    coords,
+    bbox,
+    plane,
+    field,
+    hill: survey,
+    corridor: buildCorridor(coords, plane),
+    tunnels,
+    vaults,
+  };
+}

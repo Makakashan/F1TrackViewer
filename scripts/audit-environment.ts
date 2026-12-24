@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import type { BuildingsFile, WaterFile } from "../src/lib/env/environment-types";
-import { buildCircuitGround, loadBakeInputs } from "./env/bake";
+import { buildCircuitGround, loadBakeInputs } from "./env/bake-inputs";
 import { galleryHollow } from "./env/gallery";
 import { fromOverpass } from "./env/buildings";
 import {

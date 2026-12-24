@@ -18,7 +18,8 @@ import {
   SEAM_TOLERANCE_M,
   type Standing,
 } from "../audit-environment";
-import { bakeFrom, buildCircuitGround } from "./bake";
+import { bakeFrom } from "./bake";
+import { buildCircuitGround } from "./bake-inputs";
 import { buildGroundIndex, readBakedCircuit } from "./baked-scene";
 import { BELT_BUDGET, BELT_ORDER } from "./belts";
 import { buildBreaklines } from "./breaklines";
