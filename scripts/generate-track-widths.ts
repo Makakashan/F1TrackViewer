@@ -42,7 +42,7 @@ const CIRCUIT_TO_TUMFTM: Record<string, string> = {
 };
 
 /** Circuits measured by hand: the widths lie beside the centreline they were read along. */
-const SURVEYED = ["mc-1929", "gb-1948"];
+const SURVEYED = ["mc-1929", "gb-1948", "qa-2004"];
 const FIXES_DIR = join(process.cwd(), "scripts", "centreline-fixes");
 
 const args = process.argv.slice(2);
