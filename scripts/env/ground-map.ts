@@ -194,6 +194,8 @@ type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & 
   trees?: [lon: number, lat: number, crownM: number][];
   /** Pictures and letters on the run-off, each laid over the ones before it. */
   art: { color: string; rings: Rings }[];
+  /** `paint` is the outline of all the art, and cuts it out as sharp as the asphalt. */
+  isArtCut?: true;
 };
 
 async function loadSurvey(circuitId: string): Promise<GroundSurvey> {
@@ -287,12 +289,13 @@ export async function bakeGroundMap(
       rings
         .map((ring) => `M${ring.map((p) => `${((p.x - x.from) / ART_TEXEL_M).toFixed(2)},${((p.z - z.from) / ART_TEXEL_M).toFixed(2)}`).join("L")}Z`)
         .join("");
-    const shapes = art
-      .map(({ color, rings }) => `<path fill="${color}" fill-rule="evenodd" d="${path(rings)}"/>`)
-      .join("");
+    const drawn = art.map(({ color, rings }) => ({ color, d: path(rings) }));
+    // Colour runs over the outline that cuts it, or a rim of the ground's shows.
+    const rims = survey.isArtCut ? drawn.map(({ color, d }) => `<path fill="none" stroke="${color}" stroke-width="8" d="${d}"/>`) : [];
+    const shapes = [...rims, ...drawn.map(({ color, d }) => `<path fill="${color}" fill-rule="evenodd" d="${d}"/>`)].join("");
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${x.pixels}" height="${z.pixels}"><rect width="100%" height="100%" fill="${paint.concrete}"/>${shapes}</svg>`;
     await sharp(Buffer.from(svg), { unlimited: true }).removeAlpha().webp({ quality: 90 }).toFile(join(outDir, file));
-    return { file, minX: x.from, minZ: z.from, widthM: x.pixels * ART_TEXEL_M, depthM: z.pixels * ART_TEXEL_M };
+    return { file, minX: x.from, minZ: z.from, widthM: x.pixels * ART_TEXEL_M, depthM: z.pixels * ART_TEXEL_M, isCut: survey.isArtCut };
   };
 
   // Race weekends park on meadows, and the map calls those car parks too.

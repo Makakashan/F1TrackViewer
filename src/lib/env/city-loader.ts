@@ -92,7 +92,15 @@ export interface GroundMap {
   /** One kind to a colour channel, painted in this order. */
   layers: [GroundLayer, GroundLayer];
   /** What is painted on the light ground beside the lap, in colour, over this much of the scene. Without it that ground is plain. */
-  art?: { file: string; minX: number; minZ: number; widthM: number; depthM: number };
+  art?: {
+    file: string;
+    minX: number;
+    minZ: number;
+    widthM: number;
+    depthM: number;
+    /** The fine layer's paint cuts its outline; else it lies over all of the light ground. */
+    isCut?: true;
+  };
 }
 
 export interface CityManifest {

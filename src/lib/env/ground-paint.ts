@@ -43,10 +43,14 @@ vec3 upper = (texture2D(upperMap, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
 lower = smoothstep(-pixel, pixel, lower);
 upper = smoothstep(-pixel, pixel, upper);
 #ifdef HAS_ART
-vec3 light = texture2D(artMap, (onGround - artFrom) / artSize).rgb;
-vec3 painted = light;
+vec3 painted = texture2D(artMap, (onGround - artFrom) / artSize).rgb;
+#endif
+#if defined(HAS_ART) && !defined(IS_ART_CUT)
+vec3 light = painted;
 #else
 vec3 light = lowerColors[1];
+#endif
+#ifndef HAS_ART
 vec3 painted = upperColors[0];
 #endif
 #ifdef HAS_FIELDS
@@ -79,7 +83,7 @@ export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap
   const { art, beyond } = map;
   const { layers, fields } = textures;
   if (textures.art) textures.art.colorSpace = THREE.SRGBColorSpace;
-  material.defines = { ...material.defines, ...(art && { HAS_ART: "" }), ...(fields && { HAS_FIELDS: "" }) };
+  material.defines = { ...material.defines, ...(art && { HAS_ART: "" }), ...(art?.isCut && { IS_ART_CUT: "" }), ...(fields && { HAS_FIELDS: "" }) };
   material.map = layers[0];
   material.onBeforeCompile = (shader) => {
     shader.uniforms.upperMap = { value: layers[1] };
