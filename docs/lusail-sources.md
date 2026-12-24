@@ -19,7 +19,9 @@ Photographs and Esri's imagery were looked at and measured, never baked.
 
 ## Ground
 
-- Run-off, its paint and the property as far as its fence: the September picture. The mosaics are sorted by
+- Past the barriers: OSM's sand, lawns, car parks and roads, read December 2026, and the September picture between
+  them. Bays lie either side of the aisles OSM has. Roofs are that picture's colours; the walls are a guess.
+- Run-off and its paint: the September picture. The mosaics are sorted by
   colour, the strips beside the road and the letters are drawn by hand. The race director's notes for 2025
   say the gravel beds have been painted
   (https://www.fia.com/system/files/decision-document/2025_qatar_grand_prix_-_race_directors_event_notes_.pdf).
