@@ -267,7 +267,7 @@ export const PIT_LANES: Record<string, PitLane> = {
       color: "#3a3d42",
       banner: { on: "truss", text: "QATAR AIRWAYS BRITISH GRAND PRIX", cloth: "#1c1d21", ink: "#f4f4f2" },
     },
-    grid: { poleSide: -1, boxes: 31, setbackM: 0.8 },
+    grid: { poleSide: -1, boxes: 31, setbackM: 2.7 },
   },
   // Metres off satellite imagery of 24 September 2025. The garages and the gantry are off the FIA's red zone plan:
   // fia.com, 2024 Qatar Grand Prix, Event Notes, "Circuit Map, Pit Lane and Red Zone".
