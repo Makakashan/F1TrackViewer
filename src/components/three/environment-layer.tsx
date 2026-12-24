@@ -8,7 +8,6 @@ import type {
   RoadLine,
   EnvironmentManifest,
 } from "@/lib/env/environment-types";
-import { DIORAMA_COLORS } from "@/lib/env/diorama-palette";
 import { densifyCoords, xzToLonLat } from "@/lib/geo-utils";
 import { buildTerrainSampler, type TerrainSampler } from "@/lib/env/terrain-sampler";
 

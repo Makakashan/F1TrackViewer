@@ -12,7 +12,6 @@ import {
   checkRelief,
   checkSeams,
   checkStanding,
-  FLOATING_LIMIT_M,
   RELIEF_KINK_M,
   RELIEF_SLOPE_DEG,
   RELIEF_STEP_KEPT,

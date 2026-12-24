@@ -101,7 +101,7 @@ export function buildKerbGeometry(
 
   const profile = sampleCurvature(curve, n);
   if (!profile) return null;
-  const { tangents, curvature } = profile;
+  const { curvature } = profile;
 
   // side = tangent × up, so the inner edge lies at sign(curvature) * halfWidth.
   const cornerSide = resolveCornerSides(

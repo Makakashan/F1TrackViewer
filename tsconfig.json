@@ -11,6 +11,7 @@
     "strict": true,
     "noEmit": true,
     "noImplicitAny": false,
+    "noUnusedLocals": true,
     "esModuleInterop": true,
     "module": "esnext",
     "moduleResolution": "bundler",

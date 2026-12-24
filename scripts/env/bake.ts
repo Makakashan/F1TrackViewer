@@ -124,9 +124,6 @@ const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 
 const OUTPUT_ROOT = join(REPO_ROOT, "public", "environments");
 
-/** Clear of the ground the track was burned into, just enough to beat depth precision. */
-const TRACK_RAISE_M = 0.05;
-
 /**
  * Wider than the corridor: a tree's canopy reaches past its trunk, and Monaco's
  * street trees are mapped right at the kerb.

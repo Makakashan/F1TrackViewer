@@ -122,17 +122,6 @@ function dapple(x: number, z: number): number {
   return 0.86 + (((hash >>> 8) % 1000) / 1000) * 0.28;
 }
 
-function ringArea(ring: { x: number; z: number }[], signed = false): number {
-  let sum = 0;
-  for (let i = 0; i < ring.length; i++) {
-    const a = ring[i];
-    const b = ring[(i + 1) % ring.length];
-    sum += a.x * b.z - b.x * a.z;
-  }
-  return signed ? sum / 2 : Math.abs(sum) / 2;
-}
-
-// build
 /** How tall a kit tree is planted. Monaco's street planting is a small tree. */
 const TREE_HEIGHT_M = 7;
 /** Spacing along a surveyed tree row, which OSM gives as a line and not as trees. */

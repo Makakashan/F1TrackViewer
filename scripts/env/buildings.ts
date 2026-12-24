@@ -7,7 +7,6 @@ import { addFlatQuad, addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { BuildingColors } from "./city-colors";
 import type { ScenePlane } from "./plane";
 import type { BuildingWay } from "./overpass";
-import type { Ground } from "./ground";
 import type { KitResult } from "./kit";
 import type { PierDeck } from "./piers";
 import { baysAlong, dressWall, type Facade, facadeFor } from "./facades";

@@ -176,7 +176,6 @@ export function buildTrackApronGeometry(
   if (n < 8) return null;
 
   const up = new THREE.Vector3(0, 1, 0);
-  const point = new THREE.Vector3();
   const side = new THREE.Vector3();
 
   const positions: number[] = [];
