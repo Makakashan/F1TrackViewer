@@ -12,8 +12,9 @@ import { BAKED_MESH_COLORS, WATER_ROUGHNESS, type BakedMeshKind } from "@/lib/en
 import { paintFacades } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
-import { buildOutskirts, paintOutskirts, paintShoals } from "@/lib/env/outskirts";
+import { buildOutskirts, paintOutskirts } from "@/lib/env/outskirts";
 import { buildTrees, standTrees } from "@/lib/env/trees";
+import { paintSea } from "@/lib/env/water";
 import {
   beyondUrls,
   CITY_BELT_ORDER,
@@ -280,10 +281,10 @@ export default function CityLayer({
             meetLight = openHorizon(gltf.scene, manifest.ground, manifest.ground.beyond, beyond) ?? meetLight;
           }
           if (manifest.ground?.beyond && manifest.ground.daylight && beyond) {
-            const { beyond: around, daylight } = manifest.ground;
+            const { beyond: around, daylight, sky } = manifest.ground;
             const { nearPaint } = beyond;
             gltf.scene.traverse((node) => {
-              if (node instanceof THREE.Mesh && node.name === "water") paintShoals(node.material, around.outskirts, nearPaint, daylight.shoal);
+              if (node instanceof THREE.Mesh && node.name === "water") paintSea(node.material, around.outskirts, nearPaint, daylight, sky.light);
             });
           }
           gltf.scene.traverse((node) => {

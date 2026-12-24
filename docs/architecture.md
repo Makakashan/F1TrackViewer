@@ -299,6 +299,26 @@ make them; drives and the lanes of car parks are left out. OSM's houses stand on
 draw calls, ten triangles a house, 5,200 houses round Monaco. Few of them are tagged with a height;
 the rest get one by their size, and their colours are the palette's, not a survey's.
 
+Where the block has surveyed trees, `outskirts-trees.bin` goes on with scattered ones: as thick at the
+rim as inside it, on what the satellite calls green, in clumps, thinning to none at 750 m. A wood
+that ended with the block drew its outline. The file has their heights over the ground and the viewer
+stands them on it. Monaco has 3,700, 20 triangles each in one draw call.
+
+A place with `daylight` has a moving sea (`src/lib/env/water.ts`): one tile of waves, drawn once
+and laid three times at angles of its own, so its mipmaps flatten the far water instead of letting
+it glitter. A plain repeat is a comb drawn over the bay from high up, so each sheet is laid in
+patches that take their waves from different places on the tile, and noise that never repeats
+darkens the sea with depth and roughens it with gusts. None of it is drawn out along the wind:
+from above that makes stripes, and what a satellite sees is an even blue with the waves for its
+grain. The blue channel of the country's ground map says where it differs: over the middle the bed
+is shallow, under it land shuts the water in on most sides, which makes a harbour dark and still.
+A boat's wake is a strip along the whole of its way on which the shader finds how far ahead the
+boat is, so it bends as the way did. `src/data/traffic.ts` is what is under way there, boats,
+helicopters and gulls, on closed lines by one clock (`sea-traffic.tsx`), which also asks for the
+frames, thirty a second. In the performance quality, which phones get by default, and where the
+system asks for less motion, nobody asks and it moves only while the camera does. On an RX 6900 XT
+at 1500 by 900 the sea takes about 0.4 ms of a frame and the rest under 0.1.
+
 The scene's blue and red rim lights are replaced there by one pale fill: on sand and asphalt
 that have colours of their own they read as a pink cast. The hemisphere light's lower half is the
 pale ground's own bounce (`PAINTED_BOUNCE`), or every wall turned from the sun is black, and the

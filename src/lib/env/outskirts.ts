@@ -83,27 +83,6 @@ export function paintOutskirts(
   };
 }
 
-/** The sea pales over its shoals, inside the block and past it. */
-export function paintShoals(material: THREE.MeshStandardMaterial, { minX, minZ, widthM, depthM }: Outskirts, paint: THREE.Texture, color: string) {
-  material.onBeforeCompile = (shader) => {
-    shader.uniforms.shoalMap = { value: paint };
-    shader.uniforms.shoalFrom = { value: new THREE.Vector2(minX, minZ) };
-    shader.uniforms.shoalSize = { value: new THREE.Vector2(widthM, depthM) };
-    shader.uniforms.shoalColor = { value: new THREE.Color(color) };
-    shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vInScene;")
-      .replace("#include <begin_vertex>", "#include <begin_vertex>\nvInScene = (modelMatrix * vec4(position, 1.0)).xz;");
-    shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nvarying vec2 vInScene;\nuniform sampler2D shoalMap;\nuniform vec2 shoalFrom;\nuniform vec2 shoalSize;\nuniform vec3 shoalColor;")
-      .replace("#include <color_fragment>", `#include <color_fragment>
-vec2 inMap = (vInScene - shoalFrom) / shoalSize;
-vec2 toEdge = min(inMap, 1.0 - inMap) * shoalSize;
-float shoal = texture2D(shoalMap, vec2(inMap.x, 1.0 - inMap.y)).b * smoothstep(0.0, ${GIVE_WAY_M.toFixed(1)}, min(toEdge.x, toEdge.y));
-diffuseColor.rgb = mix(diffuseColor.rgb, shoalColor, shoal);`);
-  };
-  material.needsUpdate = true;
-}
-
 /** The houses, as two meshes: their walls, and their roofs in another colour. */
 export function buildOutskirts(
   houses: Int16Array,
