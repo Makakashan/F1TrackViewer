@@ -40,6 +40,7 @@ const GARDENS = { from: 0.03, quarryM: 50 };
  * Over a shallow bed the water sends back more green than red, by this many levels of 255 from the
  * open sea to a beach. Off rocks the shoal is narrower than the satellite's pixel, and is drawn this
  * wide. Past `beachM` what is pale is a yacht at anchor. A harbour is dredged and has none: water is open within reach of some that lies `offM` out.
+ * Nor has a mole, land no further than `moleM` from the water on any side: it stands in the deep.
  */
 const SHOAL = { deep: 19, beach: 42, beachM: 260, rocksM: 32, atRocks: 0.7, offM: 200, reachM: 260, moleM: 18 };
 /** Water lies calm where land stands within `reachM` on most sides of it: from this share of them on, and wholly so at that. */
@@ -103,6 +104,28 @@ function distanceFrom(at: (i: number) => boolean, width: number, height: number)
   return away;
 }
 
+/** How calm each texel of water lies between the land round it, 0 to 1. */
+export function shelterOf(wet: Uint8Array, width: number, height: number, reach: number): Float32Array {
+  const rays = Array.from({ length: SHELTER.rays }, (_, k) => {
+    const angle = (k / SHELTER.rays) * 2 * Math.PI;
+    return [Math.cos(angle), Math.sin(angle)];
+  });
+  const nearLand = distanceFrom((i) => !wet[i], width, height);
+  return Float32Array.from(wet, (isWet, i) => {
+    if (!isWet || nearLand[i] > reach) return 0;
+    const [col, row] = [i % width, Math.floor(i / width)];
+    const closed = rays.filter(([right, down]) => {
+      for (let step = 1; step <= reach; step++) {
+        const [c, r] = [Math.round(col + right * step), Math.round(row + down * step)];
+        if (c < 0 || r < 0 || c >= width || r >= height) return false;
+        if (!wet[r * width + c]) return true;
+      }
+      return false;
+    }).length;
+    return Math.min(1, Math.max(0, (closed / rays.length - SHELTER.from) / (SHELTER.whole - SHELTER.from)));
+  });
+}
+
 export async function bakeOutskirts(
   outDir: string,
   plane: ScenePlane,
@@ -158,8 +181,8 @@ export async function bakeOutskirts(
   const green = await coverField((i) => greens.includes(cover[i]) || isGarden(i), SMOOTH.green);
   const sea = await coverField((i) => isSea(cover[i]), SMOOTH.sea);
 
-  /** How shallow the sea is at each texel, of 255. */
-  const shoalsOf = ({ seenAt, isBlockWet }: Shoals): Promise<Buffer> => {
+  /** The sea at each texel: over the middle of 255 how shallow it is, under it how calm. */
+  const bedOf = async ({ seenAt, isBlockWet }: Shoals): Promise<Uint8Array> => {
     const texelM = widthM / width;
     const place = (i: number) => [minX + ((i % width) + 0.5) * texelM, minZ + (Math.floor(i / width) + 0.5) * texelM];
     const wet = Uint8Array.from(sea, (metres, i) => {
@@ -169,6 +192,8 @@ export async function bakeOutskirts(
     });
     const offShore = distanceFrom((i) => !wet[i], width, height);
     const offOpen = distanceFrom((i) => offShore[i] * texelM > SHOAL.offM, width, height);
+    const inLand = distanceFrom((i) => !!wet[i], width, height);
+    const offMainland = distanceFrom((i) => inLand[i] * texelM > SHOAL.moleM, width, height);
     const shares = Buffer.alloc(width * height);
     for (let i = 0; i < shares.length; i++) {
       if (offOpen[i] * texelM > SHOAL.reachM) continue;
@@ -176,10 +201,14 @@ export async function bakeOutskirts(
       const [red, light] = seenAt(plane.lon(x), plane.lat(z));
       const outM = offShore[i] * texelM;
       const beach = ((light - red - SHOAL.deep) / (SHOAL.beach - SHOAL.deep)) * Math.max(0, Math.min(1, 2 - (2 * outM) / SHOAL.beachM));
-      const rocks = SHOAL.atRocks * (1 - outM / SHOAL.rocksM);
+      const rocks = SHOAL.atRocks * (1 - Math.max(outM, offMainland[i] * texelM - SHOAL.moleM) / SHOAL.rocksM);
       shares[i] = 255 * Math.min(1, Math.max(0, beach, rocks));
     }
-    return sharp(shares, { raw: { width, height, channels: 1 } }).blur(1.6).extractChannel(0).raw().toBuffer();
+    const blurred = (values: Uint8Array) => sharp(values, { raw: { width, height, channels: 1 } }).blur(1.6).extractChannel(0).raw().toBuffer();
+    const calm = shelterOf(wet, width, height, Math.round(SHELTER.reachM / texelM));
+    // Weighed by the water alone, or the land's nought ruffles the harbour along every quay.
+    const [shallow, still, water] = await Promise.all([shares, Uint8Array.from(calm, (share) => share * 255), wet.map((isWet) => isWet * 255)].map(blurred));
+    return Uint8Array.from(shallow, (share, i) => 127.5 + share / 2 - (water[i] && 127.5 * Math.min(1, still[i] / water[i]) * Math.max(0, 1 - share / 85)));
   };
 
   const [roadCols, roadRows] = sized(ROADS_PX);
@@ -196,8 +225,8 @@ export async function bakeOutskirts(
   const save = (file: string, raw: { width: number; height: number; channels: 1 | 3 }, pixels: Uint8Array) =>
     sharp(pixels, { raw }).webp({ lossless: true }).toFile(join(outDir, file));
   const ground = new Uint8Array(width * height * 3);
-  const shallow = shoals && (await shoalsOf(shoals));
-  for (let i = 0; i < width * height; i++) ground.set([texel(green[i]), texel(-sea[i]), shallow?.[i] ?? 0], i * 3);
+  const bed = shoals && (await bedOf(shoals));
+  for (let i = 0; i < width * height; i++) ground.set([texel(green[i]), texel(-sea[i]), bed?.[i] ?? 0], i * 3);
   await save("outskirts.webp", { width, height, channels: 3 }, ground);
   const drawn = Uint8Array.from(tarmac.values, (metres, i) => texel(Math.max(metres, paved.values[i])));
   await save("outskirts-roads.webp", { width: roadCols, height: roadRows, channels: 1 }, drawn);

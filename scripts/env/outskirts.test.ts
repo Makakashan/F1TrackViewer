@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { boxHouses, HOUSES_M } from "./outskirts";
+import { boxHouses, HOUSES_M, scatterTrees, shelterOf } from "./outskirts";
 import type { BuildingWay } from "./overpass";
 import type { ScenePlane } from "./plane";
 
@@ -32,4 +32,38 @@ describe("houses past the block", () => {
     // One across the rim is not in the block, so it is here.
     expect(boxes([house(95, 0, SQUARE)])).toHaveLength(7);
   });
+});
+
+describe("trees past the block", () => {
+  const past = ({ x, z }: { x: number; z: number }) => Math.max(Math.abs(x), Math.abs(z)) - 100;
+  const trees = scatterTrees(BLOCK, new Int16Array(), () => 1);
+
+  test("they start at its edge and thin out", () => {
+    expect(Math.min(...trees.map(past))).toBeGreaterThan(0);
+    const per = (from: number, to: number) =>
+      trees.filter((tree) => past(tree) > from && past(tree) <= to).length / ((100 + to) ** 2 - (100 + from) ** 2);
+    expect(per(0, 200)).toBeGreaterThan(2 * per(400, 600));
+  });
+
+  test("none stands in a house or where nothing grows", () => {
+    const [x, z] = [300, 0];
+    const house = Int16Array.from([x * 2, z * 2, 2000, 1000, 100, 0, 0]);
+    const inside = (tree: { x: number; z: number }) => Math.abs(tree.x - x) < 100 && Math.abs(tree.z - z) < 50;
+    expect(trees.some(inside)).toBe(true);
+    expect(scatterTrees(BLOCK, house, () => 1).some(inside)).toBe(false);
+    expect(scatterTrees(BLOCK, new Int16Array(), () => 0)).toHaveLength(0);
+  });
+});
+
+test("water is calm between quays and not off an open shore", () => {
+  // Land down the left with a basin in it, open to the sea through a gap.
+  const [width, height] = [60, 40];
+  const isWet = (col: number, row: number) => col >= 30 || (col >= 10 && row >= 12 && row < 28 && !(col === 29 && (row < 18 || row > 21)));
+  const wet = Uint8Array.from({ length: width * height }, (_, i) => Number(isWet(i % width, Math.floor(i / width))));
+  const calm = shelterOf(wet, width, height, 25);
+  const at = (col: number, row: number) => calm[row * width + col];
+  expect(at(16, 20)).toBeGreaterThan(0.9);
+  expect(at(34, 20)).toBe(0);
+  expect(at(58, 20)).toBe(0);
+  expect(at(2, 2)).toBe(0);
 });
