@@ -2090,13 +2090,6 @@
         ]
       }
     ],
-    "art": {
-      "file": "ground-art.webp",
-      "minX": -362.86033612630706,
-      "minZ": -191.8009020002391,
-      "widthM": 468,
-      "depthM": 661.8
-    },
     "trees": "trees.bin",
     "beyond": {
       "heights": "beyond.bin",
