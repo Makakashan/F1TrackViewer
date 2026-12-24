@@ -93,6 +93,53 @@ test("a slab and a sea wall reach from under the sea to their height over it, no
   }
 });
 
+test("a sea wall's face stands clear of its line, and closes round a corner", () => {
+  // Out along x with the sea to the north, then round the corner to the south.
+  const wall: Landmark = { kind: "sea-wall", line: [[0, 0], [30, 0], [30, 30]], heightM: 3, plain: true };
+  const { positions } = buildLandmarks([wall], plane, () => GROUND);
+  const xs = positions.filter((_, i) => i % 3 === 0);
+  const zs = positions.filter((_, i) => i % 3 === 2);
+  const corner = positions.some((_, i) => i % 3 === 0 && Math.hypot(positions[i] - plane.x(30) - 1.5, positions[i + 2] - plane.z(0) + 1.5) < 0.01);
+  expect(Math.min(...zs)).toBeCloseTo(plane.z(0) - 1.5, 1);
+  expect(Math.max(...xs)).toBeCloseTo(plane.x(30) + 1.5, 1);
+  expect(corner).toBe(true);
+});
+
+test("a slab's corners stand at their own heights, whichever way it is walked", () => {
+  const tops = [3, 4, 5, 6];
+  for (const [ring, topM] of [[outline, tops], [[...outline].reverse(), [...tops].reverse()]] as const) {
+    const { positions } = buildLandmarks([{ kind: "slab", outline: [...ring], topM: [...topM], footM: 1 }], plane, () => GROUND);
+    ring.forEach(([lon, lat], i) => {
+      const [x, z] = [plane.x(lon), plane.z(lat)];
+      const over = positions.filter((_, k) => k % 3 === 1 && Math.hypot(positions[k - 1] - x, positions[k + 1] - z) < 1e-3);
+      expect([Math.min(...over), Math.max(...over)]).toEqual([1, topM[i]]);
+    });
+  }
+});
+
+test("boulders lie along their shore, from above the water to under it, the same on every bake", () => {
+  const rocks: Landmark = { kind: "riprap", line: [[0, 0], [30, 0], [60, 0]], widthM: 5, topM: 1.2 };
+  const { positions } = buildLandmarks([rocks], plane, () => GROUND);
+  const axis = (k: number) => positions.filter((_, i) => i % 3 === k);
+  expect(Math.min(...axis(1))).toBeLessThan(0);
+  expect(Math.max(...axis(1))).toBeLessThan(2);
+  expect(Math.min(...axis(0))).toBeGreaterThan(-2);
+  expect(Math.max(...axis(0))).toBeLessThan(62);
+  // The high ones are ashore: the sea is on the left, at negative z.
+  const high = axis(2).filter((_, i) => axis(1)[i] > 0.9);
+  expect(high.reduce((sum, z) => sum + z, 0) / high.length).toBeGreaterThan(0);
+  expect(buildLandmarks([rocks], plane, () => GROUND).positions).toEqual(positions);
+});
+
+test("a slab that hangs is seen from under, and one that stands is not", () => {
+  const undersides = (hangs: boolean) => {
+    const { positions, normals } = buildLandmarks([{ kind: "slab", outline, topM: 9, footM: 7, hangs }], plane, () => GROUND);
+    return normals.flatMap((value, i) => (i % 3 === 1 && value < -0.9 ? [positions[i]] : []));
+  };
+  expect(undersides(false)).toEqual([]);
+  expect(new Set(undersides(true))).toEqual(new Set([7]));
+});
+
 test("every face of a slab looks the way its corners are wound", () => {
   for (const ring of [outline, [...outline].reverse()]) {
     const { positions, normals, indices } = buildLandmarks([{ kind: "slab", outline: ring, topM: 3 }], plane, () => GROUND);

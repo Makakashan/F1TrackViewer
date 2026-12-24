@@ -545,22 +545,26 @@ function parasol(b: Builder, x: number, z: number, base: number, color: string) 
 const SEA_WALL = { footM: -1.5, thickM: 1.6, standM: 0.7, ribEveryM: 3.2, ribM: 0.9, ribOutM: 0.8, capM: 1 };
 
 function seaWall(b: Builder, line: Vector2[], height: number, plain = false) {
-  const { footM, thickM, ribEveryM, ribM, ribOutM, capM } = SEA_WALL;
+  const { footM, thickM, standM, ribEveryM, ribM, ribOutM, capM } = SEA_WALL;
+  const ways = line.slice(1).map((to, i) => to.clone().sub(line[i]).normalize());
+  // Where the line turns from the sea its lengths part on the outside, and each runs on to close the corner.
+  const past = (i: number) => Math.max(0.4, i > 0 && i < ways.length ? (standM + ribOutM) * Math.tan(ways[i - 1].angleTo(ways[i]) / 2) * Math.sign(ways[i - 1].cross(ways[i])) : 0);
   for (let i = 1; i < line.length; i++) {
     const [from, to] = [line[i - 1], line[i]];
     const length = from.distanceTo(to);
-    const along = to.clone().sub(from).divideScalar(length);
+    const along = ways[i - 1];
     const f: Frame = {
       at: (u, v, y) => [from.x + along.x * u - along.y * v, y, from.y + along.y * u + along.x * v],
       along: [along.x, 0, along.y],
       back: [-along.y, 0, along.x],
     };
-    b.box(f, [-0.4, length + 0.4], [0, thickM], [footM, height], CONCRETE_SHADE);
-    b.box(f, [-0.4, length + 0.4], [-ribOutM, thickM], [height - capM, height + 0.01], CONCRETE);
+    const run: [number, number] = [-past(i - 1), length + past(i)];
+    b.box(f, run, [-standM, thickM], [footM, height - capM], CONCRETE_SHADE);
+    b.box(f, run, [-standM - ribOutM, thickM], [height - capM, height], CONCRETE);
     const ribs = plain ? 0 : Math.max(1, Math.round(length / ribEveryM));
     for (let k = 0; k < ribs; k++) {
       const u = ((k + 0.5) / ribs) * length;
-      b.box(f, [u - ribM / 2, u + ribM / 2], [-ribOutM, 0], [footM, height - capM], CONCRETE);
+      b.box(f, [u - ribM / 2, u + ribM / 2], [-standM - ribOutM, -standM], [footM, height - capM], CONCRETE);
     }
   }
 }
