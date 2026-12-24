@@ -139,16 +139,28 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     paving: "#6e625b",
     outerRail: true,
-    // The edge is off the same plan; lamps and scaffolds stand about where 2022's photographs have them:
-    // commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Pit_Lane_(54799715330).jpg
+    // The edge is off the same plan, clear of the barrier below. What stands on it is off 2022's photographs,
+    // where along it is by eye: commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Pit_Lane_(54799715330).jpg
     terrace: {
       edge: [
-        [monaco(-276), 42.3], [monaco(-270), 40.6], [monaco(-260), 39.9], [monaco(-230), 39.6], [monaco(-200), 39.7],
-        [monaco(-170), 39.5], [monaco(-150), 39.3], [monaco(-124), 39.2],
+        [monaco(-276), 41.8], [monaco(-270), 40.4], [monaco(-260), 39.9], [monaco(-230), 39.6], [monaco(-200), 39.6],
+        [monaco(-185), 39.45], [monaco(-170), 39.1], [monaco(-150), 39.2], [monaco(-124), 39.2], [monaco(-114), 37.6],
+        [monaco(-72), 37], [monaco(-64), 34.6],
       ],
-      onward: [[monaco(-114), 37.6], [monaco(-72), 37], [monaco(-64), 34], [monaco(-56), 31.2]],
-      lamps: [monaco(-262), monaco(-232), monaco(-202), monaco(-172), monaco(-142)],
-      decks: [monaco(-247), monaco(-198), monaco(-166)],
+      lamps: [
+        monaco(-262), monaco(-232), monaco(-202), monaco(-172), monaco(-142), monaco(-112), monaco(-82),
+      ],
+      cameras: [monaco(-247), monaco(-213), monaco(-166), monaco(-134)],
+      gear: [
+        [monaco(-270), "bins"], [monaco(-266), "marshal"], [monaco(-256), "reel"], [monaco(-253), "cases"],
+        [monaco(-241), "marshal"], [monaco(-239), "crew"], [monaco(-236), "board"], [monaco(-226), "reel"],
+        [monaco(-222), "crew"], [monaco(-220.8), "crew"], [monaco(-206), "bins"], [monaco(-197), "board"],
+        [monaco(-193), "marshal"], [monaco(-188), "cases"], [monaco(-184), "crew"], [monaco(-182.5), "crew"],
+        [monaco(-178), "reel"], [monaco(-160), "crew"], [monaco(-158), "marshal"], [monaco(-153), "cases"],
+        [monaco(-148), "board"], [monaco(-129), "reel"], [monaco(-125), "bins"], [monaco(-121), "marshal"],
+        [monaco(-106), "cases"], [monaco(-99), "crew"], [monaco(-97.6), "crew"], [monaco(-91), "board"],
+        [monaco(-86), "reel"], [monaco(-77), "bins"], [monaco(-73), "marshal"],
+      ],
     },
     // No stands on it: they are inside, a floor over the garages, and look out on the lane.
     // williamsf1.com, "Five things to know ahead of the Monaco Grand Prix".
