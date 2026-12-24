@@ -7,15 +7,28 @@ import type { GroundMap } from "@/lib/env/city-loader";
  * the air alike.
  */
 
-/** One to a layer of the ground map, then its art. */
-export type GroundTextures = THREE.Texture[];
+export interface GroundTextures {
+  /** One to a layer of the ground map. */
+  layers: THREE.Texture[];
+  art?: THREE.Texture;
+  /** The picture of the country round, where bare land is its fields. */
+  fields?: THREE.Texture;
+}
 
 const PARS = /* glsl */ `#include <map_pars_fragment>
 uniform sampler2D upperMap;
+#ifdef HAS_ART
 uniform sampler2D artMap;
 uniform vec2 artFrom;
 uniform vec2 artSize;
+#endif
+#ifdef HAS_FIELDS
+uniform sampler2D fieldsMap;
+uniform vec2 fieldsFrom;
+uniform float fieldsSize;
+#else
 uniform vec3 baseColor;
+#endif
 uniform vec3 lowerColors[3];
 uniform vec3 upperColors[3];
 uniform vec2 groundSize;
@@ -29,11 +42,20 @@ vec3 lower = (texture2D(map, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
 vec3 upper = (texture2D(upperMap, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
 lower = smoothstep(-pixel, pixel, lower);
 upper = smoothstep(-pixel, pixel, upper);
-vec3 art = texture2D(artMap, (onGround - artFrom) / artSize).rgb;
+#ifdef HAS_ART
+vec3 light = texture2D(artMap, (onGround - artFrom) / artSize).rgb;
+vec3 painted = light;
+#else
+vec3 light = lowerColors[1];
+vec3 painted = upperColors[0];
+#endif
+#ifdef HAS_FIELDS
+vec3 baseColor = texture2D(fieldsMap, (onGround + fieldsFrom) / fieldsSize).rgb;
+#endif
 vec3 ground = mix(baseColor, lowerColors[0], lower[0]);
-ground = mix(ground, art, lower[1]);
+ground = mix(ground, light, lower[1]);
 ground = mix(ground, lowerColors[2], lower[2]);
-ground = mix(ground, art, upper[0]);
+ground = mix(ground, painted, upper[0]);
 ground = mix(ground, upperColors[1], upper[1]);
 ground = mix(ground, upperColors[2], upper[2]);
 diffuseColor.rgb *= ground;`;
@@ -54,17 +76,28 @@ export function drapeUv(geometry: THREE.BufferGeometry, map: GroundMap, toScene 
 
 export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap, textures: GroundTextures) {
   const [lower, upper] = map.layers.map((layer) => layer.colors.map((color) => new THREE.Color(color)));
-  const { art } = map;
-  textures[2].colorSpace = THREE.SRGBColorSpace;
-  material.map = textures[0];
+  const { art, beyond } = map;
+  const { layers, fields } = textures;
+  if (textures.art) textures.art.colorSpace = THREE.SRGBColorSpace;
+  material.defines = { ...material.defines, ...(art && { HAS_ART: "" }), ...(fields && { HAS_FIELDS: "" }) };
+  material.map = layers[0];
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.upperMap = { value: textures[1] };
-    shader.uniforms.artMap = { value: textures[2] };
-    shader.uniforms.artFrom = {
-      value: new THREE.Vector2(art.minX - map.minX, map.minZ + map.depthM - art.minZ - art.depthM),
-    };
-    shader.uniforms.artSize = { value: new THREE.Vector2(art.widthM, art.depthM) };
-    shader.uniforms.baseColor = { value: new THREE.Color(map.base) };
+    shader.uniforms.upperMap = { value: layers[1] };
+    if (art) {
+      shader.uniforms.artMap = { value: textures.art };
+      shader.uniforms.artFrom = {
+        value: new THREE.Vector2(art.minX - map.minX, map.minZ + map.depthM - art.minZ - art.depthM),
+      };
+      shader.uniforms.artSize = { value: new THREE.Vector2(art.widthM, art.depthM) };
+    }
+    if (fields && beyond) {
+      const { reachM } = beyond;
+      shader.uniforms.fieldsMap = { value: fields };
+      shader.uniforms.fieldsFrom = { value: new THREE.Vector2(map.minX + reachM, reachM - map.minZ - map.depthM) };
+      shader.uniforms.fieldsSize = { value: 2 * reachM };
+    } else {
+      shader.uniforms.baseColor = { value: new THREE.Color(map.base) };
+    }
     shader.uniforms.lowerColors = { value: lower };
     shader.uniforms.upperColors = { value: upper };
     shader.uniforms.groundSize = { value: new THREE.Vector2(map.widthM, map.depthM) };

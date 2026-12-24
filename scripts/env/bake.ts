@@ -29,8 +29,8 @@ import { surveyBarriers } from "./barriers";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
 import { loadCityColors } from "./city-colors";
 import { bakeBeyond } from "./beyond";
-import { bakeGroundMap, groundPaintFor } from "./ground-map";
-import { findTrees, packTrees, pitGround, woodFloor } from "./canopy";
+import { bakeGroundMap, groundPaintFor, surveyedRings } from "./ground-map";
+import { findTrees, guessCanopy, GUESS_SPACING_M, packTrees, pitGround, woodFloor } from "./canopy";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
 import { buildTownBenches, NO_BENCHES } from "./benches";
@@ -97,7 +97,7 @@ const MODEL_TONE: [number, number, number] = (() => {
 })();
 
 export interface BakeReport {
-  /** Off the surface model; the map's own are props. */
+  /** Off the surface model, or guessed off the satellite's woods; the map's own are props. */
   trees: number;
   circuitId: string;
   /** Whose heights the ground is. */
@@ -352,10 +352,14 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const tarmac = (overrides?.masks ?? [])
     .filter(({ kind }) => kind === "tarmac")
     .map(({ polygon }) => polygon.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
-  const trees = paint && mnh
+  const canopy = mnh ?? (paint && !paint.trees.length ? await guessCanopy(greenWays, inputs.bbox, plane) : null);
+  // A guess knows nothing of what was cleared beside the lap.
+  const cleared = canopy === mnh ? [] : await surveyedRings(circuitId, plane);
+  const trees = paint && canopy
     ? await findTrees(
-        mnh, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac], streetWays, occupied([landmarks, props.models]),
-        standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
+        canopy, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac, ...cleared], streetWays,
+        occupied([landmarks, props.models]), standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
+        canopy === mnh ? undefined : GUESS_SPACING_M,
       )
     : [];
   const groundMap = paint
@@ -433,11 +437,11 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
 
   const report: BakeReport = {
     circuitId,
+    elevation: inputs.dtm.header.provider,
     trees: trees.length,
     belts,
     buildings,
     cellsByBelt: terrain.cellsByBelt,
-    elevation: inputs.dtm.header.provider,
     conform: terrain.conform,
     holesFilled: terrain.holesFilled,
     inletsFilled: terrain.inletsFilled,
