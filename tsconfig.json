@@ -10,7 +10,6 @@
     "skipLibCheck": true,
     "strict": true,
     "noEmit": true,
-    "noImplicitAny": false,
     "noUnusedLocals": true,
     "esModuleInterop": true,
     "module": "esnext",
