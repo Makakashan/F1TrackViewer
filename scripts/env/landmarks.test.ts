@@ -44,6 +44,44 @@ test("flats stand on their deck, on columns, floor over floor, whichever way the
   }
 });
 
+test("columns before the glass stand on the ground and reach the roof", () => {
+  const shops: Landmark = { kind: "storeys", outline, floors: 1, floorM: 4, baseM: 5, blank: [1, 2, 3] };
+  const bare = heights(shops);
+  const lined = heights({ ...shops, columnsM: 5 });
+  // Set in from the corners they stand along 27 m: five bays, six columns of eight triangles.
+  expect(lined.length - bare.length).toBe(6 * 8 * 3);
+  expect(Math.min(...lined.slice(bare.length))).toBeCloseTo(5, 0);
+  expect(Math.max(...lined.slice(bare.length))).toBeCloseTo(9, 0);
+});
+
+test("a court is left open in the roof and has balconies of its own, whichever way it is walked", () => {
+  const court: [number, number][] = [[10, 7], [20, 7], [20, 13], [10, 13]];
+  const block: Landmark = { kind: "storeys", outline: [[0, 0], [30, 0], [30, 20], [0, 20]], floors: 3, floorM: 3, baseM: 5, blank: [0, 1, 2, 3] };
+  const roofed = (landmark: Landmark) => {
+    const { positions: p } = buildLandmarks([landmark], plane, () => GROUND);
+    let area = 0;
+    for (let i = 0; i < p.length; i += 9) {
+      if ([1, 4, 7].some((k) => Math.abs(p[i + k] - 14.7) > 1e-3)) continue;
+      area += Math.abs((p[i + 3] - p[i]) * (p[i + 8] - p[i + 2]) - (p[i + 6] - p[i]) * (p[i + 5] - p[i + 2])) / 2;
+    }
+    return area;
+  };
+  for (const ring of [court, [...court].reverse()]) expect(roofed({ ...block, courts: [ring] })).toBeCloseTo(600 - 60, 1);
+  expect(heights({ ...block, courts: [court], finsM: 3 }).length)
+    .toBeGreaterThan(heights({ ...block, courts: [court] }).length);
+});
+
+test("bushes and sunshades stand on the roof they are on, not on the ground", () => {
+  for (const landmark of [
+    { kind: "shrubs", line: [[0, 0], [30, 0], [60, 0]], widthM: 4, topM: 35 },
+    { kind: "parasols", at: [[5, 5], [9, 5]], baseM: 33 },
+  ] satisfies Landmark[]) {
+    const ys = heights(landmark);
+    expect(Math.min(...ys)).toBeGreaterThan(32.8);
+    expect(Math.max(...ys)).toBeLessThan(36.5);
+  }
+});
+
 test("a slab and a sea wall reach from under the sea to their height over it, not over the ground", () => {
   for (const landmark of [
     { kind: "slab", outline, topM: 3 },

@@ -47,14 +47,22 @@ export type Landmark = { note?: string } & (
 /** Glass set back behind the edges of its floors. */
 interface Storeys {
   outline: LonLat[];
+  /** Open courts inside it, with balconies all round. */
+  courts?: LonLat[][];
   floors: number;
   floorM?: number;
   /** Height over the sea of what it stands on, where that is a deck and not the ground. */
   baseM?: number;
   /** Open height under it, where it stands on columns. */
   stiltsM?: number;
+  /** Columns before the glass, this far apart, where it has no stilts. */
+  columnsM?: number;
+  /** Walls between the balconies, this far apart. */
+  finsM?: number;
   /** Sides that are a plain wall, by the outline's corner they start from. */
   blank?: number[];
+  /** Blinds down over some of the balconies, on the sides named the same way. Needs `finsM`. */
+  awnings?: { color: string; sides: number[] };
   /** Every other floor ends this much further in. */
   staggerM?: number;
   color?: string;
@@ -409,6 +417,8 @@ function roundTower(b: Builder, f: Frame, radius: number, floors: number) {
 /** How far the glass stands back, and how the edge of a floor and its balustrade lie about the floor's level. */
 const BALCONY = { recessM: 1.5, underM: 0.35, overM: 0.7 };
 const COLUMN = { everyM: 8, halfM: 0.45 };
+const FIN_HALF_M = 0.12;
+const AWNING_DROP_M = 0.7;
 
 /** The outline with each side moved in by its own distance. */
 function inset(ring: Vector2[], by: (side: number) => number): Vector2[] {
@@ -427,54 +437,95 @@ function inset(ring: Vector2[], by: (side: number) => number): Vector2[] {
   });
 }
 
-function storeys(b: Builder, outline: Vector2[], base: number, options: Storeys) {
-  const { floors, floorM = 3.3, stiltsM = 0, blank = [], staggerM = 0, color = STEEL, glass = GLASS_PALE, roof = STONE } = options;
-  // Walked so that inside is on the left.
-  const turned = ShapeUtils.area(outline) < 0;
-  const ring = turned ? [...outline].reverse() : outline;
-  const n = ring.length;
-  const isBlank = (side: number) => blank.includes(turned ? (2 * n - 2 - side) % n : side);
+function storeys(b: Builder, outline: Vector2[], courts: Vector2[][], base: number, options: Storeys) {
+  const { floors, floorM = 3.3, stiltsM = 0, columnsM = 0, finsM = 0, awnings, blank = [], staggerM = 0 } = options;
+  const { color = STEEL, glass = GLASS_PALE, roof = STONE } = options;
   const at = (p: Vector2, y: number): Point => [p.x, base + y, p.y];
-  const each = (visit: (side: number, next: number, out: Facing) => void) =>
-    ring.forEach((a, i) => {
-      const along = ring[(i + 1) % n].clone().sub(a).normalize();
-      visit(i, (i + 1) % n, [along.y, 0, -along.x]);
-    });
-  const lid = (points: Vector2[], y: number, toward: Facing, hex: string) => {
-    for (const corners of ShapeUtils.triangulateShape(points, [])) b.flat(corners.map((i) => at(points[i], y)), toward, hex);
+  const top = stiltsM + floors * floorM;
+  const lid = (rings: Vector2[][], y: number, toward: Facing, hex: string) => {
+    const points = rings.flat();
+    for (const corners of ShapeUtils.triangulateShape(rings[0], rings.slice(1))) b.flat(corners.map((i) => at(points[i], y)), toward, hex);
   };
 
-  const top = stiltsM + floors * floorM;
-  const wall = inset(ring, (side) => (isBlank(side) ? 0 : BALCONY.recessM + staggerM));
-  each((i, j, out) => b.quad(at(wall[i], stiltsM), at(wall[j], stiltsM), at(wall[j], top), at(wall[i], top), out, isBlank(i) ? color : glass));
-  for (let floor = 0; floor <= floors; floor++) {
-    const y = stiltsM + floor * floorM;
-    const edge = inset(ring, (side) => (isBlank(side) ? 0 : staggerM * (floor % 2)));
-    const [low, high] = [y - (floor ? BALCONY.underM : 0), y + BALCONY.overM];
+  const walked = [outline, ...courts].map((given, which) => {
+    // Walked so that the building is on the left: a court the other way round from the outline.
+    const turned = ShapeUtils.area(given) < 0 !== which > 0;
+    const ring = turned ? [...given].reverse() : given;
+    const n = ring.length;
+    const isOneOf = (sides: number[], side: number) => !which && sides.includes(turned ? (2 * n - 2 - side) % n : side);
+    const isBlank = (side: number) => isOneOf(blank, side);
+    const each = (visit: (side: number, next: number, out: Facing) => void) =>
+      ring.forEach((a, i) => {
+        const along = ring[(i + 1) % n].clone().sub(a).normalize();
+        visit(i, (i + 1) % n, [along.y, 0, -along.x]);
+      });
+
+    const wall = inset(ring, (side) => (isBlank(side) ? 0 : BALCONY.recessM + staggerM));
     each((i, j, out) => {
+      const high = isBlank(i) ? top + BALCONY.overM : top;
+      b.quad(at(wall[i], stiltsM), at(wall[j], stiltsM), at(wall[j], high), at(wall[i], high), out, isBlank(i) ? color : glass);
+    });
+    for (let floor = 0; floor <= floors; floor++) {
+      const y = stiltsM + floor * floorM;
+      const edge = inset(ring, (side) => (isBlank(side) ? 0 : staggerM * (floor % 2)));
+      const [low, high] = [y - (floor ? BALCONY.underM : 0), y + BALCONY.overM];
+      each((i, j, out) => {
+        if (isBlank(i)) return;
+        b.quad(at(edge[i], low), at(edge[j], low), at(edge[j], high), at(edge[i], high), out, color);
+        b.quad(at(edge[i], high), at(edge[j], high), at(wall[j], high), at(wall[i], high), UP, color);
+        b.quad(at(edge[i], low), at(edge[j], low), at(wall[j], low), at(wall[i], low), DOWN, STONE_SHADE);
+        // Where the balcony runs out at a plain wall.
+        const across: Facing = [-out[2], 0, out[0]];
+        for (const [corner, side, toward] of [[i, (i + n - 1) % n, minus(across)], [j, j, across]] as const) {
+          if (isBlank(side)) b.quad(at(edge[corner], low), at(wall[corner], low), at(wall[corner], high), at(edge[corner], high), toward, color);
+        }
+      });
+    }
+
+    if (finsM) {
+      each((i, j, out) => {
+        if (isBlank(i)) return;
+        const across: Facing = [-out[2], 0, out[0]];
+        const cloth = awnings && isOneOf(awnings.sides, i) ? awnings.color : null;
+        const bays = Math.max(1, Math.round(ring[i].distanceTo(ring[j]) / finsM));
+        const mark = (rail: Vector2[], bay: number, offM: number) =>
+          rail[i].clone().lerp(rail[j], bay / bays).add(new Vector2(across[0], across[2]).multiplyScalar(offM));
+        for (let bay = 0; bay < bays; bay++) {
+          if (bay) {
+            const [front, back] = [[-1, 1].map((s) => mark(ring, bay, s * FIN_HALF_M)), [-1, 1].map((s) => mark(wall, bay, s * FIN_HALF_M))];
+            const face = (p: Vector2, q: Vector2, toward: Facing) => b.quad(at(p, stiltsM), at(q, stiltsM), at(q, top), at(p, top), toward, color);
+            face(front[0], back[0], minus(across));
+            face(front[1], back[1], across);
+            face(front[0], front[1], out);
+          }
+          for (let floor = 1; cloth && floor <= floors; floor++) {
+            // Down over one in three, in no order anybody would see.
+            if ((bay * 7 + floor * 5 + i * 3) % 11 > 3) continue;
+            const y = stiltsM + floor * floorM - BALCONY.underM;
+            const [p, q] = [mark(ring, bay, 0), mark(ring, bay + 1, 0)];
+            const [r, s] = [mark(wall, bay + 1, 0).lerp(q, 0.4), mark(wall, bay, 0).lerp(p, 0.4)];
+            b.quad(at(p, y - AWNING_DROP_M), at(q, y - AWNING_DROP_M), at(r, y), at(s, y), out, cloth);
+          }
+        }
+      });
+    }
+    return { ring, wall, isBlank, each };
+  });
+  lid(walked.map(({ wall }) => wall), top + BALCONY.overM, UP, roof);
+  if (!stiltsM && !columnsM) return;
+  if (stiltsM) lid(walked.map(({ ring }) => ring), stiltsM, DOWN, color);
+  const [everyM, headM] = stiltsM ? [COLUMN.everyM, stiltsM] : [columnsM, top];
+  for (const { ring, isBlank, each } of walked) {
+    const feet = inset(ring, () => BALCONY.recessM);
+    each((i, j) => {
       if (isBlank(i)) return;
-      b.quad(at(edge[i], low), at(edge[j], low), at(edge[j], high), at(edge[i], high), out, color);
-      b.quad(at(edge[i], high), at(edge[j], high), at(wall[j], high), at(wall[i], high), UP, color);
-      b.quad(at(edge[i], low), at(edge[j], low), at(wall[j], low), at(wall[i], low), DOWN, STONE_SHADE);
-      // Where the balcony runs out at a plain wall.
-      const across: Facing = [-out[2], 0, out[0]];
-      for (const [corner, side, toward] of [[i, (i + n - 1) % n, minus(across)], [j, j, across]] as const) {
-        if (isBlank(side)) b.quad(at(edge[corner], low), at(wall[corner], low), at(wall[corner], high), at(edge[corner], high), toward, color);
+      const count = Math.max(1, Math.round(feet[i].distanceTo(feet[j]) / everyM));
+      for (let k = 0; k <= count; k++) {
+        const foot = feet[i].clone().lerp(feet[j], k / count);
+        b.bar(at(foot, 0), at(foot, headM), COLUMN.halfM, color);
       }
     });
   }
-  lid(wall, top + BALCONY.overM, UP, roof);
-  if (!stiltsM) return;
-  lid(ring, stiltsM, DOWN, color);
-  const feet = inset(ring, () => BALCONY.recessM);
-  each((i, j) => {
-    if (isBlank(i)) return;
-    const count = Math.max(1, Math.round(feet[i].distanceTo(feet[j]) / COLUMN.everyM));
-    for (let k = 0; k <= count; k++) {
-      const foot = feet[i].clone().lerp(feet[j], k / count);
-      b.bar(at(foot, 0), at(foot, stiltsM), COLUMN.halfM, color);
-    }
-  });
 }
 
 const PARASOL = { radiusM: 1.7, eaveM: 2.3, tipM: 3, sides: 6, poleM: 0.05 };
@@ -706,7 +757,8 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     }
     if (landmark.kind === "storeys") {
       const outline = landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z));
-      storeys(b, outline, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark);
+      const courts = (landmark.courts ?? []).map((court) => court.map(scene).map(({ x, z }) => new Vector2(x, z)));
+      storeys(b, outline, courts, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark);
       continue;
     }
     if (landmark.kind === "arcade") {
