@@ -10,7 +10,6 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
 import { PNG } from "pngjs";
 
-import type { HeightField } from "./heightfield";
 import { addFlatQuad, addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { PierResult } from "./piers";
 import { PALM_MODEL, palmModel } from "./palm";
@@ -96,9 +95,11 @@ const BOW_CLEAR_M = 2;
 
 type Point = { x: number; z: number };
 
-/** The edge of a quay boats lie along, stern to it. */
+/** The edge of a quay boats lie along, stern to it, walked with their water on the right. */
 export interface Quay {
   boats: "yachts" | "motorboats";
+  /** Nobody lies at the shore across from it, so its boats may take the whole width of the water. */
+  alone?: boolean;
   from: [lon: number, lat: number];
   to: [lon: number, lat: number];
   note?: string;
@@ -181,11 +182,10 @@ function openWaterAhead(
   sternZ: number,
   nx: number,
   nz: number,
-  field: HeightField,
-  plane: ScenePlane,
+  isWater: (x: number, z: number) => boolean,
 ): { metres: number; hitsLand: boolean } {
   for (let t = 2; t <= BERTH_PROBE_M; t += 2) {
-    if (!field.isWater(plane.lon(sternX + nx * t), plane.lat(sternZ + nz * t))) {
+    if (!isWater(sternX + nx * t, sternZ + nz * t)) {
       return { metres: t - 2, hitsLand: true };
     }
   }
@@ -203,7 +203,8 @@ export function berthYachts(
   piers: PierResult,
   /** Quays the map does not tell from the shore, drawn by hand along their edge. */
   quays: Quay[],
-  field: HeightField,
+  /** The water as it is drawn. The height raster takes the boats that lay there for land. */
+  isWater: (x: number, z: number) => boolean,
   plane: ScenePlane,
   /** Small-craft models to draw the short berths with, if any are downloaded. */
   kitBoats: string[] = [],
@@ -212,10 +213,9 @@ export function berthYachts(
   /** Hulls already in the water, so nothing is moored through anything else. */
   const taken: Hull[] = [];
   let seed = 1;
-  const isWater = (x: number, z: number) => field.isWater(plane.lon(x), plane.lat(z));
 
   /** A row of sterns along an edge, bows to the side `n` points to. */
-  const moor = (a: Point, b: Point, [nx, nz]: [number, number], isMarina: boolean) => {
+  const moor = (a: Point, b: Point, [nx, nz]: [number, number], isMarina: boolean, isAlone = false) => {
     const length = Math.hypot(b.x - a.x, b.z - a.z);
     if (length < MIN_BERTH_EDGE_M) return;
     const ux = (b.x - a.x) / length;
@@ -235,8 +235,8 @@ export function berthYachts(
       const sternZ = a.z + uz * along + nz * clearM;
 
       // A berth is as long as the water in front of it. Facing rows split the gap.
-      const room = openWaterAhead(sternX, sternZ, nx, nz, field, plane);
-      const berthLength = room.hitsLand
+      const room = openWaterAhead(sternX, sternZ, nx, nz, isWater);
+      const berthLength = room.hitsLand && !isAlone
         ? room.metres / 2 - BOW_CLEAR_M
         : room.metres - BOW_CLEAR_M;
       if (berthLength < minM) {
@@ -307,11 +307,9 @@ export function berthYachts(
       moor(a, b, isInward ? [-out[0], -out[1]] : out, isMarina);
     });
   }
-  for (const { boats, from, to } of quays) {
+  for (const { boats, alone, from, to } of quays) {
     const [a, b] = [from, to].map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
-    const [nx, nz] = acrossEdge(a, b);
-    const isWet = isWater((a.x + b.x) / 2 + nx * QUAY_SLACK_M, (a.z + b.z) / 2 + nz * QUAY_SLACK_M);
-    moor(a, b, isWet ? [nx, nz] : [-nx, -nz], boats === "motorboats");
+    moor(a, b, acrossEdge(a, b), boats === "motorboats", alone);
   }
   return berths;
 }

@@ -941,7 +941,7 @@ async function audit(circuitId: string): Promise<Check[]> {
       }
     }
 
-    // A hull below the datum has to be over water, or berths and field have drifted apart.
+    // A hull below the datum has to be over water, or berths and shore have drifted apart.
     for (const mesh of meshes) {
       if (mesh.name !== "prop" && mesh.name !== "propDark") continue;
       for (let i = 0; i < mesh.positions.length / 3; i++) {
@@ -949,7 +949,7 @@ async function audit(circuitId: string): Promise<Check[]> {
         if (mesh.positions[i * 3 + 1] >= 0) continue;
         const x = mesh.positions[i * 3];
         const z = mesh.positions[i * 3 + 2];
-        if (!field.isWater(plane.lon(x), plane.lat(z))) propsAground++;
+        if (terrainLand(x, z) > 0) propsAground++;
       }
     }
 

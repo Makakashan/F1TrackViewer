@@ -628,13 +628,14 @@
     {"kind": "yacht", "lon": 7.4310238, "lat": 43.7405037, "lengthM": 14, "headingDeg": 292}
   ],
   "quays": [
-    {"boats": "yachts", "from": [7.423194, 43.735436], "to": [7.423534, 43.734114], "note": "Central jetty, the side of the big ones"},
+    {"boats": "motorboats", "from": [7.4219094, 43.7356013], "to": [7.421897, 43.7361852], "note": "Quay on the way to the pool entry"},
+    {"boats": "yachts", "from": [7.423534, 43.734114], "to": [7.423194, 43.735436], "note": "Central jetty, the side of the big ones"},
     {"boats": "motorboats", "from": [7.423057, 43.735388], "to": [7.423188, 43.734924], "note": "Central jetty, west"},
     {"boats": "motorboats", "from": [7.423306, 43.734584], "to": [7.423432, 43.734132], "note": "Central jetty, west, past the cross arm"},
-    {"boats": "motorboats", "from": [7.422521, 43.735274], "to": [7.422613, 43.734865], "note": "West arm"},
-    {"boats": "motorboats", "from": [7.422583, 43.735269], "to": [7.422674, 43.734836], "note": "West arm"},
+    {"boats": "motorboats", "from": [7.422521, 43.735274], "to": [7.422613, 43.734865], "note": "West arm, across from the rocks", "alone": true},
+    {"boats": "motorboats", "from": [7.422674, 43.734836], "to": [7.422583, 43.735269], "note": "West arm"},
     {"boats": "motorboats", "from": [7.422704, 43.734496], "to": [7.422839, 43.734036], "note": "West arm, south"},
-    {"boats": "motorboats", "from": [7.422782, 43.734491], "to": [7.422899, 43.734032], "note": "West arm, south"},
+    {"boats": "motorboats", "from": [7.422899, 43.734032], "to": [7.422782, 43.734491], "note": "West arm, south"},
     {"boats": "yachts", "from": [7.422292, 43.736761], "to": [7.424239, 43.737012], "note": "Quay under Sainte Devote"},
     {"boats": "yachts", "from": [7.42581, 43.736996], "to": [7.426715, 43.73709], "note": "Quay by the chicane"}
   ]

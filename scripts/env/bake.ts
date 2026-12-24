@@ -631,7 +631,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   overrideStats.props = overrideProps.length;
   const props = await buildProps(
     [
-      ...berthYachts(piers, overrides?.quays ?? [], field, plane, kitBoats),
+      ...berthYachts(piers, overrides?.quays ?? [], isWater, plane, kitBoats),
       ...plantTrees(greenWays, kitTrees, plane, (x, z) => corridor.distance(x, z) >= TREE_CLEARANCE_M),
       ...kit.placements,
       ...overrideProps,
