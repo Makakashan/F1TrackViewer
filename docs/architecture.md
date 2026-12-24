@@ -196,7 +196,8 @@ The verge stops at a surveyed line — a retaining wall beside the road keeps it
 and where two legs of the lap run within reach of each other the lower road keeps the
 verge between them, so the step is a wall past its kerb rather than a slope across it.
 The ground keeps the burned road as it is (`roadLevel`): neither the belts' filter nor the
-town's street levels (`streets.ts`, silent within 8 m of the centreline) move it. Under
+town's street levels (`streets.ts`, silent within 8 m of the centreline, and never carried
+across water: the harbour's streets are not the level of the mole beyond it) move it. Under
 the ribbon itself a node is held at the road's level even where the field was not burned
 that wide; outside a tunnel only, or the hill over it would be cut down to it. A
 cutting's bank left there came up through the tarmac by the tunnel's mouth. Where
@@ -291,11 +292,32 @@ The satellite's ten metres to a pixel are a smear beside the model, so for 2.3 k
 `scripts/env/outskirts.ts` draws the ground as the block's is drawn: `outskirts.webp` holds the
 distances to the edge of what is green and what is land, `outskirts-roads.webp` those of the roads,
 four times as fine and one channel, and the shader (`src/lib/env/outskirts.ts`)
-lays that over the picture and lets go of it over the last 500 m. Roads are as wide as OSM's lanes
+lays that over the picture and lets go of it over the last 500 m. Its green is the block's own at the
+block's edge and turns into the picture's over 900 m, or the picture would start on a line. Roads are as wide as OSM's lanes
 make them; drives and the lanes of car parks are left out. OSM's houses stand on it out to
 2.5 km as boxes of their own area and turn, seven numbers each in `outskirts.bin`: two instanced
 draw calls, ten triangles a house, 5,200 houses round Monaco. Few of them are tagged with a height;
 the rest get one by their size, and their colours are the palette's, not a survey's.
+
+Where the block has surveyed trees, `outskirts-trees.bin` goes on with scattered ones: as thick at the
+rim as inside it, on what the satellite calls green, in clumps, thinning to none at 750 m. A wood
+that ended with the block drew its outline. The file has their heights over the ground and the viewer
+stands them on it. Monaco has 3,700, 20 triangles each in one draw call.
+
+A place with `daylight` has a moving sea (`src/lib/env/water.ts`): one tile of waves, drawn once
+and laid three times at angles of its own, so its mipmaps flatten the far water instead of letting
+it glitter. A plain repeat is a comb drawn over the bay from high up, so each sheet is laid in
+patches that take their waves from different places on the tile, and noise that never repeats
+darkens the sea with depth and roughens it with gusts. None of it is drawn out along the wind:
+from above that makes stripes, and what a satellite sees is an even blue with the waves for its
+grain. The blue channel of the country's ground map says where it differs: over the middle the bed
+is shallow, under it land shuts the water in on most sides, which makes a harbour dark and still.
+A boat's wake is a strip along the whole of its way on which the shader finds how far ahead the
+boat is, so it bends as the way did. `src/data/traffic.ts` is what is under way there, boats,
+helicopters and gulls, on closed lines by one clock (`sea-traffic.tsx`), which also asks for the
+frames, thirty a second. In the performance quality, which phones get by default, and where the
+system asks for less motion, nobody asks and it moves only while the camera does. On an RX 6900 XT
+at 1500 by 900 the sea takes about 0.4 ms of a frame and the rest under 0.1.
 
 The scene's blue and red rim lights are replaced there by one pale fill: on sand and asphalt
 that have colours of their own they read as a pink cast. The hemisphere light's lower half is the
@@ -320,6 +342,13 @@ that would come through the roof is not drawn, a house at a mouth is cut round i
 the road stops at the roof. The gallery lights itself, so its normals all point up. The road's
 ribbon, paint and rubber run on through it; paving, bank and catch fence do not.
 
+Trees a survey saw are `trees.bin`: `scripts/env/canopy.ts` takes the surface model's height over
+ground, leaves out roofs, roads, water, jetties, the pits and what is planted by hand, and stands a
+tree on each crown that is left, the tallest first, a crown apart and thinner past 450 m from the lap.
+Five numbers a tree, the nearest to the lap first; `lib/env/trees.ts` draws them as three instanced
+meshes, 80 triangles a crown for the first 700, 20 for the rest, trunks for the first 3000. Monaco's
+cost 0.05 ms a frame at 1920 by 1014 on an RX 6900 XT. A circuit with no surface model has none.
+
 Buildings a circuit is recognised by are entries in `landmarks`
 (`scripts/env/landmarks.ts`), and the boxes they replace are listed in `buildings.remove`.
 Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower,
@@ -338,13 +367,24 @@ id, and walls that go with them. The roofs are what the picture shows; the walls
 since nothing seen from above says what colour a facade is. The colour is baked into the
 vertices over the occlusion, so it costs nothing to draw.
 
+The same circuits have windows. `scripts/env/facades.ts` gives every wall a kind (shutters,
+plain windows, separate or continuous balconies, piers, arches, with shops below or not), read off a
+photograph where `scripts/facade-surveys/<circuitId>.json` has it, and writes where each corner of it is, in
+bays along the wall and storeys up it, into its uv, which also carries the kind.
+`lib/env/facade-paint` draws the rest in the building material's shader: no triangle, no
+texture, no draw call. Each mark is the exact share of the pixel it covers, so a far facade
+settles into its average tone instead of shimmering. On a Radeon RX 6900 XT at 1920 × 1014 the
+windows add 0.05 to 0.07 ms to a frame of 0.25 to 0.35. The uv adds 1.2 MB to Monaco's bake.
+
 A footprint extruded whole on Monaco's slopes is a blind plinth downhill and a burial
 uphill, so a piece still spanning 8 m of ground is split along its fall line (up to
 sixteen terraces), and each terrace stands on its own middle with its walls run down to
 the ground under each vertex. Terraces of one building whose roofs come within a storey
 of each other share the higher roof, and no rim runs along the edge between them: at 4 m
 and a roof per terrace, a hillside block was a dozen rimmed steps and the city read as a
-heap of them (9,694 pieces from 4,808 footprints; 5,947 now). A roof is a step darker
+heap of them (9,694 pieces from 4,808 footprints; 5,947 now). Where the map lays a part over
+its outline, two walls share a plane and flicker; the lower one stands back into its own
+building (`stepBack`). A roof is a step darker
 than its walls, by a tone picked per building, and takes one shade over its whole face —
 read per corner, a corner by a taller neighbour drew a dark streak along every long
 triangle of it. On a cliff — ground steeper than 40° along a footprint's walls (`onCliff`) —
@@ -354,7 +394,7 @@ and a half times the tag gives way to the tag. Cutting such footprints back to t
 instead emptied the Sainte-Dévote ravine and left the towers standing. Walls are one tone; the
 shop-front band read as a grey stripe along the foot of every building. A wall runs along a contour, so the same cut puts a
 wall-crossing footprint's halves on their own sides of it. Heights are measured off the
-MNH surface model where one exists — the Odeon bakes at 169 m against 170 real, the
+MNH surface model where one exists — the
 Millefiori at 111 against 111, the Mirabeau at 81 against 81 — and the OSM tags are the
 fallback. A footprint with no ground under it at all is dropped, unless its centre sits
 on a pontoon deck, whose height is its ground. `env:audit` holds every piece off the

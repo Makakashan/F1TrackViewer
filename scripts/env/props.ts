@@ -10,14 +10,13 @@ import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
 import { MeshoptDecoder } from "meshoptimizer";
 import { PNG } from "pngjs";
 
-import type { HeightField } from "./heightfield";
 import { addFlatQuad, addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { PierResult } from "./piers";
 import { PALM_MODEL, palmModel } from "./palm";
 import { PINE_MODEL, pineModel } from "./pine";
 import type { ScenePlane } from "./plane";
 
-export type PropKind = "yacht" | "crane" | "grandstand";
+export type PropKind = "yacht" | "sailboat" | "crane" | "grandstand";
 
 /** Models made here rather than read from a kit. */
 const BUILT_MODELS: Record<string, () => Mesh> = { [PALM_MODEL]: palmModel, [PINE_MODEL]: pineModel };
@@ -70,18 +69,59 @@ export interface PropResult {
 // berthing
 /** Least edge a boat is worth berthing against. Shorter is a pontoon's end. */
 const MIN_BERTH_EDGE_M = 14;
+/** A pontoon narrower than this is a marina's finger, lined with motorboats; yachts lie at the wide ones. */
+const YACHT_PIER_M = 4;
+const BOAT_MIN_M = 7;
+const BOAT_MAX_M = 15;
+/** Lengths to a beam. */
+const YACHT_SLIM = 4.6;
+const BOAT_SLIM = 3.1;
 /** Clear water a hull needs, measured from the pontoon it is tied to. */
 const BERTH_CLEAR_M = 1.5;
-/** Gap between neighbouring hulls, on top of their beam. */
-const BERTH_GAP_M = 3;
+/** The water of a hand-drawn quay starts within this of its line. */
+const QUAY_SLACK_M = 16;
+/** Gap between neighbouring hulls, on top of their beam: yachts have fenders and crew, boats a rope. */
+const BERTH_GAP_M = { yacht: 3, boat: 0.8 };
 /** Both ends of an edge are left free, so boats do not stack into a corner. */
-const BERTH_MARGIN_M = 7;
+const BERTH_MARGIN_M = { yacht: 7, boat: 3 };
 const YACHT_MIN_M = 18;
 const YACHT_MAX_M = 46;
+/** One hull in so many has a mast, off a count of the marina in photographs. */
+const SAIL_SHARE = { yacht: 0.07, boat: 0.16 };
 /** How far ahead of a berth the water is probed for room. */
 const BERTH_PROBE_M = 60;
 /** Clear water kept ahead of the bow. */
 const BOW_CLEAR_M = 2;
+
+type Point = { x: number; z: number };
+
+/** The edge of a quay boats lie along, stern to it, walked with their water on the right. */
+export interface Quay {
+  boats: "yachts" | "motorboats";
+  /** Nobody lies at the shore across from it, so its boats may take the whole width of the water. */
+  alone?: boolean;
+  from: [lon: number, lat: number];
+  to: [lon: number, lat: number];
+  note?: string;
+}
+
+/** Square to an edge, a metre long. */
+function acrossEdge(a: Point, b: Point): [number, number] {
+  const length = Math.hypot(b.x - a.x, b.z - a.z) || 1;
+  return [-(b.z - a.z) / length, (b.x - a.x) / length];
+}
+
+/** Mean width of a long thin deck. */
+function widthOf(ring: Point[]): number {
+  let area = 0;
+  let around = 0;
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    area += a.x * b.z - b.x * a.z;
+    around += Math.hypot(b.x - a.x, b.z - a.z);
+  });
+  return Math.abs(area) / around;
+}
 
 /** Repeatable pseudo-randomness: the same berth gets the same boat every bake. */
 function hashed(seed: number): number {
@@ -142,11 +182,10 @@ function openWaterAhead(
   sternZ: number,
   nx: number,
   nz: number,
-  field: HeightField,
-  plane: ScenePlane,
+  isWater: (x: number, z: number) => boolean,
 ): { metres: number; hitsLand: boolean } {
   for (let t = 2; t <= BERTH_PROBE_M; t += 2) {
-    if (!field.isWater(plane.lon(sternX + nx * t), plane.lat(sternZ + nz * t))) {
+    if (!isWater(sternX + nx * t, sternZ + nz * t)) {
       return { metres: t - 2, hitsLand: true };
     }
   }
@@ -162,7 +201,10 @@ const KIT_BOAT_MAX_M = 22;
 
 export function berthYachts(
   piers: PierResult,
-  field: HeightField,
+  /** Quays the map does not tell from the shore, drawn by hand along their edge. */
+  quays: Quay[],
+  /** The water as it is drawn. The height raster takes the boats that lay there for land. */
+  isWater: (x: number, z: number) => boolean,
   plane: ScenePlane,
   /** Small-craft models to draw the short berths with, if any are downloaded. */
   kitBoats: string[] = [],
@@ -172,97 +214,102 @@ export function berthYachts(
   const taken: Hull[] = [];
   let seed = 1;
 
-  for (const deck of piers.decks) {
-    if (deck.kind !== "pier") continue;
-    const ring = deck.ring;
-    if (ring.length < 3) continue;
+  /** A row of sterns along an edge, bows to the side `n` points to. */
+  const moor = (a: Point, b: Point, [nx, nz]: [number, number], isMarina: boolean, isAlone = false) => {
+    const length = Math.hypot(b.x - a.x, b.z - a.z);
+    if (length < MIN_BERTH_EDGE_M) return;
+    const ux = (b.x - a.x) / length;
+    const uz = (b.z - a.z) / length;
+    const [minM, maxM] = isMarina ? [BOAT_MIN_M, BOAT_MAX_M] : [YACHT_MIN_M, YACHT_MAX_M];
+    const slim = isMarina ? BOAT_SLIM : YACHT_SLIM;
+    const gapM = isMarina ? BERTH_GAP_M.boat : BERTH_GAP_M.yacht;
+    const marginM = isMarina ? BERTH_MARGIN_M.boat : BERTH_MARGIN_M.yacht;
 
-    for (let i = 0; i < ring.length; i++) {
-      const a = ring[i];
-      const b = ring[(i + 1) % ring.length];
-      const length = Math.hypot(b.x - a.x, b.z - a.z);
-      if (length < MIN_BERTH_EDGE_M) continue;
-      const ux = (b.x - a.x) / length;
-      const uz = (b.z - a.z) / length;
-      // Outward is decided by asking the ring, not by trusting its winding: a
-      // surveyed way is drawn in whichever direction the mapper walked.
-      let nx = -uz;
-      let nz = ux;
-      const midX = (a.x + b.x) / 2;
-      const midZ = (a.z + b.z) / 2;
-      if (pointInRing(ring, midX + nx, midZ + nz)) {
-        nx = -nx;
-        nz = -nz;
+    let along = marginM;
+    while (along <= length - marginM) {
+      seed++;
+      let clearM = BERTH_CLEAR_M;
+      const isDry = (across: number) => !isWater(a.x + ux * (along + across) + nx * clearM, a.z + uz * (along + across) + nz * clearM);
+      while (clearM < QUAY_SLACK_M && [0, minM / slim, -minM / slim].some(isDry)) clearM++;
+      const sternX = a.x + ux * along + nx * clearM;
+      const sternZ = a.z + uz * along + nz * clearM;
+
+      // A berth is as long as the water in front of it. Facing rows split the gap.
+      const room = openWaterAhead(sternX, sternZ, nx, nz, isWater);
+      const berthLength = room.hitsLand && !isAlone
+        ? room.metres / 2 - BOW_CLEAR_M
+        : room.metres - BOW_CLEAR_M;
+      if (berthLength < minM) {
+        along += minM / slim + gapM;
+        continue;
       }
+      const wanted = minM + hashed(seed) * (maxM - minM);
+      const lengthM = Math.min(wanted, berthLength);
+      const beam = lengthM / slim;
+      along += beam + gapM;
 
-      let along = BERTH_MARGIN_M;
-      while (along <= length - BERTH_MARGIN_M) {
-        seed++;
-        const sternX = a.x + ux * along + nx * BERTH_CLEAR_M;
-        const sternZ = a.z + uz * along + nz * BERTH_CLEAR_M;
-
-        // A berth is as long as the water in front of it. Facing rows split the gap.
-        const room = openWaterAhead(sternX, sternZ, nx, nz, field, plane);
-        const berthLength = room.hitsLand
-          ? room.metres / 2 - BOW_CLEAR_M
-          : room.metres - BOW_CLEAR_M;
-        if (berthLength < YACHT_MIN_M) {
-          along += YACHT_MIN_M / 4.6 + BERTH_GAP_M;
-          continue;
-        }
-        const wanted = YACHT_MIN_M + hashed(seed) * (YACHT_MAX_M - YACHT_MIN_M);
-        const lengthM = Math.min(wanted, berthLength);
-        const beam = lengthM / 4.6;
-        along += beam + BERTH_GAP_M;
-
-        // Water under the whole hull, checked across the beam as well as along the keel.
-        let afloat = true;
-        for (let t = 0; t <= 1.0001 && afloat; t += 0.125) {
-          for (const across of [-beam / 2, 0, beam / 2]) {
-            const x = sternX + nx * lengthM * t + ux * across;
-            const z = sternZ + nz * lengthM * t + uz * across;
-            if (!field.isWater(plane.lon(x), plane.lat(z))) {
-              afloat = false;
-              break;
-            }
+      // Water under the whole hull, checked across the beam as well as along the keel.
+      let afloat = true;
+      for (let t = 0; t <= 1.0001 && afloat; t += 0.125) {
+        for (const across of [-beam / 2, 0, beam / 2]) {
+          if (!isWater(sternX + nx * lengthM * t + ux * across, sternZ + nz * lengthM * t + uz * across)) {
+            afloat = false;
+            break;
           }
         }
-        if (!afloat) continue;
-
-        const hull: Hull = {
-          cx: sternX + nx * (lengthM / 2),
-          cz: sternZ + nz * (lengthM / 2),
-          ux: nx,
-          uz: nz,
-          halfLength: lengthM / 2,
-          halfBeam: beam / 2,
-        };
-        if (taken.some((other) => hullsOverlap(hull, other))) continue;
-
-        taken.push(hull);
-        const headingDeg = (Math.atan2(nx, nz) * 180) / Math.PI;
-        if (kitBoats.length && lengthM < KIT_BOAT_MAX_M) {
-          berths.push({
-            model: kitBoats[Math.floor(hashed(seed + 0.5) * kitBoats.length) % kitBoats.length],
-            // A model is placed by its middle, and the berth is measured from
-            // its stern.
-            lon: plane.lon(hull.cx),
-            lat: plane.lat(hull.cz),
-            headingDeg,
-            fitLengthM: lengthM,
-            groundY: 0,
-          });
-          continue;
-        }
-        berths.push({
-          kind: "yacht",
-          lon: plane.lon(sternX),
-          lat: plane.lat(sternZ),
-          headingDeg,
-          lengthM,
-        });
       }
+      if (!afloat) continue;
+
+      const hull: Hull = {
+        cx: sternX + nx * (lengthM / 2),
+        cz: sternZ + nz * (lengthM / 2),
+        ux: nx,
+        uz: nz,
+        halfLength: lengthM / 2,
+        halfBeam: beam / 2,
+      };
+      if (taken.some((other) => hullsOverlap(hull, other))) continue;
+
+      taken.push(hull);
+      const headingDeg = (Math.atan2(nx, nz) * 180) / Math.PI;
+      if (kitBoats.length && lengthM < KIT_BOAT_MAX_M) {
+        berths.push({
+          model: kitBoats[Math.floor(hashed(seed + 0.5) * kitBoats.length) % kitBoats.length],
+          // A model is placed by its middle, and the berth is measured from
+          // its stern.
+          lon: plane.lon(hull.cx),
+          lat: plane.lat(hull.cz),
+          headingDeg,
+          fitLengthM: lengthM,
+          groundY: 0,
+        });
+        continue;
+      }
+      berths.push({
+        kind: hashed(seed + 0.25) < (isMarina ? SAIL_SHARE.boat : SAIL_SHARE.yacht) ? "sailboat" : "yacht",
+        lon: plane.lon(sternX),
+        lat: plane.lat(sternZ),
+        headingDeg,
+        lengthM,
+      });
     }
+  };
+
+  for (const { kind, ring } of piers.decks) {
+    if (kind !== "pier" || ring.length < 3) continue;
+    const isMarina = widthOf(ring) < YACHT_PIER_M;
+    ring.forEach((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      const out = acrossEdge(a, b);
+      // Outward is decided by asking the ring, not by trusting its winding: a
+      // surveyed way is drawn in whichever direction the mapper walked.
+      const isInward = pointInRing(ring, (a.x + b.x) / 2 + out[0], (a.z + b.z) / 2 + out[1]);
+      moor(a, b, isInward ? [-out[0], -out[1]] : out, isMarina);
+    });
+  }
+  for (const { boats, alone, from, to } of quays) {
+    const [a, b] = [from, to].map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
+    moor(a, b, acrossEdge(a, b), boats === "motorboats", alone);
   }
   return berths;
 }
@@ -435,6 +482,53 @@ function yacht(dark: Mesh, light: Mesh, frame: Frame, lengthM: number) {
   }
 }
 
+const BOAT_STATIONS: [number, number][] = [[0, 0.46], [0.55, 0.5], [0.85, 0.3], [1, 0]];
+
+/** The hull of a small boat or a sailing one; the first station's deck is `cockpit`. */
+function smallHull(light: Mesh, cockpit: Mesh, frame: Frame, lengthM: number, beam: number, deck: number) {
+  const side = (s: number): [number, number, number] => [frame.nx * s, 0, frame.nz * s];
+  const astern: [number, number, number] = [-frame.ux, 0, -frame.uz];
+  const up: [number, number, number] = [0, 1, 0];
+  for (let i = 0; i < BOAT_STATIONS.length - 1; i++) {
+    const [[t0, w0], [t1, w1]] = [BOAT_STATIONS[i], BOAT_STATIONS[i + 1]];
+    const edge = (t: number, across: number, y: number) => at(frame, t * lengthM, across * beam, y);
+    for (const s of [-1, 1]) {
+      facing(light, [edge(t0, w0 * s, deck), edge(t1, w1 * s, deck), edge(t1 * 0.93, w1 * 0.85 * s, -0.3), edge(t0 * 0.93, w0 * 0.85 * s, -0.3)], side(s));
+    }
+    facing(i ? light : cockpit, [edge(t0, -w0, deck), edge(t1, -w1, deck), edge(t1, w1, deck), edge(t0, w0, deck)], up);
+  }
+  facing(light, [at(frame, 0, -0.46 * beam, deck), at(frame, 0, 0.46 * beam, deck), at(frame, 0, 0.39 * beam, -0.3), at(frame, 0, -0.39 * beam, -0.3)], astern);
+}
+
+/** A motorboat, a few dozen triangles of one: hundreds lie side by side, seen from the Rock. */
+function motorboat(dark: Mesh, light: Mesh, frame: Frame, lengthM: number) {
+  const beam = lengthM / BOAT_SLIM;
+  const deck = 0.5 + lengthM * 0.06;
+  const side = (s: number): [number, number, number] => [frame.nx * s, 0, frame.nz * s];
+  const ahead: [number, number, number] = [frame.ux, 0, frame.uz];
+  const up: [number, number, number] = [0, 1, 0];
+  smallHull(light, dark, frame, lengthM, beam, deck);
+
+  // The cabin: glass all round under a white top, its screen raked.
+  const [aft, fore, half, top] = [0.3 * lengthM, 0.72 * lengthM, 0.34 * beam, deck + 1.1 + lengthM * 0.05];
+  const roofFore = 0.56 * lengthM;
+  for (const s of [-1, 1]) facing(dark, [at(frame, aft, half * s, deck), at(frame, fore, half * s, deck), at(frame, roofFore, half * s, top), at(frame, aft, half * s, top)], side(s));
+  facing(dark, [at(frame, fore, -half, deck), at(frame, fore, half, deck), at(frame, roofFore, half, top), at(frame, roofFore, -half, top)], ahead);
+  facing(light, [at(frame, aft * 0.7, -half, top), at(frame, roofFore, -half, top), at(frame, roofFore, half, top), at(frame, aft * 0.7, half, top)], up);
+}
+
+/** A sailing boat with its sail furled on the boom: from the Rock a marina is told by its masts. */
+function sailboat(dark: Mesh, light: Mesh, frame: Frame, lengthM: number) {
+  const beam = lengthM / 3.8;
+  const deck = 0.5 + lengthM * 0.045;
+  smallHull(light, light, frame, lengthM, beam, deck);
+  box(dark, frame, 0.3 * lengthM, 0.62 * lengthM, 0.22 * beam, deck, deck + 0.35 + lengthM * 0.015);
+  const [foot, half] = [0.56 * lengthM, 0.07 + lengthM * 0.004];
+  const boom = deck + 1 + lengthM * 0.05;
+  box(light, frame, foot - half, foot + half, half, deck, deck + lengthM * 1.25);
+  box(dark, frame, 0.16 * lengthM, foot, half * 1.6, boom, boom + 0.3 + lengthM * 0.01);
+}
+
 /** A harbour crane: a tower on the quay and a jib reaching over the water. */
 function crane(dark: Mesh, light: Mesh, frame: Frame, lengthM: number) {
   const leg = lengthM * 0.15;
@@ -464,6 +558,7 @@ function grandstand(dark: Mesh, light: Mesh, frame: Frame, lengthM: number) {
 
 const DEFAULT_LENGTH_M: Record<PropKind, number> = {
   yacht: 30,
+  sailboat: 12,
   crane: 28,
   grandstand: 40,
 };
@@ -689,7 +784,7 @@ export async function buildProps(
     const heading = ((placement.headingDeg ?? 0) * Math.PI) / 180;
     // A boat floats at the datum; everything else stands on the ground, and
     // where there is no ground there is nothing to stand on.
-    const floats = placement.kind === "yacht" && placement.groundY === undefined;
+    const floats = (placement.kind === "yacht" || placement.kind === "sailboat") && placement.groundY === undefined;
     const ground = groundAt(x, z);
     if (!floats && placement.groundY === undefined && Number.isNaN(ground)) {
       stats.skippedAground++;
@@ -739,7 +834,9 @@ export async function buildProps(
     } else {
       const kind = placement.kind ?? "yacht";
       const lengthM = placement.lengthM ?? DEFAULT_LENGTH_M[kind];
-      if (kind === "yacht") yacht(dark, light, frame, lengthM);
+      if (kind === "yacht" && lengthM <= BOAT_MAX_M) motorboat(dark, light, frame, lengthM);
+      else if (kind === "sailboat") sailboat(dark, light, frame, lengthM);
+      else if (kind === "yacht") yacht(dark, light, frame, lengthM);
       else if (kind === "crane") crane(dark, light, frame, lengthM);
       else grandstand(dark, light, frame, lengthM);
       stats.byKind[kind] = (stats.byKind[kind] ?? 0) + 1;

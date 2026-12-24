@@ -14,6 +14,7 @@ export function halfWidthAt(halfWidth: HalfWidth, s: number): number {
 
 /** How much darker the ribbon's side walls are than its driving surface. */
 const WALL_SHADE = 0.42;
+const SIDE_LEAN_M = 0.4;
 
 /** Where the side wall under a track edge ends. */
 export type TrackBottomYAt = (x: number, z: number, topY: number) => number;
@@ -27,6 +28,8 @@ export function buildExtrudedTrack(
   samples: number,
   bottomYAt?: TrackBottomYAt,
   colorAt?: TrackColorAt,
+  /** The sides' own colour, as a multiple of the road's. Without one they are the road's, in shade. */
+  sideColor?: THREE.Color,
 ): THREE.BufferGeometry {
   const N = samples;
   const pts = curve.getSpacedPoints(N);
@@ -51,6 +54,7 @@ export function buildExtrudedTrack(
   const ac = new THREE.Vector3();
   const n = new THREE.Vector3();
   const vertexColor = new THREE.Color();
+  const shaded = new THREE.Color();
 
   function pushV(
     x: number,
@@ -63,11 +67,8 @@ export function buildExtrudedTrack(
   ) {
     positions.push(x, y, z);
     normals.push(nx, ny, nz);
-    colors.push(
-      vertexColor.r * shade,
-      vertexColor.g * shade,
-      vertexColor.b * shade,
-    );
+    const color = shade < 1 && sideColor ? sideColor : shaded.copy(vertexColor).multiplyScalar(shade);
+    colors.push(color.r, color.g, color.b);
   }
 
   function pushQuad(i1: number, i2: number, i3: number, i4: number) {
@@ -92,6 +93,8 @@ export function buildExtrudedTrack(
     const rx = p.x - side.x * hw;
     const rz = p.z - side.z * hw;
     const wallTopY = topY - 0.08;
+    // Leaning in under the road: ground that falls away right at its edge is a wall in the same plane.
+    const foot = sideColor ? Math.max(0, 1 - SIDE_LEAN_M / hw) : 1;
     const bottomL = bottomYAt ? bottomYAt(lx, lz, topY) : groundY;
     const bottomR = bottomYAt ? bottomYAt(rx, rz, topY) : groundY;
 
@@ -99,8 +102,8 @@ export function buildExtrudedTrack(
     pushV(rx, topY, rz, 0, 0, 0);
     pushV(lx, wallTopY, lz, 0, 0, 0, WALL_SHADE);
     pushV(rx, wallTopY, rz, 0, 0, 0, WALL_SHADE);
-    pushV(lx, bottomL, lz, 0, 0, 0, WALL_SHADE);
-    pushV(rx, bottomR, rz, 0, 0, 0, WALL_SHADE);
+    pushV(p.x + side.x * hw * foot, bottomL, p.z + side.z * hw * foot, 0, 0, 0, WALL_SHADE);
+    pushV(p.x - side.x * hw * foot, bottomR, p.z - side.z * hw * foot, 0, 0, 0, WALL_SHADE);
   }
 
   const stride = 6;

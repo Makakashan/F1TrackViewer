@@ -517,6 +517,34 @@
       "s": 0.561,
       "lengthM": 54,
       "kerbMinusM": 0
+    },
+    {
+      "id": "p-bea1",
+      "s": 0.9087,
+      "lengthM": 240,
+      "barrierPlusM": 1,
+      "barrierMinusM": 1,
+      "kerbPlusM": 0
+    },
+    {
+      "id": "p-mas1",
+      "s": 0.9313,
+      "lengthM": 150,
+      "barrierMinusM": 1,
+      "kerbMinusM": 0
+    },
+    {
+      "id": "p-mas2",
+      "s": 0.963,
+      "lengthM": 60,
+      "barrierMinusM": 1,
+      "kerbMinusM": 0.6
+    },
+    {
+      "id": "p-mas3",
+      "s": 0.9796,
+      "lengthM": 50,
+      "kerbMinusM": 0
     }
   ]
 }

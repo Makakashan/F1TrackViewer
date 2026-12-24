@@ -4,7 +4,7 @@
  * flats behind balconies.
  */
 
-import { ShapeUtils, Vector2 } from "three";
+import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
@@ -27,22 +27,42 @@ export type Landmark = { note?: string } & (
   | ({ kind: "storeys" } & Storeys)
   /** Caissons facing the sea, walked with the sea on the left. Heights over the sea. */
   | { kind: "sea-wall"; line: LonLat[]; heightM: number; plain?: boolean }
-  /** A flat deck with an upright edge down to the sea, which the terrain raster is too coarse for. */
-  | { kind: "slab"; outline: LonLat[]; topM: number; color?: string; top?: string }
+  /** Boulders heaped against a shore, walked with the sea on the left. Heights over the sea. */
+  | { kind: "riprap"; line: LonLat[]; widthM: number; topM: number }
+  /** A bed of bushes on a roof, where no tree of the town's can stand. `topM` is their height over the sea. */
+  | { kind: "shrubs"; line: LonLat[]; widthM: number; topM: number }
+  /** A deck with an upright edge down to `footM`, or to the sea: what the terrain raster is too coarse for. `topM` may be given corner by corner, where it slopes. One that `hangs` has an underside. */
+  | { kind: "slab"; outline: LonLat[]; topM: number | number[]; /** One level, or one to a corner, as the top. */ footM?: number | number[]; hangs?: boolean; color?: string; top?: string }
+  /** Sunshades on a terrace. `baseM` is its height over the sea. */
+  | { kind: "parasols"; at: LonLat[]; baseM: number; color?: string }
   | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
+  /** A retaining wall on arches, walked with the open side on the left. `tops` are the wall's heights over the sea at the line's points. */
+  | { kind: "arcade"; line: LonLat[]; tops: number[]; footM: number; everyM: number; archM: number }
+  /** A roof swept up from a square with its corners cut to a lantern. Heights over the sea. */
+  | { kind: "dome"; centre: LonLat; headingDeg: number; halfM: number; footM: number; eaveM: number; topM: number; color: string }
+  /** An open belfry under a little dome and a finial. Heights over the sea; the dome starts at `capM`. */
+  | { kind: "turret"; centre: LonLat; radiusM: number; footM: number; capM: number; topM: number; color?: string; cap?: string }
 );
 
 /** Glass set back behind the edges of its floors. */
 interface Storeys {
   outline: LonLat[];
+  /** Open courts inside it, with balconies all round. */
+  courts?: LonLat[][];
   floors: number;
   floorM?: number;
   /** Height over the sea of what it stands on, where that is a deck and not the ground. */
   baseM?: number;
   /** Open height under it, where it stands on columns. */
   stiltsM?: number;
+  /** Columns before the glass, this far apart, where it has no stilts. */
+  columnsM?: number;
+  /** Walls between the balconies, this far apart. */
+  finsM?: number;
   /** Sides that are a plain wall, by the outline's corner they start from. */
   blank?: number[];
+  /** Blinds down over some of the balconies, on the sides named the same way. Needs `finsM`. */
+  awnings?: { color: string; sides: number[] };
   /** Every other floor ends this much further in. */
   staggerM?: number;
   color?: string;
@@ -54,6 +74,7 @@ const CREAM = "#fbf5e8";
 const CREAM_UNDER = "#f3e3c2";
 const STONE = "#e2d3b6";
 const STONE_SHADE = "#a8957a";
+const ARCH_SHADE = "#5d5347";
 const GLASS = "#5b6874";
 /** Glass in the shade of a balcony: near enough to the walls not to shimmer from afar. */
 const GLASS_PALE = "#97a0a6";
@@ -396,6 +417,8 @@ function roundTower(b: Builder, f: Frame, radius: number, floors: number) {
 /** How far the glass stands back, and how the edge of a floor and its balustrade lie about the floor's level. */
 const BALCONY = { recessM: 1.5, underM: 0.35, overM: 0.7 };
 const COLUMN = { everyM: 8, halfM: 0.45 };
+const FIN_HALF_M = 0.12;
+const AWNING_DROP_M = 0.7;
 
 /** The outline with each side moved in by its own distance. */
 function inset(ring: Vector2[], by: (side: number) => number): Vector2[] {
@@ -414,61 +437,198 @@ function inset(ring: Vector2[], by: (side: number) => number): Vector2[] {
   });
 }
 
-function storeys(b: Builder, outline: Vector2[], base: number, options: Storeys) {
-  const { floors, floorM = 3.3, stiltsM = 0, blank = [], staggerM = 0, color = STEEL, glass = GLASS_PALE, roof = STONE } = options;
-  // Walked so that inside is on the left.
-  const turned = ShapeUtils.area(outline) < 0;
-  const ring = turned ? [...outline].reverse() : outline;
-  const n = ring.length;
-  const isBlank = (side: number) => blank.includes(turned ? (2 * n - 2 - side) % n : side);
+function storeys(b: Builder, outline: Vector2[], courts: Vector2[][], base: number, options: Storeys) {
+  const { floors, floorM = 3.3, stiltsM = 0, columnsM = 0, finsM = 0, awnings, blank = [], staggerM = 0 } = options;
+  const { color = STEEL, glass = GLASS_PALE, roof = STONE } = options;
   const at = (p: Vector2, y: number): Point => [p.x, base + y, p.y];
-  const each = (visit: (side: number, next: number, out: Facing) => void) =>
-    ring.forEach((a, i) => {
-      const along = ring[(i + 1) % n].clone().sub(a).normalize();
-      visit(i, (i + 1) % n, [along.y, 0, -along.x]);
-    });
-  const lid = (points: Vector2[], y: number, toward: Facing, hex: string) => {
-    for (const corners of ShapeUtils.triangulateShape(points, [])) b.flat(corners.map((i) => at(points[i], y)), toward, hex);
+  const top = stiltsM + floors * floorM;
+  const lid = (rings: Vector2[][], y: number, toward: Facing, hex: string) => {
+    const points = rings.flat();
+    for (const corners of ShapeUtils.triangulateShape(rings[0], rings.slice(1))) b.flat(corners.map((i) => at(points[i], y)), toward, hex);
   };
 
-  const top = stiltsM + floors * floorM;
-  const wall = inset(ring, (side) => (isBlank(side) ? 0 : BALCONY.recessM + staggerM));
-  each((i, j, out) => b.quad(at(wall[i], stiltsM), at(wall[j], stiltsM), at(wall[j], top), at(wall[i], top), out, isBlank(i) ? color : glass));
-  for (let floor = 0; floor <= floors; floor++) {
-    const y = stiltsM + floor * floorM;
-    const edge = inset(ring, (side) => (isBlank(side) ? 0 : staggerM * (floor % 2)));
-    const [low, high] = [y - (floor ? BALCONY.underM : 0), y + BALCONY.overM];
+  const walked = [outline, ...courts].map((given, which) => {
+    // Walked so that the building is on the left: a court the other way round from the outline.
+    const turned = ShapeUtils.area(given) < 0 !== which > 0;
+    const ring = turned ? [...given].reverse() : given;
+    const n = ring.length;
+    const isOneOf = (sides: number[], side: number) => !which && sides.includes(turned ? (2 * n - 2 - side) % n : side);
+    const isBlank = (side: number) => isOneOf(blank, side);
+    const each = (visit: (side: number, next: number, out: Facing) => void) =>
+      ring.forEach((a, i) => {
+        const along = ring[(i + 1) % n].clone().sub(a).normalize();
+        visit(i, (i + 1) % n, [along.y, 0, -along.x]);
+      });
+
+    const wall = inset(ring, (side) => (isBlank(side) ? 0 : BALCONY.recessM + staggerM));
     each((i, j, out) => {
+      const high = isBlank(i) ? top + BALCONY.overM : top;
+      b.quad(at(wall[i], stiltsM), at(wall[j], stiltsM), at(wall[j], high), at(wall[i], high), out, isBlank(i) ? color : glass);
+    });
+    for (let floor = 0; floor <= floors; floor++) {
+      const y = stiltsM + floor * floorM;
+      const edge = inset(ring, (side) => (isBlank(side) ? 0 : staggerM * (floor % 2)));
+      const [low, high] = [y - (floor ? BALCONY.underM : 0), y + BALCONY.overM];
+      each((i, j, out) => {
+        if (isBlank(i)) return;
+        b.quad(at(edge[i], low), at(edge[j], low), at(edge[j], high), at(edge[i], high), out, color);
+        b.quad(at(edge[i], high), at(edge[j], high), at(wall[j], high), at(wall[i], high), UP, color);
+        b.quad(at(edge[i], low), at(edge[j], low), at(wall[j], low), at(wall[i], low), DOWN, STONE_SHADE);
+        // Where the balcony runs out at a plain wall.
+        const across: Facing = [-out[2], 0, out[0]];
+        for (const [corner, side, toward] of [[i, (i + n - 1) % n, minus(across)], [j, j, across]] as const) {
+          if (isBlank(side)) b.quad(at(edge[corner], low), at(wall[corner], low), at(wall[corner], high), at(edge[corner], high), toward, color);
+        }
+      });
+    }
+
+    if (finsM) {
+      each((i, j, out) => {
+        if (isBlank(i)) return;
+        const across: Facing = [-out[2], 0, out[0]];
+        const cloth = awnings && isOneOf(awnings.sides, i) ? awnings.color : null;
+        const bays = Math.max(1, Math.round(ring[i].distanceTo(ring[j]) / finsM));
+        const mark = (rail: Vector2[], bay: number, offM: number) =>
+          rail[i].clone().lerp(rail[j], bay / bays).add(new Vector2(across[0], across[2]).multiplyScalar(offM));
+        for (let bay = 0; bay < bays; bay++) {
+          if (bay) {
+            const [front, back] = [[-1, 1].map((s) => mark(ring, bay, s * FIN_HALF_M)), [-1, 1].map((s) => mark(wall, bay, s * FIN_HALF_M))];
+            const face = (p: Vector2, q: Vector2, toward: Facing) => b.quad(at(p, stiltsM), at(q, stiltsM), at(q, top), at(p, top), toward, color);
+            face(front[0], back[0], minus(across));
+            face(front[1], back[1], across);
+            face(front[0], front[1], out);
+          }
+          for (let floor = 1; cloth && floor <= floors; floor++) {
+            // Down over one in three, in no order anybody would see.
+            if ((bay * 7 + floor * 5 + i * 3) % 11 > 3) continue;
+            const y = stiltsM + floor * floorM - BALCONY.underM;
+            const [p, q] = [mark(ring, bay, 0), mark(ring, bay + 1, 0)];
+            const [r, s] = [mark(wall, bay + 1, 0).lerp(q, 0.4), mark(wall, bay, 0).lerp(p, 0.4)];
+            b.quad(at(p, y - AWNING_DROP_M), at(q, y - AWNING_DROP_M), at(r, y), at(s, y), out, cloth);
+          }
+        }
+      });
+    }
+    return { ring, wall, isBlank, each };
+  });
+  lid(walked.map(({ wall }) => wall), top + BALCONY.overM, UP, roof);
+  if (!stiltsM && !columnsM) return;
+  if (stiltsM) lid(walked.map(({ ring }) => ring), stiltsM, DOWN, color);
+  const [everyM, headM] = stiltsM ? [COLUMN.everyM, stiltsM] : [columnsM, top];
+  for (const { ring, isBlank, each } of walked) {
+    const feet = inset(ring, () => BALCONY.recessM);
+    each((i, j) => {
       if (isBlank(i)) return;
-      b.quad(at(edge[i], low), at(edge[j], low), at(edge[j], high), at(edge[i], high), out, color);
-      b.quad(at(edge[i], high), at(edge[j], high), at(wall[j], high), at(wall[i], high), UP, color);
-      b.quad(at(edge[i], low), at(edge[j], low), at(wall[j], low), at(wall[i], low), DOWN, STONE_SHADE);
-      // Where the balcony runs out at a plain wall.
-      const across: Facing = [-out[2], 0, out[0]];
-      for (const [corner, side, toward] of [[i, (i + n - 1) % n, minus(across)], [j, j, across]] as const) {
-        if (isBlank(side)) b.quad(at(edge[corner], low), at(wall[corner], low), at(wall[corner], high), at(edge[corner], high), toward, color);
+      const count = Math.max(1, Math.round(feet[i].distanceTo(feet[j]) / everyM));
+      for (let k = 0; k <= count; k++) {
+        const foot = feet[i].clone().lerp(feet[j], k / count);
+        b.bar(at(foot, 0), at(foot, headM), COLUMN.halfM, color);
       }
     });
   }
-  lid(wall, top + BALCONY.overM, UP, roof);
-  if (!stiltsM) return;
-  lid(ring, stiltsM, DOWN, color);
-  const feet = inset(ring, () => BALCONY.recessM);
-  each((i, j) => {
-    if (isBlank(i)) return;
-    const count = Math.max(1, Math.round(feet[i].distanceTo(feet[j]) / COLUMN.everyM));
-    for (let k = 0; k <= count; k++) {
-      const foot = feet[i].clone().lerp(feet[j], k / count);
-      b.bar(at(foot, 0), at(foot, stiltsM), COLUMN.halfM, color);
-    }
-  });
 }
 
-/** Ribs down the face of the caissons, which break the swell. */
-const SEA_WALL = { footM: -1.5, thickM: 1.6, ribEveryM: 3.2, ribM: 0.9, ribOutM: 0.8, capM: 1 };
+const PARASOL = { radiusM: 1.7, eaveM: 2.3, tipM: 3, sides: 6, poleM: 0.05 };
+
+function parasol(b: Builder, x: number, z: number, base: number, color: string) {
+  const { radiusM, eaveM, tipM, sides, poleM } = PARASOL;
+  const tip: Point = [x, base + tipM, z];
+  const rim = (k: number): Point => [x + Math.cos((k / sides) * 2 * Math.PI) * radiusM, base + eaveM, z + Math.sin((k / sides) * 2 * Math.PI) * radiusM];
+  for (let k = 0; k < sides; k++) b.flat([rim(k), rim(k + 1), tip], UP, color);
+  b.bar([x, base, z], tip, poleM, STONE_SHADE);
+}
+
+/**
+ * Ribs down the face of the caissons, which break the swell. The face stands clear of its line: the
+ * ground's own edge follows that to within 0.4 m either way, and would show through in patches.
+ */
+const SEA_WALL = { footM: -1.5, thickM: 1.6, standM: 0.7, ribEveryM: 3.2, ribM: 0.9, ribOutM: 0.8, capM: 1 };
 
 function seaWall(b: Builder, line: Vector2[], height: number, plain = false) {
-  const { footM, thickM, ribEveryM, ribM, ribOutM, capM } = SEA_WALL;
+  const { footM, thickM, standM, ribEveryM, ribM, ribOutM, capM } = SEA_WALL;
+  const ways = line.slice(1).map((to, i) => to.clone().sub(line[i]).normalize());
+  // Where the line turns from the sea its lengths part on the outside, and each runs on to close the corner.
+  const past = (i: number) => Math.max(0.4, i > 0 && i < ways.length ? (standM + ribOutM) * Math.tan(ways[i - 1].angleTo(ways[i]) / 2) * Math.sign(ways[i - 1].cross(ways[i])) : 0);
+  for (let i = 1; i < line.length; i++) {
+    const [from, to] = [line[i - 1], line[i]];
+    const length = from.distanceTo(to);
+    const along = ways[i - 1];
+    const f: Frame = {
+      at: (u, v, y) => [from.x + along.x * u - along.y * v, y, from.y + along.y * u + along.x * v],
+      along: [along.x, 0, along.y],
+      back: [-along.y, 0, along.x],
+    };
+    const run: [number, number] = [-past(i - 1), length + past(i)];
+    b.box(f, run, [-standM, thickM], [footM, height - capM], CONCRETE_SHADE);
+    b.box(f, run, [-standM - ribOutM, thickM], [height - capM, height], CONCRETE);
+    const ribs = plain ? 0 : Math.max(1, Math.round(length / ribEveryM));
+    for (let k = 0; k < ribs; k++) {
+      const u = ((k + 0.5) / ribs) * length;
+      b.box(f, [u - ribM / 2, u + ribM / 2], [-standM - ribOutM, -standM], [footM, height - capM], CONCRETE);
+    }
+  }
+}
+
+const RIPRAP = { everyM: 1.5, rowM: 1.25, fallM: 0.5, sizeM: 1, heightM: 1.5, colors: ["#cdc7b4", "#bcb5a2", "#dad5c6"] };
+const SHRUBS = { everyM: 2.8, rowM: 2.2, fallM: null, sizeM: 1.3, heightM: 1.8, colors: ["#55753a", "#456430", "#6a8a48"] };
+
+/** Lumps in rows along a line, no two alike: boulders from the shore down into the water, or bushes on the level. */
+function heap(b: Builder, line: Vector2[], widthM: number, topM: number, style: typeof RIPRAP | typeof SHRUBS) {
+  const { everyM, rowM, fallM, sizeM, heightM, colors } = style;
+  const curve = new SplineCurve(line);
+  const count = Math.round(curve.getLength() / everyM);
+  const rows = Math.max(1, Math.round(widthM / rowM));
+  let seed = 1;
+  const chance = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (let row = 0; row < rows; row++) {
+    for (let k = 0; k < count; k++) {
+      const u = (k + 0.2 + 0.6 * chance() + (row % 2) / 2) / (count + 0.5);
+      const at = curve.getPointAt(u);
+      const along = curve.getTangentAt(u);
+      const down = (row + 0.3 + 0.4 * chance()) / rows;
+      const across = (down - 0.5) * widthM;
+      // Level over the shore, which the ground follows only to a metre or two, then down.
+      const fall = fallM === null ? 0 : (topM + fallM) * Math.max(0, down - 0.5) * 2;
+      const top = topM - fall + (chance() - 0.5) * 0.5;
+      const turn = chance() * Math.PI;
+      const corners = [0, 1, 2, 3, 4].map((i) => {
+        const angle = turn + ((i + chance() * 0.6) * 2 * Math.PI) / 5;
+        const reach = sizeM * (0.75 + 0.45 * chance());
+        return [Math.cos(angle) * reach, Math.sin(angle) * reach];
+      });
+      const [x, z] = [at.x + along.y * across, at.y - along.x * across];
+      const ring = (size: number, y: number, tilt: number) => corners.map(([cx, cz]): Point => [x + cx * size, y + cx * tilt, z + cz * size]);
+      const [lid, foot] = [ring(0.6, top, (chance() - 0.5) * 0.5), ring(1, top - heightM, 0)];
+      const color = colors[Math.floor(chance() * colors.length)];
+      for (let i = 0; i < 5; i++) {
+        const j = (i + 1) % 5;
+        const out: Facing = [corners[i][0] + corners[j][0], 0.5, corners[i][1] + corners[j][1]];
+        b.quad(foot[i], foot[j], lid[j], lid[i], out, color);
+        if (i > 1) b.flat([lid[0], lid[i - 1], lid[i]], UP, color);
+      }
+    }
+  }
+}
+
+function slab(b: Builder, outline: Vector2[], height: number | number[], foot: number | number[] = SEA_WALL.footM, color = CONCRETE, top = color, hangs = false) {
+  const rim = outline.map(({ x, y }, i) => ({ at: new Vector2(x, y), topY: typeof height === "number" ? height : height[i], footY: typeof foot === "number" ? foot : foot[i] }));
+  if (ShapeUtils.area(outline) < 0) rim.reverse();
+  rim.forEach((from, i) => {
+    const to = rim[(i + 1) % rim.length];
+    const along = to.at.clone().sub(from.at).normalize();
+    const point = (p: Vector2, y: number): Point => [p.x, y, p.y];
+    b.quad(point(from.at, from.footY), point(to.at, to.footY), point(to.at, to.topY), point(from.at, from.topY), [along.y, 0, -along.x], color);
+  });
+  for (const corners of ShapeUtils.triangulateShape(rim.map(({ at }) => at), [])) {
+    b.flat(corners.map((i): Point => [rim[i].at.x, rim[i].topY, rim[i].at.y]), UP, top);
+    if (hangs) b.flat(corners.map((i): Point => [rim[i].at.x, rim[i].footY, rim[i].at.y]), DOWN, color);
+  }
+}
+
+const ARCADE = { capM: 1.1, crownM: 0.9, deepM: 1.4, backM: 5.5, stepsPerArch: 8, leastM: 0.7 };
+
+function arcade(b: Builder, line: Vector2[], tops: number[], foot: number, everyM: number, archM: number) {
+  const { capM, crownM, deepM, backM, stepsPerArch, leastM } = ARCADE;
   for (let i = 1; i < line.length; i++) {
     const [from, to] = [line[i - 1], line[i]];
     const length = from.distanceTo(to);
@@ -478,25 +638,93 @@ function seaWall(b: Builder, line: Vector2[], height: number, plain = false) {
       along: [along.x, 0, along.y],
       back: [-along.y, 0, along.x],
     };
-    b.box(f, [-0.4, length + 0.4], [0, thickM], [footM, height], CONCRETE_SHADE);
-    b.box(f, [-0.4, length + 0.4], [-ribOutM, thickM], [height - capM, height + 0.01], CONCRETE);
-    const ribs = plain ? 0 : Math.max(1, Math.round(length / ribEveryM));
-    for (let k = 0; k < ribs; k++) {
-      const u = ((k + 0.5) / ribs) * length;
-      b.box(f, [u - ribM / 2, u + ribM / 2], [-ribOutM, 0], [footM, height - capM], CONCRETE);
+    const out = minus(f.back);
+    const top = (u: number) => tops[i - 1] + ((tops[i] - tops[i - 1]) * u) / length;
+    // The parapet, and the strip behind it up to the pavement.
+    const band = (v0: number, y0: number, v1: number, y1: number, toward: Facing, color: string) =>
+      b.quad(f.at(0, v0, top(0) + y0), f.at(length, v0, top(length) + y0), f.at(length, v1, top(length) + y1), f.at(0, v1, top(0) + y1), toward, color);
+    band(-0.25, -capM, -0.25, 0, out, STONE);
+    band(-0.25, 0, backM, 0, UP, STONE);
+    band(-0.25, -capM, 0, -capM, DOWN, STONE_SHADE);
+
+    const count = Math.max(1, Math.round(length / everyM));
+    const bay = length / count;
+    for (let k = 0; k < count; k++) {
+      const [u0, u1, mid] = [k * bay, (k + 1) * bay, (k + 0.5) * bay];
+      const under = (u: number) => top(u) - capM;
+      const half = archM / 2;
+      const spring = under(mid) - crownM - half;
+      const face = (a: number, ya: number, c: number, yc: number) => b.quad(f.at(a, 0, ya), f.at(c, 0, yc), f.at(c, 0, under(c)), f.at(a, 0, under(a)), out, STONE);
+      if (spring + half < foot + leastM) {
+        face(u0, foot, u1, foot);
+        continue;
+      }
+      face(u0, foot, mid - half, foot);
+      face(mid + half, foot, u1, foot);
+      // Round the opening: the foot of one jamb, over the arch, the foot of the other.
+      const ring: [number, number][] = [[mid - half, foot]];
+      for (let s = 0; s <= stepsPerArch; s++) {
+        const angle = Math.PI * (1 - s / stepsPerArch);
+        ring.push([mid + half * Math.cos(angle), Math.max(foot, spring + half * Math.sin(angle))]);
+      }
+      ring.push([mid + half, foot]);
+      for (let s = 1; s < ring.length; s++) {
+        const [[a, ya], [c, yc]] = [ring[s - 1], ring[s]];
+        const inward: Facing = [f.along[0] * (mid - (a + c) / 2), foot - Math.max(ya, yc), f.along[2] * (mid - (a + c) / 2)];
+        b.quad(f.at(a, 0, ya), f.at(c, 0, yc), f.at(c, deepM, yc), f.at(a, deepM, ya), inward, STONE_SHADE);
+        if (c > a) {
+          face(a, ya, c, yc);
+          b.quad(f.at(a, deepM, foot), f.at(c, deepM, foot), f.at(c, deepM, yc), f.at(a, deepM, ya), out, ARCH_SHADE);
+        }
+      }
     }
   }
 }
 
-function slab(b: Builder, outline: Vector2[], height: number, color = CONCRETE, top = color) {
-  const ring = ShapeUtils.area(outline) < 0 ? [...outline].reverse() : outline;
-  ring.forEach((from, i) => {
-    const to = ring[(i + 1) % ring.length];
-    const along = to.clone().sub(from).normalize();
-    const at = (p: Vector2, y: number): Point => [p.x, y, p.y];
-    b.quad(at(from, SEA_WALL.footM), at(to, SEA_WALL.footM), at(to, height), at(from, height), [along.y, 0, -along.x], color);
-  });
-  for (const corners of ShapeUtils.triangulateShape(ring, [])) b.flat(corners.map((i): Point => [ring[i].x, height, ring[i].y]), UP, top);
+/** Corners of a square with a third of each side cut off its corners, half a side being one. */
+const CUT_SQUARE = [[-0.55, -1], [0.55, -1], [1, -0.55], [1, 0.55], [0.55, 1], [-0.55, 1], [-1, 0.55], [-1, -0.55]];
+const OCTAGON = CUT_SQUARE.map((_, k) => [Math.cos(((k + 0.5) * Math.PI) / 4), Math.sin(((k + 0.5) * Math.PI) / 4)]);
+
+/** Walls and roofs turned round an axis: `profile` is reach and height, from the foot up. */
+function turned(b: Builder, f: Frame, plan: number[][], profile: [number, number][], color: string) {
+  for (let i = 1; i < profile.length; i++) {
+    const [[r0, y0], [r1, y1]] = [profile[i - 1], profile[i]];
+    plan.forEach(([u0, v0], k) => {
+      const [u1, v1] = plan[(k + 1) % plan.length];
+      const [mu, mv] = [(u0 + u1) / 2, (v0 + v1) / 2];
+      const out: Facing = [f.along[0] * mu + f.back[0] * mv, 0, f.along[2] * mu + f.back[2] * mv];
+      const rise = y1 - y0;
+      const toward: Facing = [out[0] * rise, r0 - r1, out[2] * rise];
+      b.quad(f.at(u0 * r0, v0 * r0, y0), f.at(u1 * r0, v1 * r0, y0), f.at(u1 * r1, v1 * r1, y1), f.at(u0 * r1, v0 * r1, y1), toward, color);
+    });
+  }
+}
+
+/** Reach and height up a dome's side, of its foot's reach and its whole height. */
+const swept = (reach: number, from: number, to: number, end: number): [number, number][] =>
+  [0, 0.2, 0.4, 0.6, 0.8, 1].map((t) => [reach * (end + (1 - end) * Math.cos((t * Math.PI) / 2)), from + (to - from) * Math.sin((t * Math.PI) / 2)]);
+
+function dome(b: Builder, f: Frame, half: number, foot: number, eave: number, top: number, color: string) {
+  const shoulder = eave + (top - eave) * 0.78;
+  turned(b, f, CUT_SQUARE, [[half * 1.06, foot], [half * 1.06, eave]], STONE);
+  turned(b, f, CUT_SQUARE, [[half * 1.06, eave], ...swept(half, eave, shoulder, 0.42)], color);
+  turned(b, f, CUT_SQUARE, [[half * 0.46, shoulder], [half * 0.46, top - 0.9], [0, top]], color);
+}
+
+const TURRET_SIDES = 8;
+
+function turret(b: Builder, f: Frame, radius: number, foot: number, cap: number, top: number, color: string, capColor: string) {
+  const [sill, head] = [cap - radius * 2.4, cap - radius * 0.35];
+  turned(b, f, OCTAGON, [[radius, foot], [radius, sill], [radius * 1.1, sill], [radius * 1.1, sill + 0.4], [0, sill + 0.4]], color);
+  turned(b, f, OCTAGON, [[radius * 0.55, sill + 0.4], [radius * 0.55, head]], ARCH_SHADE);
+  for (let k = 0; k < TURRET_SIDES; k++) {
+    const [u, v] = OCTAGON[k].map((part) => part * radius * 0.88);
+    b.bar(f.at(u, v, sill), f.at(u, v, head), radius * 0.15, color);
+  }
+  turned(b, f, OCTAGON, [[0, head], [radius, head], [radius * 1.15, cap - 0.2], [radius * 1.15, cap], [radius * 0.9, cap]], color);
+  const crown = cap + (top - cap) * 0.7;
+  turned(b, f, OCTAGON, swept(radius * 0.9, cap, crown, 0.08), capColor);
+  b.bar(f.at(0, 0, crown - 0.3), f.at(0, 0, top), 0.12, capColor);
 }
 
 export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundAt: (x: number, z: number) => number): Mesh {
@@ -518,13 +746,36 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       seaWall(b, landmark.line.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.heightM, landmark.plain);
       continue;
     }
+    if (landmark.kind === "riprap" || landmark.kind === "shrubs") {
+      const line = landmark.line.map(scene).map(({ x, z }) => new Vector2(x, z));
+      heap(b, line, landmark.widthM, landmark.topM, landmark.kind === "riprap" ? RIPRAP : SHRUBS);
+      continue;
+    }
     if (landmark.kind === "slab") {
-      slab(b, landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.topM, landmark.color, landmark.top);
+      slab(b, landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.topM, landmark.footM, landmark.color, landmark.top, landmark.hangs);
+      continue;
+    }
+    if (landmark.kind === "parasols") {
+      for (const { x, z } of landmark.at.map(scene)) parasol(b, x, z, landmark.baseM, landmark.color ?? STEEL);
       continue;
     }
     if (landmark.kind === "storeys") {
       const outline = landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z));
-      storeys(b, outline, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark);
+      const courts = (landmark.courts ?? []).map((court) => court.map(scene).map(({ x, z }) => new Vector2(x, z)));
+      storeys(b, outline, courts, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark);
+      continue;
+    }
+    if (landmark.kind === "arcade") {
+      arcade(b, landmark.line.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.tops, landmark.footM, landmark.everyM, landmark.archM);
+      continue;
+    }
+    if (landmark.kind === "dome" || landmark.kind === "turret") {
+      const { x, z } = scene(landmark.centre);
+      const heading = landmark.kind === "dome" ? (landmark.headingDeg * Math.PI) / 180 : 0;
+      const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+      const f: Frame = { at: (u, v, y) => [x + sin * u + cos * v, y, z - cos * u + sin * v], along: [sin, 0, -cos], back: [cos, 0, sin] };
+      if (landmark.kind === "dome") dome(b, f, landmark.halfM, landmark.footM, landmark.eaveM, landmark.topM, landmark.color);
+      else turret(b, f, landmark.radiusM, landmark.footM, landmark.capM, landmark.topM, landmark.color ?? STONE, landmark.cap ?? STONE);
       continue;
     }
     const [from, to] = landmark.front.map(scene);

@@ -34,6 +34,13 @@ const SHORE_PX = 12;
 const CONTRAST = 0.8;
 /** Where one kind of cover gives way to the next. */
 const COVER_BLUR_PX = 4;
+/** Bare rock shows on a face between these two, in degrees: a satellite hardly sees it. */
+const ROCK_DEG = { from: 31, to: 40 };
+const ROCK_CELL_M = 30;
+/** Stone is the brighter part of a steep face; a pixel this much brighter than its kind is all stone. */
+const ROCK_BRIGHTER = 60;
+/** Lower, a step in the relief is the shore's own. */
+const ROCK_MIN_M = 60;
 
 export interface BeyondPaint {
   trees: string;
@@ -43,6 +50,8 @@ export interface BeyondPaint {
   bare: string;
   built: string;
   roads: string;
+  /** The cliffs' own stone, where the country has any. */
+  rock?: string;
   /** Metres past the rim over which the satellite's detail comes in: more where the block is plain. */
   easeM: number;
   /** The Sentinel-2 scene its detail is read from, a clear day picked by hand. */
@@ -78,6 +87,31 @@ function spread(blank: Uint8Array, side: number, steps: number, copy: (to: numbe
   }
 }
 
+/** How much of the ground at a point is cliff, 0 to 1. */
+async function cliffSampler(plane: ScenePlane): Promise<(x: number, z: number) => number> {
+  const side = (2 * REACH_M) / ROCK_CELL_M;
+  const heights = new Float32Array(side * side);
+  for (let i = 0; i < heights.length; i++) {
+    const [x, z] = [(i % side) * ROCK_CELL_M - REACH_M, Math.floor(i / side) * ROCK_CELL_M - REACH_M];
+    heights[i] = (await skadiHeightAt(plane.lon(x), plane.lat(z))) || 0;
+  }
+  const share = new Float32Array(heights.length);
+  for (let i = side; i < heights.length - side; i++) {
+    if (heights[i] < ROCK_MIN_M) continue;
+    const rise = Math.hypot(heights[i + 1] - heights[i - 1], heights[i + side] - heights[i - side]);
+    const slope = (Math.atan(rise / (2 * ROCK_CELL_M)) * 180) / Math.PI;
+    share[i] = Math.min(1, Math.max(0, (slope - ROCK_DEG.from) / (ROCK_DEG.to - ROCK_DEG.from)));
+  }
+  return (x, z) => {
+    const place = (metres: number) => Math.min(side - 1.001, Math.max(0, (metres + REACH_M) / ROCK_CELL_M));
+    const [col, row] = [place(x), place(z)];
+    const [c, r] = [Math.floor(col), Math.floor(row)];
+    const at = (dr: number, dc: number) => share[(r + dr) * side + c + dc];
+    const [u, v] = [col - c, row - r];
+    return (at(0, 0) * (1 - u) + at(0, 1) * u) * (1 - v) + (at(1, 0) * (1 - u) + at(1, 1) * u) * v;
+  };
+}
+
 export async function bakeBeyond(
   outDir: string,
   plane: ScenePlane,
@@ -87,6 +121,7 @@ export async function bakeBeyond(
   roads: StreetWay[],
   houses: BuildingWay[],
   isBlockWet: (x: number, z: number) => boolean,
+  hasTrees: boolean,
 ): Promise<BeyondMap> {
   const coverAt = (x: number, z: number) => landCoverAt(plane.lon(x), plane.lat(z));
 
@@ -147,15 +182,22 @@ export async function bakeBeyond(
     byKind(kinds),
     byKind(sums.map(([r, g, b, n]) => [r, g, b].map((sum) => sum / Math.max(1, n)))),
   ]);
+  const rock = paint.rock && { color: colorOf(paint.rock), at: await cliffSampler(plane) };
   const pixels = Buffer.alloc(count * 3);
   for (let i = 0; i < count; i++) {
     const [x, z] = place(i);
+    const brighter = (seen[i * 3 + 1] - usual[i * 3 + 1]) / ROCK_BRIGHTER;
+    const steep = rock ? rock.at(x, z) : 0;
+    const cliff = steep && Math.min(1, Math.max(0, 2 * (steep + brighter) - 0.5));
     const past = Math.hypot(
       Math.max(0, block.minX - x, x - block.minX - block.widthM),
       Math.max(0, block.minZ - z, z - block.minZ - block.depthM),
     );
     const detail = !shown[i] ? 0 : CONTRAST * Math.min(1, past / paint.easeM);
-    for (let c = i * 3; c < i * 3 + 3; c++) pixels[c] = Math.min(255, Math.max(0, Math.round(flat[c] + detail * (seen[c] - usual[c]))));
+    for (let c = i * 3; c < i * 3 + 3; c++) {
+      const ground = rock ? flat[c] * (1 - cliff) + rock.color[c - i * 3] * cliff : flat[c];
+      pixels[c] = Math.min(255, Math.max(0, Math.round(ground + detail * (seen[c] - usual[c]))));
+    }
   }
 
   const lines = roads.map(({ points, lanes, area }) => {
@@ -183,6 +225,9 @@ export async function bakeBeyond(
     .webp({ quality: 75, alphaQuality: 60 })
     .toFile(join(outDir, "beyond.webp"));
 
-  const outskirts = await bakeOutskirts(outDir, plane, paint.houses, block, roads, houses, paint.hasShoals && { seenAt, isBlockWet });
+  const outskirts = await bakeOutskirts(outDir, plane, paint.houses, block, roads, houses, {
+    ...(paint.hasShoals && { shoals: { seenAt, isBlockWet } }),
+    hasTrees,
+  });
   return { heights: "beyond.bin", paint: "beyond.webp", reachM: REACH_M, cellM: HEIGHT_CELL_M, outskirts };
 }

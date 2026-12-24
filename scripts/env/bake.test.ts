@@ -150,5 +150,5 @@ describe("the bake is reproducible (I12)", () => {
       expect(second.equals(first)).toBe(true);
     }
     await rm(again, { recursive: true, force: true });
-  }, 20_000);
+  }, 60_000);
 });

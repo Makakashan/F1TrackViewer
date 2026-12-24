@@ -47,6 +47,8 @@ export interface Outskirts {
   roads: string;
   /** Int16, seven to a house; see `buildOutskirts`. */
   houses: string;
+  /** As the block's own trees, but for their height, which is over the ground there. */
+  trees?: string;
   roofs: string[];
   walls: string[];
 }
@@ -77,6 +79,8 @@ export interface GroundMap {
   base: string;
   /** The country past the rectangle; without it the block ends at its cut face. */
   beyond?: BeyondMap;
+  /** Int16, five to a tree, the ones by the lap first; see `buildTrees`. */
+  trees?: string;
   /** Haze is what the land dissolves into, and the sky down to the horizon. */
   sky: Record<"light" | "dark", { haze: string; zenith: string }>;
   /** Where it is day whatever the theme. */
@@ -128,9 +132,13 @@ export function groundUrls(circuitId: string, ground: GroundMap) {
   return [...ground.layers, ground.art].map(({ file }) => `${cityBaseUrl(circuitId)}/${file}`);
 }
 
+export function treesUrl(circuitId: string, file: string): string {
+  return `${cityBaseUrl(circuitId)}/${file}`;
+}
+
 export function beyondUrls(circuitId: string, { heights, paint, outskirts }: BeyondMap) {
   const url = (file: string) => `${cityBaseUrl(circuitId)}/${file}`;
-  return { heights: url(heights), paint: url(paint), nearPaint: url(outskirts.paint), nearRoads: url(outskirts.roads), houses: url(outskirts.houses) };
+  return { heights: url(heights), paint: url(paint), nearPaint: url(outskirts.paint), nearRoads: url(outskirts.roads), houses: url(outskirts.houses), trees: outskirts.trees && url(outskirts.trees) };
 }
 
 /** A circuit with a manifest takes the baked path; without one, the runtime diorama. */

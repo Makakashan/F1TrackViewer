@@ -94,7 +94,8 @@ export const BAKED_MESH_COLORS: Record<"light" | "dark", Record<BakedMeshKind, s
     gallery: "#FFFFFF",
     lamp: "#FFEBC4",
     // A hull, a crane leg, a stand frame: what sits below the deck line.
-    propDark: DIORAMA_COLORS.buildingSide,
+    // Glass and shade: hulls' windows, cockpits.
+    propDark: "#4B5763",
   },
   dark: {
     // The light set at 32% luminance with a cool tilt, keeping its spread between kinds

@@ -69,7 +69,18 @@ describe("a pit lane behind its own building", () => {
   const curve = lap();
   // A street circuit's road, and its exit road ends against it.
   const roadHalfM = 5;
-  const { solids, boards } = buildPitLaneGeometry(monaco, curve, roadHalfM, RAISE_M, TEAMS);
+  const { surface, solids, boards } = buildPitLaneGeometry(monaco, curve, roadHalfM, RAISE_M, TEAMS);
+
+  test("starts its own paving at the road's edge, not over the road", () => {
+    const [position, color] = [surface.getAttribute("position"), surface.getAttribute("color")];
+    const paving = new THREE.Color(monaco.paving).getHexString();
+    let nearest = Infinity;
+    for (let i = 0; i < position.count; i++) {
+      if (new THREE.Color(color.getX(i), color.getY(i), color.getZ(i)).getHexString() !== paving) continue;
+      nearest = Math.min(nearest, Math.abs(Math.hypot(position.getX(i), position.getZ(i)) - 860));
+    }
+    expect(nearest).toBeCloseTo(roadHalfM, 0);
+  });
 
   test("turns its garages away from the road", () => {
     const position = boards.getAttribute("position");

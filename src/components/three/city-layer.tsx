@@ -9,14 +9,18 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 import { BAKED_MESH_COLORS, WATER_ROUGHNESS, type BakedMeshKind } from "@/lib/env/diorama-palette";
+import { paintFacades } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
-import { buildOutskirts, paintOutskirts, paintShoals } from "@/lib/env/outskirts";
+import { buildOutskirts, paintOutskirts } from "@/lib/env/outskirts";
+import { buildTrees, standTrees } from "@/lib/env/trees";
+import { paintSea } from "@/lib/env/water";
 import {
   beyondUrls,
   CITY_BELT_ORDER,
   cityBeltUrl,
   groundUrls,
+  treesUrl,
   type BeyondMap,
   type CityBelt,
   type CityManifest,
@@ -74,19 +78,22 @@ interface Beyond {
   nearPaint: THREE.Texture;
   nearRoads: THREE.Texture;
   houses: Int16Array;
+  trees: Int16Array | null;
+}
+
+async function numbers(url: string): Promise<Int16Array> {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`${url}: ${res.status}`);
+  return new Int16Array(await res.arrayBuffer());
 }
 
 async function loadBeyond(circuitId: string, beyond: BeyondMap): Promise<Beyond> {
   const urls = beyondUrls(circuitId, beyond);
-  const numbers = async (url: string) => {
-    const res = await fetch(url);
-    if (!res.ok) throw new Error(`${url}: ${res.status}`);
-    return new Int16Array(await res.arrayBuffer());
-  };
   const loader = new THREE.TextureLoader();
-  const [heights, houses, paint, nearPaint, nearRoads] = await Promise.all([
+  const [heights, houses, trees, paint, nearPaint, nearRoads] = await Promise.all([
     numbers(urls.heights),
     numbers(urls.houses),
+    urls.trees ? numbers(urls.trees) : null,
     loader.loadAsync(urls.paint),
     loader.loadAsync(urls.nearPaint),
     loader.loadAsync(urls.nearRoads),
@@ -94,7 +101,7 @@ async function loadBeyond(circuitId: string, beyond: BeyondMap): Promise<Beyond>
   paint.colorSpace = THREE.SRGBColorSpace;
   // One channel, or a map this fine is four times the memory.
   nearRoads.format = THREE.RedFormat;
-  return { heights, houses, paint, nearPaint, nearRoads };
+  return { heights, houses, trees, paint, nearPaint, nearRoads };
 }
 
 function disposeBeyond(beyond: Beyond | null) {
@@ -104,7 +111,7 @@ function disposeBeyond(beyond: Beyond | null) {
 }
 
 /** On painted ground the block has no cut face: the country goes on from where the wall stood. */
-function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, nearPaint, nearRoads, houses }: Beyond) {
+function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, nearPaint, nearRoads, houses, trees }: Beyond) {
   const plinth = group.getObjectByName("plinth");
   if (!(plinth instanceof THREE.Mesh)) return null;
   const { land, sea, groundAt, meetLight } = buildHorizon(plinth, heights, map);
@@ -122,6 +129,7 @@ function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { he
   );
   water.name = "water";
   group.add(water, horizon, ...buildOutskirts(houses, map.outskirts, groundAt));
+  if (trees) group.add(...buildTrees(standTrees(trees, groundAt), true));
   plinth.removeFromParent();
   plinth.geometry.dispose();
   (plinth.material as THREE.Material).dispose();
@@ -273,12 +281,15 @@ export default function CityLayer({
             meetLight = openHorizon(gltf.scene, manifest.ground, manifest.ground.beyond, beyond) ?? meetLight;
           }
           if (manifest.ground?.beyond && manifest.ground.daylight && beyond) {
-            const { beyond: around, daylight } = manifest.ground;
+            const { beyond: around, daylight, sky } = manifest.ground;
             const { nearPaint } = beyond;
             gltf.scene.traverse((node) => {
-              if (node instanceof THREE.Mesh && node.name === "water") paintShoals(node.material, around.outskirts, nearPaint, daylight.shoal);
+              if (node instanceof THREE.Mesh && node.name === "water") paintSea(node.material, around.outskirts, nearPaint, daylight, sky.light);
             });
           }
+          gltf.scene.traverse((node) => {
+            if (node instanceof THREE.Mesh && node.name === "building" && node.geometry.hasAttribute("uv")) paintFacades(node.material);
+          });
           paintForTheme(gltf.scene, themeRef.current, manifest.ground?.daylight?.sea);
           liftDecals(gltf.scene);
           setTerrainOnly(gltf.scene, terrainOnlyRef.current);
@@ -293,6 +304,21 @@ export default function CityLayer({
         } catch (err) {
           if (!cancelled) setError(`${belt}: ${String(err)}`);
           return;
+        }
+      }
+      if (manifest.ground?.trees) {
+        const trees = await numbers(treesUrl(manifest.circuitId, manifest.ground.trees)).catch((err) => {
+          console.warn(`city layer: no trees: ${String(err)}`);
+          return null;
+        });
+        if (cancelled) return;
+        if (trees) {
+          const group = new THREE.Group().add(...buildTrees(trees));
+          group.name = "trees";
+          paintForTheme(group, themeRef.current);
+          setTerrainOnly(group, terrainOnlyRef.current);
+          root.add(group);
+          loaded.push(group);
         }
       }
       meetLight?.(root.getObjectsByProperty("name", "terrain").filter((node) => node instanceof THREE.Mesh));

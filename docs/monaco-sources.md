@@ -54,6 +54,61 @@ Among them are the garden with the open-air theatre east of the Oceanographic Mu
 (`relation/11384697`, tagged both `building` and `leisure=garden`) and Fort Antoine
 (`way/573030549`). The pines round the garden are placed by eye on the same imagery.
 
+### Facades
+
+The 46 buildings round the port are read off a photograph from the Rock of 21 May 2017
+(https://commons.wikimedia.org/wiki/File:Port_Hercules,_Monaco.jpg): its camera was solved from
+the outlines of eight known blocks and the footprints laid over it. They have their kind of
+facade and the colour of their walls from it, not their exact windows. Three measured far too low
+in the IGN surface model take their roofs from the same picture, to 3 m or so: the block on Quai
+Kennedy (40 m over the sea), the Thermes Marins (43 m) and the Yacht Club (30 m).
+
+Larvotto and the towers over it (16 buildings) are read the same way off a view from the sea of
+11 August 2022 (https://commons.wikimedia.org/wiki/File:Monaco_2022.jpg). Fontvieille's 21 are off two
+from the Rock of 21 October 2023 (https://commons.wikimedia.org/wiki/File:Monaco_(54021098791).jpg,
+https://commons.wikimedia.org/wiki/File:Monaco_(54021336363).jpg): arched loggias in ochre, pink and
+red, by the block and not by the house. La Condamine was compared with
+https://commons.wikimedia.org/wiki/File:Tele_view_of_apartment_buildings_of_La_Condamine_and_Les_Moneghetti_in_Monaco,_2012_July.jpg
+and left to the guess, which gives the same mix.
+
+Everywhere else the kind is a guess from the roof, the height and the OSM tag: a tiled house has
+shutters, most blocks over 21 m have balconies, half of those over 11 m have shops. Storeys are the
+height split into about 2.9 m. Churches, garages, car parks and stands have none.
+
+### Hills and harbour
+
+Compared with a view from Rue des Remparts, 21 August 2015
+(https://commons.wikimedia.org/wiki/File:Port_Hercule_from_Rue_des_Ramparts_(30422184100).jpg).
+The hills keep the colours of the Sentinel-2 picture up to the town's edge, and bare rock shows where
+the relief is steeper than about 35 degrees, which puts it on the south face of Mont Agel and on the
+Tête de Chien. Boats lie along the pontoons and quays where the two photographs have them: up to 15 m
+at the narrow fingers, 18 to 46 m at the wide jetties and along the north quay. Which boat lies
+where is not real, nor which has a mast: about one in six at the fingers and one in fourteen of the
+yachts, by the look of the pictures. The crowns and boulders on the slopes are noise.
+
+The boulders round the bulge at the pool entry, the lay-by and the walk inside them, and the boats along
+the quay before it: Esri World Imagery. The size of the boulders is by eye.
+
+### Trees
+
+In the town they stand where IGN's LiDAR HD height over ground (the MNH layer the buildings are measured
+on) has something 3 to 26 m tall that is not a house, a road or water. Where each stands and how
+tall it is are measured; its species, its shape and its colour are not. A kiosk or a crane can pass
+for one.
+
+### Casino, Tour Odéon and Avenue d'Ostende
+
+- Salle Garnier's dome (74 m over the sea), its two belfries and the Casino's two turrets: place and
+  height off the same LiDAR, 4 m to a cell, so good to 2 m or so; the shapes and the green copper off
+  views from the Rock (https://commons.wikimedia.org/wiki/File:Port_Hercules,_Monaco.jpg and the one
+  above). The belfries' tops and the turrets' are by eye against the dome.
+- Tour Odéon: the outline is OSM's `way/627772922` (glass, 49 levels, 170 m), split at its waist into
+  the two wings, whose roofs LiDAR has at 222 and 208 m over the sea. Its blue is off
+  https://commons.wikimedia.org/wiki/File:Tour_Od%C3%A9on_Monaco_2022_(cropped).jpg. The crown of
+  beams on the roof is not there.
+- The nine arches under Avenue d'Ostende and the low houses before them: counted and spaced on the
+  2017 view of the port. The map has neither. Their depth is by eye.
+
 ### Mareterra
 
 The quarter off Portier, on land made for it and opened in December 2024. No open height model has it,
@@ -121,8 +176,11 @@ Confirmed by a plan or a picture:
   the road: the second photograph above, and its width off the FIA's drawing. Autosport's Adam Cooper
   called it a "'secondary' pit wall" over the pool, four or five metres up
   (https://www.autosport.com/f1/news/postcard-from-monaco-5010859/5010859/); ours is about three. No
-  source puts a team's stand on it. The guard rail, lamps and scaffolds are in the photographs, where
-  along the walk they stand is by eye.
+  source puts a team's stand on it. The guard rail, lamps, scaffolds with a covered camera, cable reels,
+  cases, bin bags and people in high-visibility vests are in 2022's photographs, such as
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Pit_Lane_(54799715330).jpg, taken before
+  the race weekend; how many there are and where along the walk they stand is by eye. The parapet runs on
+  beside the stand; where it ends, and the wall across the end of the pit building's island, are by eye.
 - The start line, the way out of the pits, the stands and the trees along the straight: the plan
   in the Automobile Club de Monaco's 2026 media kit
   (https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf). The line had been
@@ -174,6 +232,27 @@ Confirmed by a plan or a picture:
   https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Vibreur_du_virage_de_la_piscine_(54782875642).jpg.
   The outside wall between the two apexes is by eye. The plan's kerb is a sketch that stands up to a metre
   into the road; ours keeps to the white line.
+- Beau Rivage and Massenet: no kerb on the right, the rail along the edge of the road, the inside kerb only from
+  the middle of the corner on, the row of shops behind that rail with the hotel's terrace on it, and the UBS
+  hoarding at the top of the hill: a set of 23 May 2022 on Wikimedia Commons, such as
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Virage_de_Massenet_(54762429812).jpg and
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Beau_Rivage_(54763478059).jpg. The 2013 picture,
+  https://commons.wikimedia.org/wiki/File:2013_Monaco_Grand_Prix_-_Sunday.jpg, has the shops and the hoarding too.
+  The pavements and the shops' line are off Esri World Imagery; the shops stand up to 3.4 m further from
+  the road than they do. Their height is off the laser survey of the terrace, and where the kerb starts and
+  ends is by eye.
+- The swimming pool: its water is OSM way 167625723, and the tower at its end is way 952067351, a diving tower ten
+  metres tall that the map calls a building. The round column, the white floors, the blue slide winding down beside
+  them, the blue strip round the water and the yellow sunshades:
+  https://commons.wikimedia.org/wiki/File:Pileta_en_monaco_-_panoramio.jpg. By eye: the floors at 3 and 5 m, the
+  slide's turns, the terrace's height and where each sunshade is.
+- Before Massenet, the terrace on the houses below lies level with the pavement: brick with a well by the road,
+  a garden and a pool behind. Its outline is OSM way 160004394, the rest off Esri World Imagery; that it is level,
+  and the parapets' height, are read off the same picture.
+- The quay under the chicane's exit: the road's retaining wall (OSM way 1342546034), the lane and the parking along
+  the water (way 446542427), its paving and jetty off Esri World Imagery. The wall stands about 3 m further from the
+  road than it does, and the heights and the kiosk's are by eye.
+- Out of Portier the walk along the sea wall is level with the road, by eye: the maps have the two at one level.
 - Portier has no run-off: the onboard of a car in the barrier there in 2025 shows the wall right at
   the road's edge
   (https://www.formula1.com/en/video/2025-monaco-grand-prix-bortoleto-crashes-on-lap-1-in-tussle-with-antonelli.1833100940504091288).
@@ -181,6 +260,27 @@ Confirmed by a plan or a picture:
   176722821). Its flat roof, tiled wall, lamps and the row of columns to the sea: pictures from
   May 2022 on Wikimedia Commons, such as
   https://commons.wikimedia.org/wiki/File:Tunnel_Monaco_IMG_1019.jpg.
+- The heliport: its pads are placed off Esri World Imagery (2 parked helicopters stand on it there too), and
+  the shuttle to Nice is the principality's own, every 15 minutes (visitmonaco.com, "Arriving in Monaco by
+  helicopter"). Its way over the sea, the liveries, the television helicopter's circle and every boat under way
+  or at anchor are made up.
+- What stands on the tunnel: the Fairmont round its two courts, the Monte Carlo Star round a third, and the
+  Auditorium Rainier III with Vasarely's Hexa Grace on its roof. Outlines and levels (22 m the terrace, 33 m
+  the roofs, 36 m the restaurant) are off IGN's LiDAR HD surface model at half a metre, colours and paving off
+  Esri World Imagery. The columns in the sea, the two floors on them, the four floors of rooms and the red
+  blinds: https://commons.wikimedia.org/wiki/File:MONACO_HOTEL_LE_FAIRMONT_6_-_panoramio.jpg and
+  https://commons.wikimedia.org/wiki/File:Fairmont_Hotel_-_Monaco_2014.jpg. The courts:
+  https://commons.wikimedia.org/wiki/File:MONACO,_LE_FAIRMONT_MONTE-CARLO,_JULY_2013._-_panoramio_(3).jpg.
+  By eye: the Star's lower floors, where the blinds are down, the sunshades, the bushes, the caissons' ribs.
+  The mosaic has its bands and colours, not its shading, and the hotel's lettering is left out.
+- The Digue Rainier III, the counter-jetty across the harbour's mouth, the way down from Fort Antoine and the
+  bathing steps under it are slabs, not the houses the map's `building` tags would raise. The digue is 352 m by
+  28 m, its deck 3 m over the sea, with the harbour light, a cruise terminal and the walks on top of that
+  (http://iesf-lr.org/wp4/wp-content/uploads/2024/05/Digue-Monaco.pdf). Every edge and level is off the same
+  LiDAR and Esri World Imagery; what stands where and its colour are off
+  https://commons.wikimedia.org/wiki/File:Jetee_Lucciana_-_panoramio.jpg and
+  https://commons.wikimedia.org/wiki/File:Seabourn_Spirit_in_Monaco_harbour.JPG. By eye: the fenders, the flags,
+  the lookout's masts and windows, how many shops there are, and the red light on its roof.
 
 Still approximation: where the run-offs' walls stand (Sainte Dévote, Mirabeau, the
 chicane, Louis Chiron, the swimming pool), to 2 m or so, and the tunnel's height of 4.6 m; the

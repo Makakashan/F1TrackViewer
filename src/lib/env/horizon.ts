@@ -83,7 +83,14 @@ function rimLight(terrain: THREE.Mesh[]): (x: number, z: number) => number[] | n
       lit.set(key(place.x, place.z), [...normal, color?.getX(i) ?? 1]);
     }
   }
-  return (x, z) => lit.get(key(x, z)) ?? null;
+  // Either mesh is off by its own rounding, so a corner may be under the next key.
+  return (x, z) => {
+    for (const dx of [0, -1, 1]) for (const dz of [0, -1, 1]) {
+      const near = lit.get(key(x + dx, z + dz));
+      if (near) return near;
+    }
+    return null;
+  };
 }
 
 interface Horizon {
@@ -196,7 +203,7 @@ export function buildHorizon(
         if (settled < 1) {
           const sum = [0, 0, 0, 0];
           let count = 0;
-          const reach = Math.round(past / RIM_STEP_M);
+          const reach = Math.round((2 * past) / RIM_STEP_M);
           for (let k = -reach; k <= reach; k++) {
             const near = rimLights[(n + k + rimLights.length) % rimLights.length];
             if (near) near.forEach((value, c) => (sum[c] += value));

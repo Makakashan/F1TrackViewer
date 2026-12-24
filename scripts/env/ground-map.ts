@@ -62,7 +62,7 @@ const DESERT: GroundPaint = {
 /** Pale stone and paving between the houses, dry scrub on the slopes. */
 const RIVIERA: GroundPaint = {
   base: "#D6CDBD",
-  green: "#74875A",
+  green: "#59654A",
   paved: "#B9B0A2",
   // Grey and dull red tiles, before the chapel of Sainte Dévote.
   concrete: "#ADA097",
@@ -71,7 +71,7 @@ const RIVIERA: GroundPaint = {
   asphalt: "#5F5E5B",
   beyond: {
     hasShoals: true,
-    trees: "#566E4B", scrub: "#74875A", grass: "#93A070", bare: "#BDB6A6", built: "#B59A84", roads: "#85827D",
+    trees: "#465039", scrub: "#5E6447", grass: "#7C8159", bare: "#BDB6A6", built: "#B59A84", roads: "#85827D", rock: "#9A9791",
     easeM: 20, scene: "32/T/LP/2023/9/S2A_32TLP_20230926_0_L2A",
     houses: {
       roofs: { small: ["#CE8564", "#CE8564", "#D8AA8A", "#C57B5C", "#D9CFBC"], large: ["#D9CFBC", "#B3AEA3", "#CE8564", "#F3EEE6"] },
@@ -80,9 +80,9 @@ const RIVIERA: GroundPaint = {
       hasGardens: true,
     },
   },
-  sky: { light: { haze: "#D2E3EF", zenith: "#5B9BD6" }, dark: { haze: "#20272E", zenith: "#070A12" } },
+  sky: { light: { haze: "#C6DCEE", zenith: "#4C8FD0" }, dark: { haze: "#20272E", zenith: "#070A12" } },
   // By eye beside photographs of the 2024 race from La Rascasse and the chicane.
-  daylight: { sky: "#E6EEF7", bounce: "#D2CABB", sun: "#FFF8EC", sea: "#14639A", shoal: "#35B4B8", fill: 1.7, exposure: 1.2 },
+  daylight: { sky: "#E6EEF7", bounce: "#D2CABB", sun: "#FFF8EC", sea: "#135887", shoal: "#35B4B8", fill: 1.7, exposure: 1.2 },
   trees: [PINE_MODEL, PINE_MODEL, PALM_MODEL],
 };
 
@@ -111,6 +111,20 @@ const LAP_CLEAR_M = 40;
 const SHORE_BARE_M = 7;
 const RACEWAY_WIDTH_M = 12;
 const KART_WIDTH_M = 8;
+
+/** A flower bed narrower than this falls between the map's texels and comes out as a row of dashes. */
+const BED_MIN_M = 3.6;
+
+/** How wide a ring is on average, by its area and its outline. */
+export function meanWidth(ring: Point[]): number {
+  let [area, outline] = [0, 0];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    area += (a.x * b.z - b.x * a.z) / 2;
+    outline += Math.hypot(b.x - a.x, b.z - a.z);
+  });
+  return outline ? (2 * Math.abs(area)) / outline : 0;
+}
 
 const nodeKey = ([lon, lat]: [number, number]) => `${lon},${lat}`;
 
@@ -166,6 +180,8 @@ export async function bakeGroundMap(
     streets: StreetWay[];
     surfaces: SurfaceWay[];
     houses: BuildingWay[];
+    /** Ground under the trees of a wood: a round of it to a tree. */
+    woods: (Point & { acrossM: number })[];
     /** Paving and bare ground nobody has mapped, drawn by hand in `overrides.json`. */
     masks: NonNullable<CityOverrides["masks"]>;
   },
@@ -238,13 +254,18 @@ export async function bakeGroundMap(
 
   const lawns = field(BROAD_PX);
   for (const way of ways.green) {
-    if (way.points.length > 3 && way.kind !== "tree_row") lawns.add([onPlane(way.points)]);
+    if (way.points.length < 4 || way.kind === "tree_row") continue;
+    const ring = onPlane(way.points);
+    lawns.add([ring]);
+    const shortM = BED_MIN_M - meanWidth(ring);
+    if (shortM > 0) lawns.line([...ring, ring[0]], shortM);
   }
   lawns.cut(lap);
   lawns.add(surveyed("grass"));
   if (paint.beyond.houses.hasGardens) {
     await plantGardens(lawns, { minX, minZ, widthM, depthM }, plane, ways.houses, streets, paved, onPlane(coords), LAP_CLEAR_M);
   }
+  for (const tree of ways.woods) lawns.line([tree, tree], tree.acrossM);
   const bare = field(BROAD_PX);
   for (const mask of ways.masks) if (mask.kind === "bare") bare.add([onPlane(mask.polygon)]);
   for (const way of ways.shore) if (way.kind === "coastline") bare.line(onPlane(way.points), 2 * SHORE_BARE_M);
@@ -263,6 +284,7 @@ export async function bakeGroundMap(
   for (const { area, points, lanes } of streets) {
     if (!area) tarmac.line(onPlane(points), lanes, { from: isEnd(points[0]), to: isEnd(points[points.length - 1]) });
   }
+  for (const mask of ways.masks) if (mask.kind === "tarmac") tarmac.add([onPlane(mask.polygon)]);
   for (const kind of ["runway", "taxiway"] as const) {
     for (const way of surfaces(kind)) tarmac.line(onPlane(way.points), AIRFIELD_WIDTH_M[kind]);
   }

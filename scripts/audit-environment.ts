@@ -933,6 +933,8 @@ async function audit(circuitId: string): Promise<Check[]> {
         // a bug. What separates them is how high above the ground it is.
         const ground = field.heightAt(plane.lon(x), plane.lat(z));
         if (!Number.isNaN(ground) && y - ground > EAVE_CLEARANCE_M) continue;
+        // Paving at the drawn road's level lies wholly between the ground and that road; a wall stands on the ground.
+        if (y > ground + QUANTISATION_SLACK_M && y <= ground + TRACK_SURFACE_RAISE) continue;
         // By the tunnel what counts is its own room: on its roof or behind its wall is clear of the road.
         const roof = gallery.roofAt(x, z);
         if (Number.isNaN(roof) ? gallery.over(x, z) : y >= roof - QUANTISATION_SLACK_M) continue;
@@ -941,7 +943,7 @@ async function audit(circuitId: string): Promise<Check[]> {
       }
     }
 
-    // A hull below the datum has to be over water, or berths and field have drifted apart.
+    // A hull below the datum has to be over water, or berths and shore have drifted apart.
     for (const mesh of meshes) {
       if (mesh.name !== "prop" && mesh.name !== "propDark") continue;
       for (let i = 0; i < mesh.positions.length / 3; i++) {
@@ -949,7 +951,7 @@ async function audit(circuitId: string): Promise<Check[]> {
         if (mesh.positions[i * 3 + 1] >= 0) continue;
         const x = mesh.positions[i * 3];
         const z = mesh.positions[i * 3 + 2];
-        if (!field.isWater(plane.lon(x), plane.lat(z))) propsAground++;
+        if (terrainLand(x, z) > 0) propsAground++;
       }
     }
 

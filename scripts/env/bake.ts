@@ -51,6 +51,7 @@ import { loadCityColors } from "./city-colors";
 import { bakeBeyond, beyondBox } from "./beyond";
 import { HOUSES_M } from "./outskirts";
 import { bakeGroundMap, groundPaintFor } from "./ground-map";
+import { findTrees, packTrees, pitGround, woodFloor } from "./canopy";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
 import { buildTownBenches, NO_BENCHES } from "./benches";
@@ -307,6 +308,8 @@ function trackElevations(field: HeightField, coords: [number, number][], plane: 
 
 // run
 export interface BakeReport {
+  /** Off the surface model; the map's own are props. */
+  trees: number;
   circuitId: string;
   belts: Record<Belt, { bytes: number; triangles: number; drawCalls: number }>;
   buildings: BuildingResult;
@@ -538,6 +541,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     landAt,
   );
   const terrainLand = buildLandAt(field, plane, coast, piers);
+  const isWater = (x: number, z: number) => terrainLand(x, z) <= 0;
   const benches = groundPaintFor(circuitId)
     ? buildTownBenches(streetWays, inputs.surfaceWays, field, plane, corridor, vaults.under, terrainLand)
     : NO_BENCHES;
@@ -617,7 +621,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     Math.round(BELT_BUDGET.city.triangles * KIT_BUDGET_SHARE),
   );
   const kitHousePaths = new Set(kitHouses.map((model) => model.path));
-  bakeBuildings(prepared, buildings, kit.taken, await loadCityColors(circuitId));
+  const tags = new Map(buildingWays.map(({ id, tags }) => [id, tags.building ?? "yes"]));
+  bakeBuildings(prepared, buildings, kit.taken, await loadCityColors(circuitId), (id) => tags.get(id) ?? "yes");
   const kitPlinths = bakeKitPlinths(kit, buildings.meshes, standOn, corridor);
 
   // Berthed from the harbour survey, the kit's houses, then whatever the
@@ -626,7 +631,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   overrideStats.props = overrideProps.length;
   const props = await buildProps(
     [
-      ...berthYachts(piers, field, plane, kitBoats),
+      ...berthYachts(piers, overrides?.quays ?? [], isWater, plane, kitBoats),
       ...plantTrees(greenWays, kitTrees, plane, (x, z) => corridor.distance(x, z) >= TREE_CLEARANCE_M),
       ...kit.placements,
       ...overrideProps,
@@ -641,7 +646,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       if (kitHousePaths.has(path)) repaintKitHouse(mesh);
     },
   );
-  props.stats.berthed = props.stats.byKind.yacht ?? 0;
+  props.stats.berthed = (props.stats.byKind.yacht ?? 0) + (props.stats.byKind.sailboat ?? 0);
   props.stats.fromOverrides = overrideProps.length;
 
   const landmarks = buildLandmarks(overrides?.landmarks ?? [], plane, standOn);
@@ -714,6 +719,16 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   await mkdir(outDir, { recursive: true });
 
   const paint = groundPaintFor(circuitId);
+  // Masts and lorries read as trees too, on a quay or a car park.
+  const tarmac = (overrides?.masks ?? [])
+    .filter(({ kind }) => kind === "tarmac")
+    .map(({ polygon }) => polygon.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
+  const trees = paint && mnh
+    ? await findTrees(
+        mnh, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac], streetWays, occupied([landmarks, props.models]),
+        standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
+      )
+    : [];
   const groundMap = paint
     ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, inputs.coords, {
         green: greenWays,
@@ -721,11 +736,16 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
         streets: streetWays,
         surfaces: inputs.surfaceWays,
         houses: buildingWays.filter(({ id }) => !overrides?.buildings?.remove?.includes(id)),
+        woods: woodFloor(trees),
         masks: overrides?.masks ?? [],
       })
     : undefined;
+  if (groundMap && trees.length) {
+    groundMap.trees = "trees.bin";
+    await writeFile(join(outDir, groundMap.trees), new Uint8Array(packTrees(trees).buffer));
+  }
   if (paint && groundMap && !options.blockOnly) {
-    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)));
+    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), trees.length > 0);
   }
 
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {
@@ -784,6 +804,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
 
   const report: BakeReport = {
     circuitId,
+    trees: trees.length,
     belts,
     buildings,
     cellsByBelt: terrain.cellsByBelt,
@@ -807,10 +828,29 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   };
   // Painted ground has a verge laid over it; elsewhere there is none to hold back.
   const verge = groundMap
-    ? buildVergeRoom(ribbon, standOn, prepared.flatMap(({ ring, onRoof }) => (onRoof ? [] : [ring])), (x, z) => vaults.under(plane.lon(x), plane.lat(z)))
+    ? buildVergeRoom(ribbon, standOn, isWater, prepared.flatMap(({ ring, onRoof }) => (onRoof ? [] : [ring])), (x, z) => vaults.under(plane.lon(x), plane.lat(z)))
     : undefined;
   await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), verge, groundMap, surveyed);
   return report;
+}
+
+/** Whether something already stands within a few metres of a point. */
+function occupied(meshes: Mesh[]): (x: number, z: number) => boolean {
+  const CELL_M = 3;
+  const cells = new Set<string>();
+  const key = (x: number, z: number) => `${Math.floor(x / CELL_M)},${Math.floor(z / CELL_M)}`;
+  for (const { positions } of meshes) {
+    for (let i = 0; i < positions.length; i += 9) {
+      const [ax, , az, bx, , bz, cx, , cz] = positions.slice(i, i + 9);
+      const steps = Math.ceil(Math.max(Math.hypot(bx - ax, bz - az), Math.hypot(cx - ax, cz - az), 1) / CELL_M) + 1;
+      for (let u = 0; u <= steps; u++) {
+        for (let v = 0; u + v <= steps; v++) {
+          cells.add(key(ax + ((bx - ax) * u + (cx - ax) * v) / steps, az + ((bz - az) * u + (cz - az) * v) / steps));
+        }
+      }
+    }
+  }
+  return (x, z) => [-1, 0, 1].some((dx) => [-1, 0, 1].some((dz) => cells.has(key(x + dx * CELL_M, z + dz * CELL_M))));
 }
 
 async function writeManifest(
@@ -944,7 +984,7 @@ async function main() {
       + `${report.kit.plinths} on a plinth`,
   );
   console.log(
-    `  props ${report.props.placed} placed — ${report.props.berthed} yachts berthed along the pontoons`
+    `  trees ${report.trees} where the survey saw them\n  props ${report.props.placed} placed — ${report.props.berthed} boats berthed along the pontoons`
       + `, ${report.props.fromOverrides} from overrides, ${report.props.fromModels} from models`
       + (report.props.skippedAground ? `, ${report.props.skippedAground} with no ground under them` : ""),
   );

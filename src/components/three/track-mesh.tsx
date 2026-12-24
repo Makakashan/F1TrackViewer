@@ -58,9 +58,10 @@ import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
 import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
-import { buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
-import { besidePitLane, buildPitLaneGeometry, opensToPitLane, paintTeamBoards } from "@/lib/track/pit-lane";
+import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
+import { besidePitLane, buildPitLaneGeometry, leavesFor, opensToPitLane, paintTeamBoards } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
+import { TRAFFIC } from "@/data/traffic";
 import { HOARDINGS } from "@/data/hoardings";
 import { RUN_OFFS } from "@/data/run-offs";
 import { WALLED_CIRCUITS } from "@/data/walled-circuits";
@@ -90,6 +91,7 @@ import EnvironmentLayer from "@/components/three/environment-layer";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import CityLayer from "@/components/three/city-layer";
 import CameraGroundClamp from "@/components/three/camera-ground-clamp";
+import SeaTraffic from "@/components/three/sea-traffic";
 import type { CityManifest } from "@/lib/env/city-loader";
 import StudioStage from "@/components/three/studio-stage";
 import type { CameraPreset } from "@/components/track/track-viewer";
@@ -131,6 +133,12 @@ const LOOK_GROUND_COLOR = "#cbc5ba";
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Paint on the road: unlit as it always was, or lit so the look spike's shadows land on it. */
+/** What a vertex colour has to be for `color` to come out of a material painted `material`. */
+function perUnit(color: string, material: string): THREE.Color {
+  const [wanted, given] = [new THREE.Color(color), new THREE.Color(material)];
+  return new THREE.Color(wanted.r / given.r, wanted.g / given.g, wanted.b / given.b);
+}
+
 function RoadMaterial({
   lit,
   color,
@@ -459,9 +467,11 @@ export default function TrackMesh({
       samples,
       trackSkirtBottom,
       widthColorAt,
+      // On painted ground what shows below the road's edge is the quay it runs on.
+      ground && !widthColorAt ? perUnit(ground.base, ground.asphalt) : undefined,
     );
     return addTopDownUv(geometry, ASPHALT_TILE_M);
-  }, [curve, halfWidth, groundY, samples, trackSkirtBottom, widthColorAt]);
+  }, [curve, halfWidth, groundY, samples, trackSkirtBottom, widthColorAt, ground]);
 
   const outlineGeometry = useMemo(
     () => buildTrackOutline(curve, halfWidth, TRACK_OVERLAY_RAISE, samples),
@@ -504,18 +514,22 @@ export default function TrackMesh({
     [reachLimit, cityManifest],
   );
 
+  const traffic = TRAFFIC[feature.properties.id];
+  const pitLane = paved ? PIT_LANES[feature.properties.id] : undefined;
   // Always sampled, even with nothing to bump into. The editor's barriers move its edge.
-  const apronRoom = useMemo(
-    () =>
-      withBarrierOverrides(
-        sampleApronRoom(curve, halfWidth, samples, apronClearance, undefined, undefined, vergeLimit),
-        overrides,
-        curve.getLength(),
-        halfWidth,
-        vergeLimit,
-      ),
-    [apronClearance, curve, halfWidth, samples, overrides, vergeLimit],
-  );
+  const apronRoom = useMemo(() => {
+    const room = withBarrierOverrides(
+      sampleApronRoom(curve, halfWidth, samples, apronClearance, undefined, undefined, vergeLimit),
+      overrides,
+      curve.getLength(),
+      halfWidth,
+      vergeLimit,
+    );
+    // Neither verge nor kerb lies across the road into the pits.
+    return pitLane
+      ? { ...room, plus: room.plus.map((share, i) => (leavesFor(pitLane, i / room.plus.length, curve.getLength()) ? 0 : share)) }
+      : room;
+  }, [apronClearance, curve, halfWidth, samples, overrides, vergeLimit, pitLane]);
 
   // Asphalt beyond the white line, so the kerb has something to lie on.
   const apronGeometry = useMemo(() => {
@@ -548,7 +562,6 @@ export default function TrackMesh({
     [curve, halfWidth, samples, apronRoom, overrides],
   );
 
-  const pitLane = paved ? PIT_LANES[feature.properties.id] : undefined;
   const pitGeometry = useMemo(
     () => (pitLane ? buildPitLaneGeometry(pitLane, curve, halfWidth, TRACK_SURFACE_RAISE, PIT_TEAMS) : null),
     [pitLane, curve, halfWidth],
@@ -644,6 +657,8 @@ export default function TrackMesh({
       vergeLimit,
       (s, sign) =>
         !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
+      // A run-off has a floor of its own, and the bank would come out behind its wall, which stands on race day.
+      (s, sign) => raceView && !!runOffs && besideRunOff(runOffs, s, sign, curve.getLength()),
     );
     // On the bank's mesh and under its paint.
     const geometry = runOffs
@@ -653,7 +668,7 @@ export default function TrackMesh({
         ])
       : bank;
     return ground ? drapeUv(geometry, ground) : geometry;
-  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs]);
+  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView]);
   useEffect(() => () => bankGeometry?.dispose(), [bankGeometry]);
 
   const rubberGeometry = useMemo(() => {
@@ -1048,7 +1063,8 @@ export default function TrackMesh({
             hideBarrier={raceView ? !walled || (newLook && lookBarriers) : paved}
             terrainOnly={terrainOnly}
           />
-          <CameraGroundClamp version={beltsLoaded} />
+          {traffic && !terrainOnly && <SeaTraffic traffic={traffic} isStill={!!lowDetail} />}
+          <CameraGroundClamp version={beltsLoaded} isFollowing={raceView && !!cameraFollow} />
         </>
       )}
 
@@ -1127,7 +1143,7 @@ export default function TrackMesh({
                 map={lookAsphalt ? lookTextures?.asphalt : null}
               />
             ) : ground && paved && !widthColorAt ? (
-              <RoadMaterial lit color={asGround(ground.asphalt)} />
+              <RoadMaterial lit vertexColors color={asGround(ground.asphalt)} />
             ) : (
               <meshBasicMaterial
                 key={widthColorAt ? "real-width-colors" : "solid-track"}

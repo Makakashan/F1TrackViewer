@@ -99,8 +99,10 @@ export function buildUpperFloors(
     quad([at(m0, e0, under), at(m1, e1, under), at(m1, e1, FLOOR.balconyM), at(m0, e0, FLOOR.balconyM)], SLAB, facing);
     quad([at(m0, e0, FLOOR.balconyM), at(m1, e1, FLOOR.balconyM), at(m1, e1, FLOOR.railM), at(m0, e0, FLOOR.railM)], BLACK, facing.clone().negate());
   }
+  // From the leaning pane on: its side is in the same plane, and two faces there flicker.
+  const pane = (y: number) => front + (PANE.leanM * (y - FLOOR.ceilingM - 0.3)) / (FLOOR.eavesM - FLOOR.ceilingM - 0.3);
   for (const [m, way] of [[left, against], [right, along]] as const)
-    quad([at(m, front, FLOOR.balconyM), at(m, edge(m), FLOOR.balconyM), at(m, edge(m), FLOOR.railM), at(m, front, FLOOR.railM)], BLACK, way);
+    quad([at(m, pane(FLOOR.balconyM), FLOOR.balconyM), at(m, edge(m), FLOOR.balconyM), at(m, edge(m), FLOOR.railM), at(m, pane(FLOOR.railM), FLOOR.railM)], BLACK, way);
   board(edge, left, right, FLOOR.balconyM, FLOOR.railM, BALCONY.pieces);
 
   const eaves = FLOOR.eavesM + CANOPY.riseM;
