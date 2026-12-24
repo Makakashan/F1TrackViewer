@@ -16,7 +16,7 @@ const ENDPOINTS = [
   // for anywhere else. An empty answer counts as a failure and moves on.
   "https://overpass.osm.ch/api/interpreter",
 ];
-const USER_AGENT = "F1TrackViewer/0.1 (https://github.com/Makakashan/F1TrackViewer)";
+const USER_AGENT = "circuit-bake/1.0";
 /** How long one endpoint may hold a query; a silent mirror once held a bake forever. */
 const REQUEST_TIMEOUT_MS = 210_000;
 
@@ -48,7 +48,7 @@ export interface BuildingWay {
 /** Somewhere green: a tree is a point, a tree row a line, a park an area. */
 export interface GreenWay {
   id: string;
-  kind: "tree" | "tree_row" | "wood" | "scrub" | "park" | "grass" | "pool" | "pitch" | "fountain";
+  kind: "tree" | "tree_row" | "wood" | "scrub" | "park" | "grass" | "pool" | "pond" | "pitch" | "fountain";
   /** One point for a tree, a polyline for a row, a closed ring for an area. */
   points: [number, number][];
 }

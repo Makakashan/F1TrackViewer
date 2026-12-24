@@ -1,5 +1,8 @@
 /** What a bake starts from: every read from outside, and the ground both the bake and the audit stand on. */
 
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
+
 import { buildCorridor } from "./belts";
 import { buildHeightField, DEFAULT_TRACK_HALF_WIDTH_M, type HeightField } from "./heightfield";
 import { scenePlaneFor, type ScenePlane } from "./plane";
@@ -26,6 +29,7 @@ import { BARRIER_REACH_M } from "./barriers";
 import { beyondBox } from "./beyond";
 import { HOUSES_M } from "./outskirts";
 import { groundPaintFor } from "./ground-map";
+import { loadLapHeights, settleOnLap } from "./lap-heights";
 import { buildBreaklines } from "./breaklines";
 import { loadKitHouses, loadKitPaths, type KitModel } from "./kit";
 import {
@@ -85,11 +89,20 @@ export interface BakeInputs {
   kitTrees: string[];
 }
 
+/** Open country keeps its ponds: a seaside town's water layer is its pools and its harbour, drawn already. */
+async function loadPonds(circuitId: string): Promise<GreenWay[]> {
+  const file = join(REPO_ROOT, "public/environments", circuitId, "water.json");
+  const { polygons } = JSON.parse(await readFile(file, "utf8")) as { polygons: { id: string; points: [number, number][] }[] };
+  return polygons.map(({ id, points }) => ({ id, kind: "pond", points }));
+}
+
 /** The reads, all of them, in one place. */
 export async function loadBakeInputs(circuitId: string, refresh = false): Promise<BakeInputs> {
   const coords = await loadCircuitCoords(circuitId);
   const bbox = circuitBBox(coords);
-  const dtm = await fetchElevationRaster({ kind: "dtm", bbox, refresh });
+  const raster = await fetchElevationRaster({ kind: "dtm", bbox, refresh });
+  const lapHeights = await loadLapHeights(circuitId);
+  const dtm = lapHeights ? settleOnLap(raster, coords, scenePlaneFor(coords), lapHeights) : raster;
   // Use a surface model only if the raster came back with data; providers claim boxes
   // they hold nothing for.
   const surface = providerFor(bbox)?.layerFor("mnh")
@@ -107,7 +120,7 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     structures: await fetchStructureWays(circuitId, bbox, refresh),
     shoreWays: await fetchShoreWays(circuitId, bbox, refresh),
     buildingWays: await fetchBuildingWays(circuitId, bbox, refresh),
-    greenWays: await fetchGreenWays(circuitId, bbox, refresh),
+    greenWays: [...(await fetchGreenWays(circuitId, bbox, refresh)), ...(paint?.beyond.hasFields ? await loadPonds(circuitId) : [])],
     breaklineWays: await fetchBreaklineWays(circuitId, bbox, refresh),
     streetWays: await fetchStreetWays(circuitId, bbox, refresh),
     surfaceWays: paint ? await fetchSurfaceWays(circuitId, bbox, refresh) : [],

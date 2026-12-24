@@ -85,6 +85,10 @@ export default function BarrierMeshes({
               map={textures?.fence ?? null}
               transparent
               depthWrite={false}
+              // The mesh hangs in the plane of its posts: they win it.
+              polygonOffset
+              polygonOffsetFactor={1}
+              polygonOffsetUnits={4}
               roughness={0.6}
               side={THREE.DoubleSide}
             />

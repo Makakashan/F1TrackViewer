@@ -18,7 +18,7 @@ import { loadSatellite } from "./satellite";
 import { skadiHeightAt } from "./skadi";
 
 /** Metres from the centre to the map's edge. */
-const REACH_M = 9000;
+export const REACH_M = 9000;
 const HEIGHT_CELL_M = 100;
 const PAINT_PX = 2048;
 const SEABED_M = -6;
@@ -32,6 +32,8 @@ const SHORE_CELLS = 3;
 const SHORE_PX = 12;
 /** How much of the satellite's contrast is kept over the palette's own colours. */
 const CONTRAST = 0.8;
+/** How much brighter than its kind a field may be, out of 255. */
+const HIGHLIGHT = 28;
 /** Where one kind of cover gives way to the next. */
 const COVER_BLUR_PX = 4;
 /** Bare rock shows on a face between these two, in degrees: a satellite hardly sees it. */
@@ -59,6 +61,8 @@ export interface BeyondPaint {
   houses: OutskirtsPaint;
   /** The satellite looks to the bed of its sea beside the shore. */
   hasShoals?: true;
+  /** Open country: the picture is drawn inside the block as well, on all that nobody mapped. */
+  hasFields?: true;
 }
 
 /** The square the map covers, which is what its roads are asked for in. */
@@ -193,14 +197,22 @@ export async function bakeBeyond(
       Math.max(0, block.minX - x, x - block.minX - block.widthM),
       Math.max(0, block.minZ - z, z - block.minZ - block.depthM),
     );
-    const detail = !shown[i] ? 0 : CONTRAST * Math.min(1, past / paint.easeM);
+    const detail = !shown[i] ? 0 : CONTRAST * (paint.hasFields ? 1 : Math.min(1, past / paint.easeM));
     for (let c = i * 3; c < i * 3 + 3; c++) {
       const ground = rock ? flat[c] * (1 - cliff) + rock.color[c - i * 3] * cliff : flat[c];
-      pixels[c] = Math.min(255, Math.max(0, Math.round(ground + detail * (seen[c] - usual[c]))));
+      const differs = seen[c] - usual[c];
+      // White roofs and tents among the fields came out as patches of fog.
+      const kept = paint.hasFields && differs > 0 ? HIGHLIGHT * Math.tanh(differs / HIGHLIGHT) : differs;
+      pixels[c] = Math.min(255, Math.max(0, Math.round(ground + detail * kept)));
     }
   }
 
-  const lines = roads.map(({ points, lanes, area }) => {
+  // Inside the block the ground map draws them, and sharper.
+  const isInBlock = ([lon, lat]: [number, number]) => {
+    const [x, z] = [plane.x(lon) - block.minX, plane.z(lat) - block.minZ];
+    return x > 0 && z > 0 && x < block.widthM && z < block.depthM;
+  };
+  const lines = roads.filter(({ points }) => !paint.hasFields || !points.every(isInBlock)).map(({ points, lanes, area }) => {
     const path = points
       .map(([lon, lat]) => [plane.x(lon), plane.z(lat)].map((at) => ((at + REACH_M) / texelM).toFixed(2)).join(","))
       .join("L");
@@ -228,6 +240,7 @@ export async function bakeBeyond(
   const outskirts = await bakeOutskirts(outDir, plane, paint.houses, block, roads, houses, {
     ...(paint.hasShoals && { shoals: { seenAt, isBlockWet } }),
     hasTrees,
+    isCountry: paint.hasFields,
   });
-  return { heights: "beyond.bin", paint: "beyond.webp", reachM: REACH_M, cellM: HEIGHT_CELL_M, outskirts };
+  return { heights: "beyond.bin", paint: "beyond.webp", ...(paint.hasFields && { hasFields: true }), reachM: REACH_M, cellM: HEIGHT_CELL_M, outskirts };
 }

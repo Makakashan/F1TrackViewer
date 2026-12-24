@@ -25,6 +25,25 @@ describe("surveyBarriers", () => {
     expect(kinds?.map((line) => line.kind).sort()).toEqual(["concrete", "guardrail"]);
   });
 
+  test("a painted line stands in place of the bare one under it, and takes its fence", () => {
+    const color = "#d2452c";
+    const lines = surveyBarriers(
+      [way("concrete", ring(320)), way("fence", ring(280))],
+      { schemaVersion: 1, circuitId: "x", barriers: { add: [{ kind: "guardrail", color, points: ring(319.5, 0.1, 0.3) }, { kind: "tyres", color, points: ring(280.4, 0.5, 0.6) }] } },
+      LAP, scenePlaneFor(LAP), { buried: () => false }, () => 0,
+    )!;
+    const lengthM = (kind: string) =>
+      lines.filter((line) => line.kind === kind).flatMap(({ points }) => points.slice(1).map((p, i) => Math.hypot(p[0] - points[i][0], p[2] - points[i][2]))).reduce((a, b) => a + b, 0);
+    expect(lengthM("concrete") / (320 * 2 * Math.PI)).toBeCloseTo(0.8, 1);
+    expect(lengthM("fence") / (280 * 2 * Math.PI)).toBeCloseTo(0.9, 1);
+    expect(lines.find((line) => line.kind === "tyres")?.fence).toBe(true);
+  });
+
+  test("a line that steps aside is two walls with a way out between them", () => {
+    const steps = [...ring(320, 0, 0.5), ...ring(326, 0.5, 1)];
+    expect(survey([way("guardrail", ring(280)), way("concrete", steps)])).toHaveLength(3);
+  });
+
   test("a patchy map is no survey", () => {
     expect(survey([way("guardrail", ring(280, 0, 0.3))])).toBeUndefined();
     expect(survey([])).toBeUndefined();

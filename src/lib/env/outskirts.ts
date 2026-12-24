@@ -46,14 +46,21 @@ vec3 near = vec3(texture2D(nearMap, nearUv).rg, texture2D(nearRoads, nearUv).r);
 near = smoothstep(-pixel, pixel, (near * 2.0 - 1.0) * edgeRange);
 vec2 fromEdge = min(onGround, nearSize - onGround);
 float drawn = smoothstep(0.0, ${GIVE_WAY_M.toFixed(1)}, min(fromEdge.x, fromEdge.y));
+#ifndef HAS_FIELDS
 // A wooded hillside has no edges to smear, so the picture keeps it: pines, scrub and cliffs.
 // Its pixels are ten metres; crowns and boulders are ours, gone before they are too small to draw.
 float rough = (canopy(onGround / 7.0) - 0.5) * (1.0 - smoothstep(2.0, 5.0, seen)) + (canopy(onGround / 29.0) - 0.5) * (1.0 - smoothstep(8.0, 20.0, seen));
 diffuseColor.rgb *= 1.0 + 0.55 * rough * near.r;
+#endif
 // At the block's edge the green is the block's own, or the picture starts on a line.
 vec2 pastBlock = max(max(blockFrom - onGround, onGround - blockFrom - blockSize), 0.0);
+#ifdef HAS_FIELDS
+// The block's open ground is the picture's as well.
+vec3 ground = mix(diffuseColor.rgb, nearColors[1] * diffuse, near.b);
+#else
 vec3 wooded = mix(nearColors[2] * diffuse, diffuseColor.rgb, smoothstep(0.0, ${TO_PICTURE_M.toFixed(1)}, length(pastBlock)));
 vec3 ground = mix(mix(nearColors[0] * diffuse, wooded, near.r), nearColors[1] * diffuse, near.b);
+#endif
 diffuseColor.rgb = mix(diffuseColor.rgb, ground, drawn);
 diffuseColor.a = mix(diffuseColor.a, near.g, drawn);`;
 
@@ -61,12 +68,13 @@ diffuseColor.a = mix(diffuseColor.a, near.g, drawn);`;
 export function paintOutskirts(
   material: THREE.MeshStandardMaterial,
   ground: GroundMap,
-  { reachM, outskirts }: BeyondMap,
+  { reachM, outskirts, hasFields }: BeyondMap,
   paint: THREE.Texture,
   roads: THREE.Texture,
 ) {
   const { minX, minZ, widthM, depthM, rangeM } = outskirts;
   const colors = [ground.base, ground.layers[1].colors[1], ground.layers[0].colors[2]].map((color) => new THREE.Color(color));
+  if (hasFields) material.defines = { ...material.defines, HAS_FIELDS: "" };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.nearMap = { value: paint };
     shader.uniforms.nearRoads = { value: roads };

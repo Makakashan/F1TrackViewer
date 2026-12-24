@@ -166,6 +166,7 @@ the audits before it lands. Issues and pull requests should be written by a pers
 | Source | Used for | License |
 |---|---|---|
 | [bacinger/f1-circuits](https://github.com/bacinger/f1-circuits) | Track geometry and metadata | MIT |
+| [OpenF1](https://openf1.org/) | Heights along the lap where only a 30 m elevation raster exists, off the cars' positions | [CC BY-NC-SA 4.0](https://openf1.org/) |
 | [FastF1](https://github.com/theOehrly/Fast-F1) | Sector splits from session telemetry | MIT |
 | [IGN Géoplateforme](https://geoservices.ign.fr/) | Terrain and building heights for the baked cities | Licence Ouverte 2.0 |
 | [Open-Meteo](https://open-meteo.com/en/docs#elevation-api) | Elevation data | CC-BY 4.0 |

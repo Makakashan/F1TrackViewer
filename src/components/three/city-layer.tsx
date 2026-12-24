@@ -9,6 +9,7 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 import { BAKED_MESH_COLORS, WATER_ROUGHNESS, type BakedMeshKind } from "@/lib/env/diorama-palette";
+import { paintBays } from "@/lib/env/bay-paint";
 import { paintFacades } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
@@ -56,7 +57,8 @@ function paintForTheme(group: THREE.Group, theme: "light" | "dark", sea?: string
 
 async function loadGround(circuitId: string, map: GroundMap): Promise<GroundTextures> {
   const loader = new THREE.TextureLoader();
-  return Promise.all(groundUrls(circuitId, map).map((url) => loader.loadAsync(url)));
+  const [lower, upper, art] = await Promise.all(groundUrls(circuitId, map).map((url) => loader.loadAsync(url)));
+  return { layers: [lower, upper], art };
 }
 
 /** What the paint lies on: the ground, and a road that dives under it. */
@@ -140,7 +142,7 @@ function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { he
  * Meshes that z-fight with the ground: the ones that lie *on* it, and the
  * plinth's wall, which the seabed's edge meets in its own plane.
  */
-const DECAL_MESHES = new Set(["park", "pool", "pitch", "plinth"]);
+const DECAL_MESHES = new Set(["park", "pool", "pond", "pitch", "bays", "plinth"]);
 
 /**
  * `polygonOffset` instead of lifting the geometry: decals sit 0.12 m up, under the
@@ -207,7 +209,8 @@ function disposeGroup(group: THREE.Group) {
 }
 
 function disposeGround(ground: GroundTextures | null) {
-  for (const texture of ground ?? []) texture.dispose();
+  // The fields are the country's own picture, and go with it.
+  for (const texture of ground ? [...ground.layers, ground.art] : []) texture?.dispose();
 }
 
 export default function CityLayer({
@@ -260,7 +263,8 @@ export default function CityLayer({
           disposeBeyond(beyond);
           return;
         }
-        for (const texture of [...(ground ?? []), ...(beyond ? [beyond.paint, beyond.nearPaint, beyond.nearRoads] : [])]) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+        if (ground && around?.hasFields) ground.fields = beyond?.paint;
+        for (const texture of [...(ground?.layers ?? []), ...(ground?.art ? [ground.art] : []), ...(beyond ? [beyond.paint, beyond.nearPaint, beyond.nearRoads] : [])]) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
         onGroundLoaded?.(ground);
       }
       // Every device loads every belt: each belt owns its own blocks of ground, so
@@ -289,6 +293,7 @@ export default function CityLayer({
           }
           gltf.scene.traverse((node) => {
             if (node instanceof THREE.Mesh && node.name === "building" && node.geometry.hasAttribute("uv")) paintFacades(node.material);
+            if (node instanceof THREE.Mesh && node.name === "bays") paintBays(node.material);
           });
           paintForTheme(gltf.scene, themeRef.current, manifest.ground?.daylight?.sea);
           liftDecals(gltf.scene);

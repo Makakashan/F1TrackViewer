@@ -26,11 +26,12 @@ import {
   paintGround,
 } from "./ao";
 import { surveyBarriers } from "./barriers";
+import { buildBays } from "./bays";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
 import { loadCityColors } from "./city-colors";
 import { bakeBeyond } from "./beyond";
-import { bakeGroundMap, groundPaintFor } from "./ground-map";
-import { findTrees, packTrees, pitGround, woodFloor } from "./canopy";
+import { bakeGroundMap, groundPaintFor, surveyedBays, surveyedRings, surveyedTrees } from "./ground-map";
+import { findTrees, guessCanopy, GUESS_SPACING_M, packTrees, pitGround, woodFloor } from "./canopy";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
 import { buildTownBenches, NO_BENCHES } from "./benches";
@@ -97,9 +98,11 @@ const MODEL_TONE: [number, number, number] = (() => {
 })();
 
 export interface BakeReport {
-  /** Off the surface model; the map's own are props. */
+  /** Off the surface model, or guessed off the satellite's woods; the map's own are props. */
   trees: number;
   circuitId: string;
+  /** Whose heights the ground is. */
+  elevation: string;
   belts: Record<Belt, { bytes: number; triangles: number; drawCalls: number }>;
   buildings: BuildingResult;
   cellsByBelt: Record<Belt, number>;
@@ -350,12 +353,19 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const tarmac = (overrides?.masks ?? [])
     .filter(({ kind }) => kind === "tarmac")
     .map(({ polygon }) => polygon.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
-  const trees = paint && mnh
+  const canopy = mnh ?? (paint && !paint.trees.length ? await guessCanopy(greenWays, inputs.bbox, plane) : null);
+  // A guess knows nothing of what was cleared beside the lap.
+  const cleared = canopy === mnh ? [] : await surveyedRings(circuitId, plane);
+  const single = paint ? await surveyedTrees(circuitId, plane, standOn, (x, z) => corridor.distance(x, z)) : [];
+  const found = paint && canopy
     ? await findTrees(
-        mnh, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac], streetWays, occupied([landmarks, props.models]),
-        standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
+        canopy, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac, ...cleared], streetWays,
+        occupied([landmarks, props.models]), standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
+        canopy === mnh ? undefined : GUESS_SPACING_M,
       )
     : [];
+  const trees = [...single, ...found];
+  const bays = paint ? buildBays(await surveyedBays(circuitId), plane, standOn) : createMesh();
   const groundMap = paint
     ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, inputs.coords, {
         green: greenWays,
@@ -363,7 +373,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
         streets: streetWays,
         surfaces: inputs.surfaceWays,
         houses: buildingWays.filter(({ id }) => !overrides?.buildings?.remove?.includes(id)),
-        woods: woodFloor(trees),
+        woods: woodFloor(found),
         masks: overrides?.masks ?? [],
       })
     : undefined;
@@ -372,7 +382,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     await writeFile(join(outDir, groundMap.trees), new Uint8Array(packTrees(trees).buffer));
   }
   if (paint && groundMap && !options.blockOnly) {
-    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), trees.length > 0);
+    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0);
   }
 
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {
@@ -389,6 +399,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       { kind: "barrier", mesh: barriers },
       // Flat, ground-level and near the road, so they belong with the core.
       { kind: "pool", mesh: greenery.pools },
+      { kind: "pond", mesh: greenery.ponds },
       { kind: "pitch", mesh: greenery.pitches },
     ],
     city: [
@@ -402,6 +413,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       { kind: "prop", mesh: props.light },
       { kind: "model", mesh: props.models },
       { kind: "model", mesh: landmarks },
+      { kind: "bays", mesh: bays },
       // Parks are ground cover and reach well past the core's 150 m, so they
       // ship with the belt that covers the city rather than with the track.
       // On painted ground the picture already has them.
@@ -431,6 +443,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
 
   const report: BakeReport = {
     circuitId,
+    elevation: inputs.dtm.header.provider,
     trees: trees.length,
     belts,
     buildings,
@@ -528,7 +541,7 @@ async function writeManifest(
     ground,
     barriers,
     sources: {
-      elevation: "ign-geoplateforme",
+      elevation: report.elevation,
       buildings: "openstreetmap",
       centreline: "bacinger/f1-circuits",
     },

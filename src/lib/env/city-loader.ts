@@ -28,6 +28,8 @@ export interface BeyondMap {
   heights: string;
   /** Its colour from above; the sea is what it does not show. */
   paint: string;
+  /** In open country it shows the block's unmapped land too: fields run on under the rim. */
+  hasFields?: true;
   /** Metres from the centre to the edge. */
   reachM: number;
   cellM: number;
@@ -89,8 +91,16 @@ export interface GroundMap {
   asphalt: string;
   /** One kind to a colour channel, painted in this order. */
   layers: [GroundLayer, GroundLayer];
-  /** What is painted on the light ground beside the lap, in colour, over this much of the scene. */
-  art: { file: string; minX: number; minZ: number; widthM: number; depthM: number };
+  /** What is painted on the light ground beside the lap, in colour, over this much of the scene. Without it that ground is plain. */
+  art?: {
+    file: string;
+    minX: number;
+    minZ: number;
+    widthM: number;
+    depthM: number;
+    /** The fine layer's paint cuts its outline; else it lies over all of the light ground. */
+    isCut?: true;
+  };
 }
 
 export interface CityManifest {
@@ -129,7 +139,7 @@ export function cityBeltUrl(circuitId: string, belt: CityBelt): string {
 }
 
 export function groundUrls(circuitId: string, ground: GroundMap) {
-  return [...ground.layers, ground.art].map(({ file }) => `${cityBaseUrl(circuitId)}/${file}`);
+  return [...ground.layers, ...(ground.art ? [ground.art] : [])].map(({ file }) => `${cityBaseUrl(circuitId)}/${file}`);
 }
 
 export function treesUrl(circuitId: string, file: string): string {

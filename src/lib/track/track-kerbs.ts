@@ -9,9 +9,9 @@ import {
   CORNER_MIN_RUN_M,
   resolveCornerSides,
 } from "@/lib/track/track-corners";
-import { blendOverride, type OverrideWeight } from "@/lib/track/track-overrides";
+import { blendOverride, type KerbPaint, type OverrideWeight } from "@/lib/track/track-overrides";
 
-/** Kerbs — the red/white striped strips lining the inside of every corner. */
+/** Kerbs — the striped strips lining the inside of every corner. */
 
 const KERB_RED = new THREE.Color("#cc1120");
 const KERB_WHITE = new THREE.Color("#f2f4f7");
@@ -43,6 +43,8 @@ export interface KerbOptions {
   automatic?: boolean;
   /** The track editor's width at a point on one side, blended over the automatic one. */
   override?: (s: number, sign: number) => OverrideWeight | null;
+  /** Its own colours, where they are not red and white. */
+  paint?: KerbPaint;
 }
 
 const DEFAULTS = {
@@ -58,7 +60,7 @@ const DEFAULTS = {
   exitRadiusMeters: CORNER_EXIT_RADIUS_M,
   liftMeters: 0.07,
   automatic: true,
-} satisfies Required<Omit<KerbOptions, "room" | "override">>;
+} satisfies Required<Omit<KerbOptions, "room" | "override" | "paint">>;
 
 function halfWidthAt(halfWidth: HalfWidth, s: number): number {
   return typeof halfWidth === "function" ? halfWidth(s) : halfWidth;
@@ -90,6 +92,7 @@ export function buildKerbGeometry(
     automatic,
     room,
     override,
+    paint,
   } = { ...DEFAULTS, ...options };
 
   const n = samples;
@@ -215,10 +218,17 @@ export function buildKerbGeometry(
     }
   }
 
+  const [first, second] = paint ? paint.blocks.map((block) => new THREE.Color(block)) : [KERB_RED, KERB_WHITE];
+  const isRed = (atM: number, side: 1 | -1) =>
+    !!paint?.red?.[side > 0 ? "plus" : "minus"].some(([from, to]) => atM >= from && atM <= to);
+
   for (const [side, stripes] of bySide) {
     for (const { stripe, d0, d1, width, taper0, taper1 } of stripes.values()) {
 
-      color.copy(Math.floor(stripe / quadsPerBlock) % 2 === 0 ? KERB_RED : KERB_WHITE);
+      const middle = (d0 + d1) / 2;
+      const inWedge = !!paint && (override?.(wrap01(middle / totalLength), side)?.weight ?? 1) < 1;
+      if (inWedge || Math.floor(stripe / quadsPerBlock) % 2 === 0) color.copy(first);
+      else color.copy(isRed(middle, side) ? KERB_RED : second);
 
       // Bolted to the outside of the road, not carved out of it.
       const s0 = wrap01(d0 / totalLength);

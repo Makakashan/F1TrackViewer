@@ -12,6 +12,8 @@ export const BARRIER_REACH_M = 90;
 /** Closer than this it would stand on the road. */
 const ROAD_CLEARANCE_M = 6;
 const STEP_M = 6;
+/** One block of a tyre wall painted in two colours. */
+const BLOCK_M = 2.4;
 /** A side is surveyed where a line stands beside this much of the lap; less is a patchy map. */
 const MIN_COVERAGE = 0.5;
 const COVERAGE_BIN_M = 10;
@@ -19,14 +21,47 @@ const COVERAGE_BIN_M = 10;
 /** The road is drawn above its ground: a wall this close stands level with it, one past the second on the ground. */
 const LEVEL_WITH_ROAD_M = [13, 17];
 
+/** A painted line within this of a bare one is the same barrier, seen closer. */
+const SAME_LINE_M = 1.3;
+const CUT_STEP_M = 0.5;
+/** Metres; the fence over a painted line is this much of it, or it is only passing by. */
+const FENCED_SHARE = 0.6;
+
+/** A wall that steps aside by less than this, and goes on the same way, is two walls with a way out between them. */
+const STEP_ASIDE_M = 9;
+const STEP_ASIDE_COS = Math.cos((40 * Math.PI) / 180);
+/** Metres; a bare piece shorter than this is a leftover of the cutting. */
+const SCRAP_M = 9;
+
 type Point = [number, number];
 
-function resample(points: Point[]): Point[] {
+/** The walls a mapped line is made of: the map draws it across the ways out as well. */
+function wallsOf(points: Point[]): Point[][] {
+  const legs = points.slice(1).map(([x, z], i) => {
+    const [dx, dz] = [x - points[i][0], z - points[i][1]];
+    const lengthM = Math.hypot(dx, dz) || 1;
+    return { x: dx / lengthM, z: dz / lengthM, lengthM };
+  });
+  const turnsBack = (i: number) => {
+    const [a, b, c] = [legs[i - 1], legs[i], legs[i + 1]];
+    if (!a || !c || b.lengthM > STEP_ASIDE_M) return false;
+    const [into, out] = [a.x * b.z - a.z * b.x, b.x * c.z - b.z * c.x];
+    return into * out < 0 && a.x * b.x + a.z * b.z < STEP_ASIDE_COS && b.x * c.x + b.z * c.z < STEP_ASIDE_COS;
+  };
+  const walls: Point[][] = [[points[0]]];
+  for (let i = 0; i < legs.length; i++) {
+    if (turnsBack(i)) walls.push([]);
+    walls[walls.length - 1].push(points[i + 1]);
+  }
+  return walls.filter((wall) => wall.length > 1);
+}
+
+function resample(points: Point[], stepM = STEP_M): Point[] {
   const out: Point[] = [];
   for (let i = 1; i < points.length; i++) {
     const [ax, az] = points[i - 1];
     const [bx, bz] = points[i];
-    const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / STEP_M));
+    const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / stepM));
     for (let k = 0; k < steps; k++) out.push([ax + ((bx - ax) * k) / steps, az + ((bz - az) * k) / steps]);
   }
   out.push(points[points.length - 1]);
@@ -36,6 +71,35 @@ function resample(points: Point[]): Point[] {
 function crosses(a: Point, b: Point, c: Point, d: Point): boolean {
   const side = (p: Point, q: Point, r: Point) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
   return side(a, b, c) * side(a, b, d) < 0 && side(c, d, a) * side(c, d, b) < 0;
+}
+
+/** Whether `point` has `line` beside it, not merely an end of it nearby. */
+function runsAlong([x, z]: Point, line: Point[]): boolean {
+  return line.some(([bx, bz], i) => {
+    if (!i) return false;
+    const [ax, az] = line[i - 1];
+    const [dx, dz] = [bx - ax, bz - az];
+    const t = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz);
+    return t >= 0 && t <= 1 && Math.hypot(ax + dx * t - x, az + dz * t - z) < SAME_LINE_M;
+  });
+}
+
+/** What is left of a line where none of `others` runs along it: its corners, and the ends of each piece. */
+function without(points: Point[], others: Point[][]): Point[][] {
+  const pieces: { point: Point; isCorner: boolean }[][] = [[]];
+  const put = (point: Point, isCorner: boolean) => {
+    if (others.some((other) => runsAlong(point, other))) pieces.push([]);
+    else pieces[pieces.length - 1].push({ point, isCorner });
+  };
+  for (let i = 1; i < points.length; i++) {
+    const [[ax, az], [bx, bz]] = [points[i - 1], points[i]];
+    const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / CUT_STEP_M));
+    for (let k = 0; k < steps; k++) put([ax + ((bx - ax) * k) / steps, az + ((bz - az) * k) / steps], k === 0);
+  }
+  put(points[points.length - 1], true);
+  return pieces
+    .filter((piece) => piece.length > 1)
+    .map((piece) => piece.filter(({ isCorner }, k) => isCorner || k === 0 || k === piece.length - 1).map(({ point }) => point));
 }
 
 /** Undefined where the map is too thin to say, so the caller keeps its generic wall. */
@@ -49,13 +113,24 @@ export function surveyBarriers(
 ): SurveyedBarrier[] | undefined {
   const toScene = ([lon, lat]: [number, number]): Point => [plane.x(lon), plane.z(lat)];
   const kinds = overrides?.barriers?.kinds ?? {};
-  const mapped = ways.map(({ kind, points }) => ({ kind: kinds[kind] ?? kind, points: points.map(toScene) }));
-  const drawn = (overrides?.barriers?.add ?? []).map(({ kind, fence, rows, points }) => ({
-    kind,
-    ...(fence && { fence }),
-    ...(rows && { rows }),
-    points: points.map(toScene),
-  }));
+  const mapped = ways.flatMap(({ kind, points }) =>
+    wallsOf(points.map(toScene)).map((wall) => ({ kind: kinds[kind] ?? kind, points: wall })),
+  );
+  const fences = mapped.filter(({ kind }) => kind === "fence").map(({ points }) => points);
+  const added = (overrides?.barriers?.add ?? []).flatMap((line) =>
+    wallsOf(line.points.map(toScene)).map((points) => ({ ...line, points })),
+  );
+  const drawn = added.map((line) => {
+    const { kind, rows, color, second, points } = line;
+    const along = resample(points);
+    const fenced = color && along.filter((point) => fences.some((other) => runsAlong(point, other))).length;
+    const fence = line.fence || (fenced && fenced >= along.length * FENCED_SHARE);
+    return { kind, ...(fence && { fence: true }), ...(rows && { rows }), ...(color && { color }), ...(second && { second }), points };
+  });
+  // The paint was read off the barrier the map has bare: one of the two stands, and carries the fence.
+  const painted = drawn.filter(({ color }) => color);
+  const inPlaceOf = ({ kind, color }: { kind: SurveyedBarrier["kind"]; color?: string }) =>
+    color ? [] : painted.filter(({ fence }) => kind !== "fence" || fence).map(({ points }) => points);
   if (!mapped.length && !drawn.length) return undefined;
 
   const lap = lapLonLat.map(toScene);
@@ -76,16 +151,17 @@ export function surveyBarriers(
   const bins = Math.ceil(alongM[alongM.length - 1] / COVERAGE_BIN_M);
   const covered = new Set<number>();
   const out: SurveyedBarrier[] = [];
-  const keep = (line: Omit<SurveyedBarrier, "points">, points: Point[]) => {
-    const { kind, fence, rows } = line;
+  const keep = (line: Omit<SurveyedBarrier, "points">, points: Point[], reachM: number) => {
+    const { kind, fence, rows, color, second } = line;
     let run: SurveyedBarrier["points"] = [];
     const close = () => {
-      if (run.length > 1) {
+      const lengthM = run.reduce((sum, [x, , z], i) => sum + (i && Math.hypot(x - run[i - 1][0], z - run[i - 1][2])), 0);
+      if (run.length > 1 && (color || lengthM > SCRAP_M)) {
         const middle = Math.floor((run.length - 1) / 2);
         const [[ax, , az], [bx, , bz]] = [run[middle], run[middle + 1]];
         const road = lap[nearest([ax, az]).index];
         if ((bz - az) * (ax - road[0]) + (bx - ax) * (road[1] - az) < 0) run.reverse();
-        out.push({ kind, ...(fence && { fence }), ...(rows && { rows }), points: run });
+        out.push({ kind, ...(fence && { fence }), ...(rows && { rows }), ...(color && { color }), ...(second && { second }), points: run });
       }
       run = [];
     };
@@ -93,7 +169,7 @@ export function surveyBarriers(
       const { index, distance } = nearest(point);
       const y = groundAt(point[0], point[1]);
       const [lon, lat] = lapLonLat[index];
-      if (distance > BARRIER_REACH_M || distance < ROAD_CLEARANCE_M || Number.isNaN(y) || tunnels.buried(lon, lat)) {
+      if (distance > reachM || distance < ROAD_CLEARANCE_M || Number.isNaN(y) || tunnels.buried(lon, lat)) {
         close();
         continue;
       }
@@ -107,7 +183,11 @@ export function surveyBarriers(
     close();
   };
 
-  for (const line of drawn) keep(line, resample(line.points));
+  const stand = (line: (typeof drawn)[number], reachM: number) => {
+    for (const piece of without(line.points, inPlaceOf(line))) keep(line, resample(piece, line.second ? BLOCK_M : STEP_M), reachM);
+  };
+  // What is drawn by hand is the circuit's, however deep the run-off before it.
+  for (const line of drawn) stand(line, Infinity);
   for (const line of mapped) {
     const points = resample(line.points);
     // Grounds and grandstands are fenced too; only what faces the road is the circuit's.
@@ -119,7 +199,7 @@ export function surveyBarriers(
           other !== line && other.points.some((p, i) => i > 0 && crosses(point, road, other.points[i - 1], p)),
       );
     });
-    if (near.length && facing.length * 2 >= near.length) keep(line, points);
+    if (near.length && facing.length * 2 >= near.length) stand(line, BARRIER_REACH_M);
   }
   return covered.size / (bins * 2) >= MIN_COVERAGE ? out : undefined;
 }

@@ -1,12 +1,7 @@
 {
   "circuitId": "qa-2004",
-  "source": "fastf1-telemetry-derived",
-  "year": 2024,
-  "event": "Qatar",
-  "session": "Q",
-  "driver": "VER",
-  "lapNumber": 21,
-  "lapLengthMeters": 5380,
+  "source": "manual",
+  "lapLengthMeters": 5428,
   "startFinish": {
     "s": 0,
     "verified": true
@@ -15,20 +10,20 @@
   "sectors": [
     {
       "id": 1,
-      "fromDistance": 0,
-      "toDistance": 2079.98,
+      "fromDistance": 5155.8,
+      "toDistance": 1826,
       "color": "#00A3FF"
     },
     {
       "id": 2,
-      "fromDistance": 2079.98,
-      "toDistance": 3660.34,
+      "fromDistance": 1826,
+      "toDistance": 3420,
       "color": "#B66DFF"
     },
     {
       "id": 3,
-      "fromDistance": 3660.34,
-      "toDistance": 5380,
+      "fromDistance": 3420,
+      "toDistance": 5155.8,
       "color": "#00D084"
     }
   ]

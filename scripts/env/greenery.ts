@@ -16,16 +16,20 @@ const SURFACE_LIFT_M = 0.35;
  * Each kind on its own floor, most specific highest: a pool inside a pitch inside a
  * park. Half a metre beats the lids' disagreement about the ground.
  */
-const LID_FLOOR_M: Record<string, number> = { grass: -0.2, scrub: -0.2, wood: -0.2, park: 0, pitch: 0.5, pool: 0.8 };
+const LID_FLOOR_M: Record<string, number> = { grass: -0.2, scrub: -0.2, wood: -0.2, park: 0, pitch: 0.5, pool: 0.8, pond: 0 };
 /** A lawn or a wood runs to hectares; split as finely as a park, one wood blew the belt's budget. */
 const OPEN_LID_STEP_M = 8;
 /** A wood is darker than the lawn beside it. */
 const WOOD_SHADE = 0.86;
 const OPEN_GREEN = new Set(["grass", "scrub", "wood"]);
+/** Laid as coarsely as a lawn: a pond reaches a hundred metres. */
+const COARSE = new Set([...OPEN_GREEN, "pond"]);
 
 export interface GreeneryResult {
   /** Water surfaces at ground level: swimming pools and fountains. */
   pools: Mesh;
+  /** Lakes and ponds inland, which the sea level never reaches. */
+  ponds: Mesh;
   /** Playing surfaces: pitches and courts. */
   pitches: Mesh;
   /** Parks, gardens, lawns and woods, as the ground they cover. */
@@ -53,7 +57,7 @@ const LID_STEP_M = 3;
 const LID_SPLIT_DEPTH = 7;
 
 /** The highest ground within half a step, so the lid between vertices stays above the terrain. */
-function groundTop(groundAt: (x: number, z: number) => number, x: number, z: number): number {
+export function groundTop(groundAt: (x: number, z: number) => number, x: number, z: number): number {
   const reach = LID_STEP_M / 2;
   let top = Number.NaN;
   for (const [dx, dz] of [[0, 0], [reach, 0], [-reach, 0], [0, reach], [0, -reach]] as const) {
@@ -187,6 +191,7 @@ export function buildGreenery(
   const stats: GreeneryResult["stats"] = { pools: 0, pitches: 0, parks: 0 };
 
   const pools = createMesh();
+  const ponds = createMesh();
   const pitches = createMesh();
   const parks = createMesh();
 
@@ -196,11 +201,13 @@ export function buildGreenery(
     const target =
       way.kind === "pool" || way.kind === "fountain"
         ? pools
-        : way.kind === "pitch"
-          ? pitches
-          : way.kind === "park" || OPEN_GREEN.has(way.kind)
-            ? parks
-            : null;
+        : way.kind === "pond"
+          ? ponds
+          : way.kind === "pitch"
+            ? pitches
+            : way.kind === "park" || OPEN_GREEN.has(way.kind)
+              ? parks
+              : null;
     if (!target || way.points.length < 4) continue;
 
     const ring = way.points.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
@@ -227,7 +234,7 @@ export function buildGreenery(
       const from = target.positions.length / 3;
       // A pool is a few metres of flat water and its edges are already shorter
       // than the step; splitting it would spend triangles on nothing.
-      const step = way.kind === "pool" ? Infinity : OPEN_GREEN.has(way.kind) ? OPEN_LID_STEP_M : LID_STEP_M;
+      const step = way.kind === "pool" ? Infinity : COARSE.has(way.kind) ? OPEN_LID_STEP_M : LID_STEP_M;
       splitToGround(
         target,
         { x: ring[a].x, z: ring[a].z, y: heights[a] + lift },
@@ -253,5 +260,5 @@ export function buildGreenery(
     else stats.pools++;
   }
 
-  return { pools, pitches, parks, stats };
+  return { pools, ponds, pitches, parks, stats };
 }

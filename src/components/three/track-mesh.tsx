@@ -207,8 +207,8 @@ export default function TrackMesh({
 
   // Race view is the "what it actually looks like" mode.
   const raceView = viewMode === "realistic";
-  // On painted ground the map view is a model of the circuit too, so its road is a road.
-  const paved = raceView || (viewMode === "normal" && !!cityManifest?.ground);
+  // On painted ground the map view is a model of the circuit too, so its road is a road, whatever colours lie on it.
+  const paved = raceView || !!cityManifest?.ground;
   // Corrections are made to the road; the schematic ribbon keeps the width it was asked for.
   const overrides = paved ? givenOverrides : null;
 
@@ -406,6 +406,7 @@ export default function TrackMesh({
           automatic: overrides?.kerbs !== "surveyed",
           ...(overrides?.kerbBlockM && { stripeMeters: overrides.kerbBlockM / 2, blockMeters: overrides.kerbBlockM }),
           override: kerbOverrides(overrides, curve.getLength()),
+          paint: overrides?.kerbPaint,
         },
       ),
     [curve, halfWidth, samples, apronRoom, overrides],
@@ -805,7 +806,7 @@ export default function TrackMesh({
       )}
 
       {pitLane && (
-        <PitLaneMesh pitLane={pitLane} curve={curve} halfWidth={halfWidth} theme={resolvedTheme} newLook={newLook} hasGround={!!ground} />
+        <PitLaneMesh pitLane={pitLane} curve={curve} halfWidth={halfWidth} theme={resolvedTheme} newLook={newLook} ground={ground} groundMaterial={vergeMaterial} />
       )}
 
       {paved && kerbGeometry && (

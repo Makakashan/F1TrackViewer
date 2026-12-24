@@ -12,12 +12,17 @@ export function frameBanner(fromM: number, toM: number): BannerPlace {
   return { fromM, toM, bottomM: FRAME.bottomM, topM: FRAME.topM, halfDepthM: FRAME.halfDepthM + TUBE_M.main + 0.02 };
 }
 
-export function buildFrameHoarding(fromM: number, toM: number, at: PlaceAt): THREE.BufferGeometry {
+/** Held out over the road from the end that stands further from it, where the near one has nowhere to stand. */
+export function buildArmHoarding(fromM: number, toM: number, at: PlaceAt): THREE.BufferGeometry {
+  return buildFrameHoarding(fromM, toM, at, -fromM > toM ? [fromM, fromM + 1.6] : [toM - 1.6, toM]);
+}
+
+export function buildFrameHoarding(fromM: number, toM: number, at: PlaceAt, feetM = [fromM, toM]): THREE.BufferGeometry {
   const { tube, build } = gantryParts(at);
   const { bottomM, topM, halfDepthM } = FRAME;
   for (const side of [-halfDepthM, halfDepthM]) {
     for (const over of [bottomM, topM]) tube([fromM, over, side], [toM, over, side], TUBE_M.main);
-    for (const across of [fromM, toM]) tube([across, 0, side], [across, topM, side], TUBE_M.main);
+    for (const across of feetM) tube([across, 0, side], [across, topM, side], TUBE_M.main);
   }
   const bays = Math.round((toM - fromM) / BAY_M);
   const place = (i: number, over: number, side: number): Place => [fromM + ((toM - fromM) * i) / bays, over, side];

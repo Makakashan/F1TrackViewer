@@ -34,6 +34,7 @@ const TRACK_WIDTH_CIRCUIT_IDS = new Set([
   "mx-1962",
   "my-1999",
   "nl-1948",
+  "qa-2004",
   "ru-2014",
   "us-2012",
 ]);
