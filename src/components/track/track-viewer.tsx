@@ -17,7 +17,7 @@ import type { TrackOverrides } from "@/lib/track/track-overrides";
 import PointerCaptureBoundary from "@/components/pointer-capture-boundary";
 import CameraNearPlane from "@/components/three/camera-near-plane";
 import TrackMesh from "@/components/three/track-mesh";
-import { useIsMobile } from "@/hooks/use-mobile";
+import { useIsMobile, useIsTouch } from "@/hooks/use-mobile";
 import { useStartFinishCalibration } from "@/hooks/use-start-finish-calibration";
 import {
   CAMERA_FOV_DEG,
@@ -118,8 +118,8 @@ export default function TrackViewer({
   const [canvasEventSource, setCanvasEventSource] =
     useState<HTMLDivElement | null>(null);
   const isMobile = useIsMobile();
-  const lowDetail =
-    qualityMode === "performance" ? true : qualityMode === "quality" ? false : isMobile;
+  const isTouch = useIsTouch();
+  const lowDetail = qualityMode === "performance" || (qualityMode === "auto" && (isMobile || isTouch));
   const [depthBits] = useState(probeDepthBits);
   const circuitId = geojson.features[0]?.properties.id;
   const painted = Boolean(cityManifest?.ground);
