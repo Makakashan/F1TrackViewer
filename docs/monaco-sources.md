@@ -173,8 +173,11 @@ Confirmed by a plan or a picture:
   the road: the second photograph above, and its width off the FIA's drawing. Autosport's Adam Cooper
   called it a "'secondary' pit wall" over the pool, four or five metres up
   (https://www.autosport.com/f1/news/postcard-from-monaco-5010859/5010859/); ours is about three. No
-  source puts a team's stand on it. The guard rail, lamps and scaffolds are in the photographs, where
-  along the walk they stand is by eye.
+  source puts a team's stand on it. The guard rail, lamps, scaffolds with a covered camera, cable reels,
+  cases, bin bags and people in high-visibility vests are in 2022's photographs, such as
+  https://commons.wikimedia.org/wiki/File:Circuit_de_Monaco_-_Pit_Lane_(54799715330).jpg, taken before
+  the race weekend; how many there are and where along the walk they stand is by eye. The parapet runs on
+  beside the stand; where it ends, and the wall across the end of the pit building's island, are by eye.
 - The start line, the way out of the pits, the stands and the trees along the straight: the plan
   in the Automobile Club de Monaco's 2026 media kit
   (https://www.fia.com/sites/default/files/media_kit_2026_gb_03.06_1.pdf). The line had been
