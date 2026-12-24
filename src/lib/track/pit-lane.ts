@@ -113,7 +113,7 @@ const ENTRY_OPEN_M = 18;
 /** A road of its own turns tighter than the lane beside a straight. */
 const ROAD_STEP_M = 1.5;
 /** The ground lies this far under a lane, and rises to it over this width. */
-const BANK = { sinkM: 0.03, widthM: 9, dropM: 1.4 };
+export const BANK = { sinkM: 0.03, widthM: 9, dropM: 1.4 };
 const ISLAND_HEIGHT_M = 0.15;
 /** Paved behind the pit wall, where the rest of the island is grass. */
 const APRON_M = 3.2;

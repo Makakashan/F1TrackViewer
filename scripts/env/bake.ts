@@ -25,6 +25,7 @@ import {
   buildOccluders,
   paintGround,
 } from "./ao";
+import { PIT_LANES } from "../../src/data/pit-lanes";
 import { surveyBarriers } from "./barriers";
 import { buildBays } from "./bays";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
@@ -209,7 +210,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     const y = drawnGround.at(x, z);
     return y < 0 ? Number.NaN : y;
   };
-  const surveyed = surveyBarriers(inputs.barrierWays, overrides, field.trackProfile.coords, plane, tunnels, standOn);
+  const surveyed = surveyBarriers(inputs.barrierWays, overrides, field.trackProfile.coords, plane, tunnels, standOn, PIT_LANES[circuitId]);
   const barriers = surveyed ? createMesh() : roadsideBarrier;
   // Only where the road is actually drawn: a building over a tunnel is a
   // building over a tunnel, and cutting a slot through it would open the hill.
