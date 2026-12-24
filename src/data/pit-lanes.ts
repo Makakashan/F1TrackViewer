@@ -101,10 +101,11 @@ export const PIT_LANES: Record<string, PitLane> = {
     // Off the lap between La Rascasse and the last corner, then left into the lane; the turn-in is OpenF1's.
     entry: {
       points: [
-        [monaco(-349.5), 4.7], [monaco(-345.8), 9.8], [monaco(-343.2), 16], [monaco(-341.8), 23.8], [monaco(-341.6), 29],
+        [monaco(-352), -1], [monaco(-349.5), 4.7], [monaco(-345.8), 9.8], [monaco(-343.2), 16], [monaco(-341.8), 23.8], [monaco(-341.6), 29],
         [monaco(-341.9), 35.7], [monaco(-285.7), 36.8], [monaco(-279.5), 35.3], [monaco(-274.5), 34.1],
       ],
       widthM: 9,
+      mouth: [monaco(-354.5), monaco(-340.5)],
     },
     // Where cars leaving the pits drove in 2025 practice, by OpenF1's positions: they rejoin past Sainte Dévote.
     exit: {

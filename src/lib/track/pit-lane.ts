@@ -26,8 +26,11 @@ export interface PitLane {
   outerRail?: true;
   /** What lies past that rail, where the lane runs above the lap. */
   terrace?: PitTerrace;
-  /** The road into the lane where it leaves the lap at a right angle: its middle, up to the lane. */
-  entry?: { points: [number, number][]; widthM: number };
+  /**
+   * The road into the lane where it leaves the lap at a right angle: its middle, from inside the lap up
+   * to the lane, and how much of the lap's edge it takes.
+   */
+  entry?: { points: [number, number][]; widthM: number; mouth: [number, number] };
   /** A road of its own back to the lap, where the way out leaves the straight again to pass inside a corner. */
   exit?: {
     points: [number, number][];
@@ -72,8 +75,8 @@ const WALL_THICKNESS_M = 0.4;
 const WALL_HEIGHT_M = 1.1;
 /** Three beams on posts, on a concrete foot. */
 const RAIL = { footM: 0.2, beamsM: [[0.28, 0.52], [0.56, 0.8], [0.84, 1.08]], depthM: 0.1, postM: 0.14 };
-/** Where its own road meets the lap and the lane, there is no wall across the way. */
-const ENTRY_OPEN_M = 12;
+/** Where its own road leaves the lap, there is no wall across the way. */
+const ENTRY_OPEN_M = 18;
 /** A road of its own turns tighter than the lane beside a straight. */
 const ROAD_STEP_M = 1.5;
 const ISLAND_HEIGHT_M = 0.15;
@@ -169,8 +172,10 @@ function besideExit({ exit }: PitLane, s: number, lapLengthM: number): boolean {
 }
 
 /** Whether `s` is where the lane's own road leaves the lap. */
-function leavesFor({ entry }: PitLane, s: number, lapLengthM: number): boolean {
-  return !!entry && Math.abs(wrapAt(s * lapLengthM - entry.points[0][0], lapLengthM)) < entry.widthM / 2;
+export function leavesFor({ entry }: PitLane, s: number, lapLengthM: number): boolean {
+  if (!entry) return false;
+  const past = wrapAt(s * lapLengthM - entry.mouth[0], lapLengthM);
+  return past >= 0 && past <= entry.mouth[1] - entry.mouth[0];
 }
 
 /** Whether a car may cross the road's own edge into the lane, or out of it. */
@@ -409,20 +414,50 @@ export function buildPitLaneGeometry(
     color: THREE.Color,
     /** The sides that end in the open, and where along them a wall stands. */
     sides: number[],
-    walled: (alongM: number, lengthM: number) => boolean,
+    walled: (alongM: number) => boolean,
+    /** Whether its middle has got to where something else goes on. */
+    over: (middle: THREE.Vector3) => boolean = () => false,
+    /** Whether a point is still on the lap: paving of another colour starts at the lap's edge, not over it. */
+    onLap?: (point: THREE.Vector3) => boolean,
   ) => {
     const middle = new THREE.CatmullRomCurve3(points.map(([m, o]) => at(m, o)));
     const half = widthM / 2;
     const lengthM = middle.getLength();
     const steps = Math.ceil(lengthM / ROAD_STEP_M);
-    const edges = Array.from({ length: steps + 1 }, (_, i) => {
-      const p = middle.getPointAt(i / steps);
-      const across = middle.getTangentAt(i / steps).setY(0).normalize().cross(up);
-      return (o: number, lift = 0) => p.clone().addScaledVector(across, o).setY(p.y + lift);
+    const place = (alongM: number, o: number) => {
+      const across = middle.getTangentAt(alongM / lengthM).setY(0).normalize().cross(up);
+      return middle.getPointAt(alongM / lengthM).addScaledVector(across, o);
+    };
+    /** How far along each line beside the middle leaves the lap. */
+    const starts = new Map<number, number>();
+    const startOf = (o: number) => {
+      if (!onLap) return 0;
+      let start = starts.get(o);
+      if (start === undefined) {
+        start = 0;
+        while (start < ENTRY_OPEN_M - 1 && onLap(place(start, o))) start += 0.05;
+        starts.set(o, start);
+      }
+      return start;
+    };
+    /** The lap's edge is a curve across the mouth, so the paving is laid in strips. */
+    const strips = onLap ? 8 : 1;
+    const whole = Array.from({ length: steps + 1 }, (_, i) => {
+      const alongM = (i / steps) * lengthM;
+      return (o: number, lift = 0) => {
+        const startM = startOf(o);
+        const point = place(alongM < ENTRY_OPEN_M ? startM + alongM * (1 - startM / ENTRY_OPEN_M) : alongM, o);
+        return point.setY(point.y + lift);
+      };
     });
-    for (let i = 0; i < steps; i++) {
+    const last = whole.findIndex((edge) => over(edge(0)));
+    const edges = last < 0 ? whole : whole.slice(0, last + 1);
+    for (let i = 0; i + 1 < edges.length; i++) {
       const [a, b] = [edges[i], edges[i + 1]];
-      surface.quad([a(-half), b(-half), b(half), a(half)], color, up);
+      for (let k = 0; k < strips; k++) {
+        const [left, right] = [k, k + 1].map((n) => -half + (widthM * n) / strips);
+        surface.quad([a(left), b(left), b(right), a(right)], color, up);
+      }
       for (const edge of [-half, half - LINE_WIDTH_M]) {
         const inner = edge + LINE_WIDTH_M;
         surface.quad(
@@ -432,7 +467,7 @@ export function buildPitLaneGeometry(
       }
       for (const side of sides) {
         const edge = side * half;
-        const height = walled((i + 0.5) * ROAD_STEP_M, lengthM) ? WALL_HEIGHT_M : 0;
+        const height = walled((i + 0.5) * ROAD_STEP_M) ? WALL_HEIGHT_M : 0;
         const out = a(edge).sub(a(0));
         const top = edge + side * WALL_THICKNESS_M;
         solids.quad([a(top, height), b(top, height), b(top, -SKIRT_M), a(top, -SKIRT_M)], WALL, out);
@@ -443,8 +478,28 @@ export function buildPitLaneGeometry(
     return edges.map((edge) => edge(-half));
   };
 
-  // Walled between the lap's own barrier and the lane's.
-  if (pit.entry) road(pit.entry, WHITE, paving, [-1, 1], (m, lengthM) => m >= ENTRY_OPEN_M && m <= lengthM - ENTRY_OPEN_M);
+  // Walled between the lap's own barrier and the lane's, and across the island's end, which stands over the ground there.
+  if (pit.entry) {
+    const start = frame(from);
+    const [mouthFrom, mouthTo] = pit.entry.mouth;
+    /** Off the nearest of the lap's own cross-sections by the mouth. */
+    const onLap = (point: THREE.Vector3) => {
+      let [nearest, off] = [Infinity, 0];
+      for (let m = mouthFrom - ENTRY_OPEN_M; m <= mouthTo + ENTRY_OPEN_M; m++) {
+        const { p, side, road: edge } = frame(m);
+        const away = Math.hypot(point.x - p.x, point.z - p.z);
+        if (away < nearest) [nearest, off] = [away, (point.x - p.x) * side.x + (point.z - p.z) * side.z - edge];
+      }
+      return off < 0;
+    };
+    const left = road(
+      pit.entry, WHITE, paving, [-1, 1], (m) => m >= ENTRY_OPEN_M,
+      (middle) => middle.clone().sub(start.p).dot(start.along) >= 0,
+      onLap,
+    );
+    const across = left[left.length - 1].clone().sub(start.p).dot(start.side);
+    box(from, WALL_THICKNESS_M, start.road + WALL_CLEARANCE_M, across, -SKIRT_M, WALL_HEIGHT_M, WALL);
+  }
   if (pit.exit) {
     const left = road(pit.exit, YELLOW, ASPHALT, [1], () => true);
     // What lies between the corner's kerb and that road is paved too, bare concrete first.

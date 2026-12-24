@@ -59,7 +59,7 @@ import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
 import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
-import { besidePitLane, buildPitLaneGeometry, opensToPitLane, paintTeamBoards } from "@/lib/track/pit-lane";
+import { besidePitLane, buildPitLaneGeometry, leavesFor, opensToPitLane, paintTeamBoards } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
 import { HOARDINGS } from "@/data/hoardings";
 import { RUN_OFFS } from "@/data/run-offs";
@@ -504,18 +504,21 @@ export default function TrackMesh({
     [reachLimit, cityManifest],
   );
 
+  const pitLane = paved ? PIT_LANES[feature.properties.id] : undefined;
   // Always sampled, even with nothing to bump into. The editor's barriers move its edge.
-  const apronRoom = useMemo(
-    () =>
-      withBarrierOverrides(
-        sampleApronRoom(curve, halfWidth, samples, apronClearance, undefined, undefined, vergeLimit),
-        overrides,
-        curve.getLength(),
-        halfWidth,
-        vergeLimit,
-      ),
-    [apronClearance, curve, halfWidth, samples, overrides, vergeLimit],
-  );
+  const apronRoom = useMemo(() => {
+    const room = withBarrierOverrides(
+      sampleApronRoom(curve, halfWidth, samples, apronClearance, undefined, undefined, vergeLimit),
+      overrides,
+      curve.getLength(),
+      halfWidth,
+      vergeLimit,
+    );
+    // Neither verge nor kerb lies across the road into the pits.
+    return pitLane
+      ? { ...room, plus: room.plus.map((share, i) => (leavesFor(pitLane, i / room.plus.length, curve.getLength()) ? 0 : share)) }
+      : room;
+  }, [apronClearance, curve, halfWidth, samples, overrides, vergeLimit, pitLane]);
 
   // Asphalt beyond the white line, so the kerb has something to lie on.
   const apronGeometry = useMemo(() => {
@@ -548,7 +551,6 @@ export default function TrackMesh({
     [curve, halfWidth, samples, apronRoom, overrides],
   );
 
-  const pitLane = paved ? PIT_LANES[feature.properties.id] : undefined;
   const pitGeometry = useMemo(
     () => (pitLane ? buildPitLaneGeometry(pitLane, curve, halfWidth, TRACK_SURFACE_RAISE, PIT_TEAMS) : null),
     [pitLane, curve, halfWidth],
