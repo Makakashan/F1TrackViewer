@@ -50,10 +50,11 @@ export function surveyBarriers(
   const toScene = ([lon, lat]: [number, number]): Point => [plane.x(lon), plane.z(lat)];
   const kinds = overrides?.barriers?.kinds ?? {};
   const mapped = ways.map(({ kind, points }) => ({ kind: kinds[kind] ?? kind, points: points.map(toScene) }));
-  const drawn = (overrides?.barriers?.add ?? []).map(({ kind, fence, rows, points }) => ({
+  const drawn = (overrides?.barriers?.add ?? []).map(({ kind, fence, rows, color, points }) => ({
     kind,
     ...(fence && { fence }),
     ...(rows && { rows }),
+    ...(color && { color }),
     points: points.map(toScene),
   }));
   if (!mapped.length && !drawn.length) return undefined;
@@ -77,7 +78,7 @@ export function surveyBarriers(
   const covered = new Set<number>();
   const out: SurveyedBarrier[] = [];
   const keep = (line: Omit<SurveyedBarrier, "points">, points: Point[]) => {
-    const { kind, fence, rows } = line;
+    const { kind, fence, rows, color } = line;
     let run: SurveyedBarrier["points"] = [];
     const close = () => {
       if (run.length > 1) {
@@ -85,7 +86,7 @@ export function surveyBarriers(
         const [[ax, , az], [bx, , bz]] = [run[middle], run[middle + 1]];
         const road = lap[nearest([ax, az]).index];
         if ((bz - az) * (ax - road[0]) + (bx - ax) * (road[1] - az) < 0) run.reverse();
-        out.push({ kind, ...(fence && { fence }), ...(rows && { rows }), points: run });
+        out.push({ kind, ...(fence && { fence }), ...(rows && { rows }), ...(color && { color }), points: run });
       }
       run = [];
     };
