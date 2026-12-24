@@ -13,6 +13,8 @@ import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
 export interface PitLane {
   /** Both edges, with their corners rounded. `null` is the road's own edge: the lane is part of it. */
   lane: { atM: number; inner: number | null; outer: number | null }[];
+  /** How far either way its edges are averaged, where they are measured closely enough to need little of it. */
+  roundM?: number;
   /**
    * The face of the pit building, and its garages, row by row from the pit entry. They stand
    * before it and open on the lane: away from the road where the building is between the two.
@@ -245,7 +247,7 @@ function edgesAt(pit: PitLane, atM: number, roadEdge: number) {
   };
   const { joined } = raw(atM);
   // Narrower toward the lane's ends, where it has to meet the road exactly.
-  const reach = Math.min(ROUND_M, atM - first, last - atM);
+  const reach = Math.min(pit.roundM ?? ROUND_M, atM - first, last - atM);
   // The same where the island starts, or its nose begins beside the road's edge line.
   const island = pit.lane.filter((point) => point.inner !== null);
   const innerReach = Math.max(0, Math.min(reach, atM - island[0].atM, island[island.length - 1].atM - atM));
