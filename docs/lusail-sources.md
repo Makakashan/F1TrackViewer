@@ -24,7 +24,7 @@ Photographs and Esri's imagery were looked at and measured, never baked.
   say the gravel beds have been painted
   (https://www.fia.com/system/files/decision-document/2025_qatar_grand_prix_-_race_directors_event_notes_.pdf).
 - The country round: Sentinel-2, 29 November 2025, the race weekend.
-- Trees: 1849, each a dark spot on the sand of the picture; in the garden by turn 1 a bush for each.
+- Trees: 1841, each a dark spot on the sand of the picture; in the garden by turn 1 a bush for each.
 - Walls: OSM's lines, less the side steps no picture shows. Tyre walls and which stretches are maroon: the picture.
 
 ## Buildings
