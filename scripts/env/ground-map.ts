@@ -343,7 +343,8 @@ export async function bakeGroundMap(
     if (!area) tarmac.line(onPlane(points), lanes, { from: isEnd(points[0]), to: isEnd(points[points.length - 1]) });
   }
   for (const mask of ways.masks) if (mask.kind === "tarmac") tarmac.add([onPlane(mask.polygon)]);
-  for (const kind of ["runway", "taxiway"] as const) {
+  // A survey of the whole property shows how much of an old airfield is still paved.
+  if (!survey.grounds) for (const kind of ["runway", "taxiway"] as const) {
     for (const way of surfaces(kind)) tarmac.line(onPlane(way.points), AIRFIELD_WIDTH_M[kind]);
   }
   tarmac.cut(lap);
