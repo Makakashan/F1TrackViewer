@@ -15,7 +15,7 @@ export const LANGS: LangMeta[] = [
 
 export type Theme = "light" | "dark" | "system";
 
-export const THEMES: { code: Theme; labelKey: keyof typeof en; flag: string }[] = [
+export const THEMES: { code: Theme; labelKey: "themeLight" | "themeDark" | "themeSystem"; flag: string }[] = [
   { code: "light", labelKey: "themeLight", flag: "☀️" },
   { code: "dark", labelKey: "themeDark", flag: "🌙" },
   { code: "system", labelKey: "themeSystem", flag: "🖥️" },
@@ -249,7 +249,7 @@ const en = {
   unitM: "m",
 };
 
-type Dict = typeof en;
+export type Dict = typeof en;
 
 const ru: Dict = {
   appName: "Boxlane",
