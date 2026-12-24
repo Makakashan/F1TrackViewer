@@ -24,8 +24,8 @@
     },
     "city": {
       "file": "city.glb",
-      "bytes": 943192,
-      "triangles": 146482,
+      "bytes": 940372,
+      "triangles": 146144,
       "drawCalls": 4,
       "radiusM": 600,
       "cellM": 8
@@ -41,7 +41,7 @@
   },
   "counts": {
     "buildings": 626,
-    "triangles": 447029,
+    "triangles": 446691,
     "drawCalls": 12
   },
   "track": {
