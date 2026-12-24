@@ -131,6 +131,12 @@ const LOOK_GROUND_COLOR = "#cbc5ba";
 const UP = new THREE.Vector3(0, 1, 0);
 
 /** Paint on the road: unlit as it always was, or lit so the look spike's shadows land on it. */
+/** What a vertex colour has to be for `color` to come out of a material painted `material`. */
+function perUnit(color: string, material: string): THREE.Color {
+  const [wanted, given] = [new THREE.Color(color), new THREE.Color(material)];
+  return new THREE.Color(wanted.r / given.r, wanted.g / given.g, wanted.b / given.b);
+}
+
 function RoadMaterial({
   lit,
   color,
@@ -459,9 +465,11 @@ export default function TrackMesh({
       samples,
       trackSkirtBottom,
       widthColorAt,
+      // On painted ground what shows below the road's edge is the quay it runs on.
+      ground && !widthColorAt ? perUnit(ground.base, ground.asphalt) : undefined,
     );
     return addTopDownUv(geometry, ASPHALT_TILE_M);
-  }, [curve, halfWidth, groundY, samples, trackSkirtBottom, widthColorAt]);
+  }, [curve, halfWidth, groundY, samples, trackSkirtBottom, widthColorAt, ground]);
 
   const outlineGeometry = useMemo(
     () => buildTrackOutline(curve, halfWidth, TRACK_OVERLAY_RAISE, samples),
@@ -1131,7 +1139,7 @@ export default function TrackMesh({
                 map={lookAsphalt ? lookTextures?.asphalt : null}
               />
             ) : ground && paved && !widthColorAt ? (
-              <RoadMaterial lit color={asGround(ground.asphalt)} />
+              <RoadMaterial lit vertexColors color={asGround(ground.asphalt)} />
             ) : (
               <meshBasicMaterial
                 key={widthColorAt ? "real-width-colors" : "solid-track"}
