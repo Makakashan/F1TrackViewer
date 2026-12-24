@@ -3,7 +3,7 @@
  * for no data, which at the coast is the sea. Build-time only, never shipped.
  */
 
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { smoothTerrainTrackProfile } from "../../src/lib/track/elevation";
@@ -533,18 +533,6 @@ export async function writeHeightField(circuitId: string, field: HeightField): P
   };
   await writeFile(join(CACHE_DIR, `${circuitId}.json`), JSON.stringify(header, null, 2));
   await writeFile(join(CACHE_DIR, `${circuitId}.f32`), Buffer.from(field.data.buffer));
-}
-
-export async function readHeightFieldHeader(
-  circuitId: string,
-): Promise<HeightFieldHeader | null> {
-  try {
-    return JSON.parse(
-      await readFile(join(CACHE_DIR, `${circuitId}.json`), "utf8"),
-    ) as HeightFieldHeader;
-  } catch {
-    return null;
-  }
 }
 
 // CLI

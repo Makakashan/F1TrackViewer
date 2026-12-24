@@ -33,13 +33,6 @@ export interface TrackMarkers {
 /** How the circuit is drawn. */
 export type TrackViewMode = "normal" | "sectors" | "realistic";
 
-/** Sector colors used when painting the track in sector mode. */
-export const SECTOR_COLORS = {
-  sector1: "#00A3FF", // blue
-  sector2: "#B66DFF", // violet
-  sector3: "#00D084", // mint
-} as const;
-
 /** Marker colors for split lines and other overlays. */
 export const MARKER_COLORS = {
   sectorSplit: "#FFFFFF",

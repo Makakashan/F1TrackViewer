@@ -79,9 +79,3 @@ export function continentCentroid(
 export function isCurrentCalendar(circuitId: string): boolean {
   return CURRENT_CALENDAR_IDS.has(circuitId);
 }
-
-/** The year embedded in the id is the layout's opening year, e.g. "gb-1948" → 1948. */
-export function getCircuitYear(circuitId: string): number | null {
-  const year = Number(circuitId.split("-")[1]);
-  return Number.isFinite(year) ? year : null;
-}
