@@ -414,7 +414,24 @@ this car stands now — rather than estimated from distance over speed.
 
 `hooks/use-race-simulation` owns the state and hands out two channels: a ref the scene
 reads every frame, and a snapshot the HUD re-renders from five times a second. The
-stepper runs inside the Canvas, where the frame clock is.
+stepper runs inside the Canvas, where the frame clock is. The step is the same in every
+quality setting: a coarser one runs a different race.
+
+## What a frame costs
+
+`auto` takes the light path on anything with a coarse pointer or a narrow screen: a still sea
+and fewer diorama buildings. `performance` takes it everywhere and drops the shadows and the
+extra pixels too. `quality` takes nothing away.
+
+Measured in a Monaco race on a Redmi Note 12 Pro+ (Mali-G68), at a pixel ratio of 1.5:
+
+- **The logarithmic depth buffer** halves the frame rate, 54 against 29, because a shader that
+  writes depth cannot be skipped by a depth test. It is on only where the browser gives fewer
+  than 24 bits of depth. Elsewhere the near plane backs off with the camera instead
+  (`camera-near-plane.tsx`).
+- **The cars** are the heaviest thing in the scene, 28 thousand triangles each and as many again
+  in the shadow map. `car-fleet.tsx` draws only those the camera sees, which took the rest: 59.
+- The painted façades, the sea, the ground and the anti-aliasing cost nothing that shows.
 
 ## Elevation smoothing
 
