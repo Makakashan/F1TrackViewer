@@ -347,7 +347,7 @@ CIRCUITS = {
     },  # Red Bull Ring (Spielberg)
     "gb-1948": {
         "year": 2024, "gp": "Great Britain", "session_name": "Q", "driver": "VER",
-        "start_finish_s": 0.53798, "direction_sign": 1, "lap_length_meters": 5891,
+        "start_finish_s": 0, "direction_sign": 1, "lap_length_meters": 5882,
         "start_finish_verified": True, "direction_verified": False,
     },  # Silverstone Circuit (Silverstone)
     "hu-1986": {

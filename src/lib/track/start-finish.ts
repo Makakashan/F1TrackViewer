@@ -64,7 +64,7 @@ export const START_FINISH_OVERRIDES: Record<string, number> = {
   "at-1969": 0,
   "my-1999": 0,
   "cn-2004": 0.9469,
-  "gb-1948": 0.53798,
+  "gb-1948": 0,
   "ru-2014": 0,
   "jp-1962": 0,
   "us-1956": 0,
