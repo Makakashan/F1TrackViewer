@@ -10,6 +10,7 @@ import sharp from "sharp";
 
 import type { Daylight, GroundMap } from "../../src/lib/env/city-loader";
 import { REACH_M, type BeyondPaint } from "./beyond";
+import type { Tree } from "./canopy";
 import { DistanceField, type Point } from "./distance-field";
 import { plantGardens } from "./gardens";
 import { pointInPolygon, type CityOverrides } from "./overrides";
@@ -189,6 +190,8 @@ type Rings = [number, number][][];
 type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & {
   /** Past the barriers, where the survey goes on over the whole property. */
   grounds?: Record<"grass" | "paved" | "asphalt", Rings>;
+  /** Single trees that no height model saw: where each stands, and its crown's radius. */
+  trees?: [lon: number, lat: number, crownM: number][];
   /** Pictures and letters on the run-off, each laid over the ones before it. */
   art: { color: string; rings: Rings }[];
 };
@@ -201,6 +204,18 @@ async function loadSurvey(circuitId: string): Promise<GroundSurvey> {
 export async function surveyedRings(circuitId: string, plane: ScenePlane): Promise<Point[][]> {
   const { concrete, grass, asphalt, grounds } = await loadSurvey(circuitId);
   return [...concrete, ...grass, ...asphalt, ...(grounds?.paved ?? []), ...(grounds?.asphalt ?? [])].map((ring) => ring.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
+}
+
+/** The trees somebody marked one by one, the ones by the lap first. */
+export async function surveyedTrees(circuitId: string, plane: ScenePlane, standOn: (x: number, z: number) => number, lapDistance: (x: number, z: number) => number): Promise<Tree[]> {
+  const { trees = [] } = await loadSurvey(circuitId);
+  return trees
+    .map(([lon, lat, crownM]) => {
+      const [x, z] = [plane.x(lon), plane.z(lat)];
+      return { x, z, y: standOn(x, z), heightM: 1.6 + crownM * 2.2, crownM };
+    })
+    .filter(({ y }) => !Number.isNaN(y))
+    .sort((a, b) => lapDistance(a.x, a.z) - lapDistance(b.x, b.z));
 }
 
 export async function bakeGroundMap(
@@ -229,7 +244,7 @@ export async function bakeGroundMap(
   const depthM = plane.z(bbox.minLat) - minZ;
 
   const onPlane = (points: [number, number][]) => points.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
-  const surveyed = (kind: Exclude<keyof GroundSurvey, "art" | "grounds">) => survey[kind].map(onPlane);
+  const surveyed = (kind: "concrete" | "grass" | "paint" | "asphalt") => survey[kind].map(onPlane);
   const surfaces = (kind: SurfaceWay["kind"]) => ways.surfaces.filter((way) => way.kind === kind);
   const drawnWays = drawnStreets(ways.streets, ways.surfaces, plane);
   // A promenade is paved in pale stone, not tarmac.
