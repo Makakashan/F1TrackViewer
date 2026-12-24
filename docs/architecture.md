@@ -121,8 +121,9 @@ ribbon would show its side. On painted ground the bank and the strip next to the
 same paint as the terrain, so grass and run-off reach the white line. OSM's tags can be loose, so
 `barriers.kinds` says what they stand for on one circuit: Bahrain's walls and fences are guardrail. Its
 tyre walls are not mapped at all: they were read off satellite imagery unrolled along each rail, with
-their depth in rows, and drawn into `barriers.add`. Silverstone's rails and tyre belts are painted red
-and white; the same picture says where, and `color` in `barriers.add` carries it.
+their depth in rows, and drawn into `barriers.add`. Silverstone's rails and tyre walls are painted red
+and white; the same picture says where, and `color` in `barriers.add` carries it. A painted line
+takes the place of the bare one mapped under it, fence and all: two walls on one line flicker.
 
 ## Terrain
 
@@ -156,7 +157,8 @@ Two belts meet at a hairline, and the skirt that hides the gap is lit as the gro
 hangs from; lit as a wall, it drew every seam as a line. The belts ship in separate
 files, and `meshopt` quantises each mesh on its own box: two belts snapped one seam
 vertex to lattices up to 0.23 m apart, and from above the sea showed through a skirt
-seen edge-on. The terrain and the plinth are quantised on one shared box instead. A coast raised to the core puts
+seen edge-on. The terrain and the plinth are quantised on one shared box instead. Everything
+else takes 16 bits, not 14: a step of 11 cm put glass set 5 cm off a wall into the wall. A coast raised to the core puts
 a ring of city between itself and the far belt, so the cell never jumps more than twice.
 
 The ground does not end at the sea: past the shoreline it carries on as a seabed falling
