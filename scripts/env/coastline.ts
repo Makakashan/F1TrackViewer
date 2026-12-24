@@ -327,6 +327,7 @@ export function buildCoastline(
     const col = Math.floor(x / INFLUENCE_M);
     const row = Math.floor(z / INFLUENCE_M);
     let bestDistance = Infinity;
+    let bestAcross = 0;
     let bestSign = 0;
     let bestPastEnd = false;
 
@@ -343,11 +344,14 @@ export function buildCoastline(
           const px = segment.ax + ux * t;
           const pz = segment.az + uz * t;
           const distance = Math.hypot(x - px, z - pz);
-          if (distance >= bestDistance) continue;
+          const across = (x - px) * segment.nx + (z - pz) * segment.nz;
+          // Two segments tie at the corner they share, and only the one the point is
+          // further across knows its side: the other's normal is nearly edge-on.
+          const tied = Math.abs(distance - bestDistance) < 1e-6;
+          if (tied ? Math.abs(across) <= bestAcross : distance > bestDistance) continue;
           bestDistance = distance;
-          // Which side, from the segment's land normal. Taken at the nearest
-          // point, so an outside corner reads from the segment that owns it.
-          bestSign = (x - px) * segment.nx + (z - pz) * segment.nz >= 0 ? 1 : -1;
+          bestAcross = Math.abs(across);
+          bestSign = across >= 0 ? 1 : -1;
           // Past the segment's own span the nearest point is its endpoint, and
           // the endpoint's vote is an extrapolation, not a line.
           bestPastEnd = raw < 0 || raw > 1;
