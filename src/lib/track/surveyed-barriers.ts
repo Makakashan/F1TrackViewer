@@ -22,6 +22,8 @@ export interface SurveyedBarrier {
   rows?: number;
   /** Its paint, where it is not bare. */
   color?: string;
+  /** Every other segment of a painted wall is this. */
+  second?: string;
   /** x, the height it stands at, z; the road is on the right as the points run. */
   points: [number, number, number][];
 }
@@ -108,13 +110,14 @@ class Run {
 }
 
 /** A solid bar along the run: a concrete wall, or tyres under a painted cover. */
-function addBlock(b: Buffers, run: Run, half: number, heightM: number, color: THREE.Color) {
+function addBlock(b: Buffers, run: Run, half: number, heightM: number, first: THREE.Color, second = first) {
   for (const { i } of run.segments) {
+    const color = i % 2 ? second : first;
     run.strip(b, i, [half, -FOOT_M], [half, heightM], color);
     run.strip(b, i, [half, heightM], [-half, heightM], color);
     run.strip(b, i, [-half, heightM], [-half, -FOOT_M], color);
   }
-  for (const end of ["first", "last"] as const) run.cap(b, end, half, -FOOT_M, heightM, color);
+  for (const end of ["first", "last"] as const) run.cap(b, end, half, -FOOT_M, heightM, first);
 }
 
 function addGuardrail(b: Buffers, run: Run, paint = STEEL) {
@@ -188,14 +191,14 @@ export function buildSurveyedBarriers(barriers: SurveyedBarrier[]): BarrierGeome
   const frame = buffers();
   const wire = buffers();
   const tyres = buffers();
-  for (const { kind, fence, rows = 1, color, points } of barriers) {
+  for (const { kind, fence, rows = 1, color, second, points } of barriers) {
     const paint = color ? new THREE.Color(color) : undefined;
     const tyreHalf = (rows * TYRE_M) / 2;
     const run = new Run(points);
     if (kind === "concrete") addBlock(wall, run, BARRIER_THICKNESS_M / 2, CONCRETE_M, paint ?? CONCRETE);
     if (kind === "guardrail") addGuardrail(wall, run, paint);
     // Painted tyres are painted all over: from above they show the same band of colour.
-    if (kind === "tyres" && paint) addBlock(wall, run, tyreHalf, TYRE_WALL_M, paint);
+    if (kind === "tyres" && paint) addBlock(wall, run, tyreHalf, TYRE_WALL_M, paint, second ? new THREE.Color(second) : undefined);
     if (kind === "tyres" && !paint) addTyres(tyres, run, tyreHalf, rows);
     if (fence || kind === "fence") addFence(frame, wire, run, kind === "fence" ? 0 : CONCRETE_M);
   }

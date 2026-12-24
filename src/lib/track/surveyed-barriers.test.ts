@@ -51,6 +51,9 @@ describe("buildSurveyedBarriers", () => {
     const tyres = buildSurveyedBarriers([{ kind: "tyres", rows: 3, color: "#d2452c", points: LINE }]);
     expect(painted(tyres.wall).every(Boolean)).toBe(true);
     expect(tyres.tyres!.getAttribute("position").count).toBe(0);
+    const blocks = buildSurveyedBarriers([{ kind: "tyres", rows: 3, color: "#d2452c", second: "#ffffff", points: LINE }]);
+    expect(painted(blocks.wall)).toContain(true);
+    expect(painted(blocks.wall)).toContain(false);
   });
 
   test("a guardrail's beams stand out toward the road, its posts behind", () => {
