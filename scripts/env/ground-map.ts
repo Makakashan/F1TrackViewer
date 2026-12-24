@@ -112,6 +112,20 @@ const SHORE_BARE_M = 7;
 const RACEWAY_WIDTH_M = 12;
 const KART_WIDTH_M = 8;
 
+/** A flower bed narrower than this falls between the map's texels and comes out as a row of dashes. */
+const BED_MIN_M = 3.6;
+
+/** How wide a ring is on average, by its area and its outline. */
+export function meanWidth(ring: Point[]): number {
+  let [area, outline] = [0, 0];
+  ring.forEach((a, i) => {
+    const b = ring[(i + 1) % ring.length];
+    area += (a.x * b.z - b.x * a.z) / 2;
+    outline += Math.hypot(b.x - a.x, b.z - a.z);
+  });
+  return outline ? (2 * Math.abs(area)) / outline : 0;
+}
+
 const nodeKey = ([lon, lat]: [number, number]) => `${lon},${lat}`;
 
 /** How many ways pass each node of the map. */
@@ -240,7 +254,11 @@ export async function bakeGroundMap(
 
   const lawns = field(BROAD_PX);
   for (const way of ways.green) {
-    if (way.points.length > 3 && way.kind !== "tree_row") lawns.add([onPlane(way.points)]);
+    if (way.points.length < 4 || way.kind === "tree_row") continue;
+    const ring = onPlane(way.points);
+    lawns.add([ring]);
+    const shortM = BED_MIN_M - meanWidth(ring);
+    if (shortM > 0) lawns.line([...ring, ring[0]], shortM);
   }
   lawns.cut(lap);
   lawns.add(surveyed("grass"));

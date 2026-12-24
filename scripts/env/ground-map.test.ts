@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 
 import { readCircuitGeoJson } from "../circuit-geojson";
 import survey from "../ground-surveys/bh-2002.json";
-import { drawnStreets } from "./ground-map";
+import { drawnStreets, meanWidth } from "./ground-map";
 import type { StreetWay } from "./overpass";
 import { scenePlaneFor } from "./plane";
 
@@ -34,4 +34,9 @@ test("a short driveway that leads nowhere is not drawn, one that joins two stree
   const stub = street("stub", [[200, 0], [200, -30]]);
   const drawn = drawnStreets([main, other, joining, stub], [], scenePlaneFor(main.points));
   expect(drawn.map(({ id }) => id)).toEqual(["main", "other", "joining"]);
+});
+
+test("a bed's width is its own, whichever way it bends", () => {
+  const bed = [[0, 0], [40, 0], [40, 30], [38.5, 30], [38.5, 1.5], [0, 1.5]].map(([x, z]) => ({ x, z }));
+  expect(meanWidth(bed)).toBeCloseTo(1.5, 1);
 });
