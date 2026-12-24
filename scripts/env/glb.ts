@@ -26,6 +26,9 @@ function srgbToLinear(hex: string): [number, number, number, number] {
 /** Meshes whose edges meet another file's share one quantisation lattice, or seams crack. */
 const SEAMED_KINDS: ReadonlySet<MeshKind> = new Set(["terrain", "plinth"]);
 
+/** Steps of ~3 cm over a circuit. At the default 14 bits they are 11, and glass set 5 cm off a wall lands in it. */
+const MODEL_POSITION_BITS = 16;
+
 /** The box every seamed mesh is quantised on: its centre and half its widest side. */
 interface Lattice {
   offset: [number, number, number];
@@ -112,7 +115,7 @@ export async function writeGlb(
     if (!isEmpty(mesh) && !SEAMED_KINDS.has(kind)) add(kind, mesh, new Float32Array(mesh.positions));
   }
   await MeshoptEncoder.ready;
-  await document.transform(meshopt({ encoder: MeshoptEncoder }));
+  await document.transform(meshopt({ encoder: MeshoptEncoder, quantizePosition: MODEL_POSITION_BITS }));
 
   // Quantised here rather than by `meshopt`, which would fit each its own box:
   // 14 bits spread over the int16 the way `quantize` stores them.
