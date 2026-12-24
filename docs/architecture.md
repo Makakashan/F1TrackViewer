@@ -258,7 +258,8 @@ stands them, so a barrier or a centreline that moves there needs its ring moved 
 wide as OSM's line showed past the walls.
 
 Where a whole property was traced, as Silverstone's airfield is, the survey's `grounds` holds what lies
-past the barriers, at a coarser grain, and OSM's car parks and lawns give way to it.
+past the barriers, at a coarser grain, and OSM's car parks, lawns and runways give way to it. Open country also keeps
+its ponds: `water.json` laid on the ground as lids, since the sea level never reaches them.
 
 The pictures and letters painted on the run-off have too many colours for a channel each. The
 survey's `art` lists them as coloured rings, bottom first, and `ground-art.webp` holds them as
