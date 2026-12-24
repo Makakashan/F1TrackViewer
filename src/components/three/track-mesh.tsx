@@ -1052,7 +1052,7 @@ export default function TrackMesh({
             hideBarrier={raceView ? !walled || (newLook && lookBarriers) : paved}
             terrainOnly={terrainOnly}
           />
-          <CameraGroundClamp version={beltsLoaded} />
+          <CameraGroundClamp version={beltsLoaded} isFollowing={raceView && !!cameraFollow} />
         </>
       )}
 
