@@ -83,7 +83,7 @@ export default function RaceApp() {
     setSelectedDriver(index);
     setCameraFollow(true);
   }, []);
-  const race = useRaceSimulation(qualityMode === "performance");
+  const race = useRaceSimulation();
   const lookCity = useLookLab((s) => s.city);
 
   const hud = useHudLayout((s) => s.layout);

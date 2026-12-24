@@ -14,9 +14,8 @@ import { useStartLightSequence } from "@/hooks/use-start-lights";
 
 /** The race as the app sees it: a ref for the scene, a snapshot for the HUD. */
 
-/** Simulation steps per second. Fixed, so frame rate cannot change the race. */
+/** Simulation steps per second. Fixed: neither the frame rate nor the quality setting may change the race. */
 const STEP_HZ = 30;
-const PERFORMANCE_STEP_HZ = 20;
 /** How often the HUD snapshot is refreshed, in seconds. */
 const SNAPSHOT_INTERVAL_S = 0.2;
 /** Longest span a single frame may advance the race. */
@@ -61,7 +60,7 @@ export interface RaceSimulation {
   setSpeed: (speed: RaceSpeed) => void;
 }
 
-export function useRaceSimulation(lowDetail = false): RaceSimulation {
+export function useRaceSimulation(): RaceSimulation {
   const lights = useStartLightSequence();
   // The callbacks, not the object: these land in dependency lists one component up.
   const { run: runLights, reset: resetLights } = lights;
@@ -131,7 +130,7 @@ export function useRaceSimulation(lowDetail = false): RaceSimulation {
       if (!setup || !state) return;
       if (!racing || paused) return;
 
-      const stepSize = 1 / (lowDetail ? PERFORMANCE_STEP_HZ : STEP_HZ);
+      const stepSize = 1 / STEP_HZ;
       const advance = Math.min(deltaSeconds, MAX_FRAME_ADVANCE_S) * speed;
       carryRef.current += advance;
 
@@ -152,7 +151,7 @@ export function useRaceSimulation(lowDetail = false): RaceSimulation {
         if (state.complete) setComplete(true);
       }
     },
-    [lowDetail, paused, racing, snapshot, speed],
+    [paused, racing, snapshot, speed],
   );
 
   /** To the flag: the same stepper without the renderer between steps. */
