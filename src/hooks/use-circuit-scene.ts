@@ -18,107 +18,39 @@ export interface CircuitScene {
   cityManifest: CityManifest | null | undefined;
 }
 
+/**
+ * What `load` brings for a circuit, undefined until it lands. It is kept with the circuit it came
+ * for, so nothing has to be cleared, and an answer cannot be cleared by accident.
+ */
+function useLoaded<T>(circuitId: string | null, load: (circuitId: string) => Promise<T>): T | undefined {
+  const [loaded, setLoaded] = useState<{ circuitId: string; value: T } | null>(null);
+  useEffect(() => {
+    if (!circuitId) return;
+    let cancelled = false;
+    load(circuitId).then((value) => {
+      if (!cancelled) setLoaded({ circuitId, value });
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [circuitId, load]);
+  return loaded && loaded.circuitId === circuitId ? loaded.value : undefined;
+}
+
 export function useCircuitScene(
   circuitId: string | null,
   environmentEnabled: boolean,
 ): CircuitScene {
-  const [markers, setMarkers] = useState<TrackMarkers | null>(null);
-  const [widthProfile, setWidthProfile] = useState<
-    TrackWidthProfile | null | undefined
-  >(undefined);
-  const [environmentBundle, setEnvironmentBundle] = useState<
-    EnvironmentBundle | null | undefined
-  >(undefined);
-  const [environmentAvailable, setEnvironmentAvailable] = useState<
-    boolean | undefined
-  >(undefined);
-  const [cityManifest, setCityManifest] = useState<CityManifest | null | undefined>(
-    undefined,
-  );
-
-  useEffect(() => {
-    if (!circuitId) {
-      const timer = window.setTimeout(() => setCityManifest(null), 0);
-      return () => window.clearTimeout(timer);
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => setCityManifest(undefined), 0);
-    fetchCityManifest(circuitId).then((manifest) => {
-      if (!cancelled) setCityManifest(manifest);
-    });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [circuitId]);
-
-  useEffect(() => {
-    if (!circuitId) {
-      const timer = window.setTimeout(() => setMarkers(null), 0);
-      return () => window.clearTimeout(timer);
-    }
-    let cancelled = false;
-    fetchTrackMarkers(circuitId).then((m) => {
-      if (!cancelled) setMarkers(m);
-    });
-    return () => {
-      cancelled = true;
-    };
-  }, [circuitId]);
-
-  useEffect(() => {
-    if (!circuitId) {
-      const timer = window.setTimeout(() => setWidthProfile(null), 0);
-      return () => window.clearTimeout(timer);
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => setWidthProfile(undefined), 0);
-    fetchTrackWidthProfile(circuitId).then((profile) => {
-      if (!cancelled) setWidthProfile(profile);
-    });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [circuitId]);
-
-  // Manifest-only check (~1 KB).
-  useEffect(() => {
-    // A baked city makes the diorama's 2 MB of JSON dead weight.
-    if (cityManifest) {
-      const timer = window.setTimeout(() => setEnvironmentAvailable(false), 0);
-      return () => window.clearTimeout(timer);
-    }
-    if (!circuitId) {
-      const timer = window.setTimeout(() => setEnvironmentAvailable(undefined), 0);
-      return () => window.clearTimeout(timer);
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => setEnvironmentAvailable(undefined), 0);
-    hasEnvironment(circuitId).then((available) => {
-      if (!cancelled) setEnvironmentAvailable(available);
-    });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [cityManifest, circuitId]);
-
-  useEffect(() => {
-    if (!circuitId || !environmentEnabled || cityManifest) {
-      const timer = window.setTimeout(() => setEnvironmentBundle(undefined), 0);
-      return () => window.clearTimeout(timer);
-    }
-    let cancelled = false;
-    const timer = window.setTimeout(() => setEnvironmentBundle(undefined), 0);
-    fetchEnvironmentBundle(circuitId).then((bundle) => {
-      if (!cancelled) setEnvironmentBundle(bundle);
-    });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-    };
-  }, [cityManifest, circuitId, environmentEnabled]);
-
-  return { markers, widthProfile, environmentBundle, environmentAvailable, cityManifest };
+  const cityManifest = useLoaded(circuitId, fetchCityManifest);
+  // A baked city makes the diorama's 2 MB of JSON dead weight, so nothing of it is asked for before
+  // it is known that there is none.
+  const dioramaId = cityManifest === null ? circuitId : null;
+  const hasDiorama = useLoaded(dioramaId, hasEnvironment);
+  return {
+    markers: useLoaded(circuitId, fetchTrackMarkers) ?? null,
+    widthProfile: useLoaded(circuitId, fetchTrackWidthProfile),
+    environmentBundle: useLoaded(environmentEnabled ? dioramaId : null, fetchEnvironmentBundle),
+    environmentAvailable: cityManifest ? false : hasDiorama,
+    cityManifest,
+  };
 }
