@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import ViewerLoading from "@/components/track/viewer-loading";
 import { Globe2, LayoutDashboard, LogOut, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { BrandMark } from "@/components/brand";
@@ -36,12 +37,7 @@ import { anchorOrigin, useHudLayout } from "@/lib/race/hud-layout";
 
 const TrackViewer = dynamic(() => import("@/components/track/track-viewer"), {
   ssr: false,
-  loading: () => (
-    <div className="flex h-full w-full items-center justify-center bg-background text-muted-foreground">
-      <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-      Loading Three.js…
-    </div>
-  ),
+  loading: () => <ViewerLoading />,
 });
 
 /** Race mode: the circuit as it looks on a race weekend, with the HUD a race needs, and — for now. */
@@ -348,7 +344,7 @@ export default function RaceApp() {
             onClick={handleBackToGlobe}
           >
             <Globe2 className="h-4 w-4" />
-            <span className="hidden sm:inline">Earth</span>
+            <span className="hidden sm:inline">{t.earth}</span>
           </Button>
           <Button variant="outline" size="sm" className="gap-2" onClick={exitRace}>
             <LogOut className="h-4 w-4" />

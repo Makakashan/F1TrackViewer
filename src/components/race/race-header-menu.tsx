@@ -64,7 +64,7 @@ export default function RaceHeaderMenu({
             }}
           >
             <Globe2 className="h-4 w-4" />
-            Earth
+            {t.earth}
           </Button>
           <Button
             variant="ghost"

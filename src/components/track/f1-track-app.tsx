@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
+import ViewerLoading from "@/components/track/viewer-loading";
 import { RefreshCw, X } from "lucide-react";
 import TrackSettingsPanel from "@/components/track/track-settings-panel";
 import { TrackScene } from "@/components/track/track-scene";
@@ -20,14 +21,7 @@ import { readPref, writePref } from "@/lib/local-pref";
 // Three.js scene must be client-only — no SSR for WebGL.
 const TrackViewer = dynamic(() => import("@/components/track/track-viewer"), {
   ssr: false,
-  loading: () => {
-    return (
-      <div className="flex h-full w-full items-center justify-center bg-background text-muted-foreground">
-        <RefreshCw className="mr-2 h-4 w-4 animate-spin" />
-        Loading Three.js…
-      </div>
-    );
-  },
+  loading: () => <ViewerLoading />,
 });
 
 interface F1TrackAppProps {
@@ -338,7 +332,7 @@ export default function F1TrackApp({
             </span>
             <button
               type="button"
-              aria-label="Hide disclaimer"
+              aria-label={t.hideDisclaimer}
               onClick={(event) => {
                 event.stopPropagation();
                 try {

@@ -174,12 +174,10 @@ export default function TrackViewer({
           <div className="flex h-full w-full items-center justify-center bg-background px-6 text-center">
             <div className="max-w-sm rounded-md border border-border bg-card/60 p-4 shadow-sm">
               <div className="text-sm font-semibold text-foreground">
-                WebGL is unavailable
+                {t.webglMissing}
               </div>
               <div className="mt-2 text-xs leading-relaxed text-muted-foreground">
-                This browser could not create a WebGL context. Enable WebGL or
-                hardware acceleration in browser settings, lower browser
-                shields for this site, or open the viewer in another browser.
+                {t.webglMissingBody}
               </div>
             </div>
           </div>
