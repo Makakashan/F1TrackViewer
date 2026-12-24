@@ -541,6 +541,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     landAt,
   );
   const terrainLand = buildLandAt(field, plane, coast, piers);
+  const isWater = (x: number, z: number) => terrainLand(x, z) <= 0;
   const benches = groundPaintFor(circuitId)
     ? buildTownBenches(streetWays, inputs.surfaceWays, field, plane, corridor, vaults.under, terrainLand)
     : NO_BENCHES;
@@ -823,7 +824,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   };
   // Painted ground has a verge laid over it; elsewhere there is none to hold back.
   const verge = groundMap
-    ? buildVergeRoom(ribbon, standOn, prepared.flatMap(({ ring, onRoof }) => (onRoof ? [] : [ring])), (x, z) => vaults.under(plane.lon(x), plane.lat(z)))
+    ? buildVergeRoom(ribbon, standOn, isWater, prepared.flatMap(({ ring, onRoof }) => (onRoof ? [] : [ring])), (x, z) => vaults.under(plane.lon(x), plane.lat(z)))
     : undefined;
   await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), verge, groundMap, surveyed);
   return report;
