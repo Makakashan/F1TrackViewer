@@ -24,4 +24,21 @@ export const HOARDINGS: Record<string, ({ atM: number } & BuiltGantry)[]> = {
       banner: { on: "frame", text: "UBS", cloth: "#f2f2f4", ink: "#d0202b", letterM: 1.5 },
     },
   ],
+  // Both stand on the satellite picture of April 2025. The first keeps the sponsor its green is of; the second's words are ours.
+  "gb-1948": [
+    {
+      atM: 5236,
+      fromM: -1,
+      toM: 24.5,
+      color: "#5d6165",
+      banner: { on: "arm", text: "ROLEX          ROLEX", cloth: "#0b5a3c", ink: "#d8b75a", letterM: 1.5 },
+    },
+    {
+      atM: 2738,
+      fromM: -11,
+      toM: 25,
+      color: "#5d6165",
+      banner: { on: "footbridge", text: "SILVERSTONE", cloth: "#22262f", ink: "#f2f2f4", letterM: 1.3 },
+    },
+  ],
 };
