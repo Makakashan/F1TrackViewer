@@ -119,7 +119,7 @@ const en = {
   qualityAuto: "Auto",
   qualityPerformance: "Performance",
   qualityHigh: "Quality",
-  qualityHint: "Auto matches your device. Performance lowers building detail; Quality shows more.",
+  qualityHint: "Auto matches your device. Performance drops shadows, sharpness and building detail; Quality shows more.",
   autoRotate: "Auto-rotate",
   elevations: "Real elevation",
   elevationTerrainModeHint:
@@ -347,7 +347,7 @@ const ru: Dict = {
   qualityAuto: "Авто",
   qualityPerformance: "Производительность",
   qualityHigh: "Качество",
-  qualityHint: "Авто подстраивается под устройство. Производительность снижает детализацию зданий; Качество показывает больше.",
+  qualityHint: "Авто подстраивается под устройство. Производительность убирает тени, снижает чёткость и детализацию зданий; Качество показывает больше.",
   autoRotate: "Авто-вращение",
   elevations: "Реальный рельеф",
   elevationTerrainModeHint:

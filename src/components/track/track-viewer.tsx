@@ -119,7 +119,8 @@ export default function TrackViewer({
     useState<HTMLDivElement | null>(null);
   const isMobile = useIsMobile();
   const isTouch = useIsTouch();
-  const lowDetail = qualityMode === "performance" || (qualityMode === "auto" && (isMobile || isTouch));
+  const frugal = qualityMode === "performance";
+  const lowDetail = frugal || (qualityMode === "auto" && (isMobile || isTouch));
   const [depthBits] = useState(probeDepthBits);
   const circuitId = geojson.features[0]?.properties.id;
   const painted = Boolean(cityManifest?.ground);
@@ -186,7 +187,7 @@ export default function TrackViewer({
             shadows={raceMode ? "percentage" : false}
             // What moves by itself, a sea and its boats, asks for its own frames: see `SeaTraffic`.
             frameloop={autoRotate || raceSim?.racing ? "always" : "demand"}
-            dpr={[1, 1.5]}
+            dpr={frugal ? 1 : [1, 1.5]}
             camera={{
               fov: CAMERA_FOV_DEG,
               near: nearestM,
@@ -209,7 +210,7 @@ export default function TrackViewer({
             style={{ background: bgGradient, touchAction: "none" }}
           >
             {newLook || daylight ? (
-              <LookSun latitude={geojson.features[0]?.geometry.coordinates[0]?.[1] ?? 0} bounce={painted ? PAINTED_BOUNCE : "#5d564c"} daylight={daylight} />
+              <LookSun latitude={geojson.features[0]?.geometry.coordinates[0]?.[1] ?? 0} bounce={painted ? PAINTED_BOUNCE : "#5d564c"} daylight={daylight} casts={!frugal} />
             ) : (
               <>
                 <ambientLight intensity={resolvedTheme === "dark" ? (painted ? 0.8 : 0.42) : 0.55} />
