@@ -13,7 +13,7 @@ Photographs and Esri's imagery were looked at and measured, never baked.
   (https://www.fia.com/system/files/decision-document/2025_british_grand_prix_-_event_notes_-_circuit_map_pit_lane_emergency_exits_quarantine_zone_and_red_zones_.pdf)
   and the race director's notes
   (https://www.fia.com/system/files/decision-document/2025_british_grand_prix_-_race_directors_event_notes_v2.pdf).
-  The finish line is 131.5 m before the start line.
+  The finish line is 131.5 m before the start line. Pole's box is 2.7 m behind the start line on the June picture.
 - Kerbs: 38 of them, read off the same pictures metre by metre; blocks of 2.44 m, white and near black,
   as on https://commons.wikimedia.org/wiki/File:2024_British_Grand_Prix,_noria.jpg.
 
@@ -32,6 +32,7 @@ Photographs and Esri's imagery were looked at and measured, never baked.
 - Barriers: OSM's lines. Which stretches are red, which white and which are tyres is off the April
   picture: red wider than 1.75 m is a belted tyre wall, narrower a painted rail. The rail's shape:
   https://commons.wikimedia.org/wiki/File:BTCC_Cars_on_Wellington_Straight_at_Silverstone_(43104568610).jpg.
+  The colours stand on OSM's lines, one offset to a run, not where each was read.
 
 ## Buildings
 
