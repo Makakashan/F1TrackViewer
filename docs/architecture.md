@@ -277,6 +277,11 @@ on bare ground, as Lusail's strips and mosaics do, 0.6 m is a blur from the road
 `paint` is the outline of all the art, a distance field cuts it, and the colours run past that edge. What is
 woven finer, as the band along Lusail's straight, is quads in the pit lane's mesh (`band` in `pit-lanes.ts`).
 
+A map of the whole scene has 1.8 m to a texel, and a place seen from beside it shows that: a wedge of concrete
+melts, a line has no width. The survey's `detail` names such places, equal rectangles, with their coloured rings;
+`ground-detail.webp` stacks them at 0.14 m a pixel and covers all the other maps there. Silverstone's two ends of the
+pit lane are painted so. It costs a texture as large as its places, so it is for a few of them.
+
 The manifest's `ground` says which rectangle of the scene they cover and holds the
 colours, and `city-layer` lays them over the terrain in its own material, which costs no draw
 call. The same list swaps the kit's trees for palms and leaves out the park lids, which the

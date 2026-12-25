@@ -11,6 +11,7 @@ export interface GroundTextures {
   /** One to a layer of the ground map. */
   layers: THREE.Texture[];
   art?: THREE.Texture;
+  detail?: THREE.Texture;
   /** The picture of the country round, where bare land is its fields. */
   fields?: THREE.Texture;
 }
@@ -21,6 +22,11 @@ uniform sampler2D upperMap;
 uniform sampler2D artMap;
 uniform vec2 artFrom;
 uniform vec2 artSize;
+#endif
+#ifdef DETAIL_PLACES
+uniform sampler2D detailMap;
+uniform vec2 detailFrom[DETAIL_PLACES];
+uniform vec2 detailSize;
 #endif
 #ifdef HAS_FIELDS
 uniform sampler2D fieldsMap;
@@ -62,6 +68,16 @@ ground = mix(ground, lowerColors[2], lower[2]);
 ground = mix(ground, painted, upper[0]);
 ground = mix(ground, upperColors[1], upper[1]);
 ground = mix(ground, upperColors[2], upper[2]);
+#ifdef DETAIL_PLACES
+const vec2 STACK = vec2(1.0, 1.0 / float(DETAIL_PLACES));
+vec2 detailX = dFdx(onGround) / detailSize * STACK;
+vec2 detailY = dFdy(onGround) / detailSize * STACK;
+for (int i = 0; i < DETAIL_PLACES; i++) {
+  vec2 place = (onGround - detailFrom[i]) / detailSize;
+  if (all(greaterThan(place, vec2(0.0))) && all(lessThan(place, vec2(1.0))))
+    ground = textureGrad(detailMap, (place + vec2(0.0, i)) * STACK, detailX, detailY).rgb;
+}
+#endif
 diffuseColor.rgb *= ground;`;
 
 /** Lays a mesh under the paint, straight down. */
@@ -80,10 +96,10 @@ export function drapeUv(geometry: THREE.BufferGeometry, map: GroundMap, toScene 
 
 export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap, textures: GroundTextures) {
   const [lower, upper] = map.layers.map((layer) => layer.colors.map((color) => new THREE.Color(color)));
-  const { art, beyond } = map;
+  const { art, beyond, detail } = map;
   const { layers, fields } = textures;
-  if (textures.art) textures.art.colorSpace = THREE.SRGBColorSpace;
-  material.defines = { ...material.defines, ...(art && { HAS_ART: "" }), ...(art?.isCut && { IS_ART_CUT: "" }), ...(fields && { HAS_FIELDS: "" }) };
+  for (const picture of [textures.art, textures.detail]) if (picture) picture.colorSpace = THREE.SRGBColorSpace;
+  material.defines = { ...material.defines, ...(art && { HAS_ART: "" }), ...(art?.isCut && { IS_ART_CUT: "" }), ...(fields && { HAS_FIELDS: "" }), ...(detail && { DETAIL_PLACES: detail.places.length }) };
   material.map = layers[0];
   material.onBeforeCompile = (shader) => {
     shader.uniforms.upperMap = { value: layers[1] };
@@ -93,6 +109,12 @@ export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap
         value: new THREE.Vector2(art.minX - map.minX, map.minZ + map.depthM - art.minZ - art.depthM),
       };
       shader.uniforms.artSize = { value: new THREE.Vector2(art.widthM, art.depthM) };
+    }
+    if (detail) {
+      const { places, widthM, depthM } = detail;
+      shader.uniforms.detailMap = { value: textures.detail };
+      shader.uniforms.detailFrom = { value: places.map(({ minX, minZ }) => new THREE.Vector2(minX - map.minX, map.minZ + map.depthM - minZ - depthM)) };
+      shader.uniforms.detailSize = { value: new THREE.Vector2(widthM, depthM) };
     }
     if (fields && beyond) {
       const { reachM } = beyond;

@@ -101,6 +101,8 @@ export interface GroundMap {
     /** The fine layer's paint cuts its outline; else it lies over all of the light ground. */
     isCut?: true;
   };
+  /** Places seen from near by, drawn in colour finer than the layers can: one picture, the places stacked in it from the bottom up. */
+  detail?: { file: string; widthM: number; depthM: number; places: { minX: number; minZ: number }[] };
 }
 
 export interface CityManifest {
@@ -139,7 +141,8 @@ export function cityBeltUrl(circuitId: string, belt: CityBelt): string {
 }
 
 export function groundUrls(circuitId: string, ground: GroundMap) {
-  return [...ground.layers, ...(ground.art ? [ground.art] : [])].map(({ file }) => `${cityBaseUrl(circuitId)}/${file}`);
+  const url = ({ file }: { file: string }) => `${cityBaseUrl(circuitId)}/${file}`;
+  return { layers: ground.layers.map(url), art: ground.art && url(ground.art), detail: ground.detail && url(ground.detail) };
 }
 
 export function treesUrl(circuitId: string, file: string): string {

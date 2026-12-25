@@ -136,6 +136,8 @@ const FINE_PX = 2048;
 const BROAD_PX = 1024;
 /** The run-off's pictures: a letter's stroke is 2 m. */
 const ART_TEXEL_M = 0.6;
+/** A place seen from near by: a kerb's edge is straight, and a line of paint is a line. */
+const DETAIL_TEXEL_M = 0.14;
 /** Distances are kept this far each side of an edge, and are flat beyond. */
 const EDGE_RANGE_M = 8;
 /** Ways for feet: thinner than the map can hold. */
@@ -209,6 +211,8 @@ type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & 
   art: { color: string; rings: Rings }[];
   /** `paint` is the outline of all the art, and cuts it out as sharp as the asphalt. */
   isArtCut?: true;
+  /** Places seen from near by, all one size: their south-west corners, and what the classes of ground have no colour for. */
+  detail?: { widthM: number; depthM: number; places: [number, number][]; art: { color: string; rings: Rings }[] };
 };
 
 async function loadSurvey(circuitId: string): Promise<GroundSurvey> {
@@ -314,6 +318,31 @@ export async function bakeGroundMap(
     return { file, minX: x.from, minZ: z.from, widthM: x.pixels * ART_TEXEL_M, depthM: z.pixels * ART_TEXEL_M, isCut: survey.isArtCut };
   };
 
+  // The survey's own shapes again, in the order the layers go down in.
+  const writeDetail = async (file: string, { widthM: across, depthM: down, places, art }: NonNullable<GroundSurvey["detail"]>) => {
+    const { grounds: past } = survey;
+    const shapes: { color: string; rings?: Rings }[] = [
+      { color: paint.paved, rings: past?.paved },
+      { color: paint.concrete, rings: survey.concrete },
+      { color: paint.green, rings: [...survey.grass, ...(past?.grass ?? [])] },
+      { color: paint.painted, rings: survey.paint },
+      { color: paint.tarmac, rings: past?.tarmac },
+      { color: paint.asphalt, rings: past?.asphalt },
+      { color: paint.asphalt, rings: survey.asphalt },
+      ...art,
+    ];
+    const corners = places.map((place) => onPlane([place])[0]).map(({ x, z }) => ({ minX: x, minZ: z - down }));
+    const [width, height] = [across, down].map((metres) => Math.round(metres / DETAIL_TEXEL_M));
+    const drawn = corners.map(({ minX: west, minZ: north }, i) => {
+      const at = ({ x, z }: Point) => `${((x - west) / DETAIL_TEXEL_M).toFixed(2)},${((z - north) / DETAIL_TEXEL_M).toFixed(2)}`;
+      const paths = shapes.map(({ color, rings = [] }) => `<path fill="${color}" fill-rule="evenodd" d="${rings.map((ring) => `M${onPlane(ring).map(at).join("L")}Z`).join("")}"/>`);
+      return `<svg y="${(places.length - 1 - i) * height}" width="${width}" height="${height}"><rect width="100%" height="100%" fill="${paint.green}"/>${paths.join("")}</svg>`;
+    });
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height * places.length}">${drawn.join("")}</svg>`;
+    await sharp(Buffer.from(svg), { unlimited: true }).removeAlpha().webp({ lossless: true }).toFile(join(outDir, file));
+    return { file, widthM: across, depthM: down, places: corners };
+  };
+
   // Race weekends park on meadows, and the map calls those car parks too.
   const seenAt = paint.beyond.hasFields ? await loadSatellite(paint.beyond.scene, plane.lon(0), plane.lat(0), REACH_M) : null;
   const isMeadow = (points: [number, number][]) => {
@@ -413,5 +442,6 @@ export async function bakeGroundMap(
       { file: await write("ground-fine.webp", [painted, tarmac, asphalt]), colors: [paint.painted, paint.tarmac, paint.asphalt] },
     ],
     art: survey.art.length ? await writeArt("ground-art.webp") : undefined,
+    detail: survey.detail && (await writeDetail("ground-detail.webp", survey.detail)),
   };
 }
