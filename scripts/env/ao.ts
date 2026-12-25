@@ -3,8 +3,10 @@
  * once at bake time instead of a screen-space pass every frame.
  */
 
+import type { Point } from "./distance-field";
 import type { HeightField } from "./heightfield";
 import type { Mesh } from "./mesh";
+import { pointInPolygon } from "./overrides";
 import type { ScenePlane } from "./plane";
 
 /** Resolution of the occluder height map. Fine enough for a street, coarse
@@ -296,6 +298,26 @@ export function buildGroundShade(
   };
 
   return { at, sloped };
+}
+
+/** The same shade, let go toward ground that is drawn apart and carries none, or that one's edge shows. */
+export function clearShade(shade: GroundShade, ring: Point[], fromM: number, easeM: number): GroundShade {
+  const outline = ring.map(({ x, z }): [number, number] => [x, z]);
+  const away = (x: number, z: number) => {
+    if (pointInPolygon(x, z, outline)) return 0;
+    return Math.min(...ring.map((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      return segmentDistance(x, z, a.x, a.z, b.x, b.z);
+    }));
+  };
+  return {
+    sloped: shade.sloped,
+    at: (x, z, cell) => {
+      const colour = shade.at(x, z, cell);
+      const share = Math.min(1, Math.max(0, (away(x, z) - fromM) / easeM));
+      return colour && (colour.map((value) => 1 + (value - 1) * share) as [number, number, number]);
+    },
+  };
 }
 
 /** Paint a belt's ground from the shared field; vertices beyond it shade themselves. */

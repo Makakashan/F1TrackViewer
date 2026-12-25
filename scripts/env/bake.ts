@@ -22,10 +22,12 @@ import {
   applyAlbedo,
   applyAmbientOcclusion,
   buildGroundShade,
+  clearShade,
   buildOccluders,
   paintGround,
 } from "./ao";
 import { PIT_LANES } from "../../src/data/pit-lanes";
+import { BANK } from "../../src/lib/track/pit-lane";
 import { surveyBarriers } from "./barriers";
 import { buildBays } from "./bays";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
@@ -89,6 +91,8 @@ const OUTPUT_ROOT = join(REPO_ROOT, "public", "environments");
  * street trees are mapped right at the kerb.
  */
 const TREE_CLEARANCE_M = 11;
+/** Past the banks of a pit lane, the ground takes this far to get back its full shade. */
+const SHADE_EASE_M = 12;
 
 /** The palette's building hue, luminance divided out, that merged models are pulled toward. */
 const MODEL_TONE: [number, number, number] = (() => {
@@ -341,8 +345,10 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     (x, z) => ground.at(x, z, "core"),
     slopeDegAt,
   );
+  const pit = PIT_LANES[circuitId];
+  const seenShade = pit?.grassIsland ? clearShade(groundShade, pitGround(circuitId, inputs.coords), BANK.widthM, SHADE_EASE_M) : groundShade;
   for (const belt of BELT_ORDER) {
-    paintGround(terrain.meshes[belt], groundShade, occluders, slopeDegAt, terrain.blocks.coarsestCellAt);
+    paintGround(terrain.meshes[belt], seenShade, occluders, slopeDegAt, terrain.blocks.coarsestCellAt);
   }
   const slopeShaded = groundShade.sloped;
 
