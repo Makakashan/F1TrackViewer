@@ -172,7 +172,6 @@ function raceControl(b: Builder, f: Frame) {
     b.quad(p(-10.55, 6, y0), p(-10.55, 13, y0), p(-10.55, 13, y1), p(-10.55, 6, y1), ahead, GLAZING_DARK);
     b.quad(p(1, 2.95, y0), p(11, 2.95, y0), p(11, 2.95, y1), p(1, 2.95, y1), front, GLAZING_DARK);
   }
-  b.box(f, [-20, -4], [-5.5, 1], [3.7, 4.3], FASCIA);
   // Wider at the top than at the foot, and higher towards the road.
   const [foot, top] = [[p(-6, -3.5, FOOT_M), p(-17, 5, FOOT_M)], [p(-3, -6.5, 21), p(-20.5, 6.5, 17)]];
   const lerp = (a: Point, c: Point, t: number): Point => [0, 1, 2].map((i) => a[i] + (c[i] - a[i]) * t) as Point;
