@@ -56,6 +56,8 @@ export interface PitLane {
   grassIsland?: true;
   /** Paint that is not an edge of the lane. */
   lines: { points: [number, number][]; dashM?: number; yellow?: true }[];
+  /** Ground painted a colour of its own: metres along the lap and off its middle, corner by corner. */
+  paint?: { corners: [number, number][]; color: string }[];
   /** A woven strip painted along the straight. */
   band?: WovenBand;
   /** The chequered line races end on, from one edge to the other, where it is not the start line. */
@@ -144,6 +146,8 @@ const WORKING_LANE = new THREE.Color("#7c7a75");
 const WHITE = new THREE.Color("#f2f4f7");
 const YELLOW = new THREE.Color("#f0c419");
 const ISLAND = new THREE.Color("#ada398");
+/** The concrete that goes on past it, as the ground's own map has it. */
+const APRON = new THREE.Color("#8d8880");
 const BARE_CONCRETE = new THREE.Color("#a7a49a");
 const RED = new THREE.Color("#c8322b");
 const WALL = new THREE.Color("#d9dadc");
@@ -418,7 +422,7 @@ export function buildPitLaneGeometry(
       banks.quad([at(m0, road0, -BANK.sinkM), at(m1, road1, -BANK.sinkM), at(m1, e1.inner, -BANK.sinkM), at(m0, e0.inner, -BANK.sinkM)], WHITE, up);
       if (!walled) continue;
       const [near0, near1] = [road0, road1].map((edge) => edge + clearanceM);
-      ledge(m0, m1, [near0 + 0.05, near0 + APRON_M], [near1 + 0.05, near1 + APRON_M], ISLAND_HEIGHT_M, ISLAND);
+      ledge(m0, m1, [near0 + 0.05, near0 + APRON_M], [near1 + 0.05, near1 + APRON_M], ISLAND_HEIGHT_M, APRON);
       ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, wallColor);
       continue;
     }
@@ -441,6 +445,13 @@ export function buildPitLaneGeometry(
     ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, wallColor);
   }
 
+  // Where the island begins it comes up out of the ground, too.
+  if (pit.grassIsland) {
+    const foot = from - BANK.widthM;
+    const { inner } = edgesAt(pit, from, frame(from).road)!;
+    banks.quad([at(foot, frame(foot).road, -BANK.dropM), at(foot, inner, -BANK.dropM), at(from, inner, -BANK.sinkM), at(from, frame(from).road, -BANK.sinkM)], WHITE, up);
+  }
+
   if (pit.terrace) {
     buildTerrace(
       tools,
@@ -448,6 +459,10 @@ export function buildPitLaneGeometry(
       // Under the rail's foot.
       (m) => edgesAt(pit, m, frame(m).road)!.outer + WALL_THICKNESS_M / 2,
     );
+  }
+
+  for (const { corners, color } of pit.paint ?? []) {
+    surface.quad(corners.map(([m, o]) => at(m, o, PAINT_RAISE_M / 2)), new THREE.Color(color), up);
   }
 
   for (const line of pit.lines) {

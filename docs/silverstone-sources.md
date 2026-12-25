@@ -29,6 +29,8 @@ Photographs and Esri's imagery were looked at and measured, never baked.
   the lap the edges are drawn by hand, after June where that is clear of cloud and tarmac had gone
   back to gravel. Fields past it: Sentinel-2, 19 June 2025. Woods: ESA WorldCover 2021 and OSM.
   Trees have no survey, so their heights are guesses.
+- Both ends of the pit lane: concrete, tarmac, red paint, white lines and the rail and tyre wall beside the way in
+  are traced by hand off the April picture.
 - Barriers: OSM's lines. Which stretches are red, which white and which are tyres is off the April
   picture: red wider than 1.75 m is a belted tyre wall, narrower a painted rail. The rail's shape:
   https://commons.wikimedia.org/wiki/File:BTCC_Cars_on_Wellington_Straight_at_Silverstone_(43104568610).jpg.

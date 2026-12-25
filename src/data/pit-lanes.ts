@@ -189,7 +189,7 @@ export const PIT_LANES: Record<string, PitLane> = {
   // fia.com, 2025 British Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing".
   "gb-1948": {
     lane: [
-      { atM: -133, inner: 25.4, outer: 31.2 },
+      { atM: -133, inner: 25.4, outer: 30.2 },
       { atM: -122, inner: 25, outer: 33 },
       { atM: -113, inner: 24.7, outer: 34.8 },
       { atM: -69, inner: 23.7, outer: 33.3 },
@@ -199,10 +199,13 @@ export const PIT_LANES: Record<string, PitLane> = {
       { atM: 131, inner: 15.5, outer: 26.5 },
       { atM: 171, inner: 14.5, outer: 25.2 },
       { atM: 211, inner: 13.2, outer: 23.9 },
-      { atM: 231, inner: 12.8, outer: 23.2 },
-      { atM: 234, inner: 12.95, outer: 16.8 },
-      { atM: 240, inner: 13.3, outer: 17.2 },
-      { atM: 244, inner: 13.65, outer: 18.29 },
+      // It narrows past the last garage, still under the roof.
+      { atM: 226, inner: 12.9, outer: 23.5 },
+      { atM: 226.1, inner: 12.9, outer: 20.6 },
+      { atM: 233, inner: 12.85, outer: 20 },
+      { atM: 237.5, inner: 13.1, outer: 19.4 },
+      { atM: 241, inner: 13.35, outer: 18.9 },
+      { atM: 244.5, inner: 13.68, outer: 18.45 },
       { atM: 248, inner: 13.94, outer: 18.93 },
       { atM: 252, inner: 14.45, outer: 19.92 },
       { atM: 256, inner: 15.5, outer: 21.23 },
@@ -268,14 +271,17 @@ export const PIT_LANES: Record<string, PitLane> = {
     // Straight on at Vale and behind Club, in a road of its own up to the building.
     entry: {
       points: [
-        [-691, 6.5], [-679, 8.8], [-666, 10.6], [-649, 12.7, -0.1], [-629, 16.6, -0.25], [-609, 20.3, -0.45],
-        [-589, 24, -0.45], [-569, 27, -0.4], [-549, 29.4, -0.4], [-529, 30.8, -0.4], [-500.7, 31.2, -0.5],
-        [-493.8, 32.9, -0.6], [-487, 37.8, -0.7], [-484.2, 45, -0.75], [-480.1, 55, -0.95], [-477, 65, -1],
-        [-475.6, 97.9, -1], [-165.9, 73.2, 0.25], [-161.3, 54.6], [-154.6, 41.9, -0.15], [-144.8, 33.2, -0.1],
-        [-133.5, 28.3], [-128, 28.2],
+        [-708.7, 3.44], [-695, 5.3, -0.05], [-682.2, 7.39, 0.01], [-669.5, 9.63, 0.01], [-655.7, 12.05, -0.06],
+        [-641.6, 14.18, -0.16], [-627.9, 16.78, -0.26], [-614.1, 19.6, -0.41], [-600.1, 22.14, -0.46], [-586.1, 24.44, -0.44],
+        [-572.2, 26.56, -0.41], [-558.1, 28.47, -0.41], [-543.7, 29.96, -0.39], [-529.9, 30.6, -0.4], [-515.7, 30.63, -0.42],
+        [-502, 30.4, -0.48], [-494, 31.32, -0.59], [-488.8, 35.4, -0.67], [-484.8, 42.47, -0.74], [-482, 51.63, -0.87],
+        [-479.7, 62.15, -0.96], [-477.9, 73.54, -1], [-476.6, 85.55, -1], [-475.6, 98.04, -1], [-475.1, 104.44, -1.06],
+        [-474.7, 110.93, -1.11], [-170.5, 77.6, 0.25], [-169.6, 72.91, 0.25], [-168.2, 66.22, 0.16],
+        [-166.5, 59.58, 0.08], [-164, 52.9], [-160.4, 46.8, -0.08], [-155.9, 41.37, -0.15], [-133.5, 27.9],
+        [-128, 27.7],
       ],
-      widthM: 5.6,
-      mouth: [-696, -634],
+      widthM: 4.8,
+      mouth: [-708, -666],
       open: true,
     },
     // The building stands at an angle to the road: 41 doors, of which the FIA and Pirelli have those between the rows.
@@ -296,7 +302,7 @@ export const PIT_LANES: Record<string, PitLane> = {
       { points: [[-694, 7.2], [-666, 7.2]], dashM: 1 },
       { points: [[-666, -7.2], [-666, 7.2]] },
       // Where the speed limit ends.
-      { points: [[242, 13.4], [242, 17.4]] },
+      { points: [[245.4, 14], [245.4, 18.4]] },
       // Exit: cars from the pits keep right of this one, up to the second safety car line.
       { points: [[388, 23.6], [388, 27.4]] },
       { points: [[392, 22.8], [392, 26.8]] },
@@ -304,6 +310,7 @@ export const PIT_LANES: Record<string, PitLane> = {
       { points: [[506, -7.2], [506, 7.2]] },
       { points: [[-131.5, 25.4], [-131.5, 31]] },
     ],
+    paint: [{ corners: [[233.9, 15.3], [244.6, 18.3], [237.5, 19.2], [233.9, 19.7]], color: "#b9574b" }],
     finish: { atM: -131.5, fromM: -7, toM: 7 },
     // A dark truss that spans the road and the grass, its lights over the middle.
     gantry: {
