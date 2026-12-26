@@ -272,8 +272,10 @@ const ROYAL_BOX = {
   stage: { halfM: 3.35, stepsM: 4.4, v: 2.8, upM: 0.55 },
   cabin: { widthM: 2.8, v: [2.9, 5.6] as Span, heightM: 3.2 },
   wing: { halfM: 8.25, underM: 7.5, thickM: 1.2, nose: -1.7, stations: 12 },
-  mirror: "#2a3138",
-  frame: "#5c646c",
+  mirror: "#46525c",
+  frame: "#79828a",
+  /** The road's guard rail goes by before the glass. */
+  rail: { v: -1.9, beams: [0.3, 0.68, 1.06], beamM: 0.3 },
   drape: "#1e222b",
   white: "#e9e6e0",
   soffit: "#cfc9c6",
@@ -283,7 +285,7 @@ const ROYAL_BOX = {
 
 function royalBox(b: Builder, f: Frame, length: number) {
   const p = f.at;
-  const { roomM, floorM, depthM, bowM, stage, cabin, wing, mirror, frame, drape, white, soffit, boxes: boxColor, wall } = ROYAL_BOX;
+  const { roomM, floorM, depthM, bowM, stage, cabin, wing, mirror, frame, rail: guard, drape, white, soffit, boxes: boxColor, wall } = ROYAL_BOX;
   const front = minus(f.back);
   const middle = length / 2;
   const bow = (u: number) => -bowM * (1 - ((u - middle) / middle) ** 2);
@@ -313,6 +315,9 @@ function royalBox(b: Builder, f: Frame, length: number) {
   for (const [u, color] of [[-1.6, "#c33a45"], [0, "#3d4d85"], [1.6, "#3b5a9a"]] as const) {
     face(b, f, [middle + u - 0.5, middle + u + 0.5], depthM - 0.7, [floorM + 3, floorM + 3.6], color);
   }
+
+  for (const y of guard.beams) b.box(f, [-1, length + 1], [guard.v, guard.v + 0.1], [y, y + guard.beamM], STEEL);
+  for (let u = -0.9; u < length + 1; u += 2.2) b.box(f, [u, u + 0.1], [guard.v + 0.1, guard.v + 0.2], [FOOT_M, 1.36], frame);
 
   // Glass rooms either side, turned to the stage like open doors.
   for (const side of [-1, 1]) {

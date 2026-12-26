@@ -750,7 +750,9 @@
     {"kind": "slab", "outline": [[7.4283721, 43.7329029], [7.4293001, 43.733747], [7.4292855, 43.7337554], [7.4283575, 43.7329113]], "topM": 1.8, "color": "#e9e1cf"},
     {"kind": "slab", "outline": [[7.4293137, 43.7337392], [7.4294607, 43.7338728], [7.4292991, 43.7339656], [7.4291521, 43.7338319]], "topM": 2.9, "color": "#e9e1cf"},
     {"kind": "shrubs", "note": "The trees over the bathing steps", "line": [[7.4291174, 43.733783], [7.4288081, 43.7335016], [7.4284678, 43.7331921]], "widthM": 2.2, "topM": 8.9},
-    {"kind": "podium", "style": "royal-box", "front": [[7.4211711, 43.7348529], [7.4211959, 43.7347271]], "depthM": 7, "note": "The podium: the prince's box before the Palais Héraclès"}
+    {"kind": "podium", "style": "royal-box", "front": [[7.4211711, 43.7348529], [7.4211959, 43.7347271]], "depthM": 7, "note": "The podium: the prince's box before the Palais Héraclès"},
+    {"kind": "slab", "note": "The forecourt of the Palais Héraclès: a showroom under a terrace", "outline": [[7.4209811, 43.7348753], [7.4211054, 43.7348753], [7.4211054, 43.7349571], [7.4209811, 43.7349571]], "topM": 7.9, "footM": 2, "color": "#e9e4d8", "top": "#cfc6b4"},
+    {"kind": "slab", "note": "The hedge round that terrace", "outline": [[7.4209848, 43.734878], [7.4211017, 43.734878], [7.4211017, 43.7349553], [7.4210843, 43.7349553], [7.4210843, 43.7348906], [7.4209848, 43.7348906]], "topM": 9, "footM": 7.8, "color": "#55702f", "top": "#64813a"}
   ],
   "props": [
     { "model": "pine", "lon": 7.4214835, "lat": 43.7363863, "fitLengthM": 7.0, "headingDeg": 0 },
