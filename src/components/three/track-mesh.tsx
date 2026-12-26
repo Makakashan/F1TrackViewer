@@ -205,11 +205,11 @@ export default function TrackMesh({
   const coords = feature.geometry.coordinates;
   // A baked city and the runtime diorama are the same job; only one may run.
   const cityActive = !!cityManifest;
-  // Each belt that lands is more ground for the camera clamp to read.
-  const [beltsLoaded, setBeltsLoaded] = useState(0);
+  // Each city that lands is new ground for the camera clamp to read.
+  const [citiesLoaded, setCitiesLoaded] = useState(0);
   const ground = cityManifest?.ground;
   const [groundTextures, setGroundTextures] = useState<GroundTextures | null>(null);
-  const onBeltLoaded = useCallback(() => setBeltsLoaded((count) => count + 1), []);
+  const onCityLoaded = useCallback(() => setCitiesLoaded((count) => count + 1), []);
   const hasEnvironment = cityActive || !!environmentBundle;
 
   // Race view is the "what it actually looks like" mode.
@@ -709,14 +709,14 @@ export default function TrackMesh({
           <CityLayer
             manifest={cityManifest!}
             resolvedTheme={resolvedTheme}
-            onBeltLoaded={onBeltLoaded}
+            onLoaded={onCityLoaded}
             onGroundLoaded={setGroundTextures}
             // A paved road buries the baked barrier, bar the odd stretch of its top coming through.
             hideBarrier={raceView ? !walled || (newLook && lookBarriers) : paved}
             terrainOnly={terrainOnly}
           />
           {traffic && !terrainOnly && <SeaTraffic traffic={traffic} isStill={!!lowDetail} />}
-          <CameraGroundClamp version={beltsLoaded} isFollowing={raceView && !!cameraFollow} />
+          <CameraGroundClamp version={citiesLoaded} isFollowing={raceView && !!cameraFollow} />
         </>
       )}
 

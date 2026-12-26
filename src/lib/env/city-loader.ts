@@ -6,8 +6,7 @@ import type { SurveyedBarrier } from "@/lib/track/surveyed-barriers";
 
 export type CityBelt = "far" | "city" | "core";
 
-/** Far first, so the scene is never empty while the detail arrives. */
-export const CITY_BELT_ORDER: CityBelt[] = ["far", "city", "core"];
+export const CITY_BELTS: CityBelt[] = ["far", "city", "core"];
 
 export interface CityBeltInfo {
   file: string;
