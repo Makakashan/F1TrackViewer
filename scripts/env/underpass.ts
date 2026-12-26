@@ -8,8 +8,8 @@ export interface Underpass {
   /** Top of one ramp, its mouth, the far mouth, the top of the far ramp. */
   line: [[number, number], [number, number], [number, number], [number, number]];
   widthM: number;
-  /** The road under the ground at either mouth. */
-  depthM: number;
+  /** The road under the ground at either mouth, or at each of the two. */
+  depthM: number | [number, number];
   /** Where a slab spans a ramp from wall to wall. */
   footbridges?: [number, number][];
   note?: string;
@@ -45,11 +45,16 @@ export function buildUnderpasses(
   const road = createMesh();
   const up: Point = [0, 1, 0];
 
-  for (const { line, widthM, depthM, footbridges = [] } of underpasses) {
+  for (const { line, widthM, depthM: depths, footbridges = [] } of underpasses) {
     const [topA, mouthA, mouthB, topB] = line.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
     const half = widthM / 2;
 
-    for (const [top, mouth, beyond] of [[topA, mouthA, mouthB], [topB, mouthB, mouthA]]) {
+    const [depthA, depthB] = typeof depths === "number" ? [depths, depths] : depths;
+
+    for (const { top, mouth, beyond, depthM, beyondM } of [
+      { top: topA, mouth: mouthA, beyond: mouthB, depthM: depthA, beyondM: depthB },
+      { top: topB, mouth: mouthB, beyond: mouthA, depthM: depthB, beyondM: depthA },
+    ]) {
       const length = Math.hypot(mouth.x - top.x, mouth.z - top.z);
       const [ux, uz] = [(mouth.x - top.x) / length, (mouth.z - top.z) / length];
       const steps = Math.ceil(length / STEP_M);
@@ -119,19 +124,20 @@ export function buildUnderpasses(
 
       // Half the bore from each mouth, so both meet the ramp they belong to.
       const mid = { x: (mouth.x + beyond.x) / 2, z: (mouth.z + beyond.z) / 2 };
-      const midY = (mouthY + groundAt(beyond.x, beyond.z) - depthM) / 2;
+      const midY = (mouthY + groundAt(beyond.x, beyond.z) - beyondM) / 2;
       const along = Math.hypot(mid.x - mouth.x, mid.z - mouth.z);
       const [nx, nz] = [-(mid.z - mouth.z) / along, (mid.x - mouth.x) / along];
+      const roofM = depthM - DECK_M;
+      const midRoofM = (depthM + beyondM) / 2 - DECK_M;
       const near = (offset: number, height: number): Point => {
         const { x, z } = at(steps, offset);
         return [x, mouthY + height, z];
       };
       const far = (offset: number, height: number): Point => [mid.x + nx * offset, midY + height, mid.z + nz * offset];
-      const roofM = depthM - DECK_M;
       face(road, near(-half, 0), far(-half, 0), far(half, 0), near(half, 0), up);
-      face(bore, near(-half, roofM), far(-half, roofM), far(half, roofM), near(half, roofM), [0, -1, 0]);
+      face(bore, near(-half, roofM), far(-half, midRoofM), far(half, midRoofM), near(half, roofM), [0, -1, 0]);
       for (const side of [-1, 1]) {
-        face(bore, near(side * half, 0), far(side * half, 0), far(side * half, roofM), near(side * half, roofM), [-nx * side, 0, -nz * side]);
+        face(bore, near(side * half, 0), far(side * half, 0), far(side * half, midRoofM), near(side * half, roofM), [-nx * side, 0, -nz * side]);
       }
     }
   }
