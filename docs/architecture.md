@@ -128,7 +128,8 @@ tyre walls are not mapped at all: they were read off satellite imagery unrolled 
 their depth in rows, and drawn into `barriers.add`. Silverstone's rails and tyre walls are painted red
 and white; the same picture says where, and `color` in `barriers.add` carries it. A painted line
 takes the place of the bare one mapped under it, fence and all: two walls on one line flicker. With `second`
-too, a tyre wall is painted in blocks of the two, as Lusail's are.
+too, a tyre wall is painted in blocks of the two, as Lusail's are. Where `barriers.add` draws every line of a
+circuit, `barriers.isWhole` keeps the mapped ones out: Silverstone's.
 
 ## Terrain
 

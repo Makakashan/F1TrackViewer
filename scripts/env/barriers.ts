@@ -128,7 +128,7 @@ export function surveyBarriers(
 ): SurveyedBarrier[] | undefined {
   const toScene = ([lon, lat]: [number, number]): Point => [plane.x(lon), plane.z(lat)];
   const kinds = overrides?.barriers?.kinds ?? {};
-  const mapped = ways.flatMap(({ kind, points }) =>
+  const mapped = (overrides?.barriers?.isWhole ? [] : ways).flatMap(({ kind, points }) =>
     wallsOf(points.map(toScene)).map((wall) => ({ kind: kinds[kind] ?? kind, points: wall })),
   );
   const fences = mapped.filter(({ kind }) => kind === "fence").map(({ points }) => points);
