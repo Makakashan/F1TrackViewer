@@ -122,7 +122,7 @@
       "way/1274257147",
       "way/686696686",
       "relation/19530400"
-    ],
+    , "way/1081601378"],
     "top": { "way/447008627": 40, "way/160004394": 38.5, "relation/8269572": 30, "override/odeon-west": 222, "override/odeon-east": 208, "override/quay-under-ostende": 12.3},
     "add": [
       {
@@ -749,7 +749,8 @@
     {"kind": "slab", "outline": [[7.4283575, 43.7329113], [7.4292855, 43.7337554], [7.4292714, 43.7337635], [7.4283434, 43.7329194]], "topM": 2.66, "color": "#e9e1cf"},
     {"kind": "slab", "outline": [[7.4283721, 43.7329029], [7.4293001, 43.733747], [7.4292855, 43.7337554], [7.4283575, 43.7329113]], "topM": 1.8, "color": "#e9e1cf"},
     {"kind": "slab", "outline": [[7.4293137, 43.7337392], [7.4294607, 43.7338728], [7.4292991, 43.7339656], [7.4291521, 43.7338319]], "topM": 2.9, "color": "#e9e1cf"},
-    {"kind": "shrubs", "note": "The trees over the bathing steps", "line": [[7.4291174, 43.733783], [7.4288081, 43.7335016], [7.4284678, 43.7331921]], "widthM": 2.2, "topM": 8.9}
+    {"kind": "shrubs", "note": "The trees over the bathing steps", "line": [[7.4291174, 43.733783], [7.4288081, 43.7335016], [7.4284678, 43.7331921]], "widthM": 2.2, "topM": 8.9},
+    {"kind": "podium", "style": "royal-box", "front": [[7.4211711, 43.7348529], [7.4211959, 43.7347271]], "depthM": 7, "note": "The podium: the prince's box before the Palais Héraclès"}
   ],
   "props": [
     { "model": "pine", "lon": 7.4214835, "lat": 43.7363863, "fitLengthM": 7.0, "headingDeg": 0 },

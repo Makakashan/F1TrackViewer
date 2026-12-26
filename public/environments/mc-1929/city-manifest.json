@@ -16,23 +16,23 @@
   "belts": {
     "core": {
       "file": "core.glb",
-      "bytes": 3020032,
-      "triangles": 368430,
+      "bytes": 3017948,
+      "triangles": 368414,
       "drawCalls": 9,
       "radiusM": 150,
       "cellM": 4
     },
     "city": {
       "file": "city.glb",
-      "bytes": 5168064,
-      "triangles": 255724,
+      "bytes": 5179692,
+      "triangles": 256506,
       "drawCalls": 7,
       "radiusM": 600,
       "cellM": 8
     },
     "far": {
       "file": "far.glb",
-      "bytes": 1801412,
+      "bytes": 1801960,
       "triangles": 73688,
       "drawCalls": 4,
       "radiusM": null,
@@ -40,8 +40,8 @@
     }
   },
   "counts": {
-    "buildings": 6044,
-    "triangles": 697842,
+    "buildings": 6043,
+    "triangles": 698608,
     "drawCalls": 20
   },
   "track": {
@@ -1810,12 +1810,12 @@
         13,
         13,
         13.99,
-        13.59,
-        12.59,
-        11.6,
-        11.3,
-        11.3,
-        12.29,
+        14.99,
+        15.98,
+        15.48,
+        14.49,
+        13.49,
+        12.5,
         12.5,
         12.4,
         12.4,
@@ -2134,5 +2134,5 @@
     "centreline": "bacinger/f1-circuits"
   },
   "attribution": "© OpenStreetMap contributors",
-  "generatedAt": "2026-12-24"
+  "generatedAt": "2026-12-26"
 }
