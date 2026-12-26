@@ -6,6 +6,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
+import { AHN_PROVIDER } from "./ahn";
 import { SKADI_PROVIDER } from "./skadi";
 
 // types
@@ -51,6 +52,8 @@ export interface ElevationProvider {
   id: string;
   /** Finest real cell the service holds. Asking for more returns interpolation. */
   nativeCellM: number;
+  /** Its sea is nodata and its lakes are level: nothing flat is to be guessed wet. */
+  knowsWater?: true;
   /** Largest raster the service will render in one request. */
   maxPixels: number;
   minRequestIntervalMs: number;
@@ -135,8 +138,8 @@ export const IGN_PROVIDER: ElevationProvider = {
   },
 };
 
-/** Best data first: IGN is 3.9 m over France, Skadi 30 m worldwide. */
-const PROVIDERS: ElevationProvider[] = [IGN_PROVIDER, SKADI_PROVIDER];
+/** Best data first: AHN is half a metre over the Netherlands, IGN 3.9 m over France, Skadi 30 m worldwide. */
+const PROVIDERS: ElevationProvider[] = [AHN_PROVIDER, IGN_PROVIDER, SKADI_PROVIDER];
 
 export function providerFor(bbox: RasterBBox): ElevationProvider | null {
   return PROVIDERS.find((p) => p.covers(bbox)) ?? null;
@@ -648,7 +651,7 @@ async function fetchFromProvider(
   // Mark water before averaging, or a block on the quay mixes the basin into the wall
   // and leaves a ramp.
   const flatWaterFetched =
-    kind === "mnh" || options.flatWater === false
+    kind === "mnh" || options.flatWater === false || provider.knowsWater
       ? 0
       : markFlatWater(
           fetched,

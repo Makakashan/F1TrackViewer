@@ -105,7 +105,8 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
   const dtm = lapHeights ? settleOnLap(raster, coords, scenePlaneFor(coords), lapHeights) : raster;
   // Use a surface model only if the raster came back with data; providers claim boxes
   // they hold nothing for.
-  const surface = providerFor(bbox)?.layerFor("mnh")
+  const provider = providerFor(bbox);
+  const surface = provider?.layerFor("mnh")
     ? await fetchElevationRaster({ kind: "mnh", bbox, refresh })
     : null;
 
@@ -118,7 +119,8 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     dtm,
     mnh: surface && surface.header.validCount > 0 ? surface : null,
     structures: await fetchStructureWays(circuitId, bbox, refresh),
-    shoreWays: await fetchShoreWays(circuitId, bbox, refresh),
+    // Where the heights know the sea, the mapped line is only another day's tide.
+    shoreWays: (await fetchShoreWays(circuitId, bbox, refresh)).filter(({ kind }) => !provider?.knowsWater || kind !== "coastline"),
     buildingWays: await fetchBuildingWays(circuitId, bbox, refresh),
     greenWays: [...(await fetchGreenWays(circuitId, bbox, refresh)), ...(paint?.beyond.hasFields ? await loadPonds(circuitId) : [])],
     breaklineWays: await fetchBreaklineWays(circuitId, bbox, refresh),
