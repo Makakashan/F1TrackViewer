@@ -11,7 +11,7 @@ import type { Outskirts } from "../../src/lib/env/city-loader";
 import { fromOverpass } from "./buildings";
 import { packTrees, type Tree } from "./canopy";
 import { DistanceField } from "./distance-field";
-import { COVER, isSea, landCoverAt } from "./land-cover";
+import { COVER, isSea } from "./land-cover";
 import { sealedShare, TOWN, type Area } from "./gardens";
 import { drawnStreets } from "./ground-map";
 import type { BuildingWay, StreetWay } from "./overpass";
@@ -139,6 +139,7 @@ export async function bakeOutskirts(
   block: Area,
   roads: StreetWay[],
   houses: BuildingWay[],
+  coverAt: (x: number, z: number) => Promise<number>,
   { shoals, hasTrees, isCountry }: {
     /** Where its sea has shoals to show. */
     shoals?: Shoals;
@@ -162,7 +163,7 @@ export async function bakeOutskirts(
   const cover: number[] = [];
   for (let i = 0; i < cols * rows; i++) {
     const [x, z] = [minX + ((i % cols) + 0.5) * COVER_M, minZ + (Math.floor(i / cols) + 0.5) * COVER_M];
-    cover.push(await landCoverAt(plane.lon(x), plane.lat(z)));
+    cover.push(await coverAt(x, z));
   }
 
   const sealed = await sealedShare({ minX, minZ, widthM, depthM }, COVER_M, TOWN.spreadM, plane, houses, streets);
