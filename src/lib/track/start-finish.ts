@@ -51,7 +51,8 @@ export const START_FINISH_OVERRIDES: Record<string, number> = {
   "az-2016": 0,
   "es-1991": 0.032,
   "fr-1960": 0,
-  "nl-1948": 0,
+  // The start line; the chequered one the lap is timed at is where the centreline begins.
+  "nl-1948": 0.0131,
   "es-2026": 0,
   "de-1932": 0,
   "hu-1986": 0,
