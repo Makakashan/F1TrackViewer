@@ -25,7 +25,7 @@
     {"kind": "tent-hall", "front": [[50.510677, 26.0307729], [50.5107959, 26.0334858]], "depthM": 25, "heightM": 10.5, "bays": 6, "masts": 3, "blockM": 8, "note": "Pit building"},
     {"kind": "block", "front": [[50.510672, 26.0306606], [50.510677, 26.0307729]], "depthM": 25, "heightM": 12.9},
     {"kind": "block", "front": [[50.5107959, 26.0334858], [50.5108019, 26.0336295]], "depthM": 25, "heightM": 12.9},
-    {"kind": "block", "front": [[50.510664, 26.0304045], [50.510673, 26.0306049]], "depthM": 27, "heightM": 14, "note": "Race control"},
+    {"kind": "podium", "style": "terrace", "front": [[50.510664, 26.0304045], [50.510673, 26.0306049]], "depthM": 27, "note": "The podium, over the race officials' garages"},
     {"kind": "tent-hall", "front": [[50.510628, 26.0301018], [50.510639, 26.0303453]], "depthM": 26, "heightM": 7, "bays": 1, "masts": 2, "blockM": 0, "note": "Media centre"},
     {"kind": "tent-hall", "front": [[50.5113528, 26.0330635], [50.5113728, 26.0334588]], "depthM": 15, "heightM": 8, "bays": 1, "masts": 3, "blockM": 0},
     {"kind": "tent-hall", "front": [[50.5113328, 26.0325964], [50.5113528, 26.0329917]], "depthM": 15, "heightM": 8, "bays": 1, "masts": 3, "blockM": 0},
