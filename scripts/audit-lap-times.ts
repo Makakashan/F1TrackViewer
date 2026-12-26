@@ -26,7 +26,7 @@ const REFERENCE_LAP_S: Record<string, number> = {
   "jp-1962": 88.2, // Suzuka
   "mc-1929": 70.3, // Monaco
   "mx-1962": 76.0, // Mexico City
-  "nl-1948": 70.6, // Zandvoort
+  "nl-1948": 68.7, // Zandvoort
   "qa-2004": 80.5, // Losail
   "sa-2021": 87.5, // Jeddah
   "sg-2008": 89.5, // Singapore
