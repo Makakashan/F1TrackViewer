@@ -91,7 +91,7 @@ export default function TrackViewer({
   geojson,
   elevations,
   trackWidth = 7,
-  autoRotate = true,
+  autoRotate = false,
   resolvedTheme = "dark",
   cameraPreset = null,
   startFinishCalibration = false,
