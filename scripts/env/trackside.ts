@@ -143,8 +143,6 @@ export function wing(b: Builder, f: Frame, length: number, depth: number) {
   b.quad(rim0, root[0], throat0, edge[0], front, SOFFIT);
   b.quad(rim0, root[0], p(from, -EAVES.frontM, y - EAVES.thickM), edge[0], front, FASCIA);
   b.quad(rim2, root[2], throat2, edge[2], f.back, SOFFIT);
-
-  raceControl(b, f);
 }
 
 /** The roof's long slope between two of its folds, cut into fields and the walks between them. */
@@ -166,35 +164,6 @@ function panels(b: Builder, a: Point[], c: Point[], count: number) {
       patch((i + walk) / count, (i + 1) / count, t0, edge, PANELS.color);
     }
   }
-}
-
-/** Before the raised end: white rooms, and a chequered blade that leans out over the way in. */
-function raceControl(b: Builder, f: Frame) {
-  const p = f.at;
-  const front = minus(f.back);
-  const ahead = minus(f.along);
-  b.box(f, [-11, 0], [4, 15], [FOOT_M, 4.2], CLADDING);
-  b.box(f, [-10.5, 12], [3, 14], [4.2, 10.4], CLADDING_LIGHT);
-  for (const [y0, y1] of [[5.2, 7], [8, 9.6]]) {
-    b.quad(p(-10.55, 6, y0), p(-10.55, 13, y0), p(-10.55, 13, y1), p(-10.55, 6, y1), ahead, GLAZING_DARK);
-    b.quad(p(1, 2.95, y0), p(11, 2.95, y0), p(11, 2.95, y1), p(1, 2.95, y1), front, GLAZING_DARK);
-  }
-  // Wider at the top than at the foot, and higher towards the road.
-  const [foot, top] = [[p(-6, -3.5, FOOT_M), p(-17, 5, FOOT_M)], [p(-3, -6.5, 21), p(-20.5, 6.5, 17)]];
-  const lerp = (a: Point, c: Point, t: number): Point => [0, 1, 2].map((i) => a[i] + (c[i] - a[i]) * t) as Point;
-  const at = (s: number, t: number): Point => lerp(lerp(foot[0], foot[1], s), lerp(top[0], top[1], s), t);
-  const [across, up] = [6, 9];
-  const thick: Facing = [0, 1, 2].map((i) => (f.along[i] * 0.55 + f.back[i] * 0.85) * 1.1) as Facing;
-  const behind = (q: Point): Point => [q[0] + thick[0], q[1] + thick[1], q[2] + thick[2]];
-  for (let i = 0; i < across; i++) {
-    for (let j = 0; j < up; j++) {
-      const corners = [at(i / across, j / up), at((i + 1) / across, j / up), at((i + 1) / across, (j + 1) / up), at(i / across, (j + 1) / up)] as const;
-      b.quad(...corners, minus(thick), CHEQUERS[(i + j) % 2]);
-    }
-  }
-  b.quad(behind(at(0, 0)), behind(at(1, 0)), behind(at(1, 1)), behind(at(0, 1)), thick, CHEQUERS[0]);
-  for (const s of [0, 1]) b.quad(at(s, 0), behind(at(s, 0)), behind(at(s, 1)), at(s, 1), s ? ahead : f.along, CHEQUERS[0]);
-  b.quad(at(0, 1), at(1, 1), behind(at(1, 1)), behind(at(0, 1)), UP, CHEQUERS[1]);
 }
 
 /** A walk through a glazed truss on splayed legs, `deckM` over the ground. `legs` are how far along it they stand. */

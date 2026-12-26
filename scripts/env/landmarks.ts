@@ -11,6 +11,7 @@ import { hospitality, latticeTree, lightMast, longStand, paddockGate, pitBuildin
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import { toLinear } from "./props";
+import { podium, type PodiumStyle } from "./podiums";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 
 type LonLat = [number, number];
@@ -49,6 +50,8 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
   | (Straight & { kind: "block"; heightM: number; color?: string; top?: string })
   | ({ kind: "storeys" } & Storeys)
+  /** Walked with the crowd on the left. */
+  | (Straight & { kind: "podium"; style: PodiumStyle })
   /** Caissons facing the sea, walked with the sea on the left. Heights over the sea. */
   | { kind: "sea-wall"; line: LonLat[]; heightM: number; plain?: boolean }
   /** Boulders heaped against a shore, walked with the sea on the left. Heights over the sea. */
@@ -874,7 +877,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     const isLong = ["wing", "canopy-stand", "pit-building", "long-stand"].includes(landmark.kind);
     const [start, climb] = isLong ? [levels[0] - 0.1, levels[2] - levels[0]] : [base, 0];
     /** The garages' floor is level with the pit lane, which is laid as high as the road. */
-    const floor = landmark.kind === "wing" || landmark.kind === "pit-building" ? TRACK_SURFACE_RAISE + 0.1 : 0;
+    const floor = ["wing", "pit-building", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
     const frame: Frame = {
       at: (u, v, y) => {
         const { x, z } = at(u, v);
@@ -904,3 +907,4 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
   }
   return b.mesh;
 }
+    else if (landmark.kind === "podium") podium(b, frame, length, landmark.style);

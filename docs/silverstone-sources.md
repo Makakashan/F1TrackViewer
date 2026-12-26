@@ -42,8 +42,9 @@ Photographs and Esri's imagery were looked at and measured, never baked.
   (https://specificationonline.co.uk/articles/2016-03-22/new-pit-paddock-building-named-silverstone-wing).
   The folds of its roof are off the architects' exploded drawing
   (https://www.e-architect.com/england/silverstone-pit-paddock,
-  https://populous.com/project/silverstone-circuit), its raised end and the chequered blade off
+  https://populous.com/project/silverstone-circuit), its raised end off
   https://commons.wikimedia.org/wiki/File:Silverstone_Wing_-_geograph.org.uk_-_4590068_-_Ian_S.jpg and
+  The podium at its foot: [podium-sources.md](podium-sources.md).
   https://commons.wikimedia.org/wiki/File:McLaren_MP4-16A_2015_McLaren_MP4-16A_shakedown_(21219267118).jpg.
 - Hilton Garden Inn: four floors and a roof bar
   (https://stories.hilton.com/releases/hilton-garden-inn-silverstone-debuts-on-the-famous-racetrack); its 80 m

@@ -392,7 +392,8 @@ Buildings a circuit is recognised by are entries in `landmarks`
 Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower,
 flats behind balconies, a sea wall, a flat deck, a lane over the lap — set on a front line that faces the track or
 on an outline. They ship as one mesh with a colour at every vertex:
-one draw call, about 40k triangles in Bahrain. Land newer than the height model is laid by
+one draw call, about 40k triangles in Bahrain. A podium is one more kind, a style to a circuit
+(`scripts/env/podiums.ts`, `docs/podium-sources.md`). Land newer than the height model is laid by
 `terrain.made`, an outline with spot heights; where its edge has to be straight a deck covers it,
 since the raster is 3.9 m to a cell. Positions are from satellite imagery, shapes
 from photographs, and heights are estimates.
