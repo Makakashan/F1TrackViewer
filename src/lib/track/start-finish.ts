@@ -3,6 +3,7 @@ import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
 import { buildFootbridge, footbridgeBanner } from "@/lib/track/footbridge";
 import { buildArmHoarding, buildFrameHoarding, frameBanner } from "@/lib/track/frame-hoarding";
 import { buildBanner, type BannerPaint, type BannerPlace, type PlaceAt } from "@/lib/track/gantry-parts";
+import { buildPortalHoarding, portalBanner } from "@/lib/track/portal-hoarding";
 import { buildTrussGantry, trussBanner } from "@/lib/track/truss-gantry";
 
 export type StartFinishSource = "verified" | "calibrated" | "estimated";
@@ -374,6 +375,7 @@ const STRUCTURES = {
   footbridge: { build: buildFootbridge, banner: footbridgeBanner },
   frame: { build: buildFrameHoarding, banner: frameBanner },
   arm: { build: buildArmHoarding, banner: frameBanner },
+  portal: { build: buildPortalHoarding, banner: portalBanner },
 };
 
 /** A gantry as it stands: where its feet are across the road, clear of the asphalt. */

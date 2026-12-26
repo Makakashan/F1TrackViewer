@@ -103,26 +103,52 @@ export interface BannerPaint {
   ink: string;
   /** Height of the capitals, where it was measured. */
   letterM?: number;
+  /** A second word on cloth of its own, after a star that stands on the seam. */
+  tail?: { text: string; cloth: string; star: string };
 }
 
 /** A capital's share of the font size. */
 const CAP_HEIGHT = 0.73;
 
-export function paintBanner({ text, cloth, ink, letterM }: BannerPaint, { fromM, toM, bottomM, topM }: BannerPlace): THREE.CanvasTexture {
+export function paintBanner({ text, cloth, ink, letterM, tail }: BannerPaint, { fromM, toM, bottomM, topM }: BannerPlace): THREE.CanvasTexture {
   const canvas = document.createElement("canvas");
   canvas.width = 1024;
   canvas.height = Math.round((canvas.width * (topM - bottomM)) / (toM - fromM));
+  const { width, height } = canvas;
   const pen = canvas.getContext("2d")!;
   pen.fillStyle = cloth;
-  pen.fillRect(0, 0, canvas.width, canvas.height);
-  pen.fillStyle = ink;
+  pen.fillRect(0, 0, width, height);
   pen.textAlign = "center";
   pen.textBaseline = "middle";
-  const fontPx = letterM
-    ? ((letterM / CAP_HEIGHT) * canvas.height) / (topM - bottomM)
-    : Math.min(canvas.height, 96) * 0.6;
+  const fontPx = letterM ? ((letterM / CAP_HEIGHT) * height) / (topM - bottomM) : Math.min(height, 96) * 0.6;
   pen.font = `800 ${fontPx}px Inter, "Helvetica Neue", Arial, sans-serif`;
-  pen.fillText(text, canvas.width / 2, canvas.height * 0.52, canvas.width * 0.92);
+  const write = (word: string, middle: number, room: number) => {
+    pen.fillStyle = ink;
+    pen.fillText(word, middle, height * 0.52, room);
+  };
+  if (tail) {
+    const [seam, end] = [width * 0.56, width * 0.81];
+    pen.fillStyle = tail.cloth;
+    pen.beginPath();
+    pen.moveTo(seam, 0);
+    pen.lineTo(end, 0);
+    pen.lineTo(end - height * 0.2, height);
+    pen.lineTo(seam, height);
+    pen.fill();
+    write(text, width * 0.34, width * 0.34);
+    write(tail.text, (seam + height * 0.5 + end) / 2, width * 0.17);
+    pen.beginPath();
+    for (let i = 0; i < 10; i++) {
+      const [turn, reach] = [(i * Math.PI) / 5, height * (i % 2 ? 0.18 : 0.46)];
+      pen.lineTo(seam + Math.sin(turn) * reach, height * 0.52 - Math.cos(turn) * reach);
+    }
+    pen.closePath();
+    pen.fillStyle = tail.star;
+    pen.strokeStyle = ink;
+    pen.lineWidth = height * 0.03;
+    pen.fill();
+    pen.stroke();
+  } else write(text, width / 2, width * 0.92);
   const texture = new THREE.CanvasTexture(canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 8;
