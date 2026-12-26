@@ -169,12 +169,15 @@ the audits before it lands. Issues and pull requests should be written by a pers
 | [OpenF1](https://openf1.org/) | Heights along the lap where only a 30 m elevation raster exists, off the cars' positions | [CC BY-NC-SA 4.0](https://openf1.org/) |
 | [FastF1](https://github.com/theOehrly/Fast-F1) | Sector splits from session telemetry | MIT |
 | [IGN Géoplateforme](https://geoservices.ign.fr/) | Terrain and building heights for the baked cities | Licence Ouverte 2.0 |
+| [AHN](https://www.ahn.nl/) | Ground, banking and building heights in the Netherlands | CC0 |
+| [Luchtfoto, Beeldmateriaal Nederland](https://www.pdok.nl/introductie/-/article/pdok-luchtfoto-rgb-open-) | Zandvoort's lap, ground and roof colours, traced off it | CC-BY 4.0 |
+| [BGT](https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-) | Zandvoort's roads and paths | CC0 |
 | [Open-Meteo](https://open-meteo.com/en/docs#elevation-api) | Elevation data | CC-BY 4.0 |
 | [OpenTopoData](https://opentopodata.org/) | Elevation fallback | CC-BY 4.0 |
 | [TUMFTM/racetrack-database](https://github.com/TUMFTM/racetrack-database) | Real per-point track width | LGPL-3.0 |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Buildings, coast, roads and landuse | ODbL |
 | [ESA WorldCover 2021](https://esa-worldcover.org/) | Woods, towns and coast round a painted circuit. © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium | CC-BY 4.0 |
-| [Copernicus Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/) | Fields, roofs and bare ground round a painted circuit. Contains modified Copernicus Sentinel data (2023, 2025) | [Free, full and open](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice) |
+| [Copernicus Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/) | Fields, roofs and bare ground round a painted circuit. Contains modified Copernicus Sentinel data (2023, 2025, 2026) | [Free, full and open](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice) |
 | [NASA Visible Earth](https://visibleearth.nasa.gov/collection/1484/blue) | Globe colour (Blue Marble), elevation and land mask (GEBCO) | Public domain |
 | [Jolpica](https://github.com/jolpica/jolpica-f1) | Driver and team data | AGPL-3.0 |
 
