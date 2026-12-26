@@ -1,0 +1,55 @@
+# Podiums: sources checked for the models
+
+The four podiums of `scripts/env/podiums.ts`, dressed as at the race of 2025. Photographs were looked at and
+measured, never baked. No size is published for any of them: a standing person as 1.75 m gives the scale, so widths
+are good to a tenth and heights over the ground to half a metre.
+
+## Silverstone: `blade`
+
+- The stage stands at the foot of the blade that ends the Wing, by the way into the pits, before race control
+  (https://oversteer48.com/silverstone-wing/). The blade is its back wall, not a roof, and the screen is in an opening
+  cut into its foot. It turns some 37 degrees from the straight, towards Club.
+- Bare, it is a chequer of dark squares
+  (https://en.wikiarquitectura.com/building/silverstone-pit-lane-paddock-silverstone-wing/silverstone-wing/). For the
+  race it is wrapped, in 2025 burgundy to coral
+  (https://www.gettyimages.com/detail/news-photo/view-after-the-formula-1-british-grand-prix-at-silverstone-news-photo/2223227468).
+- Stage and rail: https://gpdestinations.com/500000-attend-2025-british-grand-prix-weekend/ and
+  https://www.silverstone.co.uk/news/silverstone-delivers-double-home-podium-record-crowds.
+
+## Sakhir: `terrace`
+
+- A terrace cut into the first floor of the separate beige block south of the pit building, open to the sky, over three
+  garages of the officials
+  (https://www.fia.com/system/files/decision-document/2025_bahrain_grand_prix_-_event_notes_-_pit_lane_drawing_v2.pdf).
+- The bare block: https://www.alamy.com/stock-photo/sakhir-race-track.html. Its set of 2025:
+  https://www.prono-formule1.com/gp-bahrain-2025-4eme-victoire-en-carriere-pour-oscar-piastri/.
+- It stands between the end of the pit building and the media centre: three floors, black glass hung over the lane, a
+  stretched roof, a round tower at the far end
+  (https://www.racingcircuits.info/middle-east/bahrain/bahrain-international-circuit.html). The apron before both is
+  concrete.
+
+## Monaco: `royal-box`
+
+- The prince's box, on the ground in the forecourt of the Palais Héraclès, across the road from the pits. Built in 2017:
+  a glass lounge below, a deck above, a roof after an aircraft's wing
+  (https://hellomonaco.com/news/sport/new-grand-prix-royal-box).
+- Shape: https://thepodiumfinish.net/charles-leclerc-finally-reigns-home-monaco/. All black in 2025:
+  https://www.outlookindia.com/sports/motorsport/monaco-grand-prix-2025-f1-lando-norris-charles-leclerc-in-pics.
+- Some 28 m before the start line, opposite the pit wall, by the FIA's drawing of the parc fermé in its event notes of
+  2025. In race view the lap's wall and fence run before it, as they do for the race.
+- Round it, off the same photograph of 2024: cream houses on both sides, the balconies of the Héraclès behind, a
+  showroom under a hedged terrace to the right.
+
+## Lusail: `portal`
+
+- A slab hung out from the pit building over garages 2 to 4
+  (https://www.prescottmotorsport.co.uk/post/ferrari-locks-out-podium-at-qatar-1812km).
+- Colours of 2025: https://www.alamy.com/stock-photo/carlos-sainz-2025-podium-qatar.html.
+
+## Still approximation
+
+- Lusail's black portal and its red frame are the set of 2024: no wide picture of 2025 was found. The floor is 4.6 m up,
+  under the balcony's 5.4 m.
+- Heights in Sakhir's media centre and its tower, scaled off the photograph against the podium's block.
+- How deep Monaco's box is, and what hides behind its glass.
+- Names on the screens are white bars; flags are plain colours.

@@ -221,7 +221,8 @@ export default function TrackMesh({
   const lookGround = useLookLab((s) => s.ground);
   const newLook = raceView && lookEnabled;
 
-  const realWidthActive = (raceView || !!realWidthEnabled) && !!widthProfile;
+  // Kerbs, walls and ground were measured against the road's real edges.
+  const realWidthActive = (paved || !!realWidthEnabled) && !!widthProfile;
   const directionSign = markers?.directionSign ?? 1;
   const requestedHalfWidth = useMemo<HalfWidth>(() => {
     if (realWidthActive && widthProfile) {
@@ -282,7 +283,7 @@ export default function TrackMesh({
 
   // The narrow/wide gradient is a diagnostic overlay, not part of the scene.
   const widthColorAt = useMemo(() => {
-    if (raceView || !realWidthActive || !widthProfile) return undefined;
+    if (raceView || !realWidthEnabled || !widthProfile) return undefined;
     const narrow = new THREE.Color("#F59E0B");
     const wide = new THREE.Color("#22D3EE");
     const span = Math.max(
@@ -297,7 +298,7 @@ export default function TrackMesh({
       );
       target.copy(narrow).lerp(wide, normalized);
     };
-  }, [raceView, realWidthActive, widthProfile]);
+  }, [raceView, realWidthEnabled, widthProfile]);
 
   // The verge and its bank wear the ground's paint, and a tunnel has neither.
   const hiddenAt = useMemo(() => {

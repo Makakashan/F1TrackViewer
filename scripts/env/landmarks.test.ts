@@ -14,6 +14,7 @@ const landmarks: Landmark[] = [
   { kind: "truss-stand", front, depthM: 17 },
   { kind: "tent-hall", front, depthM: 25, heightM: 10, bays: 2, masts: 3, blockM: 8 },
   { kind: "block", front, depthM: 20, heightM: 9 },
+  { kind: "media-centre", front, depthM: 26 },
   { kind: "canopy-stand", front, depthM: 18 },
   { kind: "round-tower", centre: [45, 15], radiusM: 15, floors: 5 },
 ];

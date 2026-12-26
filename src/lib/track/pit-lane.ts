@@ -13,6 +13,8 @@ import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
 export interface PitLane {
   /** Both edges, with their corners rounded. `null` is the road's own edge: the lane is part of it. */
   lane: { atM: number; inner: number | null; outer: number | null }[];
+  /** How far either way its edges are averaged, where they are measured closely enough to need little of it. */
+  roundM?: number;
   /**
    * The face of the pit building, and its garages, row by row from the pit entry. They stand
    * before it and open on the lane: away from the road where the building is between the two.
@@ -23,6 +25,8 @@ export interface PitLane {
     facesAway?: true;
     baysPerTeam?: number;
     rows: { fromM: number; toM: number; teams: number }[];
+    /** The concrete before them starts here, where it goes on past the first. */
+    apronFromM?: number;
   };
   /** The pit building, where the bake has none: its road side and its height. */
   building?: { backM: number; heightM: number; spans: [number, number][] };
@@ -34,7 +38,8 @@ export interface PitLane {
   terrace?: PitTerrace;
   /**
    * The road into the lane where it leaves the lap at a right angle: its middle, from inside the lap up
-   * to the lane, and how much of the lap's edge it takes. An `open` one has no walls of its own.
+   * to the lane, and how much of the lap's edge it takes. An `open` one parts from the lap at a slant
+   * and has no walls of its own.
    */
   entry?: { points: LanePoint[]; widthM: number; mouth: [number, number]; open?: true };
   /** A road of its own back to the lap, where the way out leaves the straight again to pass inside a corner. */
@@ -53,7 +58,7 @@ export interface PitLane {
   islandPaint?: string;
   grassIsland?: true;
   /** Paint that is not an edge of the lane. */
-  lines: { points: [number, number][]; dashM?: number; yellow?: true }[];
+  lines: { points: LanePoint[]; dashM?: number; yellow?: true }[];
   /** A woven strip painted along the straight. */
   band?: WovenBand;
   /** The chequered line races end on, from one edge to the other, where it is not the start line. */
@@ -113,7 +118,7 @@ const ENTRY_OPEN_M = 18;
 /** A road of its own turns tighter than the lane beside a straight. */
 const ROAD_STEP_M = 1.5;
 /** The ground lies this far under a lane, and rises to it over this width. */
-const BANK = { sinkM: 0.03, widthM: 9, dropM: 1.4 };
+export const BANK = { sinkM: 0.03, widthM: 9, dropM: 1.4 };
 const ISLAND_HEIGHT_M = 0.15;
 /** Paved behind the pit wall, where the rest of the island is grass. */
 const APRON_M = 3.2;
@@ -142,6 +147,8 @@ const WORKING_LANE = new THREE.Color("#7c7a75");
 const WHITE = new THREE.Color("#f2f4f7");
 const YELLOW = new THREE.Color("#f0c419");
 const ISLAND = new THREE.Color("#ada398");
+/** The concrete that goes on past it, as the ground's own map has it. */
+const APRON = new THREE.Color("#8d8880");
 const BARE_CONCRETE = new THREE.Color("#a7a49a");
 const RED = new THREE.Color("#c8322b");
 const WALL = new THREE.Color("#d9dadc");
@@ -245,7 +252,7 @@ function edgesAt(pit: PitLane, atM: number, roadEdge: number) {
   };
   const { joined } = raw(atM);
   // Narrower toward the lane's ends, where it has to meet the road exactly.
-  const reach = Math.min(ROUND_M, atM - first, last - atM);
+  const reach = Math.min(pit.roundM ?? ROUND_M, atM - first, last - atM);
   // The same where the island starts, or its nose begins beside the road's edge line.
   const island = pit.lane.filter((point) => point.inner !== null);
   const innerReach = Math.max(0, Math.min(reach, atM - island[0].atM, island[island.length - 1].atM - atM));
@@ -370,7 +377,7 @@ export function buildPitLaneGeometry(
     const m1 = marks[i + 1];
     const e0 = edgesAt(pit, m0, frame(m0).road)!;
     const e1 = edgesAt(pit, m1, frame(m1).road)!;
-    const byGarages = m0 >= garagesFrom - STEP_M && m1 <= garagesTo + STEP_M;
+    const byGarages = m0 >= (garages.apronFromM ?? garagesFrom - STEP_M) && m1 <= garagesTo + STEP_M;
     const joined = e0.joined && e1.joined;
 
     const [fast0, fast1] = [e0, e1].map(fastLineAt);
@@ -416,7 +423,8 @@ export function buildPitLaneGeometry(
       banks.quad([at(m0, road0, -BANK.sinkM), at(m1, road1, -BANK.sinkM), at(m1, e1.inner, -BANK.sinkM), at(m0, e0.inner, -BANK.sinkM)], WHITE, up);
       if (!walled) continue;
       const [near0, near1] = [road0, road1].map((edge) => edge + clearanceM);
-      ledge(m0, m1, [near0 + 0.05, near0 + APRON_M], [near1 + 0.05, near1 + APRON_M], ISLAND_HEIGHT_M, ISLAND);
+      const [foot0, foot1] = [Math.min(near0 + APRON_M, e0.inner), Math.min(near1 + APRON_M, e1.inner)];
+      ledge(m0, m1, [near0 + 0.05, foot0], [near1 + 0.05, foot1], ISLAND_HEIGHT_M, APRON);
       ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, wallColor);
       continue;
     }
@@ -439,6 +447,13 @@ export function buildPitLaneGeometry(
     ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, wallColor);
   }
 
+  // Where the island begins it comes up out of the ground, too.
+  if (pit.grassIsland) {
+    const foot = from - BANK.widthM;
+    const { inner } = edgesAt(pit, from, frame(from).road)!;
+    banks.quad([at(foot, frame(foot).road, -BANK.dropM), at(foot, inner, -BANK.dropM), at(from, inner, -BANK.sinkM), at(from, frame(from).road, -BANK.sinkM)], WHITE, up);
+  }
+
   if (pit.terrace) {
     buildTerrace(
       tools,
@@ -451,12 +466,12 @@ export function buildPitLaneGeometry(
   for (const line of pit.lines) {
     const paint = line.yellow ? YELLOW : WHITE;
     for (let i = 0; i + 1 < line.points.length; i++) {
-      const [m0, o0] = line.points[i];
+      const [m0, o0, lift = 0] = line.points[i];
       const [m1, o1] = line.points[i + 1];
       const half = LINE_WIDTH_M / 2;
       if (m0 === m1) {
         const corners = [at(m0 - half, o0), at(m0 + half, o0), at(m0 + half, o1), at(m0 - half, o1)];
-        for (const corner of corners) corner.y += PAINT_RAISE_M;
+        for (const corner of corners) corner.y += lift + PAINT_RAISE_M;
         surface.quad(corners, paint, up);
         continue;
       }
@@ -468,7 +483,7 @@ export function buildPitLaneGeometry(
         strip(
           m0 + (m1 - m0) * a, m0 + (m1 - m0) * b,
           [oa - half, oa + half], [ob - half, ob + half],
-          paint, PAINT_RAISE_M * 1.5,
+          paint, lift + PAINT_RAISE_M * 1.5,
         );
       }
     }
@@ -518,8 +533,8 @@ export function buildPitLaneGeometry(
     over: (middle: THREE.Vector3) => boolean = () => false,
     /** Whether a point is still on the lap: paving of another colour starts at the lap's edge, not over it. */
     onLap?: (point: THREE.Vector3) => boolean,
-    /** Over how much of its start it leaves the lap. */
-    openM = ENTRY_OPEN_M,
+    /** Over how much of its start it leaves the lap, or `slant`: beside it, from the side away from it. */
+    leaves: number | "slant" = ENTRY_OPEN_M,
   ) => {
     const middle = new THREE.CatmullRomCurve3(points.map(([m, o, lift]) => at(m, o, lift)));
     const half = widthM / 2;
@@ -531,8 +546,9 @@ export function buildPitLaneGeometry(
     };
     /** How far along each line beside the middle leaves the lap. */
     const starts = new Map<number, number>();
+    const openM = leaves === "slant" ? 0 : leaves;
     const startOf = (o: number) => {
-      if (!onLap) return 0;
+      if (!onLap || !openM) return 0;
       let start = starts.get(o);
       if (start === undefined) {
         start = 0;
@@ -545,11 +561,15 @@ export function buildPitLaneGeometry(
     const strips = onLap ? 8 : 1;
     const whole = Array.from({ length: steps + 1 }, (_, i) => {
       const alongM = (i / steps) * lengthM;
-      return (o: number, lift = 0) => {
+      let clearO = -half;
+      if (leaves === "slant" && onLap) while (clearO < half && onLap(place(alongM, clearO))) clearO += 0.02;
+      const parted = clearO <= -half;
+      const edge = (o: number, lift = 0, isPaint = false) => {
         const startM = startOf(o);
-        const point = place(alongM < openM ? startM + alongM * (1 - startM / openM) : alongM, o);
+        const point = place(alongM < openM ? startM + alongM * (1 - startM / openM) : alongM, parted || isPaint ? o : Math.max(o, clearO));
         return point.setY(point.y + lift);
       };
+      return Object.assign(edge, { parted });
     });
     const last = whole.findIndex((edge) => over(edge(0)));
     const edges = last < 0 ? whole : whole.slice(0, last + 1);
@@ -560,9 +580,10 @@ export function buildPitLaneGeometry(
         surface.quad([a(left), b(left), b(right), a(right)], color, up);
       }
       for (const edge of [-half, half - LINE_WIDTH_M]) {
+        if (edge < 0 && !(a.parted && b.parted)) continue;
         const inner = edge + LINE_WIDTH_M;
         surface.quad(
-          [a(edge, PAINT_RAISE_M), b(edge, PAINT_RAISE_M), b(inner, PAINT_RAISE_M), a(inner, PAINT_RAISE_M)],
+          [a(edge, PAINT_RAISE_M, true), b(edge, PAINT_RAISE_M, true), b(inner, PAINT_RAISE_M, true), a(inner, PAINT_RAISE_M, true)],
           edge < 0 ? leftPaint : WHITE, up,
         );
       }
@@ -596,12 +617,12 @@ export function buildPitLaneGeometry(
         const away = Math.hypot(point.x - p.x, point.z - p.z);
         if (away < nearest) [nearest, off] = [away, (point.x - p.x) * side.x + (point.z - p.z) * side.z - edge];
       }
-      return off < 0;
+      return off < 0 && nearest < ENTRY_OPEN_M;
     };
     const left = road(
       pit.entry, WHITE, paving, [-1, 1], (m) => !pit.entry?.open && m >= ENTRY_OPEN_M,
       (middle) => middle.clone().sub(start.p).dot(start.along) >= 0,
-      onLap, Math.max(ENTRY_OPEN_M, mouthTo - mouthFrom),
+      onLap, pit.entry.open ? "slant" : Math.max(ENTRY_OPEN_M, mouthTo - mouthFrom),
     );
     const across = left[left.length - 1].clone().sub(start.p).dot(start.side);
     if (!pit.entry.open) box(from, WALL_THICKNESS_M, start.road + WALL_CLEARANCE_M, across, -SKIRT_M, WALL_HEIGHT_M, WALL);

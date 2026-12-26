@@ -4,6 +4,7 @@
  "note": "Buildings, masts and walls off satellite imagery of 24 September 2025 and photographs; docs/lusail-sources.md lists them.",
  "landmarks": [
   {"kind": "pit-building","front": [[51.451383,25.486841],[51.449434,25.490045]],"depthM": 25.1,"note": "402 m of garages and terraces","teams": [[93.3,113.5],[120.3,140.5],[140.5,160.7],[167.5,187.7],[187.7,210.8],[224.3,244.5],[244.5,264.7],[271.5,291.7],[291.7,312.0],[312.0,332.2]]},
+  {"kind": "podium", "style": "portal", "front": [[51.4511386, 25.4871421], [51.4510543, 25.4872807]], "depthM": 5, "note": "The podium, over garages 2 to 4"},
   {"kind": "long-stand","front": [[51.44891,25.48992],[51.450903,25.486644]],"depthM": 18.5,"note": "Main grandstand and its six ramps","ramps": [-375,-311,253.5,190,-105,-41]},
   {"kind": "team-houses","front": [[51.451547,25.487378],[51.451283,25.487933]],"depthM": 21,"note": "Teams' houses","count": 4},
   {"kind": "team-houses","front": [[51.451213,25.488047],[51.450838,25.488542]],"depthM": 21,"note": "Teams' houses","count": 4},

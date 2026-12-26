@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { PitLane } from "../../src/lib/track/pit-lane";
 import { surveyBarriers } from "./barriers";
 import type { BarrierWay } from "./overpass";
 import { scenePlaneFor } from "./plane";
@@ -56,5 +57,15 @@ describe("surveyBarriers", () => {
       const towardRoad = Math.sign(300 - Math.hypot(ax, az));
       expect(Math.sign((-(bz - az) * ax + (bx - ax) * az) * towardRoad)).toBe(1);
     }
+  });
+
+  test("a wall past open grass stands on the bank of the pit lane there, not on the ground under it", () => {
+    const pit = { grassIsland: true, lane: [{ atM: -200, inner: 20, outer: 25 }, { atM: 200, inner: 20, outer: 25 }] } as unknown as PitLane;
+    const lines = surveyBarriers([way("guardrail", ring(280)), way("concrete", ring(320))], null, LAP, scenePlaneFor(LAP), { buried: () => false }, () => 0, pit)!;
+    const heights = lines.flatMap(({ points }) => points.map(([x, y, z]) => ({ atM: Math.abs(Math.atan2(z, x)) * 300, y, off: Math.hypot(x, z) - 300 })));
+    const beside = heights.filter(({ atM, off, y }) => atM < 190 && y > 1 && Math.abs(off) > 19);
+    expect(beside.length).toBeGreaterThan(50);
+    expect(new Set(beside.map(({ off }) => Math.sign(off))).size).toBe(1);
+    expect(heights.filter(({ atM }) => atM > 210).every(({ y }) => y === 0)).toBe(true);
   });
 });

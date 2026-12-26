@@ -57,8 +57,11 @@ function paintForTheme(group: THREE.Group, theme: "light" | "dark", sea?: string
 
 async function loadGround(circuitId: string, map: GroundMap): Promise<GroundTextures> {
   const loader = new THREE.TextureLoader();
-  const [lower, upper, art] = await Promise.all(groundUrls(circuitId, map).map((url) => loader.loadAsync(url)));
-  return { layers: [lower, upper], art };
+  const urls = groundUrls(circuitId, map);
+  const load = (url?: string) => (url ? loader.loadAsync(url) : undefined);
+  const all = (group: string[]) => Promise.all(group.map((url) => loader.loadAsync(url)));
+  const [art, detail, layers, near] = await Promise.all([load(urls.art), load(urls.detail), all(urls.layers), all(urls.near)]);
+  return { layers, art, detail, near };
 }
 
 /** What the paint lies on: the ground, and a road that dives under it. */
@@ -210,7 +213,7 @@ function disposeGroup(group: THREE.Group) {
 
 function disposeGround(ground: GroundTextures | null) {
   // The fields are the country's own picture, and go with it.
-  for (const texture of ground ? [...ground.layers, ground.art] : []) texture?.dispose();
+  for (const texture of ground ? [...ground.layers, ...ground.near, ground.art, ground.detail] : []) texture?.dispose();
 }
 
 export default function CityLayer({
@@ -264,7 +267,7 @@ export default function CityLayer({
           return;
         }
         if (ground && around?.hasFields) ground.fields = beyond?.paint;
-        for (const texture of [...(ground?.layers ?? []), ...(ground?.art ? [ground.art] : []), ...(beyond ? [beyond.paint, beyond.nearPaint, beyond.nearRoads] : [])]) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+        for (const texture of [...(ground?.layers ?? []), ground?.art, ground?.detail, beyond?.paint, beyond?.nearPaint, beyond?.nearRoads]) if (texture) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
         onGroundLoaded?.(ground);
       }
       // Every device loads every belt: each belt owns its own blocks of ground, so

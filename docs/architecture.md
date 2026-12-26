@@ -107,7 +107,9 @@ barrier starts again there with a nose. The road is drawn over the ground, so th
 on the road's level up to its walls (`buildRunOffFloor`), in the bank's mesh; what it is made of is
 the ground survey's paint. White blocks on it are quads of their own, the paint's texels are too coarse for them,
 and so is the yellow hump behind a kerb.
-Hoardings over the road are in `src/data/hoardings.ts`, built as the start's gantry is (`frame-hoarding.ts`).
+Hoardings over the road are in `src/data/hoardings.ts`, built as the start's gantry is (`frame-hoarding.ts`); `road` puts one over a
+road of its own, as at Silverstone's pit entry. On painted ground the lap is drawn at its real width in every view, as the
+ground is painted up to that edge.
 
 What stands beside the lap is surveyed per circuit. The bake asks OSM for walls, guardrails,
 tyres and fences near the lap (`fetchBarrierWays`), keeps the ones that face the road, adds
@@ -126,7 +128,8 @@ tyre walls are not mapped at all: they were read off satellite imagery unrolled 
 their depth in rows, and drawn into `barriers.add`. Silverstone's rails and tyre walls are painted red
 and white; the same picture says where, and `color` in `barriers.add` carries it. A painted line
 takes the place of the bare one mapped under it, fence and all: two walls on one line flicker. With `second`
-too, a tyre wall is painted in blocks of the two, as Lusail's are.
+too, a tyre wall is painted in blocks of the two, as Lusail's are. Where `barriers.add` draws every line of a
+circuit, `barriers.isWhole` keeps the mapped ones out: Silverstone's.
 
 ## Terrain
 
@@ -277,6 +280,18 @@ on bare ground, as Lusail's strips and mosaics do, 0.6 m is a blur from the road
 `paint` is the outline of all the art, a distance field cuts it, and the colours run past that edge. What is
 woven finer, as the band along Lusail's straight, is quads in the pit lane's mesh (`band` in `pit-lanes.ts`).
 
+A map of the whole scene has 1.8 m to a texel, and a place seen from beside it shows that: a thin wedge of
+concrete melts and a long edge waves. Where the survey has an `outline`, one ring round a property traced whole, OSM
+draws nothing inside it, no tree is guessed there past the survey's own `trees`, and the ground within 150 m of the lap is stored again as tiles of 32 m at 0.5 m a texel,
+only where they hold an edge (`ground-near-lower.webp`, `ground-near-upper.webp`). The shader finds a tile through a
+small index and reads it when a pixel covers less than 0.6 m, so from above the coarse maps are read alone. Silverstone
+has it: 1.2 MB of pictures.
+
+A mark has no width even there. The survey's `detail` names places, equal rectangles, with their coloured rings;
+`ground-detail.webp` stacks them at 0.14 m a pixel, clear but for the marks, and lies over whatever the ground is.
+Silverstone's two ends of the pit lane and its helipads are marked so. It costs a texture as large as its places, so it
+is for a few of them.
+
 The manifest's `ground` says which rectangle of the scene they cover and holds the
 colours, and `city-layer` lays them over the terrain in its own material, which costs no draw
 call. The same list swaps the kit's trees for palms and leaves out the park lids, which the
@@ -385,7 +400,8 @@ Buildings a circuit is recognised by are entries in `landmarks`
 Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower,
 flats behind balconies, a sea wall, a flat deck, a lane over the lap — set on a front line that faces the track or
 on an outline. They ship as one mesh with a colour at every vertex:
-one draw call, about 40k triangles in Bahrain. Land newer than the height model is laid by
+one draw call, about 40k triangles in Bahrain. A podium is one more kind, a style to a circuit
+(`scripts/env/podiums.ts`, `docs/podium-sources.md`). Land newer than the height model is laid by
 `terrain.made`, an outline with spot heights; where its edge has to be straight a deck covers it,
 since the raster is 3.9 m to a cell. Positions are from satellite imagery, shapes
 from photographs, and heights are estimates.

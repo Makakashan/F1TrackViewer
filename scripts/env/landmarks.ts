@@ -11,6 +11,8 @@ import { hospitality, latticeTree, lightMast, longStand, paddockGate, pitBuildin
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import { toLinear } from "./props";
+import { podium, type PodiumStyle } from "./podiums";
+import { mediaCentre } from "./sakhir";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 
 type LonLat = [number, number];
@@ -19,6 +21,8 @@ interface Straight {
   /** The face towards the track, walked with the building on the right. */
   front: [LonLat, LonLat];
   depthM: number;
+  /** How far its back reaches past each end of the front, by the metre of depth: it closes the wedge between two that meet at an angle. */
+  flare?: [number, number];
 }
 
 export type Landmark = { note?: string } & (
@@ -47,6 +51,9 @@ export type Landmark = { note?: string } & (
   /** Low walls and terraces, as high over the ground as they are. */
   | { kind: "plinths"; outlines: LonLat[][]; heightM: number; color?: string }
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
+  | (Straight & { kind: "media-centre" })
+  /** Walked with the crowd on the left. */
+  | (Straight & { kind: "podium"; style: PodiumStyle })
   | (Straight & { kind: "block"; heightM: number; color?: string; top?: string })
   | ({ kind: "storeys" } & Storeys)
   /** Caissons facing the sea, walked with the sea on the left. Heights over the sea. */
@@ -865,8 +872,12 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     const [from, to] = landmark.front.map(scene);
     const length = Math.hypot(to.x - from.x, to.z - from.z);
     const [ux, uz] = [(to.x - from.x) / length, (to.z - from.z) / length];
-    const at = (u: number, v: number) => ({ x: from.x + ux * u - uz * v, z: from.z + uz * u + ux * v });
-    const { depthM } = landmark;
+    const { depthM, flare: [flare0, flare1] = [0, 0] } = landmark;
+    const at = (atM: number, v: number) => {
+      const share = atM / length;
+      const u = atM + v * (flare1 * share - flare0 * (1 - share));
+      return { x: from.x + ux * u - uz * v, z: from.z + uz * u + ux * v };
+    };
     // Stands on the lowest ground under it, and a little in it.
     const levels = [0, 0.5, 1].map((s) => Math.min(...[0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z))));
     const base = Math.min(...levels) - 0.1;
@@ -874,7 +885,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     const isLong = ["wing", "canopy-stand", "pit-building", "long-stand"].includes(landmark.kind);
     const [start, climb] = isLong ? [levels[0] - 0.1, levels[2] - levels[0]] : [base, 0];
     /** The garages' floor is level with the pit lane, which is laid as high as the road. */
-    const floor = landmark.kind === "wing" || landmark.kind === "pit-building" ? TRACK_SURFACE_RAISE + 0.1 : 0;
+    const floor = ["wing", "pit-building", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
     const frame: Frame = {
       at: (u, v, y) => {
         const { x, z } = at(u, v);
@@ -898,6 +909,8 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       const [near, far] = [levels[0] - base, levels[2] - base];
       roadBridge(b, frame, length, depthM, landmark.spanM, [near, far], landmark.hoarding);
     } else if (landmark.kind === "sails") sails(b, frame, 0, length, depthM, landmark.heightM, landmark.masts);
+    else if (landmark.kind === "media-centre") mediaCentre(b, frame, length, depthM);
+    else if (landmark.kind === "podium") podium(b, frame, length, landmark.style);
     else if (landmark.kind === "lodge") lodge(b, frame, length, depthM);
     else if (landmark.kind === "tent-hall") tentHall(b, frame, length, depthM, landmark.heightM, landmark.bays, landmark.masts, landmark.blockM);
     else b.box(frame, [0, length], [0, depthM], [0, landmark.heightM], landmark.color ?? STONE, landmark.top);

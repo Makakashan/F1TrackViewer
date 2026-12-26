@@ -1,6 +1,7 @@
 /** The barriers that really stand beside a lap: mapped lines and hand-drawn ones, set on the ground. */
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
+import { BANK, type PitLane } from "../../src/lib/track/pit-lane";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
 import type { BarrierWay } from "./overpass";
 import type { CityOverrides } from "./overrides";
@@ -102,6 +103,19 @@ function without(points: Point[], others: Point[][]): Point[][] {
     .map((piece) => piece.filter(({ isCorner }, k) => isCorner || k === 0 || k === piece.length - 1).map(({ point }) => point));
 }
 
+/** How far under the road lies the ground a lane past open grass is banked up on; it is drawn over the town's. */
+function belowLane(pit: PitLane | undefined, atM: number, lapM: number, offsetM: number): number {
+  if (!pit?.grassIsland) return Infinity;
+  const m = atM > lapM / 2 ? atM - lapM : atM;
+  const next = pit.lane.findIndex((row) => row.atM >= m);
+  if (next < 1) return Infinity;
+  const [from, to] = [pit.lane[next - 1], pit.lane[next]];
+  if (from.outer === null || to.outer === null) return Infinity;
+  const outer = from.outer + ((to.outer - from.outer) * (m - from.atM)) / (to.atM - from.atM);
+  const share = Math.max(0, offsetM - outer) / BANK.widthM;
+  return share > 1 ? Infinity : BANK.sinkM + share * (BANK.dropM - BANK.sinkM);
+}
+
 /** Undefined where the map is too thin to say, so the caller keeps its generic wall. */
 export function surveyBarriers(
   ways: BarrierWay[],
@@ -110,10 +124,11 @@ export function surveyBarriers(
   plane: ScenePlane,
   tunnels: Pick<TunnelMask, "buried">,
   groundAt: (x: number, z: number) => number,
+  pit?: PitLane,
 ): SurveyedBarrier[] | undefined {
   const toScene = ([lon, lat]: [number, number]): Point => [plane.x(lon), plane.z(lat)];
   const kinds = overrides?.barriers?.kinds ?? {};
-  const mapped = ways.flatMap(({ kind, points }) =>
+  const mapped = (overrides?.barriers?.isWhole ? [] : ways).flatMap(({ kind, points }) =>
     wallsOf(points.map(toScene)).map((wall) => ({ kind: kinds[kind] ?? kind, points: wall })),
   );
   const fences = mapped.filter(({ kind }) => kind === "fence").map(({ points }) => points);
@@ -175,9 +190,10 @@ export function surveyBarriers(
       }
       const [near, far] = LEVEL_WITH_ROAD_M;
       const lift = TRACK_SURFACE_RAISE * Math.min(1, Math.max(0, (far - distance) / (far - near)));
-      run.push([point[0], y + lift, point[1]].map((v) => Number(v.toFixed(2))) as [number, number, number]);
       const [a, b] = [lap[index], lap[(index + 1) % lap.length]];
       const right = (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0]) > 0;
+      const bank = right ? groundAt(a[0], a[1]) + TRACK_SURFACE_RAISE - belowLane(pit, alongM[index], alongM[alongM.length - 1], distance) : -Infinity;
+      run.push([point[0], Math.max(y + lift, bank), point[1]].map((v) => Number(v.toFixed(2))) as [number, number, number]);
       covered.add(Math.floor(alongM[index] / COVERAGE_BIN_M) * 2 + Number(right));
     }
     close();
