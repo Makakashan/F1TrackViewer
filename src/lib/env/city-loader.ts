@@ -1,12 +1,12 @@
 /** Browser-side loader for the baked city. */
 
+import type { TrackCamber } from "@/lib/track/track-camber";
 import type { VergeRoom } from "@/lib/track/track-reach-limit";
 import type { SurveyedBarrier } from "@/lib/track/surveyed-barriers";
 
 export type CityBelt = "far" | "city" | "core";
 
-/** Far first, so the scene is never empty while the detail arrives. */
-export const CITY_BELT_ORDER: CityBelt[] = ["far", "city", "core"];
+export const CITY_BELTS: CityBelt[] = ["far", "city", "core"];
 
 export interface CityBeltInfo {
   file: string;
@@ -65,6 +65,8 @@ export interface Daylight {
   sea: string;
   /** The sea over a shallow bed. */
   shoal: string;
+  /** Lakes and ponds, where they are darker than elsewhere. */
+  lake?: string;
   /** How much fuller the sky's fill is than elsewhere. */
   fill: number;
   exposure: number;
@@ -128,6 +130,8 @@ export interface CityManifest {
     buried?: [number, number][];
     /** How far the verge may reach before a house or a drop, where there is a verge. */
     verge?: VergeRoom;
+    /** How the road lies across itself, where it was measured; level without it. */
+    camber?: TrackCamber;
   };
   /** Where the ground is painted; without one it is plain. */
   ground?: GroundMap;

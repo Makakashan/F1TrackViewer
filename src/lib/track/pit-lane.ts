@@ -58,7 +58,7 @@ export interface PitLane {
   islandPaint?: string;
   grassIsland?: true;
   /** Paint that is not an edge of the lane. */
-  lines: { points: LanePoint[]; dashM?: number; yellow?: true }[];
+  lines: { points: LanePoint[]; dashM?: number; color?: string }[];
   /** A woven strip painted along the straight. */
   band?: WovenBand;
   /** The chequered line races end on, from one edge to the other, where it is not the start line. */
@@ -464,7 +464,7 @@ export function buildPitLaneGeometry(
   }
 
   for (const line of pit.lines) {
-    const paint = line.yellow ? YELLOW : WHITE;
+    const paint = line.color ? new THREE.Color(line.color) : WHITE;
     for (let i = 0; i + 1 < line.points.length; i++) {
       const [m0, o0, lift = 0] = line.points[i];
       const [m1, o1] = line.points[i + 1];

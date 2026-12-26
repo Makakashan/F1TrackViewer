@@ -10,6 +10,7 @@ import { addFlatQuad, createMesh, type Mesh } from "./mesh";
 import type { HeightField } from "./heightfield";
 import type { StreetWay, SurfaceWay } from "./overpass";
 import type { ScenePlane } from "./plane";
+import type { Underpass } from "./underpass";
 
 /** The survey's hill has to climb this much, this soon, or the way passes under a house or a deck instead. */
 const HILL_M = 2;
@@ -29,6 +30,8 @@ const RECESS_M = 0.5;
 const DIG_M = 1;
 /** The town's own concrete, over a portal's cooler grey. */
 const CONCRETE = [0.82, 0.76, 0.66];
+/** A mapped tunnel that ends this near an underpass's mouth is that underpass. */
+const UNDERPASS_M = 15;
 type Spot = [number, number, number];
 const FOR_FEET = new Set(["footway", "path", "steps", "cycleway", "pedestrian", "track"]);
 
@@ -41,6 +44,8 @@ export function buildStreetMouths(
   plane: ScenePlane,
   benches: Benches,
   corridor: Corridor,
+  /** Those have ramps and mouths of their own. */
+  underpasses: Underpass[] = [],
 ): { frame: Mesh; dark: Mesh } {
   const [frame, dark] = [createMesh(), createMesh()];
 
@@ -66,6 +71,7 @@ export function buildStreetMouths(
     for (const end of [way.points[0], way.points[way.points.length - 1]]) {
       const tunnel = under.get(end.join());
       if (!tunnel || done.has(end.join())) continue;
+      if (underpasses.some(({ line: [, ...mouths] }) => mouths.slice(0, 2).some((mouth) => crow(end, mouth) < UNDERPASS_M))) continue;
       const { next, lengthM } = tunnel;
       const [x, z] = [plane.x(end[0]), plane.z(end[1])];
       const [dx, dz] = [plane.x(next[0]) - x, plane.z(next[1]) - z];

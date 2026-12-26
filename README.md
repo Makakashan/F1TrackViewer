@@ -25,7 +25,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
     <table>
       <tr>
         <td colspan="2">
-          <img width="1600" height="1000" alt="Monaco on its own hills, around Port Hercule" src="./docs/screenshots/monaco.webp" />
+          <img width="1600" height="1000" alt="Monaco in colour, around Port Hercule" src="./docs/screenshots/monaco.webp" />
         </td>
       </tr>
       <tr>
@@ -36,11 +36,28 @@ Pick a circuit on the globe and look around it on its real ground — all in the
           <img width="1600" height="1000" alt="Race mode with the timing tower" src="./docs/screenshots/race.webp" />
         </td>
       </tr>
+      <tr>
+        <td width="50%">
+          <img width="1200" height="750" alt="Zandvoort in its dunes by the North Sea" src="./public/whats-new/circuits-zandvoort-after.webp" />
+        </td>
+        <td width="50%">
+          <img width="1200" height="750" alt="Silverstone and its Wing" src="./public/whats-new/circuits-silverstone-after.webp" />
+        </td>
+      </tr>
+      <tr>
+        <td width="50%">
+          <img width="1200" height="750" alt="Sakhir, its tower and its painted run-off" src="./public/whats-new/circuits-bahrain-after.webp" />
+        </td>
+        <td width="50%">
+          <img width="1200" height="750" alt="Lusail's pits and grandstand" src="./public/whats-new/circuits-lusail-after.webp" />
+        </td>
+      </tr>
     </table>
 </div>
 <div align="center">
     <sub>
-      Monaco is baked from the IGN survey: every building at its measured height, every quay from the map.
+      Built from height surveys, pictures from above and the FIA's own plans. Where the details
+      come from is in the <code>*-sources.md</code> files in <a href="./docs">docs</a>.
     </sub>
 </div>
 
@@ -55,7 +72,9 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 
 - **31 circuits** on a relief globe, with a searchable grid of outlines and a preview card — no runtime map APIs
 - **Real elevation**, sector splits from session telemetry, and real per-point width where it is measured
-- **A baked city** around Monaco: terrain, buildings at their surveyed heights, water, quays and parks
+- **Five circuits rebuilt as they really are** — Monaco, Bahrain, Silverstone, Lusail and Zandvoort: the road's own
+  edges, kerbs and run-offs, barriers, buildings, and the country round them out to the horizon
+- **Pit lanes** with garages and pit wall stands in team colours, a painted grid, a start gantry and a podium
 - **Race mode** (beta): kerbs, painted grid, start lights and twenty cars on a deterministic simulation
 - **A timing tower** with the running order, gaps, laps and fastest lap; 1x to 16x, or straight to the flag
 - **Everything is a URL** — the same link shows the same circuit, the same camera and the same race
@@ -63,7 +82,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 
 ## Status
 
-Monaco is the reference circuit: the whole city is baked around it. The other circuits have real
+Monaco, Bahrain, Silverstone, Lusail and Zandvoort are rebuilt in full. The other circuits have real
 elevation and a simpler environment, and are being brought up to the same level one by one. Race
 mode works but is still in beta.
 
@@ -169,12 +188,15 @@ the audits before it lands. Issues and pull requests should be written by a pers
 | [OpenF1](https://openf1.org/) | Heights along the lap where only a 30 m elevation raster exists, off the cars' positions | [CC BY-NC-SA 4.0](https://openf1.org/) |
 | [FastF1](https://github.com/theOehrly/Fast-F1) | Sector splits from session telemetry | MIT |
 | [IGN Géoplateforme](https://geoservices.ign.fr/) | Terrain and building heights for the baked cities | Licence Ouverte 2.0 |
+| [AHN](https://www.ahn.nl/) | Ground, banking and building heights in the Netherlands | CC0 |
+| [Luchtfoto, Beeldmateriaal Nederland](https://www.pdok.nl/introductie/-/article/pdok-luchtfoto-rgb-open-) | Zandvoort's lap, ground and roof colours, traced off it | CC-BY 4.0 |
+| [BGT](https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-) | Zandvoort's roads and paths | CC0 |
 | [Open-Meteo](https://open-meteo.com/en/docs#elevation-api) | Elevation data | CC-BY 4.0 |
 | [OpenTopoData](https://opentopodata.org/) | Elevation fallback | CC-BY 4.0 |
 | [TUMFTM/racetrack-database](https://github.com/TUMFTM/racetrack-database) | Real per-point track width | LGPL-3.0 |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Buildings, coast, roads and landuse | ODbL |
 | [ESA WorldCover 2021](https://esa-worldcover.org/) | Woods, towns and coast round a painted circuit. © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium | CC-BY 4.0 |
-| [Copernicus Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/) | Fields, roofs and bare ground round a painted circuit. Contains modified Copernicus Sentinel data (2023, 2025) | [Free, full and open](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice) |
+| [Copernicus Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/) | Fields, roofs and bare ground round a painted circuit. Contains modified Copernicus Sentinel data (2023, 2025, 2026) | [Free, full and open](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice) |
 | [NASA Visible Earth](https://visibleearth.nasa.gov/collection/1484/blue) | Globe colour (Blue Marble), elevation and land mask (GEBCO) | Public domain |
 | [Jolpica](https://github.com/jolpica/jolpica-f1) | Driver and team data | AGPL-3.0 |
 

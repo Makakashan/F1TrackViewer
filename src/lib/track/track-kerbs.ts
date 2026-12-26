@@ -222,12 +222,16 @@ export function buildKerbGeometry(
   const isRed = (atM: number, side: 1 | -1) =>
     !!paint?.red?.[side > 0 ? "plus" : "minus"].some(([from, to]) => atM >= from && atM <= to);
 
+  const bandAt = (atM: number, side: 1 | -1) =>
+    paint?.bands?.[side > 0 ? "plus" : "minus"].find(([from, to]) => atM >= from && atM < to)?.[2];
+
   for (const [side, stripes] of bySide) {
     for (const { stripe, d0, d1, width, taper0, taper1 } of stripes.values()) {
-
       const middle = (d0 + d1) / 2;
+      const band = bandAt(middle, side);
       const inWedge = !!paint && (override?.(wrap01(middle / totalLength), side)?.weight ?? 1) < 1;
-      if (inWedge || Math.floor(stripe / quadsPerBlock) % 2 === 0) color.copy(first);
+      if (band) color.set(band);
+      else if (inWedge || Math.floor(stripe / quadsPerBlock) % 2 === 0) color.copy(first);
       else color.copy(isRed(middle, side) ? KERB_RED : second);
 
       // Bolted to the outside of the road, not carved out of it.

@@ -63,4 +63,9 @@ export const HOARDINGS: Record<string, Hoarding[]> = {
     { atM: 3847, fromM: -7, toM: 24, color: "#5d6165", banner: { on: "arm", text: "QATAR AIRWAYS", cloth: "#6b1436", ink: "#f4f4f2", letterM: 1.3 } },
     { atM: 4452, fromM: -21.5, toM: 8, color: "#5d6165", banner: { on: "arm", text: "LUSAIL", cloth: "#f4f4f2", ink: "#6b1436", letterM: 1.3 } },
   ],
+  // Lattice bridges with boards on both sides, on the aerial picture of August 2024. The words are ours.
+  "nl-1948": [
+    { atM: 1929, fromM: -12, toM: 18.5, color: "#dfe2e4", banner: { on: "frame", text: "DUTCH GRAND PRIX", cloth: "#e5622a", ink: "#f4f4f2", letterM: 1.4 } },
+    { atM: 2832, fromM: -15, toM: 15.5, color: "#dfe2e4", banner: { on: "frame", text: "DUTCH GRAND PRIX", cloth: "#16264a", ink: "#f4f4f2", letterM: 1.4 } },
+  ],
 };

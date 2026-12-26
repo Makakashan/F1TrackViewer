@@ -59,7 +59,7 @@ export default function F1TrackApp({
     selectedId,
     setError,
   );
-  const [autoRotate, setAutoRotateState] = useState(true);
+  const [autoRotate, setAutoRotateState] = useState(false);
   const setAutoRotate = useCallback((v: boolean) => {
     setAutoRotateState(v);
     writePref(AUTO_ROTATE_STORAGE_KEY, v);
@@ -85,7 +85,7 @@ export default function F1TrackApp({
       } catch {
         setFooterDismissed(false);
       }
-      setAutoRotateState(readPref(AUTO_ROTATE_STORAGE_KEY, true));
+      setAutoRotateState(readPref(AUTO_ROTATE_STORAGE_KEY, false));
     }, 0);
     return () => window.clearTimeout(timer);
   }, []);

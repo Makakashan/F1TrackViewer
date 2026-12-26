@@ -6,7 +6,7 @@ type Point = [number, number, number];
 type Facing = [number, number, number];
 type Span = [number, number];
 
-export type PodiumStyle = "blade" | "terrace" | "portal" | "royal-box";
+export type PodiumStyle = "blade" | "terrace" | "portal" | "royal-box" | "green-box";
 
 const UP: Facing = [0, 1, 0];
 const DOWN: Facing = [0, -1, 0];
@@ -356,9 +356,73 @@ function royalBox(b: Builder, f: Frame, length: number) {
   b.flat(section(wing.stations), f.along, white);
 }
 
-export function podium(b: Builder, f: Frame, length: number, style: PodiumStyle) {
+const GREEN_BOX = {
+  floorM: 4.2,
+  topM: 9.2,
+  /** Closed to `u` metres from each end, and open between. The first is by race control. */
+  opening: [3.8, 11.4] as Span,
+  openM: [4.3, 8.3] as Span,
+  legs: 3.4,
+  stripes: 4,
+  green: "#12673a",
+  dark: "#0c4a2b",
+  orange: "#e8502a",
+  star: "#e4352b",
+};
+
+function redStar(b: Builder, f: Frame, u: number, y: number, radiusM: number) {
+  const corner = (k: number) => {
+    const [turn, reach] = [(k * Math.PI) / 5, k % 2 ? radiusM * 0.4 : radiusM];
+    return f.at(u + Math.sin(turn) * reach, -0.08, y + Math.cos(turn) * reach);
+  };
+  for (let k = 0; k < 10; k += 2) b.quad(f.at(u, -0.08, y), corner(k + 9), corner(k), corner(k + 1), minus(f.back), GREEN_BOX.star);
+}
+
+/** Zandvoort: a stage in the brewer's green on two legs before the garages, bound in orange stripes. */
+function greenBox(b: Builder, f: Frame, length: number, depth: number) {
+  const p = f.at;
+  const { floorM, topM, opening, openM, legs, stripes, green, dark, orange, star } = GREEN_BOX;
+  const [u0, u1] = opening;
+  const middle = (u0 + u1) / 2;
+
+  b.box(f, [0, legs], [0.6, depth], [FOOT_M, floorM - 0.6], green);
+  b.box(f, [length - legs, length], [0.6, depth], [FOOT_M, floorM - 0.6], green);
+  b.box(f, [legs, length - legs], [1.6, depth], [FOOT_M, floorM - 0.6], BLACK);
+  board(b, f, [middle - 2.6, middle + 2.6], 1.35, [0.7, 3.1], "#212329");
+  board(b, f, [middle - 0.9, middle + 1.1], 1.25, [2.1, 2.7], star);
+  board(b, f, [middle - 1.4, middle + 1.4], 1.25, [1.1, 1.4], WHITE);
+
+  b.box(f, [0, length], [0, depth], [floorM - 0.6, floorM], green, FLOOR);
+  b.quad(p(0, 0, floorM - 0.6), p(length, 0, floorM - 0.6), p(length, depth, floorM - 0.6), p(0, depth, floorM - 0.6), DOWN, BLACK);
+  b.box(f, [0, u0], [0, depth], [floorM, topM], green);
+  b.box(f, [u1, length], [0, depth], [floorM, topM], green);
+  b.box(f, [u0, u1], [0, depth], [openM[1], topM], green);
+  b.quad(p(u0, 0.1, openM[1]), p(u1, 0.1, openM[1]), p(u1, depth, openM[1]), p(u0, depth, openM[1]), DOWN, BLACK);
+  screens(b, f, [u0, u1], depth - 0.4, [floorM, openM[1]], { wall: dark, band: star });
+  // Stripes round the front, turning the corner on the garages' side.
+  const [stripeM, pitchM] = [0.13, 0.24];
+  for (let i = 0; i < stripes; i++) {
+    const inM = i * pitchM;
+    const [low, high] = [floorM - 0.55 + inM, topM - inM];
+    for (const y of [low, high - stripeM]) {
+      face(b, f, [0, length - inM], -0.06, [y, y + stripeM], orange);
+      b.quad(p(length + 0.06, 0, y), p(length + 0.06, depth, y), p(length + 0.06, depth, y + stripeM), p(length + 0.06, 0, y + stripeM), f.along, orange);
+    }
+    face(b, f, [length - inM - stripeM, length - inM], -0.06, [low, high], orange);
+  }
+  for (const [at, wideM] of [[u0 / 2, 2.4], [(u1 + length - stripes * pitchM) / 2, 2.6]]) {
+    face(b, f, [at - wideM / 2, at + wideM / 2], -0.08, [6.3, 6.85], WHITE);
+    redStar(b, f, at, 7.55, 0.5);
+    face(b, f, [at - 0.55, at + 0.55], -0.08, [5.5, 5.95], WHITE);
+  }
+  boxes(b, f, middle, 1.5, floorM, BLACK);
+  rail(b, f, [u0, u1], 0.25, floorM);
+}
+
+export function podium(b: Builder, f: Frame, length: number, depth: number, style: PodiumStyle) {
   if (style === "blade") blade(b, f, length);
   else if (style === "terrace") terrace(b, f, length);
   else if (style === "portal") portal(b, f, length);
-  else royalBox(b, f, length);
+  else if (style === "royal-box") royalBox(b, f, length);
+  else greenBox(b, f, length, depth);
 }

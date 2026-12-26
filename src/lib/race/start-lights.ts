@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { gantryParts } from "@/lib/track/gantry-parts";
+import { FOOT_M, gantryParts } from "@/lib/track/gantry-parts";
 import { gantryFrame, placeAt, type BuiltGantry, type GantryFrame, type LightArm } from "@/lib/track/start-finish";
 import type { HalfWidth } from "@/lib/track/track-geometry";
 
@@ -103,7 +103,7 @@ function buildLightsOnArm(frame: GantryFrame, { acrossM, mastM }: LightArm): Sta
 
   const { halfWidthM, bottomM, topM } = ARM_BOARD;
   const end = acrossM + halfWidthM + ARM_SIDE_BOARD.widthM;
-  tube([mastM, 0, 0], [mastM, topM + 0.2, 0], 0.16);
+  tube([mastM, FOOT_M, 0], [mastM, topM + 0.2, 0], 0.16);
   prism([mastM, ARM.overM, 0], [end, ARM.overM, 0], [0, 0, PANEL_DEPTH_M / 2], ARM.heightM);
   board(acrossM - halfWidthM, acrossM + halfWidthM, bottomM, topM);
   board(acrossM + halfWidthM, end, ARM_SIDE_BOARD.bottomM, topM);

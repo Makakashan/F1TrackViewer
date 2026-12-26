@@ -58,7 +58,7 @@ its values over a stretch and fades back to the automatic ones over 15 m
 (`lib/track/track-overrides`). They ship in every build. With
 `"kerbs": "surveyed"` the points name every kerb there is, and corners get none of their own.
 `kerbPaint` gives them other colours than red and white: Silverstone's are white and near black, end in
-long white wedges and are red only at some apexes.
+long white wedges and are red only at some apexes. Its `bands` colour given stretches of a kerb, as Zandvoort's flags are.
 
 They are made with the track editor, a local tool: `/admin` → Track editor under
 `bun run dev`, which opens race view with `edit=1`. Save writes the JSON and its
@@ -79,6 +79,11 @@ from `public/circuits`, so a fix reaches all of them; after one the city is bake
 `elevations:generate <id>` run if the number of points changed. The hand corrections and the pit
 lane are measured along and off this line, so they move with it. Hand corrections also reach
 the map view where it draws a real road, on painted ground.
+
+A banked corner is `scripts/lap-camber/<circuitId>.json`: the road's height across itself, a row every few metres of the
+lap, read off a height model fine enough to see it. `lib/track/track-camber` answers it at a place of the lap. The bake
+burns the banked road into its ground with it, writes it to the manifest, and everything the viewer lays on the road
+(ribbon, kerbs, barriers, lines, cars) goes by the same rows. A circuit without the file is level across.
 
 A pit lane is an entry in `src/data/pit-lanes.ts`: its edges, lines and garages in metres along
 the lap and off the centreline, and the roads in and out of it where they run apart from the lap.
@@ -107,7 +112,7 @@ barrier starts again there with a nose. The road is drawn over the ground, so th
 on the road's level up to its walls (`buildRunOffFloor`), in the bank's mesh; what it is made of is
 the ground survey's paint. White blocks on it are quads of their own, the paint's texels are too coarse for them,
 and so is the yellow hump behind a kerb.
-Hoardings over the road are in `src/data/hoardings.ts`, built as the start's gantry is (`frame-hoarding.ts`); `road` puts one over a
+Hoardings over the road are in `src/data/hoardings.ts`, built as the start's gantry is (`frame-hoarding.ts`, or a closed portal with a tail on its banner, `portal-hoarding.ts`); `road` puts one over a
 road of its own, as at Silverstone's pit entry. On painted ground the lap is drawn at its real width in every view, as the
 ground is painted up to that edge.
 
@@ -202,6 +207,12 @@ The ground and its mesh read the shoreline from one function (`buildLandAt`), an
 node the line calls land but the raster sea, which borrows its neighbours' height, is
 held under the same ceiling (`Ground.ceilingAt`). A scrap of land the sea rings, smaller
 than a filled hole, is drawn as sea: it is the line and the raster disagreeing off a quay.
+
+Heights come from the best provider that covers the place (`scripts/env/raster.ts`): AHN over the Netherlands
+(`ahn.ts`), IGN over France, a 30 m raster elsewhere. AHN `knowsWater`: its sea has no height, its lakes lie level at their
+lowest shore, and nothing flat has to be guessed wet. There the mapped coastline is left out, being another day's tide,
+what was measured is held 0.3 m over the sea, and the country past the block takes its shore from the same model, or the
+beach would step at the rim.
 
 A 30 m raster is metres off along a flat road, and the cars' own positions are not. Where
 `scripts/lap-heights/<circuitId>.json` holds the lap's heights off race telemetry, `lap-heights.ts` smooths
@@ -307,7 +318,7 @@ green, in the block only near green that is known and away from the sea, the lap
 A paint may carry a `daylight`: the colours of the sky's fill, of the bounce, the sun and the sea.
 Monaco's does. `look-sun` then lights the map view too, in either theme, since the race is run by
 day, and draws through three's neutral curve. The film curve greyed the pale walls, and turning the
-exposure up only bleached them. The knobs of the look panel multiply these values.
+exposure up only bleached them. Where `lake` is given, lids of still water inland take that colour. The knobs of the look panel multiply these values.
 
 Its sea pales over the shoals: the spare channel of `outskirts.webp` says how shallow it is, from how
 much more green than red the Sentinel-2 scene has off the beaches, and as a narrow strip along the
@@ -376,7 +387,7 @@ A road that dives under the lap is an entry in `overrides.json` → `underpasses
 edges are cut into it, as constraints of the mesh, and the walls, the floor and the bore are
 built along the same edge. Bahrain's is the narrow service road alone: the drag strip
 beside it crosses the lap on the level, though OSM has it in a tunnel. Imagery from 2017 shows the
-strip's own barriers standing across the lap.
+strip's own barriers standing across the lap. The two mouths may lie at different depths, as Zandvoort's do.
 
 The tunnel the lap itself drives through is `scripts/env/gallery.ts`: a flat-roofed gallery on the
 lap's own line, a tiled wall with lamps and, on the side `tunnels.gallery` in `overrides.json`

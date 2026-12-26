@@ -11,7 +11,7 @@ import type { Outskirts } from "../../src/lib/env/city-loader";
 import { fromOverpass } from "./buildings";
 import { packTrees, type Tree } from "./canopy";
 import { DistanceField } from "./distance-field";
-import { COVER, isSea, landCoverAt } from "./land-cover";
+import { COVER, isSea } from "./land-cover";
 import { sealedShare, TOWN, type Area } from "./gardens";
 import { drawnStreets } from "./ground-map";
 import type { BuildingWay, StreetWay } from "./overpass";
@@ -139,6 +139,7 @@ export async function bakeOutskirts(
   block: Area,
   roads: StreetWay[],
   houses: BuildingWay[],
+  coverAt: (x: number, z: number) => Promise<number>,
   { shoals, hasTrees, isCountry }: {
     /** Where its sea has shoals to show. */
     shoals?: Shoals;
@@ -162,7 +163,7 @@ export async function bakeOutskirts(
   const cover: number[] = [];
   for (let i = 0; i < cols * rows; i++) {
     const [x, z] = [minX + ((i % cols) + 0.5) * COVER_M, minZ + (Math.floor(i / cols) + 0.5) * COVER_M];
-    cover.push(await landCoverAt(plane.lon(x), plane.lat(z)));
+    cover.push(await coverAt(x, z));
   }
 
   const sealed = await sealedShare({ minX, minZ, widthM, depthM }, COVER_M, TOWN.spreadM, plane, houses, streets);
@@ -193,7 +194,7 @@ export async function bakeOutskirts(
   const green = await coverField((i) => greens.includes(cover[i]) || isGarden(i), SMOOTH.green);
   const sea = await coverField((i) => isSea(cover[i]), SMOOTH.sea);
 
-  /** The sea at each texel: over the middle of 255 how shallow it is, under it how calm. */
+  /** The sea at each texel: over the middle of 255 how shallow it is, under it how calm. At the middle it is open water. */
   const bedOf = async ({ seenAt, isBlockWet }: Shoals): Promise<Uint8Array> => {
     const texelM = widthM / width;
     const place = (i: number) => [minX + ((i % width) + 0.5) * texelM, minZ + (Math.floor(i / width) + 0.5) * texelM];
@@ -238,7 +239,7 @@ export async function bakeOutskirts(
     sharp(pixels, { raw }).webp({ lossless: true }).toFile(join(outDir, file));
   const ground = new Uint8Array(width * height * 3);
   const bed = shoals && (await bedOf(shoals));
-  for (let i = 0; i < width * height; i++) ground.set([texel(green[i]), texel(-sea[i]), bed?.[i] ?? 0], i * 3);
+  for (let i = 0; i < width * height; i++) ground.set([texel(green[i]), texel(-sea[i]), bed?.[i] ?? 128], i * 3);
   await save("outskirts.webp", { width, height, channels: 3 }, ground);
   const drawn = Uint8Array.from(tarmac.values, (metres, i) => texel(Math.max(metres, paved.values[i])));
   await save("outskirts-roads.webp", { width: roadCols, height: roadRows, channels: 1 }, drawn);

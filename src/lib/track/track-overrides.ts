@@ -64,6 +64,8 @@ export interface KerbPaint {
   wedgeM: number;
   /** Where blocks of the second colour are red, on each side: metres along the lap, from and to. */
   red?: { plus: [number, number][]; minus: [number, number][] };
+  /** Stretches of one colour each, longer than a block: metres along the lap, from and to. */
+  bands?: { plus: [number, number, string][]; minus: [number, number, string][] };
 }
 
 export interface OverrideWeight {

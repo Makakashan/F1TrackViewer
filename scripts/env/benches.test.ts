@@ -30,6 +30,15 @@ describe("street benches", () => {
     expect(benches.at(10, 0)!.level).toBeLessThan(51);
   });
 
+  test("the lap's own bench lies on its camber, a street's stays level", () => {
+    const camberAt = (_: number, z: number) => z * 0.3;
+    const field = fieldOf((_, z) => 50 + z * 0.5);
+    const lap = buildBenches([{ ...STREET, isLap: true }], field, PLANE, OPEN, () => 50, camberAt);
+    expect(lap.at(50, 2)!.level - lap.at(50, -2)!.level).toBeCloseTo(1.2, 6);
+    const street = buildBenches([STREET], field, PLANE, OPEN, undefined, camberAt);
+    expect(street.at(50, 2)!.level).toBeCloseTo(street.at(50, -2)!.level, 6);
+  });
+
   test("two streets side by side at two levels have a bank between them", () => {
     const above = { ...STREET, points: [[0, 5], [100, 5]] as [number, number][] };
     const benches = buildBenches([STREET, above], fieldOf((_, z) => (z > 2.5 ? 10 : 0)), PLANE, OPEN);

@@ -13,7 +13,7 @@ import { COVER, isSea, landCoverAt } from "./land-cover";
 import { bakeOutskirts, type OutskirtsPaint } from "./outskirts";
 import type { BuildingWay, StreetWay } from "./overpass";
 import type { ScenePlane } from "./plane";
-import type { RasterBBox } from "./raster";
+import { fetchElevationRaster, providerFor, sampleRaster, type RasterBBox } from "./raster";
 import { loadSatellite } from "./satellite";
 import { skadiHeightAt } from "./skadi";
 
@@ -43,6 +43,8 @@ const ROCK_CELL_M = 30;
 const ROCK_BRIGHTER = 60;
 /** Lower, a step in the relief is the shore's own. */
 const ROCK_MIN_M = 60;
+/** The sea as a height model draws it: its pixels to a side, and how far from it wet or bare ground is the beach. */
+const TIDE = { px: 3000, beachM: 250 };
 
 export interface BeyondPaint {
   trees: string;
@@ -72,6 +74,21 @@ export const beyondBox = (plane: ScenePlane): RasterBBox => ({
   minLat: plane.lat(REACH_M),
   maxLat: plane.lat(-REACH_M),
 });
+
+/** What covers the ground. A height model that knows the sea has the last word, or the shore steps at the block's rim. */
+async function coverSampler(plane: ScenePlane): Promise<(x: number, z: number) => Promise<number>> {
+  const mapped = (x: number, z: number) => landCoverAt(plane.lon(x), plane.lat(z));
+  const bbox = beyondBox(plane);
+  if (!providerFor(bbox)?.knowsWater) return mapped;
+  const heights = await fetchElevationRaster({ kind: "dtm", bbox, width: TIDE.px, height: TIDE.px, supersample: 1, flatWater: false });
+  const isTide = (x: number, z: number) => Number.isNaN(sampleRaster(heights, plane.lon(x), plane.lat(z)));
+  const round = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)].map((share) => share * TIDE.beachM));
+  return async (x, z) => {
+    if (isTide(x, z)) return COVER.water;
+    const cover = await mapped(x, z);
+    return (isSea(cover) || cover === COVER.bare) && round.some(([dx, dz]) => isTide(x + dx, z + dz)) ? COVER.beach : cover;
+  };
+}
 
 /** Spreads what is known into the blanks beside it, a cell a step. */
 function spread(blank: Uint8Array, side: number, steps: number, copy: (to: number, from: number) => void) {
@@ -127,7 +144,7 @@ export async function bakeBeyond(
   isBlockWet: (x: number, z: number) => boolean,
   hasTrees: boolean,
 ): Promise<BeyondMap> {
-  const coverAt = (x: number, z: number) => landCoverAt(plane.lon(x), plane.lat(z));
+  const coverAt = await coverSampler(plane);
 
   const side = (2 * REACH_M) / HEIGHT_CELL_M + 1;
   // Decimetres: a metre's step is a terrace on flat ground.
@@ -153,6 +170,8 @@ export async function bakeBeyond(
   const seen = new Float32Array(count * 3);
   const shown = Buffer.alloc(count);
   const blank = new Uint8Array(count);
+  // Wet sand has the water's colour, so a beach is plain.
+  const detailed = Buffer.alloc(count, 255);
   const texelM = (2 * REACH_M) / PAINT_PX;
   const sums = kinds.map(() => [0, 0, 0, 0]);
   const place = (i: number) => [((i % PAINT_PX) + 0.5) * texelM - REACH_M, (Math.floor(i / PAINT_PX) + 0.5) * texelM - REACH_M];
@@ -163,6 +182,7 @@ export async function bakeBeyond(
     if (blank[i]) continue;
     shown[i] = 255;
     kind[i] = kindOf.get(cover) ?? 0;
+    if (cover === COVER.beach) detailed[i] = 0;
     const color = seenAt(plane.lon(x), plane.lat(z));
     seen.set(color, i * 3);
     color.forEach((value, c) => (sums[kind[i]][c] += value));
@@ -182,6 +202,7 @@ export async function bakeBeyond(
     for (let i = 0; i < count; i++) for (let c = 0; c < 3; c++) pixels[i * 3 + c] = Math.round(colors[kind[i]][c]);
     return sharp(pixels, rgb).blur(COVER_BLUR_PX).raw().toBuffer();
   };
+  const detailOf = await sharp(detailed, { raw: { ...raw, channels: 1 } }).blur(COVER_BLUR_PX).extractChannel(0).raw().toBuffer();
   const [flat, usual] = await Promise.all([
     byKind(kinds),
     byKind(sums.map(([r, g, b, n]) => [r, g, b].map((sum) => sum / Math.max(1, n)))),
@@ -197,7 +218,7 @@ export async function bakeBeyond(
       Math.max(0, block.minX - x, x - block.minX - block.widthM),
       Math.max(0, block.minZ - z, z - block.minZ - block.depthM),
     );
-    const detail = !shown[i] ? 0 : CONTRAST * (paint.hasFields ? 1 : Math.min(1, past / paint.easeM));
+    const detail = !shown[i] ? 0 : (detailOf[i] / 255) * CONTRAST * (paint.hasFields ? 1 : Math.min(1, past / paint.easeM));
     for (let c = i * 3; c < i * 3 + 3; c++) {
       const ground = rock ? flat[c] * (1 - cliff) + rock.color[c - i * 3] * cliff : flat[c];
       const differs = seen[c] - usual[c];
@@ -237,7 +258,7 @@ export async function bakeBeyond(
     .webp({ quality: 75, alphaQuality: 60 })
     .toFile(join(outDir, "beyond.webp"));
 
-  const outskirts = await bakeOutskirts(outDir, plane, paint.houses, block, roads, houses, {
+  const outskirts = await bakeOutskirts(outDir, plane, paint.houses, block, roads, houses, coverAt, {
     ...(paint.hasShoals && { shoals: { seenAt, isBlockWet } }),
     hasTrees,
     isCountry: paint.hasFields,

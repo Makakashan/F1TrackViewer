@@ -123,8 +123,34 @@ const MIDLANDS: GroundPaint = {
   trees: [],
 };
 
+/** Sea dunes at the end of summer: dry grass, dark thorn in the hollows, bare sand where the wind and feet have it. */
+const DUNES: GroundPaint = {
+  base: "#A09580",
+  green: "#6B7550",
+  paved: "#A39E96",
+  // The traps' gravel, and the sand it is the colour of.
+  concrete: "#C8C0AE",
+  painted: "#3F8A68",
+  tarmac: "#7E7A74",
+  asphalt: "#5F5E5B",
+  beyond: {
+    trees: "#4B5A3A", scrub: "#77785A", grass: "#98906F", bare: "#C8C0AE", built: "#A09382", roads: "#7E7A74",
+    hasFields: true, easeM: 0, scene: "31/U/FU/2026/8/S2A_31UFU_20260809_1_L2A",
+    houses: {
+      roofs: { small: ["#A85F42", "#96543C", "#5E5A58", "#B06B4C"], large: ["#8E9294", "#6F7274", "#B9BBB8"] },
+      walls: ["#A97560", "#C9BBA6", "#DDD8CC", "#8F6A58"],
+      untaggedM: { small: [5, 8], large: [6, 12] },
+      hasGardens: false,
+    },
+  },
+  sky: { light: { haze: "#CFDCE4", zenith: "#76A6D2" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye beside television pictures of the 2025 race: a high thin overcast over a green-grey sea.
+  daylight: { sky: "#E6ECF2", bounce: "#CDC3AC", sun: "#FFF6E8", sea: "#3E6365", shoal: "#8B9C8A", lake: "#34474A", fill: 1.5, exposure: 1.12 },
+  trees: [],
+};
+
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "qa-2004": GULF_COAST };
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 

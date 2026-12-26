@@ -55,4 +55,12 @@ describe("buildKerbGeometry with editor widths", () => {
     expect(seen.size).toBe(3);
     expect([0, 1, 2].map((k) => color.getComponent(0, k))).toEqual([1, 1, 1]);
   });
+  test("a band is one colour from end to end, however many blocks long", () => {
+    const curve = ring(400);
+    const lap = curve.getLength();
+    const paint = { blocks: ["#ffffff", "#000000"] as [string, string], wedgeM: 5, bands: { plus: [[lap / 2 - 40, lap / 2 + 40, "#ff0000"]] as [number, number, string][], minus: [] } };
+    const override = kerbOverrides({ ...edits([{ id: "p1", s: 0.5, lengthM: 60, kerbPlusM: 1.5 }]), kerbs: "surveyed", kerbPaint: paint }, lap);
+    const color = buildKerbGeometry(curve, 5, 0, 2000, { automatic: false, override, paint })!.getAttribute("color");
+    expect(Array.from({ length: color.count }, (_, i) => color.getY(i)).every((green) => green === 0)).toBe(true);
+  });
 });

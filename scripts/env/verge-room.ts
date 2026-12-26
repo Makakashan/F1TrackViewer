@@ -42,7 +42,7 @@ export function buildVergeRoom(
     for (let reach = ribbon.halfWidthAt(u); reach < FURTHEST_M; reach += STEP_M) {
       const [x, z] = [point.x + sx * reach, point.z + sz * reach];
       if (inHouse(x, z) || isWater(x, z)) return reach;
-      if (point.y - groundAt(x, z) > DROP_M) return reach - BROW_M;
+      if (point.y + ribbon.riseAt(u, sign * reach) - groundAt(x, z) > DROP_M) return reach - BROW_M;
     }
     return FURTHEST_M;
   };

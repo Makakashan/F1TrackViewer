@@ -13,8 +13,8 @@ const TILE_DEG = 3;
 const SIDE = 18000;
 const BLOCK = 1024;
 
-/** The product's own codes. */
-export const COVER = { none: 0, trees: 10, scrub: 20, grass: 30, crops: 40, built: 50, bare: 60, water: 80 };
+/** The product's own codes, and one of ours: sand beside the sea, where a height model tells the two apart. */
+export const COVER = { none: 0, trees: 10, scrub: 20, grass: 30, crops: 40, built: 50, bare: 60, water: 80, beach: 1 };
 export const isSea = (cover: number) => cover === COVER.water || cover === COVER.none;
 
 const files = new Map<string, Promise<Cog>>();

@@ -19,7 +19,99 @@ const SIDE_LEAN_M = 0.4;
 /** Where the side wall under a track edge ends. */
 export type TrackBottomYAt = (x: number, z: number, topY: number) => number;
 
-/** Extruded track mesh — top surface + side walls down to groundY. Flat-shaded quads. */
+/** A road's cross-sections one after another: where each lies, which way it runs and its share of the lap. */
+interface Stations {
+  points: THREE.Vector3[];
+  tangents: THREE.Vector3[];
+  arcS: number[];
+}
+
+interface Extrusion {
+  halfWidth: HalfWidth;
+  topRaise: number;
+  groundY: number;
+  bottomYAt?: TrackBottomYAt;
+  colorAt?: TrackColorAt;
+  /** The sides' own colour, as a multiple of the road's. Without one they are the road's, in shade. */
+  sideColor?: THREE.Color;
+  /** Strips the road is cut into lengthwise, for one that is not level across. */
+  lanes: number;
+}
+
+/** Top surface and side walls down to the ground. Flat-shaded quads. */
+function extrude(
+  { points, tangents, arcS }: Stations,
+  { halfWidth, topRaise, groundY, bottomYAt, colorAt, sideColor, lanes }: Extrusion,
+): THREE.BufferGeometry {
+  const up = new THREE.Vector3(0, 1, 0);
+  const side = new THREE.Vector3();
+  const positions: number[] = [];
+  const colors: number[] = [];
+  const indices: number[] = [];
+  const vertexColor = new THREE.Color();
+  const shaded = new THREE.Color();
+
+  const pushV = (x: number, y: number, z: number, shade = 1) => {
+    positions.push(x, y, z);
+    const color = shade < 1 && sideColor ? sideColor : shaded.copy(vertexColor).multiplyScalar(shade);
+    colors.push(color.r, color.g, color.b);
+  };
+
+  points.forEach((p, i) => {
+    colorAt?.(arcS[i], vertexColor);
+    side.crossVectors(tangents[i], up);
+    if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
+    side.normalize();
+
+    const hw = halfWidthAt(halfWidth, arcS[i]);
+    const topY = p.y + topRaise;
+    const wallTopY = topY - 0.08;
+    // Leaning in under the road: ground that falls away right at its edge is a wall in the same plane.
+    const foot = sideColor ? Math.max(0, 1 - SIDE_LEAN_M / hw) : 1;
+    const at = (share: number) => [p.x + side.x * hw * share, p.z + side.z * hw * share] as const;
+    for (let lane = 0; lane <= lanes; lane++) {
+      const [x, z] = at(1 - (2 * lane) / lanes);
+      pushV(x, topY, z);
+    }
+    for (const sign of [1, -1]) {
+      const [x, z] = at(sign);
+      const [footX, footZ] = at(sign * foot);
+      pushV(x, wallTopY, z, WALL_SHADE);
+      pushV(footX, bottomYAt ? bottomYAt(x, z, topY) : groundY, footZ, WALL_SHADE);
+    }
+  });
+
+  const normals = new Float32Array(positions.length);
+  const [a, ab, ac, n] = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()];
+  const pushQuad = (...corners: [number, number, number, number]) => {
+    const [i1, i2, i3, i4] = corners;
+    indices.push(i1, i3, i2, i2, i3, i4);
+    a.fromArray(positions, i1 * 3);
+    ab.fromArray(positions, i2 * 3).sub(a);
+    ac.fromArray(positions, i3 * 3).sub(a);
+    n.crossVectors(ab, ac).normalize();
+    for (const corner of corners) n.toArray(normals, corner * 3);
+  };
+
+  const stride = lanes + 5;
+  const [leftTop, leftFoot, rightTop, rightFoot] = [1, 2, 3, 4].map((k) => lanes + k);
+  for (let i = 0; i < points.length - 1; i++) {
+    const [here, next] = [i * stride, (i + 1) * stride];
+    for (let lane = 0; lane < lanes; lane++) pushQuad(here + lane, here + lane + 1, next + lane, next + lane + 1);
+    pushQuad(here + leftTop, here + leftFoot, next + leftTop, next + leftFoot);
+    pushQuad(next + rightTop, next + rightFoot, here + rightTop, here + rightFoot);
+  }
+
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geo.setAttribute("normal", new THREE.BufferAttribute(normals, 3));
+  // Always present: even without a colorAt the walls carry their own shade.
+  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  geo.setIndex(indices);
+  return geo;
+}
+
+/** The whole lap's ribbon. */
 export function buildExtrudedTrack(
   curve: THREE.CatmullRomCurve3,
   halfWidth: HalfWidth,
@@ -28,138 +120,14 @@ export function buildExtrudedTrack(
   samples: number,
   bottomYAt?: TrackBottomYAt,
   colorAt?: TrackColorAt,
-  /** The sides' own colour, as a multiple of the road's. Without one they are the road's, in shade. */
   sideColor?: THREE.Color,
+  lanes = 1,
 ): THREE.BufferGeometry {
-  const N = samples;
-  const pts = curve.getSpacedPoints(N);
-  const tangents: THREE.Vector3[] = [];
-  for (let i = 0; i <= N; i++) {
-    tangents.push(curve.getTangentAt(i / N));
-  }
-
-  const up = new THREE.Vector3(0, 1, 0);
-  const side = new THREE.Vector3();
-  const binorm = new THREE.Vector3();
-
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const colors: number[] = [];
-  const indices: number[] = [];
-
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  const c = new THREE.Vector3();
-  const ab = new THREE.Vector3();
-  const ac = new THREE.Vector3();
-  const n = new THREE.Vector3();
-  const vertexColor = new THREE.Color();
-  const shaded = new THREE.Color();
-
-  function pushV(
-    x: number,
-    y: number,
-    z: number,
-    nx: number,
-    ny: number,
-    nz: number,
-    shade = 1,
-  ) {
-    positions.push(x, y, z);
-    normals.push(nx, ny, nz);
-    const color = shade < 1 && sideColor ? sideColor : shaded.copy(vertexColor).multiplyScalar(shade);
-    colors.push(color.r, color.g, color.b);
-  }
-
-  function pushQuad(i1: number, i2: number, i3: number, i4: number) {
-    indices.push(i1, i3, i2, i2, i3, i4);
-  }
-
-  for (let i = 0; i <= N; i++) {
-    const s = i / N;
-    const p = pts[i];
-    const t = tangents[i];
-    colorAt?.(s, vertexColor);
-
-    side.crossVectors(t, up);
-    if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
-    side.normalize();
-    binorm.crossVectors(side, t).normalize();
-
-    const hw = halfWidthAt(halfWidth, i / N);
-    const topY = p.y + topRaise;
-    const lx = p.x + side.x * hw;
-    const lz = p.z + side.z * hw;
-    const rx = p.x - side.x * hw;
-    const rz = p.z - side.z * hw;
-    const wallTopY = topY - 0.08;
-    // Leaning in under the road: ground that falls away right at its edge is a wall in the same plane.
-    const foot = sideColor ? Math.max(0, 1 - SIDE_LEAN_M / hw) : 1;
-    const bottomL = bottomYAt ? bottomYAt(lx, lz, topY) : groundY;
-    const bottomR = bottomYAt ? bottomYAt(rx, rz, topY) : groundY;
-
-    pushV(lx, topY, lz, 0, 0, 0);
-    pushV(rx, topY, rz, 0, 0, 0);
-    pushV(lx, wallTopY, lz, 0, 0, 0, WALL_SHADE);
-    pushV(rx, wallTopY, rz, 0, 0, 0, WALL_SHADE);
-    pushV(p.x + side.x * hw * foot, bottomL, p.z + side.z * hw * foot, 0, 0, 0, WALL_SHADE);
-    pushV(p.x - side.x * hw * foot, bottomR, p.z - side.z * hw * foot, 0, 0, 0, WALL_SHADE);
-  }
-
-  const stride = 6;
-
-  function patchQuadNormal(
-    i1: number,
-    i2: number,
-    i3: number,
-    i4: number,
-  ) {
-    a.set(positions[i1 * 3], positions[i1 * 3 + 1], positions[i1 * 3 + 2]);
-    b.set(positions[i2 * 3], positions[i2 * 3 + 1], positions[i2 * 3 + 2]);
-    c.set(positions[i3 * 3], positions[i3 * 3 + 1], positions[i3 * 3 + 2]);
-    ab.subVectors(b, a);
-    ac.subVectors(c, a);
-    n.crossVectors(ab, ac).normalize();
-    for (const idx of [i1, i2, i3, i4]) {
-      normals[idx * 3] = n.x;
-      normals[idx * 3 + 1] = n.y;
-      normals[idx * 3 + 2] = n.z;
-    }
-  }
-
-  for (let i = 0; i < N; i++) {
-    const base0 = i * stride;
-    const base1 = (i + 1) * stride;
-    const tL0 = base0 + 0;
-    const tR0 = base0 + 1;
-    const wL0 = base0 + 2;
-    const wR0 = base0 + 3;
-    const bL0 = base0 + 4;
-    const bR0 = base0 + 5;
-    const tL1 = base1 + 0;
-    const tR1 = base1 + 1;
-    const wL1 = base1 + 2;
-    const wR1 = base1 + 3;
-    const bL1 = base1 + 4;
-    const bR1 = base1 + 5;
-
-    pushQuad(tL0, tR0, tL1, tR1);
-    patchQuadNormal(tL0, tR0, tL1, tR1);
-
-    pushQuad(wL0, bL0, wL1, bL1);
-    patchQuadNormal(wL0, bL0, wL1, bL1);
-
-    pushQuad(wR1, bR1, wR0, bR0);
-    patchQuadNormal(wR1, bR1, wR0, bR0);
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  // Always present: even without a colorAt the walls carry their own shade.
-  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geo.setIndex(indices);
-  return geo;
+  const arcS = Array.from({ length: samples + 1 }, (_, i) => i / samples);
+  return extrude(
+    { points: curve.getSpacedPoints(samples), tangents: arcS.map((s) => curve.getTangentAt(s)), arcS },
+    { halfWidth, topRaise, groundY, bottomYAt, colorAt, sideColor, lanes },
+  );
 }
 
 /** Build a line-segments geometry tracing both top edges of the ribbon. */
@@ -226,7 +194,7 @@ function wrap01(value: number): number {
   return ((value % 1) + 1) % 1;
 }
 
-/** Build an extruded track ribbon for a single sector. */
+/** The ribbon of a single sector. */
 export function buildSectorMesh(
   curve: THREE.CatmullRomCurve3,
   sector: SectorDefinition,
@@ -236,158 +204,19 @@ export function buildSectorMesh(
   groundY: number,
   totalSamples: number,
   bottomYAt?: TrackBottomYAt,
+  lanes = 1,
 ): THREE.BufferGeometry {
-  const fromS = distanceToCurveS(
-    sector.fromDistance,
-    markers.lapLengthMeters,
-    markers.startFinish.s,
-    markers.directionSign,
+  const { lapLengthMeters, startFinish, directionSign } = markers;
+  const [fromS, toS] = [sector.fromDistance, sector.toDistance].map((distance) =>
+    distanceToCurveS(distance, lapLengthMeters, startFinish.s, directionSign),
   );
-  const toS = distanceToCurveS(
-    sector.toDistance,
-    markers.lapLengthMeters,
-    markers.startFinish.s,
-    markers.directionSign,
+  const span = sectorArcFraction(fromS, toS, directionSign);
+  const count = Math.max(20, Math.round(totalSamples * span));
+  const arcS = Array.from({ length: count + 1 }, (_, i) => wrap01(fromS + directionSign * span * (i / count)));
+  return extrude(
+    { points: arcS.map((s) => curve.getPointAt(s)), tangents: arcS.map((s) => curve.getTangentAt(s)), arcS },
+    { halfWidth, topRaise, groundY, bottomYAt, lanes },
   );
-
-  const fraction = sectorArcFraction(fromS, toS, markers.directionSign);
-  const N = Math.max(20, Math.round(totalSamples * fraction));
-
-  // Sample points along the sector
-  const pts: THREE.Vector3[] = [];
-  const tangents: THREE.Vector3[] = [];
-  const arcS: number[] = [];
-
-  for (let i = 0; i <= N; i++) {
-    const t = i / N;
-    let s: number;
-    if (markers.directionSign === 1) {
-      const span = wrap01(toS - fromS);
-      s = wrap01(fromS + span * t);
-    } else {
-      const span = wrap01(fromS - toS);
-      s = wrap01(fromS - span * t);
-    }
-    pts.push(curve.getPointAt(s));
-    tangents.push(curve.getTangentAt(s));
-    arcS.push(s);
-  }
-
-  const up = new THREE.Vector3(0, 1, 0);
-  const side = new THREE.Vector3();
-  const binorm = new THREE.Vector3();
-
-  const positions: number[] = [];
-  const normals: number[] = [];
-  const colors: number[] = [];
-  const indices: number[] = [];
-
-  const a = new THREE.Vector3();
-  const b = new THREE.Vector3();
-  const c = new THREE.Vector3();
-  const ab = new THREE.Vector3();
-  const ac = new THREE.Vector3();
-  const n = new THREE.Vector3();
-
-  function pushV(
-    x: number,
-    y: number,
-    z: number,
-    nx: number,
-    ny: number,
-    nz: number,
-    shade = 1,
-  ) {
-    positions.push(x, y, z);
-    normals.push(nx, ny, nz);
-    colors.push(shade, shade, shade);
-  }
-
-  function pushQuad(i1: number, i2: number, i3: number, i4: number) {
-    indices.push(i1, i3, i2, i2, i3, i4);
-  }
-
-  for (let i = 0; i <= N; i++) {
-    const p = pts[i];
-    const t = tangents[i];
-
-    side.crossVectors(t, up);
-    if (side.lengthSq() < 1e-6) side.set(1, 0, 0);
-    side.normalize();
-    binorm.crossVectors(side, t).normalize();
-
-    const hw = halfWidthAt(halfWidth, arcS[i]);
-    const topY = p.y + topRaise;
-    const lx = p.x + side.x * hw;
-    const lz = p.z + side.z * hw;
-    const rx = p.x - side.x * hw;
-    const rz = p.z - side.z * hw;
-    const wallTopY = topY - 0.08;
-    const bottomL = bottomYAt ? bottomYAt(lx, lz, topY) : groundY;
-    const bottomR = bottomYAt ? bottomYAt(rx, rz, topY) : groundY;
-
-    pushV(lx, topY, lz, 0, 0, 0);
-    pushV(rx, topY, rz, 0, 0, 0);
-    pushV(lx, wallTopY, lz, 0, 0, 0, WALL_SHADE);
-    pushV(rx, wallTopY, rz, 0, 0, 0, WALL_SHADE);
-    pushV(lx, bottomL, lz, 0, 0, 0, WALL_SHADE);
-    pushV(rx, bottomR, rz, 0, 0, 0, WALL_SHADE);
-  }
-
-  const stride = 6;
-
-  function patchQuadNormal(
-    i1: number,
-    i2: number,
-    i3: number,
-    i4: number,
-  ) {
-    a.set(positions[i1 * 3], positions[i1 * 3 + 1], positions[i1 * 3 + 2]);
-    b.set(positions[i2 * 3], positions[i2 * 3 + 1], positions[i2 * 3 + 2]);
-    c.set(positions[i3 * 3], positions[i3 * 3 + 1], positions[i3 * 3 + 2]);
-    ab.subVectors(b, a);
-    ac.subVectors(c, a);
-    n.crossVectors(ab, ac).normalize();
-    for (const idx of [i1, i2, i3, i4]) {
-      normals[idx * 3] = n.x;
-      normals[idx * 3 + 1] = n.y;
-      normals[idx * 3 + 2] = n.z;
-    }
-  }
-
-  for (let i = 0; i < N; i++) {
-    const base0 = i * stride;
-    const base1 = (i + 1) * stride;
-    const tL0 = base0 + 0;
-    const tR0 = base0 + 1;
-    const wL0 = base0 + 2;
-    const wR0 = base0 + 3;
-    const bL0 = base0 + 4;
-    const bR0 = base0 + 5;
-    const tL1 = base1 + 0;
-    const tR1 = base1 + 1;
-    const wL1 = base1 + 2;
-    const wR1 = base1 + 3;
-    const bL1 = base1 + 4;
-    const bR1 = base1 + 5;
-
-    pushQuad(tL0, tR0, tL1, tR1);
-    patchQuadNormal(tL0, tR0, tL1, tR1);
-
-    pushQuad(wL0, bL0, wL1, bL1);
-    patchQuadNormal(wL0, bL0, wL1, bL1);
-
-    pushQuad(wR1, bR1, wR0, bR0);
-    patchQuadNormal(wR1, bR1, wR0, bR0);
-  }
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
-  geo.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
-  // Grayscale shade multiplied onto the sector's own color by the material.
-  geo.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  geo.setIndex(indices);
-  return geo;
 }
 
 /** Build a white sector split line — a thin line across the track at a sector boundary distance. */

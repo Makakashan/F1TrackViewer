@@ -1,6 +1,6 @@
 # Podiums: sources checked for the models
 
-The four podiums of `scripts/env/podiums.ts`, dressed as at the race of 2025. Photographs were looked at and
+The five podiums of `scripts/env/podiums.ts`, dressed as at the race of 2025. Photographs were looked at and
 measured, never baked. No size is published for any of them: a standing person as 1.75 m gives the scale, so widths
 are good to a tenth and heights over the ground to half a metre.
 
@@ -46,8 +46,15 @@ are good to a tenth and heights over the ground to half a metre.
   (https://www.prescottmotorsport.co.uk/post/ferrari-locks-out-podium-at-qatar-1812km).
 - Colours of 2025: https://www.alamy.com/stock-photo/carlos-sainz-2025-podium-qatar.html.
 
+## Zandvoort: `green-box`
+
+- A stage in Heineken's green on two legs before the garages, between race control and the first of them, bound in orange
+  stripes, with a red star on its back wall (https://oversteer48.com/?p=23611, the photograph of 2023).
+- Behind it stands the glazed floor of the pit building, on its right race control.
+
 ## Still approximation
 
+- Zandvoort's set is that of 2023: no wide picture of 2025 was found.
 - Lusail's black portal and its red frame are the set of 2024: no wide picture of 2025 was found. The floor is 4.6 m up,
   under the balcony's 5.4 m.
 - Heights in Sakhir's media centre and its tower, scaled off the photograph against the podium's block.
