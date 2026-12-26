@@ -23,6 +23,10 @@ are good to a tenth and heights over the ground to half a metre.
   (https://www.fia.com/system/files/decision-document/2025_bahrain_grand_prix_-_event_notes_-_pit_lane_drawing_v2.pdf).
 - The bare block: https://www.alamy.com/stock-photo/sakhir-race-track.html. Its set of 2025:
   https://www.prono-formule1.com/gp-bahrain-2025-4eme-victoire-en-carriere-pour-oscar-piastri/.
+- It stands between the end of the pit building and the media centre: three floors, black glass hung over the lane, a
+  stretched roof, a round tower at the far end
+  (https://www.racingcircuits.info/middle-east/bahrain/bahrain-international-circuit.html). The apron before both is
+  concrete.
 
 ## Monaco: `royal-box`
 
@@ -31,6 +35,10 @@ are good to a tenth and heights over the ground to half a metre.
   (https://hellomonaco.com/news/sport/new-grand-prix-royal-box).
 - Shape: https://thepodiumfinish.net/charles-leclerc-finally-reigns-home-monaco/. All black in 2025:
   https://www.outlookindia.com/sports/motorsport/monaco-grand-prix-2025-f1-lando-norris-charles-leclerc-in-pics.
+- Some 28 m before the start line, opposite the pit wall, by the FIA's drawing of the parc fermé in its event notes of
+  2025. In race view the lap's wall and fence run before it, as they do for the race.
+- Round it, off the same photograph of 2024: cream houses on both sides, the balconies of the Héraclès behind, a
+  showroom under a hedged terrace to the right.
 
 ## Lusail: `portal`
 
@@ -42,5 +50,6 @@ are good to a tenth and heights over the ground to half a metre.
 
 - Lusail's black portal and its red frame are the set of 2024: no wide picture of 2025 was found. The floor is 4.6 m up,
   under the balcony's 5.4 m.
+- Heights in Sakhir's media centre and its tower, scaled off the photograph against the podium's block.
 - How deep Monaco's box is, and what hides behind its glass.
 - Names on the screens are white bars; flags are plain colours.
