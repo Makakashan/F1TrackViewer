@@ -12,6 +12,7 @@ import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
+import { mediaCentre } from "./sakhir";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 
 type LonLat = [number, number];
@@ -50,6 +51,7 @@ export type Landmark = { note?: string } & (
   /** Low walls and terraces, as high over the ground as they are. */
   | { kind: "plinths"; outlines: LonLat[][]; heightM: number; color?: string }
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
+  | (Straight & { kind: "media-centre" })
   /** Walked with the crowd on the left. */
   | (Straight & { kind: "podium"; style: PodiumStyle })
   | (Straight & { kind: "block"; heightM: number; color?: string; top?: string })
@@ -907,6 +909,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       const [near, far] = [levels[0] - base, levels[2] - base];
       roadBridge(b, frame, length, depthM, landmark.spanM, [near, far], landmark.hoarding);
     } else if (landmark.kind === "sails") sails(b, frame, 0, length, depthM, landmark.heightM, landmark.masts);
+    else if (landmark.kind === "media-centre") mediaCentre(b, frame, length, depthM);
     else if (landmark.kind === "podium") podium(b, frame, length, landmark.style);
     else if (landmark.kind === "lodge") lodge(b, frame, length, depthM);
     else if (landmark.kind === "tent-hall") tentHall(b, frame, length, depthM, landmark.heightM, landmark.bays, landmark.masts, landmark.blockM);

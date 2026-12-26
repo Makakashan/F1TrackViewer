@@ -16,7 +16,7 @@
   "belts": {
     "core": {
       "file": "core.glb",
-      "bytes": 886032,
+      "bytes": 885928,
       "triangles": 198001,
       "drawCalls": 5,
       "radiusM": 150,
@@ -24,8 +24,8 @@
     },
     "city": {
       "file": "city.glb",
-      "bytes": 4172424,
-      "triangles": 297399,
+      "bytes": 4190228,
+      "triangles": 299591,
       "drawCalls": 4,
       "radiusM": 600,
       "cellM": 8
@@ -41,7 +41,7 @@
   },
   "counts": {
     "buildings": 280,
-    "triangles": 540377,
+    "triangles": 542569,
     "drawCalls": 13
   },
   "track": {
