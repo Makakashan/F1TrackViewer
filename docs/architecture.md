@@ -280,10 +280,17 @@ on bare ground, as Lusail's strips and mosaics do, 0.6 m is a blur from the road
 `paint` is the outline of all the art, a distance field cuts it, and the colours run past that edge. What is
 woven finer, as the band along Lusail's straight, is quads in the pit lane's mesh (`band` in `pit-lanes.ts`).
 
-A map of the whole scene has 1.8 m to a texel, and a place seen from beside it shows that: a wedge of concrete
-melts, a line has no width. The survey's `detail` names such places, equal rectangles, with their coloured rings;
-`ground-detail.webp` stacks them at 0.14 m a pixel and covers all the other maps there. Silverstone's two ends of the
-pit lane are painted so. It costs a texture as large as its places, so it is for a few of them.
+A map of the whole scene has 1.8 m to a texel, and a place seen from beside it shows that: a thin wedge of
+concrete melts and a long edge waves. Where the survey has an `outline`, one ring round a property traced whole, OSM
+draws nothing inside it, no tree is guessed there past the survey's own `trees`, and the ground within 150 m of the lap is stored again as tiles of 32 m at 0.5 m a texel,
+only where they hold an edge (`ground-near-lower.webp`, `ground-near-upper.webp`). The shader finds a tile through a
+small index and reads it when a pixel covers less than 0.6 m, so from above the coarse maps are read alone. Silverstone
+has it: 1.2 MB of pictures.
+
+A mark has no width even there. The survey's `detail` names places, equal rectangles, with their coloured rings;
+`ground-detail.webp` stacks them at 0.14 m a pixel, clear but for the marks, and lies over whatever the ground is.
+Silverstone's two ends of the pit lane and its helipads are marked so. It costs a texture as large as its places, so it
+is for a few of them.
 
 The manifest's `ground` says which rectangle of the scene they cover and holds the
 colours, and `city-layer` lays them over the terrain in its own material, which costs no draw

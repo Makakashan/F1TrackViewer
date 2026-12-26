@@ -101,8 +101,13 @@ export interface GroundMap {
     /** The fine layer's paint cuts its outline; else it lies over all of the light ground. */
     isCut?: true;
   };
-  /** Places seen from near by, drawn in colour finer than the layers can: one picture, the places stacked in it from the bottom up. */
+  /** Marks painted on the ground here and there: one see-through picture, the places stacked in it from the bottom up. */
   detail?: { file: string; widthM: number; depthM: number; places: { minX: number; minZ: number }[] };
+  /**
+   * The layers again beside the lap, on a finer grid: square tiles with one texel of their neighbours all round,
+   * `perRow` to a row of the picture. `cells` says which square of the map each is, counted along its rows of `cols`.
+   */
+  near?: { files: { file: string }[]; tileM: number; texelM: number; rangeM: number; perRow: number; cols: number; cells: number[] };
 }
 
 export interface CityManifest {
@@ -142,7 +147,7 @@ export function cityBeltUrl(circuitId: string, belt: CityBelt): string {
 
 export function groundUrls(circuitId: string, ground: GroundMap) {
   const url = ({ file }: { file: string }) => `${cityBaseUrl(circuitId)}/${file}`;
-  return { layers: ground.layers.map(url), art: ground.art && url(ground.art), detail: ground.detail && url(ground.detail) };
+  return { layers: ground.layers.map(url), art: ground.art && url(ground.art), detail: ground.detail && url(ground.detail), near: ground.near?.files.map(url) ?? [] };
 }
 
 export function treesUrl(circuitId: string, file: string): string {
