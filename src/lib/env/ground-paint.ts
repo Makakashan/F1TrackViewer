@@ -61,7 +61,9 @@ if (pixel < 0.6) {
   vec4 tile = texelFetch(nearIndex, ivec2(tiled), 0);
   if (tile.b > 0.5) {
     float at = floor(tile.r * 255.0 + 0.5) + 256.0 * floor(tile.g * 255.0 + 0.5);
-    vec2 texel = vec2(mod(at, nearGrid.z), floor(at / nearGrid.z)) * (nearGrid.y + 2.0) + 1.0 + fract(tiled) * nearGrid.y;
+    // Half a tile over: 168 / 28 comes to a hair under 6 on some cards.
+    float row = floor((at + 0.5) / nearGrid.z);
+    vec2 texel = vec2(at - row * nearGrid.z, row) * (nearGrid.y + 2.0) + 1.0 + fract(tiled) * nearGrid.y;
     vec2 near = texel / vec2(textureSize(nearLower, 0));
     near.y = 1.0 - near.y;
     lower = (textureLod(nearLower, near, 0.0).rgb * 2.0 - 1.0) * nearGrid.w;
