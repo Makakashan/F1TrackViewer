@@ -25,7 +25,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
     <table>
       <tr>
         <td colspan="2">
-          <img width="1600" height="1000" alt="Monaco on its own hills, around Port Hercule" src="./docs/screenshots/monaco.webp" />
+          <img width="1600" height="1000" alt="Monaco in colour, around Port Hercule" src="./docs/screenshots/monaco.webp" />
         </td>
       </tr>
       <tr>
@@ -36,11 +36,28 @@ Pick a circuit on the globe and look around it on its real ground — all in the
           <img width="1600" height="1000" alt="Race mode with the timing tower" src="./docs/screenshots/race.webp" />
         </td>
       </tr>
+      <tr>
+        <td width="50%">
+          <img width="1200" height="750" alt="Zandvoort in its dunes by the North Sea" src="./public/whats-new/circuits-zandvoort-after.webp" />
+        </td>
+        <td width="50%">
+          <img width="1200" height="750" alt="Silverstone and its Wing" src="./public/whats-new/circuits-silverstone-after.webp" />
+        </td>
+      </tr>
+      <tr>
+        <td width="50%">
+          <img width="1200" height="750" alt="Sakhir, its tower and its painted run-off" src="./public/whats-new/circuits-bahrain-after.webp" />
+        </td>
+        <td width="50%">
+          <img width="1200" height="750" alt="Lusail's pits and grandstand" src="./public/whats-new/circuits-lusail-after.webp" />
+        </td>
+      </tr>
     </table>
 </div>
 <div align="center">
     <sub>
-      Monaco is baked from the IGN survey: every building at its measured height, every quay from the map.
+      Built from height surveys, pictures from above and the FIA's own plans. Where the details
+      come from is in the <code>*-sources.md</code> files in <a href="./docs">docs</a>.
     </sub>
 </div>
 
@@ -55,7 +72,9 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 
 - **31 circuits** on a relief globe, with a searchable grid of outlines and a preview card — no runtime map APIs
 - **Real elevation**, sector splits from session telemetry, and real per-point width where it is measured
-- **A baked city** around Monaco: terrain, buildings at their surveyed heights, water, quays and parks
+- **Five circuits rebuilt as they really are** — Monaco, Bahrain, Silverstone, Lusail and Zandvoort: the road's own
+  edges, kerbs and run-offs, barriers, buildings, and the country round them out to the horizon
+- **Pit lanes** with garages and pit wall stands in team colours, a painted grid, a start gantry and a podium
 - **Race mode** (beta): kerbs, painted grid, start lights and twenty cars on a deterministic simulation
 - **A timing tower** with the running order, gaps, laps and fastest lap; 1x to 16x, or straight to the flag
 - **Everything is a URL** — the same link shows the same circuit, the same camera and the same race
@@ -63,7 +82,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 
 ## Status
 
-Monaco is the reference circuit: the whole city is baked around it. The other circuits have real
+Monaco, Bahrain, Silverstone, Lusail and Zandvoort are rebuilt in full. The other circuits have real
 elevation and a simpler environment, and are being brought up to the same level one by one. Race
 mode works but is still in beta.
 
