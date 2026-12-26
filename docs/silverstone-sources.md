@@ -25,16 +25,15 @@ Photographs and Esri's imagery were looked at and measured, never baked.
 - Past the barriers: OSM's lawns, car parks and roads, read December 2026, and the April picture between them. Bays
   lie either side of OSM's aisles, and by eye where a car park has none. Roofs are that picture's colours; the
   walls are a guess.
-- Grass, gravel and tarmac inside the barriers: the April picture sorted by colour; round
-  the lap the edges are drawn by hand, after June where that is clear of cloud and tarmac had gone
-  back to gravel. Fields past it: Sentinel-2, 19 June 2025. Woods: ESA WorldCover 2021 and OSM.
-  Trees have no survey, so their heights are guesses.
+- Grass, gravel, paint and tarmac over the whole property: drawn by hand, ring by ring, off the June picture, and off
+  the April one where June is under cloud. Fields past it: Sentinel-2, 19 June 2025. Woods: ESA WorldCover 2021 and OSM.
+  Trees over the property stand where the April picture has a crown, by their colour and roughness, and are as wide as
+  it is; their heights are guesses.
 - Both ends of the pit lane: concrete, tarmac, red paint, white lines and the rail and tyre wall beside the way in
   are traced by hand off the April picture.
-- Barriers: OSM's lines. Which stretches are red, which white and which are tyres is off the April
-  picture: red wider than 1.75 m is a belted tyre wall, narrower a painted rail. The rail's shape:
+- Barriers: drawn by hand off the same two pictures, none of OSM's: they stood metres off, crossed roads and hung
+  loose. Red wider than 1.75 m on the picture is a belted tyre wall, narrower a painted rail. The rail's shape:
   https://commons.wikimedia.org/wiki/File:BTCC_Cars_on_Wellington_Straight_at_Silverstone_(43104568610).jpg.
-  The colours stand on OSM's lines, one offset to a run, not where each was read.
 
 ## Buildings
 
@@ -44,8 +43,8 @@ Photographs and Esri's imagery were looked at and measured, never baked.
   (https://www.e-architect.com/england/silverstone-pit-paddock,
   https://populous.com/project/silverstone-circuit), its raised end off
   https://commons.wikimedia.org/wiki/File:Silverstone_Wing_-_geograph.org.uk_-_4590068_-_Ian_S.jpg and
-  The podium at its foot: [podium-sources.md](podium-sources.md).
   https://commons.wikimedia.org/wiki/File:McLaren_MP4-16A_2015_McLaren_MP4-16A_shakedown_(21219267118).jpg.
+  The podium at its foot: [podium-sources.md](podium-sources.md).
 - Hilton Garden Inn: four floors and a roof bar
   (https://stories.hilton.com/releases/hilton-garden-inn-silverstone-debuts-on-the-famous-racetrack); its 80 m
   bridge to the Wing
