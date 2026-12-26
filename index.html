@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Boxlane has moved to boxlane.pages.dev</title>
+<meta name="description" content="Boxlane, every F1 circuit in 3D, now lives at boxlane.pages.dev.">
+<link rel="canonical" href="https://boxlane.pages.dev/">
+<link rel="icon" href="https://boxlane.pages.dev/favicon.svg" type="image/svg+xml">
+<noscript><meta http-equiv="refresh" content="0; url=https://boxlane.pages.dev/"></noscript>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin: 0; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 24px;
+    display: grid; place-content: center; justify-items: center; text-align: center;
+    font: 16px/1.5 system-ui, sans-serif;
+    background: light-dark(#f9fafb, #060809); color: light-dark(#111, #f3f4f6);
+  }
+  h1 { margin: 0 0 8px; font-size: 24px; font-weight: 600; }
+  p { margin: 0 0 24px; opacity: .7; }
+  a {
+    padding: 10px 18px; border-radius: 10px; text-decoration: none; font-weight: 500;
+    background: light-dark(#111, #f3f4f6); color: light-dark(#fff, #111);
+  }
+</style>
+</head>
+<body>
+<h1 id="title">Boxlane has moved</h1>
+<p id="text">The new address is boxlane.pages.dev. Taking you there…</p>
+<a id="go" href="https://boxlane.pages.dev/">Go now</a>
+<script>
+  // Old links keep working: the circuit and the view travel in the query.
+  const target = "https://boxlane.pages.dev/" + location.search + location.hash;
+  document.getElementById("go").href = target;
+  if (navigator.language.startsWith("ru")) {
+    document.documentElement.lang = "ru";
+    document.getElementById("title").textContent = "Boxlane переехал";
+    document.getElementById("text").textContent = "Новый адрес: boxlane.pages.dev. Сейчас откроем…";
+    document.getElementById("go").textContent = "Перейти сейчас";
+  }
+  setTimeout(() => location.replace(target), 2500);
+</script>
+</body>
+</html>
