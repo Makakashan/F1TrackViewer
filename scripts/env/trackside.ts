@@ -233,7 +233,7 @@ const BANK_GRASS = "#6d8442";
 const GIRDER = "#8b8e90";
 const TARMAC = "#6a676a";
 const LINE_WHITE = "#d9dad6";
-const ROAD_BRIDGE = { clearM: 5.3, girderM: 1.5, parapetM: 1.1, dashM: 4, gapM: 5, lineM: 0.16, vergeM: 1.2, spill: 0.8 };
+const ROAD_BRIDGE = { clearM: 5.3, girderM: 1.5, parapetM: 1.1, dashM: 4, gapM: 5, lineM: 0.16, vergeM: 1.2, spill: 0.15 };
 
 /**
  * A lane carried over the lap between two grass banks. `span` is where the girders start and end along it, `ends` the
@@ -278,10 +278,10 @@ export function roadBridge(b: Builder, f: Frame, length: number, depth: number, 
   for (const [u, way, toward] of [[from, 1, f.along], [to, -1, minus(f.along)]] as const) {
     const out = vergeM + (deck + 1.5) * 1.5;
     const toe = u + way * (deck + 1.5) * spill;
-    b.quad(p(u, -vergeM, deck - 0.05), p(u, depth + vergeM, deck - 0.05), p(toe, depth + vergeM, -1.5), p(toe, -vergeM, -1.5), [toward[0], 0.8, toward[2]], BANK_GRASS);
+    b.quad(p(u, -vergeM, deck), p(u, depth + vergeM, deck), p(toe, depth + vergeM, -1.5), p(toe, -vergeM, -1.5), [toward[0], 0.8, toward[2]], BANK_GRASS);
     for (const [v, side] of [[-vergeM, -1], [depth + vergeM, 1]] as const) {
       const wide = v + side * (out - vergeM);
-      b.quad(p(u, v, deck - 0.05), p(u, wide, -1.5), p(u + (toe - u) * 0.7, v + side * (out - vergeM) * 0.7, -1.5), p(toe, v, -1.5), [toward[0] + side * f.back[0], 0.8, toward[2] + side * f.back[2]], BANK_GRASS);
+      b.quad(p(u, v, deck), p(u, wide, -1.5), p(u + (toe - u) * 0.7, v + side * (out - vergeM) * 0.7, -1.5), p(toe, v, -1.5), [toward[0] + side * f.back[0], 0.8, toward[2] + side * f.back[2]], BANK_GRASS);
     }
     const column = u + way * 4.9;
     b.box(f, [column - 0.7, column + 0.7], [-0.4, depth + 0.4], [-1.5, 1.4], CLADDING_LIGHT);
