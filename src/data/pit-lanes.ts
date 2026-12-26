@@ -17,8 +17,8 @@ export const PIT_LANES: Record<string, PitLane> = {
       { atM: -282, inner: 6.8, outer: 13.8 },
       { atM: -254, inner: 10.7, outer: 16.3 },
       { atM: -224, inner: 13.2, outer: 17.7 },
-      { atM: -200, inner: 13.6, outer: 18.3 },
-      { atM: -140, inner: 13.4, outer: 18.1 },
+      { atM: -206, inner: 13.6, outer: 18.2 },
+      { atM: -204, inner: 13.6, outer: 24.6 },
       { atM: -118, inner: 13.4, outer: 25 },
       { atM: 199, inner: 13.6, outer: 25.2 },
       { atM: 215, inner: 13.5, outer: 18.3 },
@@ -30,7 +30,7 @@ export const PIT_LANES: Record<string, PitLane> = {
       { atM: 433, inner: null, outer: 6.4 },
       { atM: 437, inner: null, outer: null },
     ],
-    garages: { offsetM: 24.8, rows: [{ fromM: -108, toM: 189, teams: 10 }] },
+    garages: { offsetM: 24.8, rows: [{ fromM: -108, toM: 189, teams: 10 }], apronFromM: -206 },
     wall: { fromM: -212, toM: 238 },
     lines: [
       // Entry: the broken line cars cross, and the solid one that keeps the rest out.

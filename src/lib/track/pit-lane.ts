@@ -25,6 +25,8 @@ export interface PitLane {
     facesAway?: true;
     baysPerTeam?: number;
     rows: { fromM: number; toM: number; teams: number }[];
+    /** The concrete before them starts here, where it goes on past the first. */
+    apronFromM?: number;
   };
   /** The pit building, where the bake has none: its road side and its height. */
   building?: { backM: number; heightM: number; spans: [number, number][] };
@@ -375,7 +377,7 @@ export function buildPitLaneGeometry(
     const m1 = marks[i + 1];
     const e0 = edgesAt(pit, m0, frame(m0).road)!;
     const e1 = edgesAt(pit, m1, frame(m1).road)!;
-    const byGarages = m0 >= garagesFrom - STEP_M && m1 <= garagesTo + STEP_M;
+    const byGarages = m0 >= (garages.apronFromM ?? garagesFrom - STEP_M) && m1 <= garagesTo + STEP_M;
     const joined = e0.joined && e1.joined;
 
     const [fast0, fast1] = [e0, e1].map(fastLineAt);
