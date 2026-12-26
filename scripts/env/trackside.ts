@@ -40,6 +40,7 @@ const EAVES = { frontM: 3, backM: 1.2, dropM: 1.2, thickM: 0.9 };
 /** The raised end: the rim's three corners, along, back and over the floor. */
 const NOSE: [Point, Point, Point] = [[0, -3, 29], [5, 18.5, 24.5], [11, 27, 13.5]];
 const STOREYS = { doorsM: 4.6, glass1: [6.2, 8.9], terraceM: 10.4, setBackM: 2.6 };
+const VALLEY_STEP_M = 2;
 /** Garage doors nobody's livery is on. */
 const DOORS = { count: 41, headM: 3.4, pierM: 0.5 };
 
@@ -68,8 +69,14 @@ export function wing(b: Builder, f: Frame, length: number, depth: number) {
   b.box(f, [from, length], [0, 0.7], [DOORS.headM, doorsM], CLADDING);
   // A floor over the garages, its glass between two courses of cladding; the terrace is that floor's roof.
   b.box(f, [from, length], [-0.4, depth], [doorsM, glass1[0]], CLADDING);
-  b.box(f, [from, length], [0.2, depth - 0.2], [glass1[0], glass1[1]], GLAZING_DARK);
-  b.box(f, [from, length], [-0.4, depth], [glass1[1], terraceM], CLADDING);
+  // In the roof's valleys the eaves come down past the terrace.
+  for (let u = from; u < length; u += VALLEY_STEP_M) {
+    const next = Math.min(length, u + VALLEY_STEP_M);
+    const eavesM = Math.min(roofAt(u), roofAt(next)) - EAVES.thickM;
+    const glassTopM = Math.min(glass1[1], eavesM);
+    b.box(f, [u, next], [0.2, depth - 0.2], [glass1[0], glassTopM], GLAZING_DARK);
+    if (eavesM > glass1[1]) b.box(f, [u, next], [-0.4, depth], [glass1[1], Math.min(terraceM, eavesM)], CLADDING);
+  }
 
   // The top floor is a wall of glass up to the roof, and past the great fold an open terrace under it.
   const marks = [...new Set([...FOLDS.map(([u]) => u), length])].filter((u) => u <= length);
