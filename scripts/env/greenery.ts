@@ -6,6 +6,7 @@
 import { ShapeUtils, Vector2 } from "three";
 
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
+import { pointInPolygon } from "./overrides";
 import type { GreenWay } from "./overpass";
 import type { PropPlacement } from "./props";
 import type { ScenePlane } from "./plane";
@@ -53,6 +54,8 @@ function paint(mesh: Mesh, from: number, shade: number): void {
 
 /** Longest lid edge before it is split; one big triangle crosses the hill under it. */
 const LID_STEP_M = 3;
+/** A lake's bed in the ground model is no rougher than this. */
+const LAKE_FLAT_M = 0.1;
 /** Cap on the splitting, so a park the size of a hillside cannot run away. */
 const LID_SPLIT_DEPTH = 7;
 
@@ -66,6 +69,21 @@ export function groundTop(groundAt: (x: number, z: number) => number, x: number,
     if (Number.isNaN(top) || height > top) top = height;
   }
   return top;
+}
+
+/** The water's height where the ground model has the lake flat: its sheet then ends at the bank and does not climb it. */
+function lakeLevel(ring: { x: number; z: number }[], groundAt: (x: number, z: number) => number): number | null {
+  const outline = ring.map(({ x, z }): [number, number] => [x, z]);
+  const [xs, zs] = [ring.map(({ x }) => x), ring.map(({ z }) => z)];
+  const heights: number[] = [];
+  for (let x = Math.min(...xs); x <= Math.max(...xs); x += LID_STEP_M) {
+    for (let z = Math.min(...zs); z <= Math.max(...zs); z += LID_STEP_M) {
+      if (pointInPolygon(x, z, outline)) heights.push(groundAt(x, z));
+    }
+  }
+  heights.sort((a, b) => a - b);
+  const [low, middle] = [0.1, 0.4].map((share) => heights[Math.floor(heights.length * share)]);
+  return middle - low < LAKE_FLAT_M ? low : null;
 }
 
 interface LidPoint {
@@ -224,7 +242,9 @@ export function buildGreenery(
     // enough for a pool, which is flat and small; a park is neither, and on
     // Monaco's slopes a flat lid would bury its uphill half.
     const lift = SURFACE_LIFT_M + (LID_FLOOR_M[way.kind] ?? 0);
-    const heights = ring.map((point) => groundTop(groundAt, point.x, point.z));
+    const level = way.kind === "pond" ? lakeLevel(ring, groundAt) : null;
+    const under = level === null ? groundAt : () => level;
+    const heights = ring.map((point) => groundTop(under, point.x, point.z));
     if (heights.some((height) => Number.isNaN(height))) continue;
 
     // Triangulated, not fanned: gardens are often concave. Built in (x, -z) so the
@@ -240,7 +260,7 @@ export function buildGreenery(
         { x: ring[a].x, z: ring[a].z, y: heights[a] + lift },
         { x: ring[b].x, z: ring[b].z, y: heights[b] + lift },
         { x: ring[c].x, z: ring[c].z, y: heights[c] + lift },
-        groundAt,
+        under,
         lift,
         step,
         0,
