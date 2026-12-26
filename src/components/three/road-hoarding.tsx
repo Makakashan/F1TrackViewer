@@ -1,9 +1,24 @@
 import { useEffect, useMemo } from "react";
-import type * as THREE from "three";
+import * as THREE from "three";
+import type { Hoarding } from "@/data/hoardings";
 import { disposeGeometry, TRACK_OVERLAY_RAISE, TRACK_PROP_RENDER_ORDER } from "@/lib/scene-config";
 import { paintBanner } from "@/lib/track/gantry-parts";
-import { bannerPlace, buildStartFinishGantryGeometry, type BuiltGantry } from "@/lib/track/start-finish";
+import { bannerPlace, buildStartFinishGantryGeometry } from "@/lib/track/start-finish";
 import type { HalfWidth } from "@/lib/track/track-geometry";
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** Straight through two points given along and across the lap. */
+function roadAside(curve: THREE.CatmullRomCurve3, ends: [number, number][]) {
+  const lapM = curve.getLength();
+  return new THREE.CatmullRomCurve3(
+    ends.map(([atM, acrossM]) => {
+      const s = THREE.MathUtils.euclideanModulo(atM / lapM, 1);
+      const side = curve.getTangentAt(s).setY(0).normalize().cross(UP);
+      return curve.getPointAt(s).addScaledVector(side, acrossM);
+    }),
+  );
+}
 
 /** One hoarding over the road: its frame and its cloth. */
 export default function RoadHoarding({
@@ -13,12 +28,14 @@ export default function RoadHoarding({
 }: {
   curve: THREE.CatmullRomCurve3;
   halfWidth: HalfWidth;
-  hoarding: { atM: number } & BuiltGantry;
+  hoarding: Hoarding;
 }) {
   const { posts, beam } = useMemo(
     () =>
       buildStartFinishGantryGeometry(
-        curve, hoarding.atM / curve.getLength(), halfWidth, TRACK_OVERLAY_RAISE, "plain", hoarding,
+        hoarding.road ? roadAside(curve, hoarding.road) : curve,
+        hoarding.road ? 0.5 : hoarding.atM / curve.getLength(),
+        halfWidth, TRACK_OVERLAY_RAISE, "plain", hoarding,
       ),
     [curve, halfWidth, hoarding],
   );

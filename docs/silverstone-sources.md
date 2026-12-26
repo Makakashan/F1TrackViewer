@@ -62,6 +62,6 @@ Photographs and Esri's imagery were looked at and measured, never baked.
 
 - Heights of the stands, sheds and lodges. OSM tags none; sheds are one floor by their size.
 - What the hoardings said in 2025. The Wellington bridge was green in 2016 and has no words here; the green
-  arm by the pit entry is on both pictures and wears ROLEX by its colour; the words on the bridge by
+  arms by the pit entry are on both pictures and wear ROLEX by their colour; the words on the bridge by
   the old pits are ours.
 - The gantry over the grid is dark in the race pictures; its words are the event's name.

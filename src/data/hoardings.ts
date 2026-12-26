@@ -1,8 +1,11 @@
 import { monaco } from "@/data/pit-lanes";
 import type { BuiltGantry } from "@/lib/track/start-finish";
 
+/** `road` puts it over another road than the lap: two points on that one, metres along and across the lap. */
+export type Hoarding = { atM: number; road?: [number, number][] } & BuiltGantry;
+
 /** Hoardings that stand across the road away from the start line, by circuit. */
-export const HOARDINGS: Record<string, ({ atM: number } & BuiltGantry)[]> = {
+export const HOARDINGS: Record<string, Hoarding[]> = {
   "mc-1929": [
     // Past Sainte Dévote, over the road and the way out of the pits. Where it stands and its shape:
     // commons.wikimedia.org/wiki/File:2013_Monaco_Grand_Prix_-_Sunday_(15272209777).jpg, and a set from May 2022.
@@ -24,8 +27,17 @@ export const HOARDINGS: Record<string, ({ atM: number } & BuiltGantry)[]> = {
       banner: { on: "frame", text: "UBS", cloth: "#f2f2f4", ink: "#d0202b", letterM: 1.5 },
     },
   ],
-  // Both stand on the satellite picture of April 2025. The first keeps the sponsor its green is of; the second's words are ours.
+  // All stand on the satellite picture of April 2025. Two keep the sponsor their green is of; the third's words are ours.
   "gb-1948": [
+    // Over the pits' own road, before it turns to the building.
+    {
+      atM: -169,
+      road: [[-167.8, 69.8], [-170.1, 77.3]],
+      fromM: -6.8,
+      toM: 17.2,
+      color: "#5d6165",
+      banner: { on: "arm", text: "ROLEX          ROLEX", cloth: "#0b5a3c", ink: "#d8b75a", letterM: 1.5 },
+    },
     {
       atM: 5236,
       fromM: -1,

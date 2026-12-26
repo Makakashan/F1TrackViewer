@@ -107,7 +107,9 @@ barrier starts again there with a nose. The road is drawn over the ground, so th
 on the road's level up to its walls (`buildRunOffFloor`), in the bank's mesh; what it is made of is
 the ground survey's paint. White blocks on it are quads of their own, the paint's texels are too coarse for them,
 and so is the yellow hump behind a kerb.
-Hoardings over the road are in `src/data/hoardings.ts`, built as the start's gantry is (`frame-hoarding.ts`).
+Hoardings over the road are in `src/data/hoardings.ts`, built as the start's gantry is (`frame-hoarding.ts`); `road` puts one over a
+road of its own, as at Silverstone's pit entry. On painted ground the lap is drawn at its real width in every view, as the
+ground is painted up to that edge.
 
 What stands beside the lap is surveyed per circuit. The bake asks OSM for walls, guardrails,
 tyres and fences near the lap (`fetchBarrierWays`), keeps the ones that face the road, adds
