@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import { gantryParts, type BannerPlace, type Place, type PlaceAt } from "@/lib/track/gantry-parts";
+import { FOOT_M, gantryParts, type BannerPlace, type Place, type PlaceAt } from "@/lib/track/gantry-parts";
 
 /** A hoarding across the road: a box of tubes on four posts, cloth down both sides. */
 
@@ -22,7 +22,7 @@ export function buildFrameHoarding(fromM: number, toM: number, at: PlaceAt, feet
   const { bottomM, topM, halfDepthM } = FRAME;
   for (const side of [-halfDepthM, halfDepthM]) {
     for (const over of [bottomM, topM]) tube([fromM, over, side], [toM, over, side], TUBE_M.main);
-    for (const across of feetM) tube([across, 0, side], [across, topM, side], TUBE_M.main);
+    for (const across of feetM) tube([across, FOOT_M, side], [across, topM, side], TUBE_M.main);
   }
   const bays = Math.round((toM - fromM) / BAY_M);
   const place = (i: number, over: number, side: number): Place => [fromM + ((toM - fromM) * i) / bays, over, side];

@@ -6,6 +6,9 @@ export type PlaceAt = (...place: Place) => THREE.Vector3;
 
 const TUBE_SIDES = 6;
 
+/** Where a leg ends, over the road: sunk, since the ground beside a road lies lower than it. */
+export const FOOT_M = -2;
+
 /** Collects the tubes and prisms a structure over the road is made of into one geometry. */
 export function gantryParts(at: PlaceAt) {
   const positions: number[] = [];

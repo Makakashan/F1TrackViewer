@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import { gantryParts, type BannerPlace, type PlaceAt } from "@/lib/track/gantry-parts";
+import { FOOT_M, gantryParts, type BannerPlace, type PlaceAt } from "@/lib/track/gantry-parts";
 
 /** A square arch across the road, clad from its feet to its top. */
 
@@ -14,6 +14,6 @@ export function buildPortalHoarding(fromM: number, toM: number, at: PlaceAt): TH
   const { prism, build } = gantryParts(at);
   const { bottomM, topM, halfDepthM, legM } = PORTAL;
   prism([fromM, bottomM, 0], [toM, bottomM, 0], [0, 0, 2 * halfDepthM], topM - bottomM);
-  for (const across of [fromM, toM - legM]) prism([across, 0, 0], [across + legM, 0, 0], [0, 0, 2 * halfDepthM], bottomM);
+  for (const across of [fromM, toM - legM]) prism([across, FOOT_M, 0], [across + legM, FOOT_M, 0], [0, 0, 2 * halfDepthM], bottomM - FOOT_M);
   return build();
 }
