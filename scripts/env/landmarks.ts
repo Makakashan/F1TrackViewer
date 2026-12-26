@@ -14,6 +14,7 @@ import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
 import { mediaCentre } from "./sakhir";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
+import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
 
 type LonLat = [number, number];
 
@@ -29,6 +30,9 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "tent-stand"; bays: number; /** Lantern towers behind the roof, one to a bay. */ lanterns?: boolean })
   | (Straight & { kind: "truss-stand" })
   | (Straight & { kind: "scaffold-stand" } & Scaffold)
+  | (Straight & { kind: "folded-stand" })
+  | (Straight & { kind: "terrace-pits"; teams: [number, number][] })
+  | (Straight & { kind: "marquee"; heightM: number; ridgeM?: number; glazed?: boolean; color?: string })
   /** Under a saw-toothed white roof on thin posts. */
   | (Straight & { kind: "canopy-stand" })
   /** A stretched roof with nothing under it but what else stands there. */
@@ -46,6 +50,8 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "paddock-gate" })
   | (Straight & { kind: "hospitality"; heightM: number })
   | { kind: "lattice-tree"; centre: LonLat; radiusM: number; heightM: number }
+  /** `halfM` is half the side of the square its feet stand on. */
+  | { kind: "radio-mast"; centre: LonLat; heightM: number; halfM: number }
   /** Floodlights, each with its height and the compass bearing it faces. */
   | { kind: "light-masts"; at: [lon: number, lat: number, heightM: number, bearingDeg: number][] }
   /** Low walls and terraces, as high over the ground as they are. */
@@ -849,10 +855,12 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       );
       continue;
     }
-    if (landmark.kind === "lattice-tree") {
+    if (landmark.kind === "lattice-tree" || landmark.kind === "radio-mast") {
       const { x, z } = scene(landmark.centre);
       const base = groundAt(x, z);
-      latticeTree(b, { at: (u, v, y) => [x + u, base + y, z + v], along: [1, 0, 0], back: [0, 0, 1] }, landmark.radiusM, landmark.heightM);
+      const frame: Frame = { at: (u, v, y) => [x + u, base + y, z + v], along: [1, 0, 0], back: [0, 0, 1] };
+      if (landmark.kind === "radio-mast") radioMast(b, frame, landmark.heightM, landmark.halfM);
+      else latticeTree(b, frame, landmark.radiusM, landmark.heightM);
       continue;
     }
     if (landmark.kind === "light-masts") {
@@ -922,10 +930,10 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     const levels = [0, 0.5, 1].map((s) => Math.min(...[0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z))));
     const base = Math.min(...levels) - 0.1;
     // These are too long to be level: their floor runs with the ground from end to end.
-    const isLong = ["wing", "canopy-stand", "pit-building", "long-stand"].includes(landmark.kind);
+    const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "long-stand"].includes(landmark.kind);
     const [start, climb] = isLong ? [levels[0] - 0.1, levels[2] - levels[0]] : [base, 0];
     /** The garages' floor is level with the pit lane, which is laid as high as the road. */
-    const floor = ["wing", "pit-building", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
+    const floor = ["wing", "pit-building", "terrace-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
     const frame: Frame = {
       at: (u, v, y) => {
         const { x, z } = at(u, v);
@@ -937,6 +945,9 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     if (landmark.kind === "tent-stand") tentStand(b, frame, length, depthM, landmark.bays, !!landmark.lanterns);
     else if (landmark.kind === "truss-stand") trussStand(b, frame, length, depthM);
     else if (landmark.kind === "scaffold-stand") scaffoldStand(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "folded-stand") foldedStand(b, frame, length);
+    else if (landmark.kind === "terrace-pits") terracePits(b, frame, landmark.teams);
+    else if (landmark.kind === "marquee") marquee(b, frame, length, depthM, landmark);
     else if (landmark.kind === "canopy-stand") canopyStand(b, frame, length, depthM);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
     else if (landmark.kind === "pit-building") pitBuilding(b, frame, length, depthM, landmark.teams);
