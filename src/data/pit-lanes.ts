@@ -170,7 +170,7 @@ export const PIT_LANES: Record<string, PitLane> = {
       { points: [[monaco(-289), 31], [monaco(-290), 41]] },
       { points: [[monaco(0), 8.9], [monaco(0), 14.6]] },
       // Cars from the pits keep right of this one until they are round Sainte Dévote.
-      { points: [[monaco(6), 6], [monaco(16), 4], [monaco(30), 2.6], [monaco(50), 2], [monaco(140), 1.8], [monaco(154), 1.6]], yellow: true },
+      { points: [[monaco(6), 6], [monaco(16), 4], [monaco(30), 2.6], [monaco(50), 2], [monaco(140), 1.8], [monaco(154), 1.6]], color: "#f0c419" },
     ],
     // The footbridge's shape: commons.wikimedia.org/wiki/File:Grid_de_largada_(3530968433).jpg
     // Its black hoarding, and the lights on an arm before it: the 2025 pole lap's onboard, formula1.com.
