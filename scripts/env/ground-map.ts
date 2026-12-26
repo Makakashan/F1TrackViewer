@@ -225,10 +225,11 @@ async function loadSurvey(circuitId: string): Promise<GroundSurvey> {
   return JSON.parse(await readFile(join(SURVEYS_DIR, `${circuitId}.json`), "utf8")) as GroundSurvey;
 }
 
-/** Every ring traced between the barriers, and the hard ground past them: nothing grows there. */
+/** Where only the survey's own trees stand: all it reaches, or else the lap's surrounds and the hard ground past them. */
 export async function surveyedRings(circuitId: string, plane: ScenePlane): Promise<Point[][]> {
-  const { concrete, grass, asphalt, grounds } = await loadSurvey(circuitId);
-  return [...concrete, ...grass, ...asphalt, ...(grounds?.paved ?? []), ...(grounds?.tarmac ?? []), ...(grounds?.asphalt ?? [])].map((ring) => ring.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
+  const { concrete, grass, asphalt, grounds, outline } = await loadSurvey(circuitId);
+  const rings = outline ?? [...concrete, ...grass, ...asphalt, ...(grounds?.paved ?? []), ...(grounds?.tarmac ?? []), ...(grounds?.asphalt ?? [])];
+  return rings.map((ring) => ring.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
 }
 
 /** The bays its car parks are marked in. */
@@ -497,7 +498,7 @@ export async function bakeGroundMap(
     ],
     art: survey.art.length ? await writeArt("ground-art.webp") : undefined,
     detail: survey.detail && (await writeDetail("ground-detail.webp", survey.detail)),
-  };
     // Guessed gardens are a share of the town at large, which a window of it does not know.
     near: survey.outline && !hasGardens ? await writeNear() : undefined,
+  };
 }
