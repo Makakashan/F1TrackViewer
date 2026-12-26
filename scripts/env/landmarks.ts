@@ -28,7 +28,7 @@ interface Straight {
 export type Landmark = { note?: string } & (
   | (Straight & { kind: "tent-stand"; bays: number; /** Lantern towers behind the roof, one to a bay. */ lanterns?: boolean })
   | (Straight & { kind: "truss-stand" })
-  | (Straight & { kind: "scaffold-stand"; /** Two shades of its benches. */ seats?: [string, string] })
+  | (Straight & { kind: "scaffold-stand" } & Scaffold)
   /** Under a saw-toothed white roof on thin posts. */
   | (Straight & { kind: "canopy-stand" })
   /** A stretched roof with nothing under it but what else stands there. */
@@ -75,6 +75,19 @@ export type Landmark = { note?: string } & (
   | { kind: "turret"; centre: LonLat; radiusM: number; footM: number; capM: number; topM: number; color?: string; cap?: string }
 );
 
+interface Scaffold {
+  /** Two shades of its benches. */
+  seats?: string[];
+  /** Those before the walk across its middle, where they are others. */
+  low?: string[];
+  /** Blocks between white stairs, each with a way in from below. */
+  blocks?: number;
+  /** The colour of a row of them along its top. */
+  flags?: string;
+  /** Hung over its front and ends. */
+  cloth?: string;
+}
+
 /** Glass set back behind the edges of its floors. */
 interface Storeys {
   outline: LonLat[];
@@ -116,6 +129,9 @@ const SEATS = ["#a3aec4", "#8f9cb6"];
 const SEATS_NAVY = ["#5a6a90", "#4c5b80"];
 const SEATS_BLUE = ["#3f66ad", "#36599a"];
 const FLAG_RED = "#ce1126";
+const SHADE = "#2b2d33";
+/** The shade under a stand, through the poles behind it. */
+const SCAFFOLD = "#6f7378";
 
 type Point = [number, number, number];
 type Facing = [number, number, number];
@@ -344,14 +360,38 @@ function trussStand(b: Builder, f: Frame, length: number, depth: number) {
 }
 
 /** Open seats on scaffolding, put up for the race. */
-function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, seats = SEATS_BLUE) {
+function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { seats = SEATS_BLUE, low, blocks = 1, flags, cloth }: Scaffold) {
   const p = f.at;
   const rows = Math.max(3, Math.round(depth / 0.9));
   const top = 1.4 + depth * 0.45;
-  rake(b, f, length, 0, depth, 1.4, top, rows, seats);
+  const walk = Math.round(rows * 0.42);
+  const colors: string[] = Array.from({ length: rows }, (_, row) => (low && row < walk ? low : seats)[row % 2]);
+  rake(b, f, length, 0, depth, 1.4, top, rows, colors, cloth);
   // A cloth all over the back, and the rail of the last row above it.
-  b.quad(p(0, depth, 0), p(length, depth, 0), p(length, depth, top + 1.1), p(0, depth, top + 1.1), f.back, STEEL);
+  b.quad(p(0, depth, 0), p(length, depth, 0), p(length, depth, top + 1.1), p(0, depth, top + 1.1), f.back, cloth ? SCAFFOLD : STEEL);
   b.quad(p(0, depth - 0.05, top), p(length, depth - 0.05, top), p(length, depth - 0.05, top + 1.1), p(0, depth - 0.05, top + 1.1), minus(f.back), STEEL);
+
+  if (cloth) {
+    // Its poles show against the cloth from behind.
+    for (let i = 0, poles = Math.round(length / 5); i <= poles; i++) b.bar(p((i / poles) * length, depth + 0.1, 0), p((i / poles) * length, depth + 0.1, top + 1.1), 0.09, STEEL);
+    for (let y = 2.5; y < top; y += 2.5) b.bar(p(0, depth + 0.1, y), p(length, depth + 0.1, y), 0.07, STEEL);
+  }
+
+  const rowM = depth / rows;
+  /** Over the edges of the steps, so nothing of them comes through. */
+  const over = (v: number) => 1.4 + ((v + rowM) / depth) * (top - 1.4) + 0.06;
+  for (let block = 1; block < blocks; block++) {
+    const u = (block / blocks) * length;
+    b.quad(p(u - 0.7, 0, over(0)), p(u + 0.7, 0, over(0)), p(u + 0.7, depth - rowM, over(depth - rowM)), p(u - 0.7, depth - rowM, over(depth - rowM)), UP, STEEL);
+    const [v0, v1] = [walk * rowM, (walk + 2) * rowM];
+    b.box(f, [u + 0.8, u + 3], [v1, v1 + 0.15], [over(v1), over(v1) + 1], STEEL);
+    b.quad(p(u + 0.8, v0, over(v0) + 0.05), p(u + 3, v0, over(v0) + 0.05), p(u + 3, v1, over(v1) + 0.05), p(u + 0.8, v1, over(v1) + 0.05), UP, SHADE);
+  }
+  for (let i = 0; flags && i <= Math.round(length / 5); i++) {
+    const u = 0.2 + ((length - 2.4) * i) / Math.round(length / 5);
+    b.bar(p(u, depth + 0.1, top), p(u, depth + 0.1, top + 5), 0.05, STEEL);
+    for (const side of [f.back, minus(f.back)]) b.quad(p(u, depth + 0.1, top + 3.4), p(u + 2.1, depth + 0.1, top + 3.2), p(u + 2.1, depth + 0.1, top + 4.7), p(u, depth + 0.1, top + 4.9), side, flags);
+  }
 }
 
 /** Blue seats on a green wall, and over them a roof of little pitches, open to the road. */
@@ -896,7 +936,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     };
     if (landmark.kind === "tent-stand") tentStand(b, frame, length, depthM, landmark.bays, !!landmark.lanterns);
     else if (landmark.kind === "truss-stand") trussStand(b, frame, length, depthM);
-    else if (landmark.kind === "scaffold-stand") scaffoldStand(b, frame, length, depthM, landmark.seats);
+    else if (landmark.kind === "scaffold-stand") scaffoldStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "canopy-stand") canopyStand(b, frame, length, depthM);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
     else if (landmark.kind === "pit-building") pitBuilding(b, frame, length, depthM, landmark.teams);
