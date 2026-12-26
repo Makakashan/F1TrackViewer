@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAppPref } from "@/components/app-pref-provider";
 
 /** Bumped with each release the panel describes, so a returning visitor sees the next one once. */
-const RELEASE = "2026-10-relief-globe";
+const RELEASE = "2026-12-real-circuits";
 const SEEN_KEY = "f1tv-whats-new";
 
 const noSubscription = () => () => {};
@@ -31,7 +31,7 @@ export function useWhatsNew(): { open: boolean; show: () => void; close: () => v
 
 type Strings = ReturnType<typeof useAppPref>["t"];
 
-/** One release: two views to flip between, each a before/after pair, and what changed. */
+/** One release: a few views to flip between, each a before/after pair, and what changed. */
 type Release = {
   id: string;
   title: string;
@@ -42,6 +42,26 @@ type Release = {
 
 /** Newest first; the panel opens on the first and keeps the rest under "Earlier". */
 const releases = (t: Strings): Release[] => [
+  {
+    id: "circuits",
+    title: t.whatsNewCircuitsTitle,
+    lead: t.whatsNewCircuitsLead,
+    views: [
+      { key: "monaco", label: t.whatsNewViewMonaco },
+      { key: "bahrain", label: t.whatsNewViewBahrain },
+      { key: "silverstone", label: t.whatsNewViewSilverstone },
+      { key: "lusail", label: t.whatsNewViewLusail },
+      { key: "zandvoort", label: t.whatsNewViewZandvoort },
+    ],
+    changes: [
+      [t.whatsNewRoadTitle, t.whatsNewRoadText],
+      [t.whatsNewPitsTitle, t.whatsNewPitsText],
+      [t.whatsNewGroundTitle, t.whatsNewGroundText],
+      [t.whatsNewLandmarksTitle, t.whatsNewLandmarksText],
+      [t.whatsNewSeaTitle, t.whatsNewSeaText],
+      [t.whatsNewLoadTitle, t.whatsNewLoadText],
+    ],
+  },
   {
     id: "globe",
     title: t.whatsNewGlobeTitle,
@@ -181,7 +201,7 @@ function ReleaseBlock({ release, headingId }: { release: Release; headingId?: st
       </h2>
       <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground md:text-[15px]">{release.lead}</p>
 
-      <div className="mt-5 flex w-full gap-1 rounded-[10px] border border-border p-1 text-[13px] md:w-fit">
+      <div className="mt-5 flex w-full flex-wrap gap-1 rounded-[10px] border border-border p-1 text-[13px] md:w-fit">
         {release.views.map(({ key, label }) => (
           <button
             key={key}
