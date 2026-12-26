@@ -961,7 +961,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       roadBridge(b, frame, length, depthM, landmark.spanM, [near, far], landmark.hoarding);
     } else if (landmark.kind === "sails") sails(b, frame, 0, length, depthM, landmark.heightM, landmark.masts);
     else if (landmark.kind === "media-centre") mediaCentre(b, frame, length, depthM);
-    else if (landmark.kind === "podium") podium(b, frame, length, landmark.style);
+    else if (landmark.kind === "podium") podium(b, frame, length, depthM, landmark.style);
     else if (landmark.kind === "lodge") lodge(b, frame, length, depthM);
     else if (landmark.kind === "tent-hall") tentHall(b, frame, length, depthM, landmark.heightM, landmark.bays, landmark.masts, landmark.blockM);
     else b.box(frame, [0, length], [0, depthM], [0, landmark.heightM], landmark.color ?? STONE, landmark.top);
