@@ -440,10 +440,11 @@ export const PIT_LANES: Record<string, PitLane> = {
       { points: [[22, 13.44], [120, 13.03], [222, 12.69]], color: "#e98a45" },
     ],
     finish: { atM: 0, fromM: -6.2, toM: 6.2 },
+    // 31 m past the start line on three years' pictures, one foot behind the rail and the other behind the pit wall.
     gantry: {
       atM: 87.3,
       fromM: -14,
-      toM: 6.75,
+      toM: 8.55,
       color: "#1f8f3c",
       banner: { on: "portal", text: "Heineken", cloth: "#1f8f3c", ink: "#f4f4f2", letterM: 1.6, tail: { text: "0.0", cloth: "#1f4fb0", star: "#d8232a" } },
     },

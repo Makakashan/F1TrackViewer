@@ -4,7 +4,7 @@ import { FOOT_M, gantryParts, type BannerPlace, type PlaceAt } from "@/lib/track
 /** A square arch across the road, clad from its feet to its top. */
 
 /** Metres over the road, along it, and across it for a leg. */
-export const PORTAL = { bottomM: 6.2, topM: 8.7, halfDepthM: 1, legM: 1.9 };
+export const PORTAL = { bottomM: 6.2, topM: 8.7, halfDepthM: 1, legM: 1 };
 
 export function portalBanner(fromM: number, toM: number): BannerPlace {
   return { fromM, toM, bottomM: PORTAL.bottomM, topM: PORTAL.topM, halfDepthM: PORTAL.halfDepthM + 0.03 };

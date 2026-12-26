@@ -36,8 +36,9 @@ Half of what stands round the lap is there for one week, and the scene is that w
 - Main stand: https://circuitzandvoort.nl/en/locations/main-grand-stand; its folded blue roof is on the height model.
 - Pit building, its glazed floor and terrace: https://circuitzandvoort.nl/en/locations/pitlane-lounge; the garages added
   in 2021: https://www.gpfans.com/nl/f1-nieuws/1011039/uitbreiding-pitcomplex-circuit-zandvoort-voor-dutch-grand-prix-begonnen/.
-- The green arch over the straight: https://dutchgp.com/en/transformation-circuit-zandvoort/. The start's gantry wears the
-  same colours here.
+- The green arch over the straight: https://dutchgp.com/en/transformation-circuit-zandvoort/. The start's gantry in
+  the same dress: https://dutchgp.com/app/uploads/2023/08/DGP_zondag-1920x1080.jpg. It stands 31 m past the start line on
+  the pictures of 2024, 2025 and 2026, one foot behind the rail and the other behind the pit wall.
 - The podium: [podium-sources.md](podium-sources.md).
 - The tunnel under the last corner: its line and both ramps are on the height model. The one under the straight is left
   out, since the week's stands cover its ramps.
