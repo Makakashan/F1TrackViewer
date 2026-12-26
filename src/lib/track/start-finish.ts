@@ -303,6 +303,8 @@ export function buildStartLineGeometry(
   s: number,
   halfWidth: HalfWidth,
   topRaise: number,
+  /** Pieces it is cut into across the road, for one that is not level there. */
+  lanes = 1,
 ): THREE.BufferGeometry {
   const at = wrap01(s);
   const center = curve.getPointAt(at);
@@ -319,17 +321,17 @@ export function buildStartLineGeometry(
 
   const positions: number[] = [];
   const point = new THREE.Vector3();
-  for (const [side, depth] of [
-    [-1, -halfDepth],
-    [1, -halfDepth],
-    [-1, halfDepth],
-    [1, halfDepth],
-  ]) {
-    point
-      .copy(center)
-      .addScaledVector(across, side * localHalfWidth)
-      .addScaledVector(tangent, depth);
-    positions.push(point.x, y, point.z);
+  const indices: number[] = [];
+  for (let lane = 0; lane <= lanes; lane++) {
+    for (const depth of [-halfDepth, halfDepth]) {
+      point
+        .copy(center)
+        .addScaledVector(across, ((2 * lane) / lanes - 1) * localHalfWidth)
+        .addScaledVector(tangent, depth);
+      positions.push(point.x, y, point.z);
+    }
+    const from = lane * 2;
+    if (lane < lanes) indices.push(from, from + 1, from + 2, from + 2, from + 1, from + 3);
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -337,7 +339,7 @@ export function buildStartLineGeometry(
     "position",
     new THREE.Float32BufferAttribute(positions, 3),
   );
-  geometry.setIndex([0, 2, 1, 1, 2, 3]);
+  geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
 }

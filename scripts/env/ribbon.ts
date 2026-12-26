@@ -3,6 +3,7 @@
 import * as THREE from "three";
 
 import { refineArcLengths } from "@/lib/geo-utils";
+import { riseAt, type TrackCamber } from "@/lib/track/track-camber";
 import { DEFAULT_HALF_WIDTH_M, halfWidthAt } from "@/lib/track/track-geometry";
 import { limitHalfWidth, sampleReachLimit } from "@/lib/track/track-reach-limit";
 
@@ -18,6 +19,8 @@ export interface Ribbon {
   curve: THREE.CatmullRomCurve3;
   samples: number;
   halfWidthAt(u: number): number;
+  /** How much higher than the centreline the road lies this far to its right. */
+  riseAt(u: number, offsetM: number): number;
   /** Both edges, as polylines broken wherever the ribbon is hidden (a tunnel). */
   edges: RibbonPoint[][];
 }
@@ -30,7 +33,9 @@ export function buildRibbon(
   /** The circuit's surveyed length, which the viewer sizes its sampling by. */
   lengthM: number,
   hidden: (x: number, z: number) => boolean,
+  camber: TrackCamber | null = null,
 ): Ribbon {
+  const rise = (u: number, offsetM: number) => (camber ? riseAt(camber, u, offsetM) : 0);
   const points = coords
     .slice(0, elevations.length)
     .map(([lon, lat], i) => new THREE.Vector3(plane.x(lon), elevations[i], plane.z(lat)));
@@ -60,12 +65,12 @@ export function buildRibbon(
     const sx = -t.z / length;
     const sz = t.x / length;
     const hw = halfWidthAt(halfWidth, i / samples);
-    left.push({ x: p.x + sx * hw, y: p.y, z: p.z + sz * hw });
-    right.push({ x: p.x - sx * hw, y: p.y, z: p.z - sz * hw });
+    left.push({ x: p.x + sx * hw, y: p.y + rise(i / samples, hw), z: p.z + sz * hw });
+    right.push({ x: p.x - sx * hw, y: p.y + rise(i / samples, -hw), z: p.z - sz * hw });
   }
   close();
 
-  return { curve, samples, halfWidthAt: (u) => halfWidthAt(halfWidth, u), edges };
+  return { curve, samples, halfWidthAt: (u) => halfWidthAt(halfWidth, u), riseAt: rise, edges };
 }
 
 /** A segment of a ribbon edge inside one cell, as [ax, ay, az, bx, by, bz], or null. */

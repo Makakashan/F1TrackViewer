@@ -177,6 +177,7 @@ export async function loadFixture(name: string): Promise<BakeInputs> {
     coords: file.coords,
     bbox: file.bbox,
     dtm,
+    camber: null,
     mnh: await readRaster(dir, "mnh"),
     structures: file.structures,
     shoreWays: file.shoreWays,

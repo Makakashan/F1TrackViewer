@@ -42,6 +42,7 @@ import {
 import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildRubberGeometry } from "@/lib/track/track-rubber";
+import { buildCamberLay, riseAt } from "@/lib/track/track-camber";
 import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
 import { besidePitLane, leavesFor, opensToPitLane } from "@/lib/track/pit-lane";
@@ -105,9 +106,15 @@ const LOOK_ASPHALT_COLOR = "#5c5c60";
 const LOOK_GROUND_COLOR = "#cbc5ba";
 
 const UP = new THREE.Vector3(0, 1, 0);
+/** Strips a cambered road is cut into lengthwise: a banked corner is a bowl, not a plane. */
+const CAMBER_LANES = 8;
 /** Placing twenty cars sixty times a second is not worth forty vectors a frame. */
 const poseTangent = new THREE.Vector3();
 const poseAcross = new THREE.Vector3();
+const poseUp = new THREE.Vector3();
+const poseTilt = new THREE.Quaternion();
+/** Between a car's middle and its wheels. */
+const HALF_CAR_M = 0.8;
 
 /** What a vertex colour has to be for `color` to come out of a material painted `material`. */
 function perUnit(color: string, material: string): THREE.Color {
@@ -253,6 +260,11 @@ export default function TrackMesh({
     [surveyed, overrides],
   );
 
+  // Everything on the road is built level across it and laid onto its camber.
+  const camber = cityManifest?.track.camber;
+  const lay = useMemo(() => (camber ? buildCamberLay(curve, camber) : null), [curve, camber]);
+  const lanes = camber ? CAMBER_LANES : 1;
+
   const groundY = useMemo(
     () => (hasEnvironment ? minY - 1 : -peakY - trackWidth * 2 - 1),
     [hasEnvironment, minY, peakY, trackWidth],
@@ -319,9 +331,11 @@ export default function TrackMesh({
       widthColorAt,
       // On painted ground what shows below the road's edge is the quay it runs on.
       ground && !widthColorAt ? perUnit(ground.base, ground.asphalt) : undefined,
+      lanes,
     );
+    lay?.(geometry);
     return addTopDownUv(geometry, ASPHALT_TILE_M);
-  }, [curve, halfWidth, groundY, samples, trackSkirtBottom, widthColorAt, ground]);
+  }, [curve, halfWidth, groundY, samples, trackSkirtBottom, widthColorAt, ground, lay, lanes]);
 
   const outlineGeometry = useMemo(
     () => buildTrackOutline(curve, halfWidth, TRACK_OVERLAY_RAISE, samples),
@@ -391,13 +405,14 @@ export default function TrackMesh({
       apronRoom,
       hiddenAt,
     );
+    lay?.(geometry);
     return geometry && (ground ? drapeUv(geometry, ground) : addTopDownUv(geometry, ASPHALT_TILE_M));
-  }, [curve, halfWidth, samples, apronRoom, hiddenAt, ground]);
+  }, [curve, halfWidth, samples, apronRoom, hiddenAt, ground, lay]);
 
   // Kerbs sit a couple of centimetres above the surface and are drawn after it.
   const kerbGeometry = useMemo(
-    () =>
-      buildKerbGeometry(
+    () => {
+      const geometry = buildKerbGeometry(
         curve,
         halfWidth,
         TRACK_SURFACE_RAISE + 0.02,
@@ -409,13 +424,16 @@ export default function TrackMesh({
           override: kerbOverrides(overrides, curve.getLength()),
           paint: overrides?.kerbPaint,
         },
-      ),
-    [curve, halfWidth, samples, apronRoom, overrides],
+      );
+      lay?.(geometry);
+      return geometry;
+    },
+    [curve, halfWidth, samples, apronRoom, overrides, lay],
   );
 
   const edgeLineGeometry = useMemo(() => {
     const lapLengthM = curve.getLength();
-    return buildTrackEdgeLineGeometry(
+    const geometry = buildTrackEdgeLineGeometry(
       curve,
       halfWidth,
       TRACK_SURFACE_RAISE + 0.02,
@@ -424,7 +442,9 @@ export default function TrackMesh({
       undefined,
       (s, sign) => sign > 0 && !!pitLane && opensToPitLane(pitLane, s, lapLengthM),
     );
-  }, [curve, halfWidth, samples, pitLane]);
+    lay?.(geometry);
+    return geometry;
+  }, [curve, halfWidth, samples, pitLane, lay]);
 
   const gl = useThree((state) => state.gl);
   // What the look spike adds along the track; nothing is built while it is off.
@@ -472,8 +492,12 @@ export default function TrackMesh({
   );
 
   const runOffPaint = useMemo(
-    () => (paved && runOffs ? buildRunOffPaint(curve, runOffs, TRACK_SURFACE_RAISE) : null),
-    [paved, runOffs, curve],
+    () => {
+      const geometry = paved && runOffs ? buildRunOffPaint(curve, runOffs, TRACK_SURFACE_RAISE) : null;
+      lay?.(geometry);
+      return geometry;
+    },
+    [paved, runOffs, curve, lay],
   );
 
   const banked = cityActive && paved && (!walled || !!ground);
@@ -498,21 +522,24 @@ export default function TrackMesh({
           buildRunOffFloor(curve, halfWidth, TRACK_SURFACE_RAISE - 0.05, apronRoom, vergeLimit, runOffs),
         ])
       : bank;
+    lay?.(geometry);
     return ground ? drapeUv(geometry, ground) : geometry;
-  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView]);
+  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView, lay]);
 
   const rubberGeometry = useMemo(() => {
     if (!newLook || !lookRubber) return null;
     const line = buildRacingLine(curve, samples, halfWidth);
     if (!line) return null;
-    return buildRubberGeometry(
+    const geometry = buildRubberGeometry(
       curve,
       samples,
       line,
       TRACK_SURFACE_RAISE + 0.03,
       directionSign,
     );
-  }, [newLook, lookRubber, curve, samples, halfWidth, directionSign]);
+    lay?.(geometry);
+    return geometry;
+  }, [newLook, lookRubber, curve, samples, halfWidth, directionSign, lay]);
 
   const startFinishPlacement = useMemo(
     () =>
@@ -593,8 +620,14 @@ export default function TrackMesh({
       const tangent = curve.getTangentAt(wrapped, poseTangent).multiplyScalar(directionSign);
       curve.getPointAt(wrapped, position).addScaledVector(poseAcross.crossVectors(tangent, UP).normalize(), lateral);
       quaternion.setFromAxisAngle(UP, Math.atan2(tangent.x, tangent.z) - heading);
+      if (!camber) return;
+      // The camber knows right of the line, the car right of its way.
+      const [left, right] = [lateral - HALF_CAR_M, lateral + HALF_CAR_M].map((m) => riseAt(camber, wrapped, m * directionSign));
+      position.y += (left + right) / 2;
+      poseUp.copy(poseAcross).multiplyScalar((left - right) / (2 * HALF_CAR_M)).add(UP).normalize();
+      quaternion.premultiply(poseTilt.setFromUnitVectors(UP, poseUp));
     },
-    [curve, directionSign],
+    [curve, directionSign, camber],
   );
 
   const showSectors = viewMode === "sectors" && markers?.sectors?.length;
@@ -711,6 +744,8 @@ export default function TrackMesh({
           groundY={groundY}
           samples={samples}
           skirtBottom={trackSkirtBottom}
+          lay={lay}
+          lanes={lanes}
           isDark={isDark}
           onPointerDown={calibrateOnPointerDown}
         />
@@ -807,7 +842,7 @@ export default function TrackMesh({
       )}
 
       {pitLane && (
-        <PitLaneMesh pitLane={pitLane} curve={curve} halfWidth={halfWidth} theme={resolvedTheme} newLook={newLook} ground={ground} groundMaterial={vergeMaterial} />
+        <PitLaneMesh pitLane={pitLane} curve={curve} halfWidth={halfWidth} theme={resolvedTheme} newLook={newLook} ground={ground} groundMaterial={vergeMaterial} lay={lay} />
       )}
 
       {paved && kerbGeometry && (
@@ -901,6 +936,8 @@ export default function TrackMesh({
         isPaved={paved}
         isRace={raceView}
         lit={startLightsLit}
+        lay={lay}
+        lanes={lanes}
       />
 
       {paved &&

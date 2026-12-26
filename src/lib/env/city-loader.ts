@@ -1,5 +1,6 @@
 /** Browser-side loader for the baked city. */
 
+import type { TrackCamber } from "@/lib/track/track-camber";
 import type { VergeRoom } from "@/lib/track/track-reach-limit";
 import type { SurveyedBarrier } from "@/lib/track/surveyed-barriers";
 
@@ -130,6 +131,8 @@ export interface CityManifest {
     buried?: [number, number][];
     /** How far the verge may reach before a house or a drop, where there is a verge. */
     verge?: VergeRoom;
+    /** How the road lies across itself, where it was measured; level without it. */
+    camber?: TrackCamber;
   };
   /** Where the ground is painted; without one it is plain. */
   ground?: GroundMap;

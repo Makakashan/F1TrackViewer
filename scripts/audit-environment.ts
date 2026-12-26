@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 import type { BuildingsFile, WaterFile } from "../src/lib/env/environment-types";
 import { buildCircuitGround, loadBakeInputs } from "./env/bake-inputs";
+import { camberOver } from "./env/lap-camber";
 import { galleryHollow } from "./env/gallery";
 import { fromOverpass } from "./env/buildings";
 import {
@@ -258,7 +259,7 @@ function checkRibbon(
       const g = ground.at(p.x - (t.z / length) * hw * f, p.z + (t.x / length) * hw * f);
       if (Number.isNaN(g)) continue;
       samples++;
-      const up = g - (p.y + TRACK_SURFACE_RAISE);
+      const up = g - (p.y + ribbon.riseAt(u, hw * f) + TRACK_SURFACE_RAISE);
       if (up > OVER_RIBBON_M) {
         over++;
         if (up > worstM) {
@@ -763,7 +764,9 @@ function checkCoastline(water: WaterFile, field: HeightField): { agree: number; 
 // run
 async function audit(circuitId: string): Promise<Check[]> {
   // The same recipe the bake used, so a disagreement here is a real one.
-  const { coords, plane, field, hill, corridor, tunnels, vaults, overrides } = buildCircuitGround(await loadBakeInputs(circuitId));
+  const inputs = await loadBakeInputs(circuitId);
+  const { camber } = inputs;
+  const { coords, plane, field, hill, corridor, tunnels, vaults, overrides } = buildCircuitGround(inputs);
   const gallery = galleryHollow(vaults, hill, plane, overrides?.tunnels?.gallery);
 
   const dir = join(ENVIRONMENTS, circuitId);
@@ -833,14 +836,15 @@ async function audit(circuitId: string): Promise<Check[]> {
   );
   // The ground's own land test: the line, the raster where it is sure, the decks.
   const terrainLand = buildLandAt(field, plane, cutLine, buildPiers(shoreWays, field, plane));
+  const camberAt = camberOver(camber, field.trackProfile.coords, plane);
   const benches = groundPaintFor(circuitId)
     ? buildTownBenches(
-        streetWays, await fetchSurfaceWays(circuitId, field.bbox), field, plane, corridor, vaults.under, terrainLand,
+        streetWays, await fetchSurfaceWays(circuitId, field.bbox), field, plane, corridor, vaults.under, terrainLand, camberAt,
       )
     : NO_BENCHES;
   const surface = buildGround(
     field, plane, breaklines, streets,
-    roadLevel(corridor, field, plane, (x, z) => vaults.under(plane.lon(x), plane.lat(z)), benches),
+    roadLevel(corridor, field, plane, (x, z) => vaults.under(plane.lon(x), plane.lat(z)), benches, camberAt),
     terrainLand,
   );
   const blocks = buildBeltBlocks(field, plane, corridor, terrainLand);
@@ -856,6 +860,7 @@ async function audit(circuitId: string): Promise<Check[]> {
     plane,
     (await circuitLengthM(circuitId)) ?? corridor.samples.length * 10,
     hidden,
+    camber,
   );
   const edgeBuckets = new Map<string, [number, number, number, number][]>();
   for (const edge of ribbon.edges) {

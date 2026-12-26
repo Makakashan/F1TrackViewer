@@ -9,6 +9,7 @@ import {
   type HalfWidth,
   type TrackBottomYAt,
 } from "@/lib/track/track-geometry";
+import type { CamberLay } from "@/lib/track/track-camber";
 import type { TrackMarkers } from "@/lib/track/track-markers";
 import {
   TRACK_OVERLAY_RENDER_ORDER,
@@ -28,6 +29,8 @@ export default function SectorBands({
   skirtBottom,
   isDark,
   onPointerDown,
+  lay,
+  lanes,
 }: {
   curve: THREE.CatmullRomCurve3;
   markers: TrackMarkers;
@@ -38,12 +41,14 @@ export default function SectorBands({
   skirtBottom?: TrackBottomYAt;
   isDark: boolean;
   onPointerDown?: (event: ThreeEvent<PointerEvent>) => void;
+  lay: CamberLay | null;
+  lanes: number;
 }) {
   const colors = getSceneColors(isDark);
 
   const sectorGeometries = useMemo(() => {
-    return markers.sectors.map((sector) =>
-      buildSectorMesh(
+    return markers.sectors.map((sector) => {
+      const geometry = buildSectorMesh(
         curve,
         sector,
         markers,
@@ -52,9 +57,12 @@ export default function SectorBands({
         groundY,
         samples,
         skirtBottom,
-      ),
-    );
-  }, [curve, markers, halfWidth, groundY, samples, skirtBottom]);
+        lanes,
+      );
+      lay?.(geometry);
+      return geometry;
+    });
+  }, [curve, markers, halfWidth, groundY, samples, skirtBottom, lay, lanes]);
 
   const splitLineGeometries = useMemo(() => {
     return markers.sectors

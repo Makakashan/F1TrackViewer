@@ -39,6 +39,7 @@ import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
 import { buildTownBenches, NO_BENCHES } from "./benches";
 import { buildVergeRoom } from "./verge-room";
+import type { TrackCamber } from "../../src/lib/track/track-camber";
 import type { VergeRoom } from "../../src/lib/track/track-reach-limit";
 import { buildBreaklines } from "./breaklines";
 import { buildRibbon } from "./ribbon";
@@ -79,6 +80,7 @@ import {
   type TerrainResult,
 } from "./terrain";
 import { bakeRoadside } from "./roadside";
+import { camberOver } from "./lap-camber";
 import { buriedSpans, trackElevations } from "./lap-profile";
 import { buildCircuitGround, loadBakeInputs, type BakeInputs } from "./bake-inputs";
 
@@ -143,7 +145,7 @@ export interface BakeOptions {
 
 /** The pipeline itself, over inputs somebody else read. */
 export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): Promise<BakeReport> {
-  const { circuitId, buildingWays, breaklineWays, streetWays, mnh, kitHouses, kitBoats, kitTrees } =
+  const { circuitId, camber, buildingWays, breaklineWays, streetWays, mnh, kitHouses, kitBoats, kitTrees } =
     inputs;
   const { coords, plane, field, hill, corridor, tunnels, vaults, overrides, overrideStats } =
     buildCircuitGround(inputs);
@@ -177,12 +179,13 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   );
   const terrainLand = buildLandAt(field, plane, coast, piers);
   const isWater = (x: number, z: number) => terrainLand(x, z) <= 0;
+  const camberAt = camberOver(camber, field.trackProfile.coords, plane);
   const benches = groundPaintFor(circuitId)
-    ? buildTownBenches(streetWays, inputs.surfaceWays, field, plane, corridor, vaults.under, terrainLand)
+    ? buildTownBenches(streetWays, inputs.surfaceWays, field, plane, corridor, vaults.under, terrainLand, camberAt)
     : NO_BENCHES;
   const ground = buildGround(
     field, plane, breaklines, streets,
-    roadLevel(corridor, field, plane, (x, z) => vaults.under(plane.lon(x), plane.lat(z)), benches),
+    roadLevel(corridor, field, plane, (x, z) => vaults.under(plane.lon(x), plane.lat(z)), benches, camberAt),
     terrainLand,
   );
   const hollow = galleryHollow(vaults, hill, plane, overrides?.tunnels?.gallery);
@@ -191,7 +194,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     ?? coords.slice(1).reduce((sum, [lon, lat], i) =>
       sum + Math.hypot(plane.x(lon) - plane.x(coords[i][0]), plane.z(lat) - plane.z(coords[i][1])), 0);
   const ribbon = buildRibbon(coords, elevations, plane, lapLengthM, (x, z) =>
-    vaults.under(plane.lon(x), plane.lat(z)));
+    vaults.under(plane.lon(x), plane.lat(z)), camber);
   const mouths = buildStreetMouths(groundPaintFor(circuitId) ? streetWays : [], inputs.surfaceWays, field, (x, z) => ground.at(x, z, "core"), plane, benches, corridor);
   const underpass = buildUnderpasses(overrides?.underpasses ?? [], plane, (x, z) => ground.at(x, z, "core"));
   const terrain = bakeTerrain(
@@ -477,7 +480,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const verge = groundMap
     ? buildVergeRoom(ribbon, standOn, isWater, prepared.flatMap(({ ring, onRoof }) => (onRoof ? [] : [ring])), (x, z) => vaults.under(plane.lon(x), plane.lat(z)))
     : undefined;
-  await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), verge, groundMap, surveyed);
+  await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), verge, camber, groundMap, surveyed);
   return report;
 }
 
@@ -509,6 +512,7 @@ async function writeManifest(
   trackElevationProfile: number[],
   buried: [number, number][],
   verge: VergeRoom | undefined,
+  camber: TrackCamber | null,
   ground: GroundMap | undefined,
   barriers: SurveyedBarrier[] | undefined,
 ): Promise<void> {
@@ -544,6 +548,7 @@ async function writeManifest(
       /** Fractions of lap length where the road runs under the ground. */
       buried,
       verge,
+      ...(camber && { camber }),
     },
     ground,
     barriers,

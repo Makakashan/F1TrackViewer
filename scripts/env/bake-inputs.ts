@@ -29,6 +29,8 @@ import { BARRIER_REACH_M } from "./barriers";
 import { beyondBox } from "./beyond";
 import { HOUSES_M } from "./outskirts";
 import { groundPaintFor } from "./ground-map";
+import type { TrackCamber } from "@/lib/track/track-camber";
+import { loadLapCamber } from "./lap-camber";
 import { loadLapHeights, settleOnLap } from "./lap-heights";
 import { buildBreaklines } from "./breaklines";
 import { loadKitHouses, loadKitPaths, type KitModel } from "./kit";
@@ -64,6 +66,8 @@ export interface BakeInputs {
   /** The window baked. A circuit's is its own padded bbox; a fixture's is smaller. */
   bbox: RasterBBox;
   dtm: Raster;
+  /** How the lap lies across itself, where it was measured. */
+  camber: TrackCamber | null;
   /** Surface model, where a provider has one. Building heights come off it. */
   mnh: Raster | null;
   structures: StructureWay[];
@@ -117,6 +121,7 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     coords,
     bbox,
     dtm,
+    camber: await loadLapCamber(circuitId),
     mnh: surface && surface.header.validCount > 0 ? surface : null,
     structures: await fetchStructureWays(circuitId, bbox, refresh),
     // Where the heights know the sea, the mapped line is only another day's tide.
@@ -194,6 +199,7 @@ export function buildCircuitGround(inputs: BakeInputs): CircuitGround {
       coords,
       halfWidthM: DEFAULT_TRACK_HALF_WIDTH_M,
       buried: tunnels.buried,
+      camber: inputs.camber ?? undefined,
     },
   });
   const vaults = vaultedRuns(survey, plane, tunnels, overrides?.tunnels?.gallery);
@@ -205,6 +211,7 @@ export function buildCircuitGround(inputs: BakeInputs): CircuitGround {
       buried: tunnels.buried,
       vaulted: vaults.covers,
       walls: lines.crossesLonLat,
+      camber: inputs.camber ?? undefined,
     },
   });
   // Applied after the burn-in: a hand-set height is the last word, over both

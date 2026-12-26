@@ -14,6 +14,7 @@ import {
   buildStartFinishGeometry,
   buildStartLineGeometry,
 } from "@/lib/track/start-finish";
+import type { CamberLay } from "@/lib/track/track-camber";
 import type { HalfWidth } from "@/lib/track/track-geometry";
 import {
   TRACK_OVERLAY_RAISE,
@@ -40,6 +41,8 @@ export default function StartLine({
   isPaved,
   isRace,
   lit,
+  lay,
+  lanes,
 }: {
   curve: THREE.CatmullRomCurve3;
   /** Where the line is, as a share of the lap. */
@@ -53,37 +56,46 @@ export default function StartLine({
   isRace: boolean;
   /** Columns of the start lights that are on, 0 to 5. */
   lit: number;
+  lay: CamberLay | null;
+  lanes: number;
 }) {
   // A paved road gets the line the way it exists on the circuit; the map gets a symbol.
   const startFinishGeometry = useMemo(
-    () =>
-      isPaved
+    () => {
+      const geometry = isPaved
         ? buildStartLineGeometry(
             curve,
             atS,
             halfWidth,
             isRace ? TRACK_PAINT_RAISE : MAP_PAINT_RAISE,
+            lanes,
           )
         : buildStartFinishGeometry(
             curve,
             atS,
             markerHalfWidth,
             MAP_PAINT_RAISE,
-          ),
-    [isPaved, isRace, curve, atS, halfWidth, markerHalfWidth],
+          );
+      lay?.(geometry);
+      return geometry;
+    },
+    [isPaved, isRace, curve, atS, halfWidth, markerHalfWidth, lay, lanes],
   );
 
   const startGridGeometry = useMemo(
-    () =>
-      buildStartGridGeometry(
+    () => {
+      const geometry = buildStartGridGeometry(
         curve,
         atS,
         halfWidth,
         isRace ? TRACK_PAINT_RAISE : MAP_PAINT_RAISE,
         directionSign,
         pitLane?.grid,
-      ),
-    [isRace, curve, atS, halfWidth, directionSign, pitLane],
+      );
+      lay?.(geometry);
+      return geometry;
+    },
+    [isRace, curve, atS, halfWidth, directionSign, pitLane, lay],
   );
 
   // Most circuits hang the lights over the line itself, as far as we know.
