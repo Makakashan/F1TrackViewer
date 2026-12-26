@@ -152,7 +152,7 @@ public/
   whats-new/                 screenshots for the what's-new panel
 docs/
   architecture.md            how the app runs
-  monaco-sources.md          where Monaco's details come from
+  *-sources.md               where each circuit's details come from
 ```
 
 ## AI policy
