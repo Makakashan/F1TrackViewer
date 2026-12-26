@@ -36,6 +36,8 @@ export interface TrackSettingsPanelProps {
   setEnvironmentTerrain: (v: boolean) => void;
   realWidthAvailable: boolean;
   realWidthEnabled: boolean;
+  /** Painted ground shows the road at its real width, whatever the slider says. */
+  isPaved: boolean;
   setRealWidthEnabled: (v: boolean) => void;
   meanWidthMeters: number | null;
   minWidthMeters: number | null;
@@ -106,6 +108,7 @@ export default function TrackSettingsPanel({
   setEnvironmentTerrain,
   realWidthAvailable,
   realWidthEnabled,
+  isPaved,
   setRealWidthEnabled,
   meanWidthMeters,
   minWidthMeters,
@@ -115,6 +118,7 @@ export default function TrackSettingsPanel({
 }: TrackSettingsPanelProps) {
   const { t } = useAppPref();
   const realWidthActive = realWidthAvailable && realWidthEnabled;
+  const isRealWidthShown = realWidthAvailable && (realWidthEnabled || isPaved);
   const terrainModeActive =
     environmentAvailable && environmentEnabled && environmentTerrain;
 
@@ -227,7 +231,7 @@ export default function TrackSettingsPanel({
               {t.trackWidth}
             </Label>
             <span className="text-xs tabular-nums text-foreground">
-              {realWidthActive && meanWidthMeters != null
+              {isRealWidthShown && meanWidthMeters != null
                 ? `~${meanWidthMeters}${t.unitM}`
                 : `${trackWidth}${t.unitM}`}
             </span>
@@ -239,7 +243,7 @@ export default function TrackSettingsPanel({
             max={15}
             step={1}
             value={trackWidth}
-            disabled={realWidthActive}
+            disabled={isRealWidthShown}
             onChange={(event) => setTrackWidth(Number(event.target.value))}
             className="mt-4 h-1 w-full cursor-pointer accent-[#e10600] disabled:cursor-not-allowed disabled:opacity-40"
           />

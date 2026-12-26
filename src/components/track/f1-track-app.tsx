@@ -225,6 +225,7 @@ export default function F1TrackApp({
                   setEnvironmentTerrain={setUrlEnvironmentTerrain}
                   realWidthAvailable={realWidthAvailable}
                   realWidthEnabled={realWidthEnabled}
+                  isPaved={!!cityManifest?.ground}
                   setRealWidthEnabled={handleRealWidthChange}
                   meanWidthMeters={widthProfile?.meanWidthMeters ?? null}
                   minWidthMeters={widthProfile?.minWidthMeters ?? null}
