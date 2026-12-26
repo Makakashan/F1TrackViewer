@@ -25,6 +25,7 @@ import {
   type BeyondMap,
   type CityBelt,
   type CityManifest,
+  type Daylight,
   type GroundMap,
 } from "@/lib/env/city-loader";
 
@@ -42,8 +43,8 @@ export interface CityLayerProps {
 }
 
 /** Repaint a belt for the theme by mesh name; the GLB carries only the light palette. */
-function paintForTheme(group: THREE.Group, theme: "light" | "dark", sea?: string) {
-  const palette = { ...BAKED_MESH_COLORS[theme], ...(sea && { water: sea }) };
+function paintForTheme(group: THREE.Group, theme: "light" | "dark", water?: Daylight) {
+  const palette = { ...BAKED_MESH_COLORS[theme], ...(water && { water: water.sea }), ...(water?.lake && { pond: water.lake }) };
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
@@ -235,7 +236,7 @@ export default function CityLayer({
   const hideBarrierRef = useRef(hideBarrier);
   const terrainOnlyRef = useRef(terrainOnly);
   const [error, setError] = useState<string | null>(null);
-  const sea = manifest.ground?.daylight?.sea;
+  const daylight = manifest.ground?.daylight;
 
   useEffect(() => {
     const root = rootRef.current;
@@ -298,7 +299,7 @@ export default function CityLayer({
             if (node instanceof THREE.Mesh && node.name === "building" && node.geometry.hasAttribute("uv")) paintFacades(node.material);
             if (node instanceof THREE.Mesh && node.name === "bays") paintBays(node.material);
           });
-          paintForTheme(gltf.scene, themeRef.current, manifest.ground?.daylight?.sea);
+          paintForTheme(gltf.scene, themeRef.current, manifest.ground?.daylight);
           liftDecals(gltf.scene);
           setTerrainOnly(gltf.scene, terrainOnlyRef.current);
           // After it: the call above turns every mesh back on.
@@ -350,9 +351,9 @@ export default function CityLayer({
     const root = rootRef.current;
     if (!root) return;
     themeRef.current = resolvedTheme;
-    paintForTheme(root, resolvedTheme, sea);
+    paintForTheme(root, resolvedTheme, daylight);
     invalidate();
-  }, [resolvedTheme, sea, invalidate]);
+  }, [resolvedTheme, daylight, invalidate]);
 
   useEffect(() => {
     const root = rootRef.current;

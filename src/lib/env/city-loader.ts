@@ -65,6 +65,8 @@ export interface Daylight {
   sea: string;
   /** The sea over a shallow bed. */
   shoal: string;
+  /** Lakes and ponds, where they are darker than elsewhere. */
+  lake?: string;
   /** How much fuller the sky's fill is than elsewhere. */
   fill: number;
   exposure: number;
