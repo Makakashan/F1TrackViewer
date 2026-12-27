@@ -9,6 +9,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 import type { Daylight, GroundMap } from "../../src/lib/env/city-loader";
+import { segmentDistance } from "./ao";
 import type { BayRow } from "./bays";
 import { REACH_M, type BeyondPaint } from "./beyond";
 import type { Tree } from "./canopy";
@@ -471,7 +472,7 @@ export async function bakeGroundMap(
     for (let row = 0; row * NEAR.tileM < depthM; row++) {
       for (let col = 0; col < cols; col++) {
         const middle = { x: minX + (col + 0.5) * NEAR.tileM, z: minZ + (row + 0.5) * NEAR.tileM };
-        const away = Math.min(...line.map((p) => Math.hypot(p.x - middle.x, p.z - middle.z)));
+        const away = Math.min(...line.map((b, i) => segmentDistance(middle.x, middle.z, line.at(i - 1)!.x, line.at(i - 1)!.z, b.x, b.z)));
         if (away < NEAR.reachM) beside.push({ col, row, away });
       }
     }

@@ -104,7 +104,7 @@ function planDistance(x: number, z: number, positions: number[], a: number, b: n
   );
 }
 
-function segmentDistance(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
+export function segmentDistance(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax;
   const dz = bz - az;
   const length2 = dx * dx + dz * dz;
