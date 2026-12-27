@@ -17,6 +17,9 @@ const landmarks: Landmark[] = [
   { kind: "media-centre", front, depthM: 26 },
   { kind: "canopy-stand", front, depthM: 18 },
   { kind: "round-tower", centre: [45, 15], radiusM: 15, floors: 5 },
+  { kind: "carport", front, depthM: 13, heightM: 3 },
+  { kind: "air-dome", centre: [45, 15], radiusM: 16, heightM: 14 },
+  { kind: "amphitheatre", centre: [45, 5], radiiM: [8, 30], bearings: [130, 230], heightM: 9 },
 ];
 
 for (const landmark of landmarks) {
@@ -33,6 +36,11 @@ for (const landmark of landmarks) {
     expect(positions.every(Number.isFinite)).toBe(true);
   });
 }
+
+test("a carport stands where the ground cannot be read under one of its posts", () => {
+  const { positions } = buildLandmarks([{ kind: "carport", front, depthM: 13, heightM: 3 }], plane, (x) => (x === 50 ? Number.NaN : GROUND));
+  expect(positions.every(Number.isFinite)).toBe(true);
+});
 
 const outline: [number, number][] = [[0, 0], [30, 0], [30, 12], [0, 12]];
 const heights = (landmark: Landmark) => buildLandmarks([landmark], plane, () => GROUND).positions.filter((_, i) => i % 3 === 1);
