@@ -391,7 +391,8 @@ A road that dives under the lap is an entry in `overrides.json` → `underpasses
 edges are cut into it, as constraints of the mesh, and the walls, the floor and the bore are
 built along the same edge. Bahrain's is the narrow service road alone: the drag strip
 beside it crosses the lap on the level, though OSM has it in a tunnel. Imagery from 2017 shows the
-strip's own barriers standing across the lap. The two mouths may lie at different depths, as Zandvoort's do.
+strip's own barriers standing across the lap. The two mouths may lie at different depths, as Zandvoort's do. A ramp may bend
+(`mouths` says which points of its line are the mouths), as Lusail's do, and the lap's verge stops at its edge.
 
 The tunnel the lap itself drives through is `scripts/env/gallery.ts`: a flat-roofed gallery on the
 lap's own line, a tiled wall with lamps and, on the side `tunnels.gallery` in `overrides.json`

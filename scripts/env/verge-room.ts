@@ -1,6 +1,6 @@
 /**
- * How far from the centreline the lap's verge may lie: up to the wall of a house, to the water, or to
- * where the town drops away. The viewer lays the verge at the road's own level and sees neither.
+ * How far from the centreline the lap's verge may lie: up to the wall of a house, to a ramp under the
+ * road, to the water, or to where the town drops away. The viewer lays the verge at the road's own level and sees neither.
  */
 
 import * as THREE from "three";
