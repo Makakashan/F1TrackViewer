@@ -163,7 +163,7 @@ export interface PitLaneGeometry {
   surface: THREE.BufferGeometry;
   /** What stands beside it: the island, the wall, the teams' stands and the garages. */
   solids: THREE.BufferGeometry;
-  /** Where the lane runs over open grass: the ground from its edges, to be painted as the ground is. */
+  /** Ground sloping down from the lane's edges, painted as the ground is; none where a rail closes it off. */
   banks: THREE.BufferGeometry | null;
   /** Name boards. Each reads one row of a picture that has a row to a team. */
   boards: THREE.BufferGeometry;
@@ -409,7 +409,7 @@ export function buildPitLaneGeometry(
       const post = e0.outer + 0.1 + RAIL.depthM;
       box(m0, RAIL.postM, post, post + RAIL.postM, RAIL.footM, WALL_HEIGHT_M, STEEL);
     }
-    if (pit.grassIsland && !byGarages) {
+    if (!pit.outerRail && !byGarages) {
       banks.quad([at(m0, e0.outer, -BANK.sinkM), at(m1, e1.outer, -BANK.sinkM), at(m1, e1.outer + BANK.widthM, -BANK.dropM), at(m0, e0.outer + BANK.widthM, -BANK.dropM)], WHITE, up);
     }
     if (joined) continue;
@@ -804,7 +804,7 @@ export function buildPitLaneGeometry(
   boardGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(boards.uvs, 2));
   boardGeometry.setIndex(boards.indices);
   boardGeometry.computeVertexNormals();
-  return { surface: surface.build(), solids: solids.build(), banks: pit.grassIsland ? banks.build("above") : null, boards: boardGeometry };
+  return { surface: surface.build(), solids: solids.build(), banks: pit.outerRail ? null : banks.build("above"), boards: boardGeometry };
 }
 
 /** The picture the boards read: a team's name on its colour, one row each. */
