@@ -347,7 +347,7 @@ CIRCUITS = {
     },  # Red Bull Ring (Spielberg)
     "gb-1948": {
         "year": 2024, "gp": "Great Britain", "session_name": "Q", "driver": "VER",
-        "start_finish_s": 0.53798, "direction_sign": 1, "lap_length_meters": 5891,
+        "start_finish_s": 0, "direction_sign": 1, "lap_length_meters": 5882,
         "start_finish_verified": True, "direction_verified": False,
     },  # Silverstone Circuit (Silverstone)
     "hu-1986": {
@@ -402,8 +402,8 @@ CIRCUITS = {
     },  # Las Vegas Street Circuit (Las Vegas)
     "qa-2004": {
         "year": 2024, "gp": "Qatar", "session_name": "Q", "driver": "VER",
-        "start_finish_s": 0, "direction_sign": 1, "lap_length_meters": 5380,
-        "start_finish_verified": False, "direction_verified": False,
+        "start_finish_s": 0, "direction_sign": 1, "lap_length_meters": 5428,
+        "start_finish_verified": True, "direction_verified": False,
     },  # Losail International Circuit (Lusail)
     "ae-2009": {
         "year": 2024, "gp": "Abu Dhabi", "session_name": "Q", "driver": "VER",

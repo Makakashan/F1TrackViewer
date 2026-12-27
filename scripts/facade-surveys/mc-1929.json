@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "circuitId": "mc-1929",
-  "source": "Read off photographs with the footprints laid over them. The port, from the Rock, 21 May 2017: https://commons.wikimedia.org/wiki/File:Port_Hercules,_Monaco.jpg Larvotto and the towers over it, from the sea, 11 August 2022: https://commons.wikimedia.org/wiki/File:Monaco_2022.jpg Fontvieille, from the Rock, 21 October 2023: https://commons.wikimedia.org/wiki/File:Monaco_(54021098791).jpg and File:Monaco_(54021336363).jpg. Its colours go by the block, not by the house",
+  "source": "Read off photographs with the footprints laid over them. The port, from the Rock, 21 May 2017: https://commons.wikimedia.org/wiki/File:Port_Hercules,_Monaco.jpg Larvotto and the towers over it, from the sea, 11 August 2022: https://commons.wikimedia.org/wiki/File:Monaco_2022.jpg Fontvieille, from the Rock, 21 October 2023: https://commons.wikimedia.org/wiki/File:Monaco_(54021098791).jpg and File:Monaco_(54021336363).jpg. Its colours go by the block, not by the house. The three round the podium, 26 May 2024: https://thepodiumfinish.net/charles-leclerc-finally-reigns-home-monaco/",
   "walls": {
     "override/odeon-west": {"kind": "bands", "wall": "#4F84A3"},
     "override/odeon-east": {"kind": "bands", "wall": "#4F84A3"},
@@ -88,6 +88,9 @@
     "way/49209153": {"kind": "palace", "wall": "#E6CCA6"},
     "way/49209319": {"kind": "palace", "wall": "#EAD0BA"},
     "way/132382779": {"kind": "palace", "wall": "#E3C7A8"},
-    "way/49209138": {"kind": "palace", "wall": "#E9D3B4"}
+    "way/49209138": {"kind": "palace", "wall": "#E9D3B4"},
+    "way/1081601379": {"kind": "windows", "wall": "#F1E9D6"},
+    "way/262421146": {"kind": "windows", "wall": "#F2E8CC"},
+    "way/628296653": {"kind": "balconies", "wall": "#F3E4BC"}
   }
 }

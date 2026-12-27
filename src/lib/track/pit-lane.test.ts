@@ -170,3 +170,25 @@ describe("a pit lane behind its own building", () => {
     expect(Math.max(...turns)).toBeLessThan(0.2);
   });
 });
+
+describe("a pit lane past open grass", () => {
+  const curve = lap();
+  const { surface, solids, banks } = buildPitLaneGeometry(PIT_LANES["gb-1948"], curve, HALF_WIDTH_M, RAISE_M, TEAMS);
+
+  test("lies level, with grass between it and the road", () => {
+    const position = surface.getAttribute("position");
+    const beside = Array.from({ length: position.count }, (_, i) => position.getY(i)).filter((y) => y > RAISE_M - 0.02);
+    expect(Math.max(...beside)).toBeLessThan(RAISE_M + 0.3);
+    expect(banks!.getAttribute("position").count).toBeGreaterThan(0);
+  });
+
+  test("lights its grass as the flat ground is lit", () => {
+    const normal = banks!.getAttribute("normal");
+    for (let i = 0; i < normal.count; i++) expect(normal.getY(i)).toBe(1);
+  });
+
+  test("has garages for every team behind a face that stands at an angle", () => {
+    expect(solids.getAttribute("position").count).toBeGreaterThan(0);
+    expect(PIT_LANES["gb-1948"].garages.rows.reduce((sum, { teams }) => sum + teams, 0)).toBe(PIT_ORDER.length);
+  });
+});

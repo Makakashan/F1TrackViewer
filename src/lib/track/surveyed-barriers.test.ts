@@ -39,6 +39,23 @@ describe("buildSurveyedBarriers", () => {
     }
   });
 
+  test("paint goes on a rail's beams, and over the whole of a tyre wall", () => {
+    const red = new THREE.Color("#d2452c");
+    const painted = (geometry: THREE.BufferGeometry) => {
+      const color = geometry.getAttribute("color");
+      return Array.from({ length: color.count }, (_, i) => Math.abs(color.getX(i) - red.r) < 0.02 && Math.abs(color.getY(i) - red.g) < 0.02);
+    };
+    const rail = buildSurveyedBarriers([{ kind: "guardrail", color: "#d2452c", points: LINE }]);
+    expect(painted(rail.wall)).toContain(true);
+    expect(painted(rail.wall)).toContain(false);
+    const tyres = buildSurveyedBarriers([{ kind: "tyres", rows: 3, color: "#d2452c", points: LINE }]);
+    expect(painted(tyres.wall).every(Boolean)).toBe(true);
+    expect(tyres.tyres!.getAttribute("position").count).toBe(0);
+    const blocks = buildSurveyedBarriers([{ kind: "tyres", rows: 3, color: "#d2452c", second: "#ffffff", points: LINE }]);
+    expect(painted(blocks.wall)).toContain(true);
+    expect(painted(blocks.wall)).toContain(false);
+  });
+
   test("a guardrail's beams stand out toward the road, its posts behind", () => {
     const { wall } = buildSurveyedBarriers([{ kind: "guardrail", points: LINE.slice(0, 2) }]);
     const { min, max } = new THREE.Box3().setFromBufferAttribute(wall.getAttribute("position") as THREE.BufferAttribute);

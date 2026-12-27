@@ -20,7 +20,7 @@ test("the surveyed asphalt carries the whole lap, and lies between its barriers"
   const lap = (await readCircuitGeoJson("bh-2002"))!.features[0].geometry.coordinates;
   for (const point of lap) {
     expect(within(survey.asphalt, point)).toBe(true);
-    expect(within(survey.concrete, point)).toBe(true);
+    expect(within(survey.outline, point)).toBe(true);
   }
 });
 

@@ -5,7 +5,7 @@ import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { useLookLab } from "@/lib/look-lab";
 import type { Daylight } from "@/lib/env/city-loader";
-import { DEFAULT_EXPOSURE } from "@/lib/scene-config";
+import { useSceneTone } from "@/hooks/use-scene-tone";
 
 /** Half the side of the shadow box: a helicopter frame at the least, the pit straight and its quarter at the most. */
 const SHADOW_EXTENT_M = { least: 110, most: 900 };
@@ -18,6 +18,9 @@ const SUN_EXTENTS = 3;
 const SHADOW_MAP_SIZE = 2048;
 /** Share of the box, from its middle, where shadows are whole; past it they fade instead of ending on a line. */
 const WHOLE_SHARE = 0.75;
+
+/** A shadow at its whole depth is black next to this much sun; the sky fills the rest. */
+const SHADE = 0.75;
 
 /** The last line for a sun's map; a lamp's ends the same, one tab nearer the margin, and has no box. */
 const SHADOW_ANSWER = "\t\t\treturn mix( 1.0, shadow, shadowIntensity );";
@@ -33,8 +36,6 @@ type Targeted = { target: THREE.Vector3 };
 interface LookSunProps {
   /** The sun crosses the south of the sky north of the equator, and the north of it south of that. */
   latitude: number;
-  /** What the ground throws back up at the walls. */
-  bounce: string;
   /** The place's own light, which the knobs then turn up and down. */
   daylight?: Daylight;
   /** Shadows are drawn; the light settings go without. */
@@ -45,10 +46,9 @@ interface LookSunProps {
  * The spike's light: sky fill and one sun whose shadow box rides along with what the camera
  * is looking at and grows as it backs off, so one map is as sharp as the frame needs.
  */
-export default function LookSun({ latitude, bounce, daylight, casts }: LookSunProps) {
+export default function LookSun({ latitude, daylight, casts }: LookSunProps) {
   const light = useRef<THREE.DirectionalLight>(null);
   const controls = useThree((state) => state.controls) as Targeted | null;
-  const get = useThree((state) => state.get);
   const invalidate = useThree((state) => state.invalidate);
   const azimuth = useLookLab((s) => s.sunAzimuthDeg);
   const elevation = useLookLab((s) => s.sunElevationDeg);
@@ -64,17 +64,7 @@ export default function LookSun({ latitude, bounce, daylight, casts }: LookSunPr
     return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el) * (latitude < 0 ? -1 : 1));
   }, [azimuth, elevation, latitude]);
 
-  useEffect(() => {
-    const { gl } = get();
-    gl.toneMappingExposure = exposure * (daylight?.exposure ?? 1);
-    // The film curve greys a pale wall and washes the scene out when it is turned up.
-    if (daylight) gl.toneMapping = THREE.NeutralToneMapping;
-    invalidate();
-    return () => {
-      gl.toneMappingExposure = DEFAULT_EXPOSURE;
-      gl.toneMapping = THREE.ACESFilmicToneMapping;
-    };
-  }, [get, exposure, daylight, invalidate]);
+  useSceneTone(exposure * (daylight?.exposure ?? 1), !!daylight);
 
   useEffect(() => {
     invalidate();
@@ -113,7 +103,7 @@ export default function LookSun({ latitude, bounce, daylight, casts }: LookSunPr
 
   return (
     <>
-      <hemisphereLight args={[daylight?.sky ?? "#d6e6ff", daylight?.bounce ?? bounce, skyIntensity * (daylight?.fill ?? 1)]} />
+      <hemisphereLight args={[daylight?.sky ?? "#d6e6ff", daylight?.bounce ?? "#5d564c", skyIntensity * (daylight?.fill ?? 1)]} />
       <directionalLight
         ref={light}
         castShadow={casts}
@@ -121,7 +111,8 @@ export default function LookSun({ latitude, bounce, daylight, casts }: LookSunPr
         intensity={sunIntensity}
         shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
         shadow-radius={softness}
-        shadow-bias={-0.0003}
+        shadow-intensity={SHADE}
+        shadow-bias={-0.0002}
         shadow-normalBias={normalBias}
       />
     </>

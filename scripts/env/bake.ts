@@ -22,19 +22,25 @@ import {
   applyAlbedo,
   applyAmbientOcclusion,
   buildGroundShade,
+  clearShade,
+  ringDistance,
   buildOccluders,
   paintGround,
 } from "./ao";
+import { PIT_LANES } from "../../src/data/pit-lanes";
+import { BANK } from "../../src/lib/track/pit-lane";
 import { surveyBarriers } from "./barriers";
+import { buildBays } from "./bays";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
 import { loadCityColors } from "./city-colors";
 import { bakeBeyond } from "./beyond";
-import { bakeGroundMap, groundPaintFor } from "./ground-map";
-import { findTrees, packTrees, pitGround, woodFloor } from "./canopy";
+import { bakeGroundMap, groundPaintFor, surveyedBays, surveyedRings, surveyedTrees } from "./ground-map";
+import { findTrees, guessCanopy, GUESS_SPACING_M, packTrees, pitGround, woodFloor } from "./canopy";
 import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
 import { buildTownBenches, NO_BENCHES } from "./benches";
 import { buildVergeRoom } from "./verge-room";
+import type { TrackCamber } from "../../src/lib/track/track-camber";
 import type { VergeRoom } from "../../src/lib/track/track-reach-limit";
 import { buildBreaklines } from "./breaklines";
 import { buildRibbon } from "./ribbon";
@@ -51,7 +57,7 @@ import { applyBuildingOverrides, overrideShoreWays, type OverrideStats } from ".
 import type { TunnelMask } from "./tunnels";
 import { buildStreetMouths } from "./street-mouths";
 import { buildUnderpasses } from "./underpass";
-import { buildLandmarks } from "./landmarks";
+import { buildLandmarks, lampHeads } from "./landmarks";
 import { circuitLengthM } from "./circuit";
 import { bakeGallery, galleryHollow, type VaultedRuns } from "./gallery";
 import { latticeOf, type MeshKind, writeGlb } from "./glb";
@@ -75,6 +81,7 @@ import {
   type TerrainResult,
 } from "./terrain";
 import { bakeRoadside } from "./roadside";
+import { camberOver } from "./lap-camber";
 import { buriedSpans, trackElevations } from "./lap-profile";
 import { buildCircuitGround, loadBakeInputs, type BakeInputs } from "./bake-inputs";
 
@@ -87,6 +94,10 @@ const OUTPUT_ROOT = join(REPO_ROOT, "public", "environments");
  * street trees are mapped right at the kerb.
  */
 const TREE_CLEARANCE_M = 11;
+/** The viewer's banks beside the lap carry no shade: they reach this far from its middle. */
+const LAP_BANKS_M = 18;
+/** Past them the ground takes this far to get back its full shade. */
+const SHADE_EASE_M = 12;
 
 /** The palette's building hue, luminance divided out, that merged models are pulled toward. */
 const MODEL_TONE: [number, number, number] = (() => {
@@ -97,9 +108,11 @@ const MODEL_TONE: [number, number, number] = (() => {
 })();
 
 export interface BakeReport {
-  /** Off the surface model; the map's own are props. */
+  /** Off the surface model, or guessed off the satellite's woods; the map's own are props. */
   trees: number;
   circuitId: string;
+  /** Whose heights the ground is. */
+  elevation: string;
   belts: Record<Belt, { bytes: number; triangles: number; drawCalls: number }>;
   buildings: BuildingResult;
   cellsByBelt: Record<Belt, number>;
@@ -135,7 +148,7 @@ export interface BakeOptions {
 
 /** The pipeline itself, over inputs somebody else read. */
 export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): Promise<BakeReport> {
-  const { circuitId, buildingWays, breaklineWays, streetWays, mnh, kitHouses, kitBoats, kitTrees } =
+  const { circuitId, camber, buildingWays, breaklineWays, streetWays, mnh, kitHouses, kitBoats, kitTrees } =
     inputs;
   const { coords, plane, field, hill, corridor, tunnels, vaults, overrides, overrideStats } =
     buildCircuitGround(inputs);
@@ -169,12 +182,13 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   );
   const terrainLand = buildLandAt(field, plane, coast, piers);
   const isWater = (x: number, z: number) => terrainLand(x, z) <= 0;
+  const camberAt = camberOver(camber, field.trackProfile.coords, plane);
   const benches = groundPaintFor(circuitId)
-    ? buildTownBenches(streetWays, inputs.surfaceWays, field, plane, corridor, vaults.under, terrainLand)
+    ? buildTownBenches(streetWays, inputs.surfaceWays, field, plane, corridor, vaults.under, terrainLand, camberAt)
     : NO_BENCHES;
   const ground = buildGround(
     field, plane, breaklines, streets,
-    roadLevel(corridor, field, plane, (x, z) => vaults.under(plane.lon(x), plane.lat(z)), benches),
+    roadLevel(corridor, field, plane, (x, z) => vaults.under(plane.lon(x), plane.lat(z)), benches, camberAt),
     terrainLand,
   );
   const hollow = galleryHollow(vaults, hill, plane, overrides?.tunnels?.gallery);
@@ -183,8 +197,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     ?? coords.slice(1).reduce((sum, [lon, lat], i) =>
       sum + Math.hypot(plane.x(lon) - plane.x(coords[i][0]), plane.z(lat) - plane.z(coords[i][1])), 0);
   const ribbon = buildRibbon(coords, elevations, plane, lapLengthM, (x, z) =>
-    vaults.under(plane.lon(x), plane.lat(z)));
-  const mouths = buildStreetMouths(groundPaintFor(circuitId) ? streetWays : [], inputs.surfaceWays, field, (x, z) => ground.at(x, z, "core"), plane, benches, corridor);
+    vaults.under(plane.lon(x), plane.lat(z)), camber);
+  const mouths = buildStreetMouths(groundPaintFor(circuitId) ? streetWays : [], inputs.surfaceWays, field, (x, z) => ground.at(x, z, "core"), plane, benches, corridor, overrides?.underpasses);
   const underpass = buildUnderpasses(overrides?.underpasses ?? [], plane, (x, z) => ground.at(x, z, "core"));
   const terrain = bakeTerrain(
     field, ground, plane, corridor, terrainLand, coast.corners, hollow, breaklines, ribbon, underpass.cuts, benches,
@@ -206,7 +220,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     const y = drawnGround.at(x, z);
     return y < 0 ? Number.NaN : y;
   };
-  const surveyed = surveyBarriers(inputs.barrierWays, overrides, field.trackProfile.coords, plane, tunnels, standOn);
+  const surveyed = surveyBarriers(inputs.barrierWays, overrides, field.trackProfile.coords, plane, tunnels, standOn, PIT_LANES[circuitId]);
   const barriers = surveyed ? createMesh() : roadsideBarrier;
   // Only where the road is actually drawn: a building over a tunnel is a
   // building over a tunnel, and cutting a slot through it would open the hill.
@@ -325,6 +339,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     );
     return (Math.atan(run) * 180) / Math.PI;
   };
+  const paint = groundPaintFor(circuitId);
   // The ground's shade once, on the finest surface, and every belt reads it.
   const groundShade = buildGroundShade(
     occluders,
@@ -337,25 +352,35 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     (x, z) => ground.at(x, z, "core"),
     slopeDegAt,
   );
+  const offPits = ringDistance(pitGround(circuitId, inputs.coords));
+  const seenShade = paint
+    ? clearShade(groundShade, (x, z) => Math.min(corridor.distance(x, z) - LAP_BANKS_M, offPits(x, z) - BANK.widthM), SHADE_EASE_M)
+    : groundShade;
   for (const belt of BELT_ORDER) {
-    paintGround(terrain.meshes[belt], groundShade, occluders, slopeDegAt, terrain.blocks.coarsestCellAt);
+    paintGround(terrain.meshes[belt], seenShade, occluders, slopeDegAt, terrain.blocks.coarsestCellAt);
   }
   const slopeShaded = groundShade.sloped;
 
   const outDir = options.outDir ?? join(OUTPUT_ROOT, circuitId);
   await mkdir(outDir, { recursive: true });
 
-  const paint = groundPaintFor(circuitId);
   // Masts and lorries read as trees too, on a quay or a car park.
   const tarmac = (overrides?.masks ?? [])
     .filter(({ kind }) => kind === "tarmac")
     .map(({ polygon }) => polygon.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
-  const trees = paint && mnh
+  const canopy = mnh ?? (paint && !paint.trees.length ? await guessCanopy(greenWays, inputs.bbox, plane) : null);
+  // A guess knows nothing of what was cleared beside the lap.
+  const cleared = canopy === mnh ? [] : await surveyedRings(circuitId, plane);
+  const single = paint ? await surveyedTrees(circuitId, plane, standOn, (x, z) => corridor.distance(x, z)) : [];
+  const found = paint && canopy
     ? await findTrees(
-        mnh, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac], streetWays, occupied([landmarks, props.models]),
-        standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
+        canopy, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac, ...cleared], streetWays,
+        occupied([landmarks, props.models]), standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
+        canopy === mnh ? undefined : GUESS_SPACING_M,
       )
     : [];
+  const trees = [...single, ...found];
+  const bays = paint ? buildBays(await surveyedBays(circuitId), plane, standOn) : createMesh();
   const groundMap = paint
     ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, inputs.coords, {
         green: greenWays,
@@ -363,16 +388,18 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
         streets: streetWays,
         surfaces: inputs.surfaceWays,
         houses: buildingWays.filter(({ id }) => !overrides?.buildings?.remove?.includes(id)),
-        woods: woodFloor(trees),
+        woods: woodFloor(found),
         masks: overrides?.masks ?? [],
       })
     : undefined;
+  const lamps = lampHeads(overrides?.landmarks ?? [], plane, standOn);
+  if (groundMap && lamps.length) groundMap.lamps = lamps;
   if (groundMap && trees.length) {
     groundMap.trees = "trees.bin";
     await writeFile(join(outDir, groundMap.trees), new Uint8Array(packTrees(trees).buffer));
   }
   if (paint && groundMap && !options.blockOnly) {
-    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), trees.length > 0);
+    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0);
   }
 
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {
@@ -389,6 +416,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       { kind: "barrier", mesh: barriers },
       // Flat, ground-level and near the road, so they belong with the core.
       { kind: "pool", mesh: greenery.pools },
+      { kind: "pond", mesh: greenery.ponds },
       { kind: "pitch", mesh: greenery.pitches },
     ],
     city: [
@@ -402,6 +430,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
       { kind: "prop", mesh: props.light },
       { kind: "model", mesh: props.models },
       { kind: "model", mesh: landmarks },
+      { kind: "bays", mesh: bays },
       // Parks are ground cover and reach well past the core's 150 m, so they
       // ship with the belt that covers the city rather than with the track.
       // On painted ground the picture already has them.
@@ -431,6 +460,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
 
   const report: BakeReport = {
     circuitId,
+    elevation: inputs.dtm.header.provider,
     trees: trees.length,
     belts,
     buildings,
@@ -454,10 +484,11 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     overrides: overrideStats,
   };
   // Painted ground has a verge laid over it; elsewhere there is none to hold back.
+  const stopsAt = [...prepared.flatMap(({ ring, onRoof }) => (onRoof ? [] : [ring])), ...underpass.cuts];
   const verge = groundMap
-    ? buildVergeRoom(ribbon, standOn, isWater, prepared.flatMap(({ ring, onRoof }) => (onRoof ? [] : [ring])), (x, z) => vaults.under(plane.lon(x), plane.lat(z)))
+    ? buildVergeRoom(ribbon, standOn, isWater, stopsAt, (x, z) => vaults.under(plane.lon(x), plane.lat(z)))
     : undefined;
-  await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), verge, groundMap, surveyed);
+  await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), verge, camber, groundMap, surveyed);
   return report;
 }
 
@@ -489,6 +520,7 @@ async function writeManifest(
   trackElevationProfile: number[],
   buried: [number, number][],
   verge: VergeRoom | undefined,
+  camber: TrackCamber | null,
   ground: GroundMap | undefined,
   barriers: SurveyedBarrier[] | undefined,
 ): Promise<void> {
@@ -524,11 +556,12 @@ async function writeManifest(
       /** Fractions of lap length where the road runs under the ground. */
       buried,
       verge,
+      ...(camber && { camber }),
     },
     ground,
     barriers,
     sources: {
-      elevation: "ign-geoplateforme",
+      elevation: report.elevation,
       buildings: "openstreetmap",
       centreline: "bacinger/f1-circuits",
     },

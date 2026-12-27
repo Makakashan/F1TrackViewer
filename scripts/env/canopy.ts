@@ -9,9 +9,11 @@ import { Vector3 } from "three";
 import { PIT_LANES } from "../../src/data/pit-lanes";
 import { buildTrackCurve, computeBounds } from "../../src/lib/geo-utils";
 import { TREE_STRIDE } from "../../src/lib/env/trees";
-import type { StreetWay } from "./overpass";
+import { COVER, landCoverAt } from "./land-cover";
+import type { GreenWay, StreetWay } from "./overpass";
+import { pointInPolygon } from "./overrides";
 import type { ScenePlane } from "./plane";
-import type { Raster } from "./raster";
+import type { Raster, RasterBBox } from "./raster";
 
 type Point = { x: number; z: number };
 
@@ -35,6 +37,8 @@ const FAR_SPACING_M = 11;
 const ROOF_EDGE_M = 5;
 /** With water this near on both sides it is a mast over a jetty. */
 const JETTY_M = 30;
+/** As much of its height where a crown stands for a patch of wood. */
+const PATCH_SHARE = 0.75;
 /** With this many others about it a tree is a wood's, and grass grows under it. */
 const WOOD = { reachM: 14, others: 3 };
 
@@ -60,6 +64,46 @@ function chance(i: number): number {
   return x - Math.floor(x);
 }
 
+/** Where no laser flew: the satellite's woods and the map's own trees, as tall as an English copse. */
+const GUESS = { cellM: 5, coverM: 20, aloneM: 8, rowStepM: 9, tallM: { least: 7, most: 16 }, swellM: 45 };
+
+/** Thinner far from the lap than a survey is read: these are woods by the hectare. */
+export const GUESS_SPACING_M = 18;
+
+/** A surface model of crowns alone, for `findTrees` to read. */
+export async function guessCanopy(ways: GreenWay[], bbox: RasterBBox, plane: ScenePlane, coverAt = landCoverAt): Promise<Raster> {
+  const [west, north] = [plane.x(bbox.minLon), plane.z(bbox.maxLat)];
+  const width = Math.ceil((plane.x(bbox.maxLon) - west) / GUESS.cellM) + 1;
+  const height = Math.ceil((plane.z(bbox.minLat) - north) / GUESS.cellM) + 1;
+  const woods = ways.filter(({ kind, points }) => kind === "wood" && points.length > 3);
+  const data = new Float32Array(width * height);
+  for (let i = 0; i < data.length; i++) {
+    const [x, z] = [west + (i % width) * GUESS.cellM, north + Math.floor(i / width) * GUESS.cellM];
+    // Asked a little off its place, or a wood ends in the satellite's own squares.
+    const [ax, az] = [x + (chance(i) - 0.5) * GUESS.coverM, z + (chance(i + 0.5) - 0.5) * GUESS.coverM];
+    const isWood = (await coverAt(plane.lon(ax), plane.lat(az))) === COVER.trees
+      || woods.some(({ points }) => pointInPolygon(plane.lon(x), plane.lat(z), points));
+    if (!isWood) continue;
+    const swell = 0.5 + 0.25 * (Math.sin(x / GUESS.swellM) + Math.sin(z / GUESS.swellM + x / 90));
+    data[i] = GUESS.tallM.least + (GUESS.tallM.most - GUESS.tallM.least) * (0.7 * swell + 0.3 * chance(i + 0.25));
+  }
+  const stand = (x: number, z: number) => {
+    const i = Math.round((z - north) / GUESS.cellM) * width + Math.round((x - west) / GUESS.cellM);
+    if (data[i] === 0) data[i] = GUESS.aloneM * (0.8 + 0.4 * chance(i));
+  };
+  for (const { kind, points } of ways) {
+    const line = points.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
+    if (kind === "tree") stand(line[0].x, line[0].z);
+    if (kind !== "tree_row") continue;
+    for (let k = 1; k < line.length; k++) {
+      const [a, b] = [line[k - 1], line[k]];
+      const steps = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / GUESS.rowStepM);
+      for (let step = 0; step < steps; step++) stand(a.x + ((b.x - a.x) * step) / steps, a.z + ((b.z - a.z) * step) / steps);
+    }
+  }
+  return { header: { bbox, width, height } as Raster["header"], data };
+}
+
 export async function findTrees(
   mnh: Raster,
   plane: ScenePlane,
@@ -71,6 +115,7 @@ export async function findTrees(
   standOn: (x: number, z: number) => number,
   lapDistance: (x: number, z: number) => number,
   lapClearM: number,
+  farSpacingM = FAR_SPACING_M,
 ): Promise<Tree[]> {
   const { bbox, width, height } = mnh.header;
   const [west, north] = [plane.x(bbox.minLon), plane.z(bbox.maxLat)];
@@ -91,10 +136,10 @@ export async function findTrees(
   crowns.sort((a, b) => b.tall - a.tall || a.i - b.i);
 
   const cells = new Map<string, Point[]>();
-  const key = (x: number, z: number) => `${Math.floor(x / FAR_SPACING_M)},${Math.floor(z / FAR_SPACING_M)}`;
+  const key = (x: number, z: number) => `${Math.floor(x / farSpacingM)},${Math.floor(z / farSpacingM)}`;
   const hasNear = (x: number, z: number, reach: number) => {
-    for (const dx of [-FAR_SPACING_M, 0, FAR_SPACING_M]) {
-      for (const dz of [-FAR_SPACING_M, 0, FAR_SPACING_M]) {
+    for (const dx of [-farSpacingM, 0, farSpacingM]) {
+      for (const dz of [-farSpacingM, 0, farSpacingM]) {
         if (cells.get(key(x + dx, z + dz))?.some((other) => Math.hypot(other.x - x, other.z - z) < reach)) return true;
       }
     }
@@ -110,13 +155,13 @@ export async function findTrees(
     const z = north + (Math.floor(i / width) + (chance(i + 0.5) - 0.5) * 0.9) * rowM;
     const away = lapDistance(x, z);
     if (away < lapClearM || isTaken(x, z)) continue;
-    const spacing = away > FAR_M ? FAR_SPACING_M : Math.min(SPACING.maxM, Math.max(SPACING.minM, tall * SPACING.share));
+    const spacing = away > FAR_M ? farSpacingM : Math.min(SPACING.maxM, Math.max(SPACING.minM, tall * SPACING.share));
     if (hasNear(x, z, spacing)) continue;
     const y = standOn(x, z);
     if (Number.isNaN(y) || isJetty(x, z)) continue;
     const at = key(x, z);
     cells.set(at, [...(cells.get(at) ?? []), { x, z }]);
-    trees.push({ x, z, y, away, heightM: tall, crownM: Math.min(tall * CROWN_SHARE, spacing * (0.6 + 0.15 * chance(i + 0.25))) });
+    trees.push({ x, z, y, away, heightM: tall, crownM: Math.min(tall * (spacing > FAR_SPACING_M ? PATCH_SHARE : CROWN_SHARE), spacing * (0.6 + 0.15 * chance(i + 0.25))) });
   }
   // The ones by the lap first: a slow device stops short.
   return trees.sort((a, b) => a.away - b.away);

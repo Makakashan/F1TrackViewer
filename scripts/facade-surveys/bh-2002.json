@@ -1,0 +1,1099 @@
+{
+ "schemaVersion": 1,
+ "circuitId": "bh-2002",
+ "source": "By eye beside photographs of the circuit: cream and white render; windows on what is large enough to have rooms",
+ "walls": {
+  "relation/17065173": {
+   "kind": "windows",
+   "wall": "#F0E8D8"
+  },
+  "way/1152607188": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1176476959": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1176476960": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/1176476961": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1176476962": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1176476964": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1176476965": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1176476966": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1176476967": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1176476968": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/1176476969": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/1176476970": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1176476971": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1176476972": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1176476973": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1176476974": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1176476975": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1241900773": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1241900774": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1241900775": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1241900776": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1241900777": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1241900778": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1241900779": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1241900780": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1241900781": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1241900782": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1241900783": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1241900784": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1241900785": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1241929217": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1241929221": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1241929224": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1242154581": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1242154584": {
+   "kind": "windows",
+   "wall": "#DDD7CA"
+  },
+  "way/1242154585": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1242154586": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1242154587": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1242154590": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1242154591": {
+   "kind": "bare",
+   "wall": "#C9C2B4"
+  },
+  "way/1242154602": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1242154603": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1242154604": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1242154605": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1242154606": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1242154607": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1242154608": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1242154609": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1242154610": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1242154611": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1242154612": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1242154613": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1242154614": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1242154620": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1242154622": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/1242238845": {
+   "kind": "windows",
+   "wall": "#F0E8D8"
+  },
+  "way/1242238877": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1242238878": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1242238879": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1242454710": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1242465351": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1246867203": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1246867204": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1246867205": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1246867212": {
+   "kind": "windows",
+   "wall": "#F0E8D8"
+  },
+  "way/1357566068": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566069": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1357566070": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/1357566071": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566072": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566073": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/1357566074": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566075": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1357566076": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566077": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1357566078": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1357566079": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566080": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1357566085": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1357566086": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566087": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566088": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566089": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566090": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1357566091": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1357566092": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1357566093": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1357566096": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1357566097": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357566098": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1357566099": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1357566100": {
+   "kind": "windows",
+   "wall": "#F0E8D8"
+  },
+  "way/1357566101": {
+   "kind": "windows",
+   "wall": "#F0E8D8"
+  },
+  "way/1357571374": {
+   "kind": "windows",
+   "wall": "#DDD7CA"
+  },
+  "way/1357571377": {
+   "kind": "windows",
+   "wall": "#F0E8D8"
+  },
+  "way/1357571378": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1357571446": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1357623367": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1358848702": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1359393082": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1359393110": {
+   "kind": "bare",
+   "wall": "#EFEDE6"
+  },
+  "way/1359393115": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/1359393116": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1359393117": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1359424508": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1359931529": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1359931538": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1359931539": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1359931540": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1359931541": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1360729575": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1360767409": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1360767410": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1360965747": {
+   "kind": "bare",
+   "wall": "#EFEDE6"
+  },
+  "way/1360965749": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1360965751": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1360965752": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1360965753": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1360965767": {
+   "kind": "bare",
+   "wall": "#CDB790"
+  },
+  "way/1360965768": {
+   "kind": "windows",
+   "wall": "#DDD7CA"
+  },
+  "way/1360965769": {
+   "kind": "bare",
+   "wall": "#CDB790"
+  },
+  "way/1360965770": {
+   "kind": "bare",
+   "wall": "#CDB790"
+  },
+  "way/1360965771": {
+   "kind": "bare",
+   "wall": "#CDB790"
+  },
+  "way/1360965772": {
+   "kind": "bare",
+   "wall": "#CDB790"
+  },
+  "way/1360973864": {
+   "kind": "bare",
+   "wall": "#EFEDE6"
+  },
+  "way/1361179367": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1361197771": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1464567992": {
+   "kind": "windows",
+   "wall": "#DDD7CA"
+  },
+  "way/1464567995": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/1464567997": {
+   "kind": "windows",
+   "wall": "#DDD7CA"
+  },
+  "way/1475025575": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/1475025576": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1475025577": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1475025578": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1486458901": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1486458902": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1486458927": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1486476909": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1486476910": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1486476911": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1486476912": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1486476913": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1486476914": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1486476915": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1486476916": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1486476917": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1486476918": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487216060": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487574425": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487582939": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1487582940": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487582941": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487582942": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487582943": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487582944": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487582945": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487582946": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487582947": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487582948": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487582950": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487582951": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487582952": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487582953": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487582954": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487582955": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487582956": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487582957": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487582958": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487582959": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487582960": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487582961": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487582962": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487582967": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487582968": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487582970": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1487598818": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487598819": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487598820": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487598821": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487598824": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487598825": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487598826": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487598827": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487598828": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487598829": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/1487606627": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487606628": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487606629": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487606630": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487606634": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487606638": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487646557": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646559": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646560": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1487646578": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487646580": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1487646613": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487646619": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1487646620": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487646622": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487646623": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487646624": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487646625": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487646626": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487646627": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487646628": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487646629": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487646630": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646631": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646632": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646633": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646634": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646635": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646636": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646637": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646638": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646639": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487646640": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1487646641": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/1487655594": {
+   "kind": "bare",
+   "wall": "#C9C2B4"
+  },
+  "way/1487982686": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487997129": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1487997130": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/1487997138": {
+   "kind": "windows",
+   "wall": "#DDD7CA"
+  },
+  "way/1487997139": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1488002693": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1489376643": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1489376644": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1489376645": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1489376646": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1489376647": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1489399036": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1489399037": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1489399038": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1489399039": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/1489399040": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1489399041": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/1489428387": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1489428388": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/1489428389": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/187123421": {
+   "kind": "bare",
+   "wall": "#EFEDE6"
+  },
+  "way/348277488": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/348277537": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/415669577": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/415669578": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/415669597": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/415669604": {
+   "kind": "windows",
+   "wall": "#F0E8D8"
+  },
+  "way/415669630": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/415669638": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/487887901": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/915611089": {
+   "kind": "windows",
+   "wall": "#DDD7CA"
+  },
+  "way/915611090": {
+   "kind": "windows",
+   "wall": "#DDD7CA"
+  },
+  "way/915611091": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/915611092": {
+   "kind": "windows",
+   "wall": "#DDD7CA"
+  },
+  "way/915611093": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/915611094": {
+   "kind": "windows",
+   "wall": "#F0E8D8"
+  },
+  "way/915611099": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/915611100": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/915611101": {
+   "kind": "windows",
+   "wall": "#F2EDE2"
+  },
+  "way/915611102": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/915611103": {
+   "kind": "windows",
+   "wall": "#F0E8D8"
+  },
+  "way/955870662": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/955870766": {
+   "kind": "bare",
+   "wall": "#E3D6BE"
+  },
+  "way/955870767": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  },
+  "way/955870768": {
+   "kind": "bare",
+   "wall": "#E9DFCB"
+  },
+  "way/955870769": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/955870774": {
+   "kind": "windows",
+   "wall": "#E3D6BE"
+  },
+  "way/955870775": {
+   "kind": "windows",
+   "wall": "#F0E8D8"
+  },
+  "way/955870776": {
+   "kind": "windows",
+   "wall": "#E9DFCB"
+  },
+  "way/955870777": {
+   "kind": "bare",
+   "wall": "#F2EDE2"
+  },
+  "way/961316152": {
+   "kind": "bare",
+   "wall": "#DDD7CA"
+  },
+  "way/961316153": {
+   "kind": "bare",
+   "wall": "#F0E8D8"
+  }
+ }
+}

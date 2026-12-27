@@ -11,7 +11,7 @@ import type { Outskirts } from "../../src/lib/env/city-loader";
 import { fromOverpass } from "./buildings";
 import { packTrees, type Tree } from "./canopy";
 import { DistanceField } from "./distance-field";
-import { COVER, isSea, landCoverAt } from "./land-cover";
+import { COVER, isSea } from "./land-cover";
 import { sealedShare, TOWN, type Area } from "./gardens";
 import { drawnStreets } from "./ground-map";
 import type { BuildingWay, StreetWay } from "./overpass";
@@ -59,6 +59,12 @@ const TREES = {
   offHouseM: 3,
   tallM: { middle: 8.1, least: 3.4, most: 17 },
   share: new Map([[COVER.trees, 1.6], [COVER.scrub, 0.9], [COVER.grass, 0.6], [COVER.crops, 0.3], [COVER.built, 0.7]]),
+};
+/** In open country a wood has an edge, and past the block it is a tree to a patch; the fields between have next to none. */
+const COUNTRY = {
+  share: new Map([[COVER.trees, 1.3], [COVER.scrub, 0.3], [COVER.grass, 0.05], [COVER.crops, 0.02], [COVER.built, 0.4]]),
+  tallM: 12,
+  crownM: 8,
 };
 /** Sheds are not worth a box. */
 const SHED_M2 = 45;
@@ -133,7 +139,14 @@ export async function bakeOutskirts(
   block: Area,
   roads: StreetWay[],
   houses: BuildingWay[],
-  { shoals, hasTrees }: { /** Where its sea has shoals to show. */ shoals?: Shoals; hasTrees: boolean },
+  coverAt: (x: number, z: number) => Promise<number>,
+  { shoals, hasTrees, isCountry }: {
+    /** Where its sea has shoals to show. */
+    shoals?: Shoals;
+    hasTrees: boolean;
+    /** Fields and woods, not a town. */
+    isCountry?: boolean;
+  },
 ): Promise<Outskirts> {
   const minX = block.minX - GROUND_M;
   const minZ = block.minZ - GROUND_M;
@@ -150,7 +163,7 @@ export async function bakeOutskirts(
   const cover: number[] = [];
   for (let i = 0; i < cols * rows; i++) {
     const [x, z] = [minX + ((i % cols) + 0.5) * COVER_M, minZ + (Math.floor(i / cols) + 0.5) * COVER_M];
-    cover.push(await landCoverAt(plane.lon(x), plane.lat(z)));
+    cover.push(await coverAt(x, z));
   }
 
   const sealed = await sealedShare({ minX, minZ, widthM, depthM }, COVER_M, TOWN.spreadM, plane, houses, streets);
@@ -181,7 +194,7 @@ export async function bakeOutskirts(
   const green = await coverField((i) => greens.includes(cover[i]) || isGarden(i), SMOOTH.green);
   const sea = await coverField((i) => isSea(cover[i]), SMOOTH.sea);
 
-  /** The sea at each texel: over the middle of 255 how shallow it is, under it how calm. */
+  /** The sea at each texel: over the middle of 255 how shallow it is, under it how calm. At the middle it is open water. */
   const bedOf = async ({ seenAt, isBlockWet }: Shoals): Promise<Uint8Array> => {
     const texelM = widthM / width;
     const place = (i: number) => [minX + ((i % width) + 0.5) * texelM, minZ + (Math.floor(i / width) + 0.5) * texelM];
@@ -226,7 +239,7 @@ export async function bakeOutskirts(
     sharp(pixels, { raw }).webp({ lossless: true }).toFile(join(outDir, file));
   const ground = new Uint8Array(width * height * 3);
   const bed = shoals && (await bedOf(shoals));
-  for (let i = 0; i < width * height; i++) ground.set([texel(green[i]), texel(-sea[i]), bed?.[i] ?? 0], i * 3);
+  for (let i = 0; i < width * height; i++) ground.set([texel(green[i]), texel(-sea[i]), bed?.[i] ?? 128], i * 3);
   await save("outskirts.webp", { width, height, channels: 3 }, ground);
   const drawn = Uint8Array.from(tarmac.values, (metres, i) => texel(Math.max(metres, paved.values[i])));
   await save("outskirts-roads.webp", { width: roadCols, height: roadRows, channels: 1 }, drawn);
@@ -243,9 +256,9 @@ export async function bakeOutskirts(
     const [greenAt, tarmacAt, pavedAt] = [reader(green, width, height), reader(tarmac.values, roadCols, roadRows), reader(paved.values, roadCols, roadRows)];
     const thickness = (x: number, z: number) => {
       if (isWet(x, z) || greenAt(x, z) < 1 || Math.max(tarmacAt(x, z), pavedAt(x, z)) > -TREES.offRoadM) return 0;
-      return TREES.share.get(cover[Math.floor((z - minZ) / COVER_M) * cols + Math.floor((x - minX) / COVER_M)]) ?? 0;
+      return (isCountry ? COUNTRY : TREES).share.get(cover[Math.floor((z - minZ) / COVER_M) * cols + Math.floor((x - minX) / COVER_M)]) ?? 0;
     };
-    await writeFile(join(outDir, "outskirts-trees.bin"), new Uint8Array(packTrees(scatterTrees(block, boxes, thickness)).buffer));
+    await writeFile(join(outDir, "outskirts-trees.bin"), new Uint8Array(packTrees(scatterTrees(block, boxes, thickness, isCountry)).buffer));
   }
   return {
     minX, minZ, widthM, depthM, rangeM: RANGE_M,
@@ -265,7 +278,7 @@ function chance(x: number, z: number): number {
 }
 
 /** Trees past the rim, whose height is over the ground there: only the viewer knows how high that lies. */
-export function scatterTrees(block: Area, houses: Int16Array, thickness: (x: number, z: number) => number): Tree[] {
+export function scatterTrees(block: Area, houses: Int16Array, thickness: (x: number, z: number) => number, isCountry = false): Tree[] {
   const { reachM, cellM, rim, clumpM, offHouseM, tallM } = TREES;
   // Woods and clearings: chance at corners `clumpM` apart, eased between.
   const clump = (x: number, z: number) => {
@@ -294,12 +307,12 @@ export function scatterTrees(block: Area, houses: Int16Array, thickness: (x: num
         Math.max(0, block.minZ - z, z - block.minZ - block.depthM),
       );
       if (past === 0 || past > reachM) continue;
-      const share = rim * (1 - past / reachM) ** 1.5 * (0.2 + 1.6 * clump(x, z));
+      const share = rim * (1 - past / reachM) ** 1.5 * (isCountry ? 1 : 0.2 + 1.6 * clump(x, z));
       if (chance(col, row + 0.5) >= share * thickness(x, z) || isHoused(x, z)) continue;
       const [a, b] = [chance(col + 0.25, row), chance(col, row + 0.25)];
       const spread = Math.exp(0.9 * (a + b - 1));
-      const heightM = Math.min(tallM.most, Math.max(tallM.least, tallM.middle * spread));
-      trees.push({ x, z, y: 0, heightM, crownM: Math.min(heightM * 0.55, cellM * (0.55 + 0.2 * b)) });
+      const heightM = isCountry ? COUNTRY.tallM * (0.7 + 0.5 * a) : Math.min(tallM.most, Math.max(tallM.least, tallM.middle * spread));
+      trees.push({ x, z, y: 0, heightM, crownM: isCountry ? COUNTRY.crownM * (0.7 + 0.5 * b) : Math.min(heightM * 0.55, cellM * (0.55 + 0.2 * b)) });
     }
   }
   return trees;

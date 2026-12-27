@@ -249,6 +249,8 @@ export function buildTrackApronGeometry(
 /** How far out the bank meets the ground, and how deep it digs in there. */
 const BANK_WIDTH_M = 7;
 const BANK_DIG_M = 0.3;
+/** It begins under the verge: edge to edge, a crack shows between the two. */
+const BANK_TUCK_M = 0.15;
 
 /** The ground coming up to the road's edge: without a wall there, the raised ribbon shows its side. */
 export function buildBankGeometry(
@@ -274,7 +276,7 @@ export function buildBankGeometry(
       const inner = halfWidthAt(halfWidth, s) + apronRoomAt(room, s, sign);
       const limit = reach ? reachLimitAt(reach, s, sign) : Infinity;
       const outer = Math.max(inner, Math.min(inner + BANK_WIDTH_M, limit));
-      for (const [offset, y] of [[inner, buriedAt?.(s, sign) ? -BANK_DIG_M : raise], [outer, -BANK_DIG_M]]) {
+      for (const [offset, y] of [[inner - BANK_TUCK_M, buriedAt?.(s, sign) ? -BANK_DIG_M : raise], [outer, -BANK_DIG_M]]) {
         positions.push(p.x + across.x * offset * sign, p.y + y, p.z + across.z * offset * sign);
       }
     }

@@ -68,11 +68,8 @@ export default function BarrierMeshes({
 
       {showFences && (
         <>
-          <mesh
-            geometry={geometry.frame}
-            renderOrder={TRACK_PROP_RENDER_ORDER}
-            castShadow
-          >
+          {/* No shadow of its own: posts thinner than the map's texel smear into streaks on the grass. */}
+          <mesh geometry={geometry.frame} renderOrder={TRACK_PROP_RENDER_ORDER}>
             <meshStandardMaterial
               color="#3a3e44"
               roughness={0.6}
@@ -85,6 +82,10 @@ export default function BarrierMeshes({
               map={textures?.fence ?? null}
               transparent
               depthWrite={false}
+              // The mesh hangs in the plane of its posts: they win it.
+              polygonOffset
+              polygonOffsetFactor={1}
+              polygonOffsetUnits={4}
               roughness={0.6}
               side={THREE.DoubleSide}
             />

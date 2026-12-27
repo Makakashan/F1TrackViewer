@@ -33,7 +33,7 @@ export const LOOK_DEFAULTS: LookSettings = {
   skyIntensity: 1.3,
   exposure: 1,
   shadowSoftness: 2,
-  shadowNormalBias: 0.04,
+  shadowNormalBias: 0.1,
   heliHeightM: 70,
   heliBackM: 40,
   heliLateralM: 22,

@@ -21,7 +21,7 @@ const MIN_BUILDING_HEIGHT_M = 2;
 /** Fallback storey height where a building says how many it has but not how tall. */
 const STOREY_M = 3.1;
 /** Last resort: a building that says nothing about its height at all. */
-const DEFAULT_HEIGHT_M = 9;
+export const DEFAULT_HEIGHT_M = 9;
 
 /**
  * OSM ways as the bake wants them. The tag height is a fallback for footprints the raster cannot
@@ -522,7 +522,7 @@ export function bakeBuildings(
       walls.behind(index, point, wallRing[(i + 1) % wallRing.length], (other) =>
         !taken.has(prepared[other].id) &&
         (tops[other] > top + ROOF_SAME_M || (tops[other] > top - ROOF_SAME_M && other < index)))));
-    extrude(meshes[belt], ring, footAt, top, near ? PARAPET_M : 0, roofTone, inside, colors, facade);
+    extrude(meshes[belt], ring, footAt, top, near ? (heightM < CABIN_BELOW_M ? CABIN_RIM_M : PARAPET_M) : 0, roofTone, inside, colors, facade);
     result.built++;
   }
 }
@@ -649,6 +649,9 @@ const ROOF_TONE = { low: 0.78, high: 0.92 };
 
 /** The rim round a flat roof: what makes it read as a roof and not a lid. */
 const PARAPET_M = 0.9;
+/** A cabin with a house's rim is an open box. */
+const CABIN_BELOW_M = 3;
+const CABIN_RIM_M = 0.15;
 
 /** Below this the plinth is a lid on the ground rather than a terrace. */
 const KIT_PLINTH_MIN_M = 0.2;

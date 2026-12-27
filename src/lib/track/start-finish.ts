@@ -1,8 +1,9 @@
 import * as THREE from "three";
 import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
 import { buildFootbridge, footbridgeBanner } from "@/lib/track/footbridge";
-import { buildFrameHoarding, frameBanner } from "@/lib/track/frame-hoarding";
+import { buildArmHoarding, buildFrameHoarding, frameBanner } from "@/lib/track/frame-hoarding";
 import { buildBanner, type BannerPaint, type BannerPlace, type PlaceAt } from "@/lib/track/gantry-parts";
+import { buildPortalHoarding, portalBanner } from "@/lib/track/portal-hoarding";
 import { buildTrussGantry, trussBanner } from "@/lib/track/truss-gantry";
 
 export type StartFinishSource = "verified" | "calibrated" | "estimated";
@@ -51,7 +52,8 @@ export const START_FINISH_OVERRIDES: Record<string, number> = {
   "az-2016": 0,
   "es-1991": 0.032,
   "fr-1960": 0,
-  "nl-1948": 0,
+  // The start line; the chequered one the lap is timed at is where the centreline begins.
+  "nl-1948": 0.0131,
   "es-2026": 0,
   "de-1932": 0,
   "hu-1986": 0,
@@ -64,7 +66,7 @@ export const START_FINISH_OVERRIDES: Record<string, number> = {
   "at-1969": 0,
   "my-1999": 0,
   "cn-2004": 0.9469,
-  "gb-1948": 0.53798,
+  "gb-1948": 0,
   "ru-2014": 0,
   "jp-1962": 0,
   "us-1956": 0,
@@ -303,6 +305,8 @@ export function buildStartLineGeometry(
   s: number,
   halfWidth: HalfWidth,
   topRaise: number,
+  /** Pieces it is cut into across the road, for one that is not level there. */
+  lanes = 1,
 ): THREE.BufferGeometry {
   const at = wrap01(s);
   const center = curve.getPointAt(at);
@@ -319,17 +323,17 @@ export function buildStartLineGeometry(
 
   const positions: number[] = [];
   const point = new THREE.Vector3();
-  for (const [side, depth] of [
-    [-1, -halfDepth],
-    [1, -halfDepth],
-    [-1, halfDepth],
-    [1, halfDepth],
-  ]) {
-    point
-      .copy(center)
-      .addScaledVector(across, side * localHalfWidth)
-      .addScaledVector(tangent, depth);
-    positions.push(point.x, y, point.z);
+  const indices: number[] = [];
+  for (let lane = 0; lane <= lanes; lane++) {
+    for (const depth of [-halfDepth, halfDepth]) {
+      point
+        .copy(center)
+        .addScaledVector(across, ((2 * lane) / lanes - 1) * localHalfWidth)
+        .addScaledVector(tangent, depth);
+      positions.push(point.x, y, point.z);
+    }
+    const from = lane * 2;
+    if (lane < lanes) indices.push(from, from + 1, from + 2, from + 2, from + 1, from + 3);
   }
 
   const geometry = new THREE.BufferGeometry();
@@ -337,7 +341,7 @@ export function buildStartLineGeometry(
     "position",
     new THREE.Float32BufferAttribute(positions, 3),
   );
-  geometry.setIndex([0, 2, 1, 1, 2, 3]);
+  geometry.setIndex(indices);
   geometry.computeVertexNormals();
   return geometry;
 }
@@ -370,6 +374,8 @@ const STRUCTURES = {
   truss: { build: buildTrussGantry, banner: trussBanner },
   footbridge: { build: buildFootbridge, banner: footbridgeBanner },
   frame: { build: buildFrameHoarding, banner: frameBanner },
+  arm: { build: buildArmHoarding, banner: frameBanner },
+  portal: { build: buildPortalHoarding, banner: portalBanner },
 };
 
 /** A gantry as it stands: where its feet are across the road, clear of the asphalt. */

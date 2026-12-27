@@ -31,6 +31,8 @@ const ROOFS = {
   stone: "#D9CFBC",
   grey: "#B3AEA3",
   dark: "#7E7A72",
+  red: "#C23A30",
+  blue: "#4F78A6",
 };
 type RoofKind = keyof typeof ROOFS;
 

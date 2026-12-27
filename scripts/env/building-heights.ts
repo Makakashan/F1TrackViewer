@@ -4,6 +4,7 @@
  */
 
 import type { BuildingFeature } from "../../src/lib/env/environment-types";
+import { DEFAULT_HEIGHT_M } from "./buildings";
 import { pointInPolygon } from "./overrides";
 import { sampleRaster, type Raster } from "./raster";
 
@@ -83,6 +84,8 @@ export function measureBuildingHeights(
       }
     }
 
+    // No roof as tall as that, and nobody who says otherwise: a cabin or a shed.
+    if (samples.length < 1 && building.height === DEFAULT_HEIGHT_M) samples.push(MIN_MEASURED_M);
     if (samples.length < 1) {
       fellBack++;
       continue;

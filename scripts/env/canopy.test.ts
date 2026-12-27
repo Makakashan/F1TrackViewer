@@ -2,7 +2,8 @@ import { expect, test } from "bun:test";
 
 import { TREE_STRIDE } from "../../src/lib/env/trees";
 import { loadCircuitCoords } from "./circuit";
-import { findTrees, packTrees, pitGround, woodFloor } from "./canopy";
+import { findTrees, guessCanopy, packTrees, pitGround, woodFloor } from "./canopy";
+import { COVER } from "./land-cover";
 import type { StreetWay } from "./overpass";
 import type { ScenePlane } from "./plane";
 import type { Raster } from "./raster";
@@ -74,4 +75,15 @@ test("the pits' ground reaches from the lap to the far edge of the lane, and is 
   expect(area).toBeGreaterThan(8000);
   expect(area).toBeLessThan(18000);
   expect(pitGround("nowhere", [[0, 0]])).toEqual([]);
+});
+
+test("with no laser, the satellite's woods and the map's own trees get a height, and open ground none", async () => {
+  const at = { ...plane, lon: (x: number) => x, lat: (z: number) => -z } as ScenePlane;
+  const bbox = { minLon: 0, maxLon: 400, minLat: -200, maxLat: 0 };
+  const ways = [{ kind: "tree", points: [[40, -40]] }, { kind: "tree_row", points: [[100, -50], [190, -50]] }] as Parameters<typeof guessCanopy>[0];
+  const { header, data } = await guessCanopy(ways, bbox, at, async (lon) => (lon > 300 ? COVER.trees : 30));
+  const tall = Array.from(data, (metres, i) => ({ x: (i % header.width) * 5, metres })).filter(({ metres }) => metres > 0);
+  expect(tall.filter(({ x }) => x < 280).length).toBe(1 + 10);
+  expect(tall.some(({ x }) => x > 380)).toBe(true);
+  for (const { metres } of tall) expect(metres).toBeGreaterThan(6);
 });

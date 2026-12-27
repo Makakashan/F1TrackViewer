@@ -1,6 +1,6 @@
 /**
- * How far from the centreline the lap's verge may lie: up to the wall of a house, to the water, or to
- * where the town drops away. The viewer lays the verge at the road's own level and sees neither.
+ * How far from the centreline the lap's verge may lie: up to the wall of a house, to a ramp under the
+ * road, to the water, or to where the town drops away. The viewer lays the verge at the road's own level and sees neither.
  */
 
 import * as THREE from "three";
@@ -42,7 +42,7 @@ export function buildVergeRoom(
     for (let reach = ribbon.halfWidthAt(u); reach < FURTHEST_M; reach += STEP_M) {
       const [x, z] = [point.x + sx * reach, point.z + sz * reach];
       if (inHouse(x, z) || isWater(x, z)) return reach;
-      if (point.y - groundAt(x, z) > DROP_M) return reach - BROW_M;
+      if (point.y + ribbon.riseAt(u, sign * reach) - groundAt(x, z) > DROP_M) return reach - BROW_M;
     }
     return FURTHEST_M;
   };

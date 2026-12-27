@@ -12,11 +12,13 @@ import { useCircuits } from "@/hooks/use-circuits";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTrackData } from "@/hooks/use-track-data";
 import { useCircuitScene } from "@/hooks/use-circuit-scene";
+import { useNight } from "@/hooks/use-night";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import { useRaceSimulation } from "@/hooks/use-race-simulation";
 import { raceGridOrder, raceLapCount, raceTyreChoices } from "@/lib/race/race-session";
 import { useUrlState } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
+import DayNightSwitch from "@/components/day-night-switch";
 import RaceBetaNotice from "@/components/race/race-beta-notice";
 import RaceCircuitPicker from "@/components/race/race-circuit-picker";
 import RaceControls from "@/components/race/race-controls";
@@ -63,6 +65,7 @@ export default function RaceApp() {
   );
   const { markers, widthProfile, environmentBundle, environmentAvailable, cityManifest } =
     useCircuitScene(selectedId, environmentEnabled);
+  const night = useNight(selectedId, cityManifest);
 
   const [gridNonce, setGridNonce] = useState(0);
   const [selectedDriver, setSelectedDriver] = useState(0);
@@ -255,6 +258,8 @@ export default function RaceApp() {
           />
         </div>
 
+        <DayNightSwitch night={night} />
+
         {/* A phone gets one button here; the four the desktop shows leave the
             circuit name no width and end up drawn over it. */}
         <RaceHeaderMenu
@@ -325,6 +330,7 @@ export default function RaceApp() {
             trackWidth={trackWidth}
             autoRotate={false}
             resolvedTheme={resolvedTheme}
+            isNight={!!night.isNight}
             cameraPreset={null}
             viewMode="realistic"
             markers={markers}

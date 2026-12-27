@@ -411,6 +411,8 @@ export function roadLevel(
   plane: ScenePlane,
   buried: (x: number, z: number) => boolean,
   benches: Benches,
+  /** What the road's camber adds to its level here. */
+  camberAt: (x: number, z: number) => number,
 ): (x: number, z: number, belt: Belt) => number {
   return (x, z, belt) => {
     // The far belt's cell is wider than a street.
@@ -419,7 +421,7 @@ export function roadLevel(
     const { distanceM, footX, footZ } = corridor.measure(x, z);
     if (distanceM > ROAD_HELD_M) return Number.NaN;
     const here = field.heightAt(plane.lon(x), plane.lat(z));
-    const road = field.heightAt(plane.lon(footX), plane.lat(footZ));
+    const road = field.heightAt(plane.lon(footX), plane.lat(footZ)) + camberAt(x, z);
     if (distanceM <= RIBBON_HALF_WIDTH_M && !buried(x, z)) return road;
     return Math.abs(here - road) < 0.5 ? here : Number.NaN;
   };

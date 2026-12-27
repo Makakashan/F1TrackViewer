@@ -43,8 +43,10 @@ export interface CityOverrides {
   barriers?: {
     /** What the map's tags stand for here, where they are known to be loose. */
     kinds?: Partial<Record<BarrierKind, BarrierKind>>;
+    /** `add` is all there is: the map's own are left out. */
+    isWhole?: true;
     /** Barriers the map lacks. */
-    add?: { kind: BarrierKind; fence?: boolean; rows?: number; points: [number, number][]; note?: string }[];
+    add?: { kind: BarrierKind; fence?: boolean; rows?: number; color?: string; second?: string; points: [number, number][]; note?: string }[];
   };
   tunnels?: {
     /** Ways the matcher found that are not tunnels the circuit drives through. */

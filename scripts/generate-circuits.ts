@@ -14,6 +14,8 @@ interface CircuitProperties {
   id: string;
   Location: string;
   Name: string;
+  /** Metres. */
+  length: number;
 }
 
 interface CircuitGeoJSON {
@@ -66,8 +68,10 @@ async function applyFix(id: string, geojson: CircuitGeoJSON): Promise<void> {
   } catch {
     return; // nothing to correct
   }
-  const { coordinates } = JSON.parse(raw) as { coordinates: [number, number][] };
+  // The dataset's length can be an older measurement than the FIA's.
+  const { coordinates, lengthM } = JSON.parse(raw) as { coordinates: [number, number][]; lengthM?: number };
   const feature = geojson.features[0];
+  if (lengthM) feature.properties.length = lengthM;
   feature.geometry.coordinates = coordinates;
   const lons = coordinates.map(([lon]) => lon);
   const lats = coordinates.map(([, lat]) => lat);

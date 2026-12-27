@@ -1,0 +1,935 @@
+{
+ "schemaVersion": 1,
+ "circuitId": "qa-2004",
+ "source": "Cladding that goes with each roof; windows where OpenStreetMap's tag says somebody lives or works behind them",
+ "walls": {
+  "way/1019223978": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1019223979": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1019223980": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1019223981": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1231893503": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027489": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027490": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027491": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027492": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027493": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027494": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1316027495": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027496": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027497": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027501": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027502": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027503": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027504": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027505": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027506": {
+   "kind": "bare",
+   "wall": "#E0D5BD"
+  },
+  "way/1316027507": {
+   "kind": "bare",
+   "wall": "#E0D5BD"
+  },
+  "way/1316027508": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027510": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1316027511": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1316027512": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1316027513": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027526": {
+   "kind": "bare",
+   "wall": "#E0D5BD"
+  },
+  "way/1316027531": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027532": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027533": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027534": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027535": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316027536": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316039486": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1316039488": {
+   "kind": "bare",
+   "wall": "#E0D5BD"
+  },
+  "way/1316039502": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316039503": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316039504": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316039505": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316039506": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316039507": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316039508": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1316039509": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1316199218": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316236405": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1316236406": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316236407": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316236408": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316236409": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316236410": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1316253589": {
+   "kind": "bare",
+   "wall": "#E0D5BD"
+  },
+  "way/1316253614": {
+   "kind": "bare",
+   "wall": "#B9B5AA"
+  },
+  "way/1316259387": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259388": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259396": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259397": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259398": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259399": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259400": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259401": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259402": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259403": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259404": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259405": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259406": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259407": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259408": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259409": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259411": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259412": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259414": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259415": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259417": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259418": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259419": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259421": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259422": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259423": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316259424": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472047": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472048": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472049": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472050": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472053": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472054": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472085": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472086": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472087": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472088": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472089": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472090": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472091": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472092": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472093": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472094": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472095": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472096": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472097": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472098": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472099": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472100": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472101": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472102": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472103": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472104": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472105": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472106": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472107": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472108": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472109": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472110": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472111": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472112": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472113": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472114": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472115": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472116": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316472117": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316495183": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1316739891": {
+   "kind": "bare",
+   "wall": "#E0D5BD"
+  },
+  "way/1317034370": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317034371": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317034372": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317034373": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317034374": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317036938": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317036939": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690431": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690433": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690434": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690435": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690436": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690437": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690438": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690440": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690444": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690445": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690446": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690447": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690448": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690449": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690450": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690451": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690452": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690453": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690454": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690455": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690456": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690457": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690458": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690459": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690460": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690461": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690462": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690464": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1317690465": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1317690466": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317690493": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317710667": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317710669": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317965922": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317965923": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317965924": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1317965925": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1320495225": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1320495230": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1434597768": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1434597769": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1434597770": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1434597771": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1434597772": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1434597775": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1434597789": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1434597790": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1434858522": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1435601383": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1435601384": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1435817870": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1436378893": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1436426774": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1436426775": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1436426777": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1436426790": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1436426791": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1441583072": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1441583073": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1441583077": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1441583080": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1441821796": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1441821797": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1441821798": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1441821799": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1442536470": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1442536471": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1443427448": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1443691416": {
+   "kind": "bare",
+   "wall": "#E0D5BD"
+  },
+  "way/1443696256": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1444137987": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1444137988": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1567611457": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1567647969": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1567647970": {
+   "kind": "bare",
+   "wall": "#E0D5BD"
+  },
+  "way/1567902255": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1568172005": {
+   "kind": "bare",
+   "wall": "#E0D5BD"
+  },
+  "way/1568172006": {
+   "kind": "bare",
+   "wall": "#E0D5BD"
+  },
+  "way/1568200893": {
+   "kind": "bare",
+   "wall": "#B4866B"
+  },
+  "way/1568200894": {
+   "kind": "bare",
+   "wall": "#B4866B"
+  },
+  "way/1568466960": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1568466961": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1568494807": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1568494808": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1568507144": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1568507145": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1568507151": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1568507152": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1568507153": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1568521068": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1568521069": {
+   "kind": "bare",
+   "wall": "#B9B5AA"
+  },
+  "way/1568521070": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1568521071": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1568521072": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1568521073": {
+   "kind": "bare",
+   "wall": "#CFC7B6"
+  },
+  "way/1569354857": {
+   "kind": "bare",
+   "wall": "#DAD4C6"
+  },
+  "way/1569649474": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1569649475": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1569649476": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1569649477": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1569649478": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1569649479": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/1569649480": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/228890112": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  },
+  "way/322578389": {
+   "kind": "bare",
+   "wall": "#EFECE4"
+  }
+ }
+}

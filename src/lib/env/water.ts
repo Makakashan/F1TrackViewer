@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { Daylight, GroundMap, Outskirts } from "@/lib/env/city-loader";
+import type { Daylight, Outskirts, Sky } from "@/lib/env/city-loader";
 
 /**
  * The sea of a place known by its light: three sheets of the same waves drifting over each other,
@@ -14,6 +14,13 @@ export const seaClock = { value: 0 };
 const LONGEST_STEP_S = 0.1;
 export const passSeaTime = (deltaS: number) => {
   seaClock.value += Math.min(deltaS, LONGEST_STEP_S);
+};
+
+/** The sky in the water, which is another one after dark. */
+const seaSky = { haze: { value: new THREE.Color() }, zenith: { value: new THREE.Color() } };
+export const setSeaSky = ({ haze, zenith }: Sky) => {
+  seaSky.haze.value.set(haze);
+  seaSky.zenith.value.set(zenith);
 };
 
 const WAVES_PX = 256;
@@ -190,14 +197,13 @@ export function paintSea(
   { minX, minZ, widthM, depthM }: Outskirts,
   shoals: THREE.Texture,
   { shoal }: Daylight,
-  { haze, zenith }: GroundMap["sky"]["light"],
 ) {
   material.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, {
       seaWaves: { value: seaWaves() },
       seaTime: seaClock,
-      seaHaze: { value: new THREE.Color(haze) },
-      seaZenith: { value: new THREE.Color(zenith) },
+      seaHaze: seaSky.haze,
+      seaZenith: seaSky.zenith,
       seaTown: { value: new THREE.Color(TOWN) },
       shoalMap: { value: shoals },
       shoalFrom: { value: new THREE.Vector2(minX, minZ) },

@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import { gantryParts, type BannerPlace, type PlaceAt } from "@/lib/track/gantry-parts";
+import { FOOT_M, gantryParts, type BannerPlace, type PlaceAt } from "@/lib/track/gantry-parts";
 
 /** A footbridge over the road between two hoardings. Its stairs are left out: nobody measured where they land. */
 
@@ -33,7 +33,7 @@ export function buildFootbridge(fromM: number, toM: number, at: PlaceAt): THREE.
   for (const side of [-1, 1]) {
     tube([fromM, bottomM - LATTICE_M, side * halfDepthM], [toM, bottomM - LATTICE_M, side * halfDepthM], 0.07);
     for (const x of [fromM, toM]) {
-      prism([x, 0, side * halfDepthM], [x, 0, side * (halfDepthM - COLUMN_M)], [COLUMN_M, 0, 0], bottomM);
+      prism([x, FOOT_M, side * halfDepthM], [x, FOOT_M, side * (halfDepthM - COLUMN_M)], [COLUMN_M, 0, 0], bottomM - FOOT_M);
     }
   }
   return build();

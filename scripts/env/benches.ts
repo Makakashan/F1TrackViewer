@@ -95,6 +95,7 @@ export function buildTownBenches(
   corridor: Corridor,
   buried: (lon: number, lat: number) => boolean,
   landAt: (x: number, z: number) => number,
+  camberAt: (x: number, z: number) => number,
 ): Benches {
   const ways: Way[] = drawnStreets(streets, surfaces, plane)
     .filter((way) => !way.area)
@@ -120,8 +121,9 @@ export function buildTownBenches(
     (x, z) => {
       const { distanceM, footX, footZ } = corridor.measure(x, z);
       if (distanceM > LAP_HALF_M || buried(plane.lon(x), plane.lat(z))) return Number.NaN;
-      return field.heightAt(plane.lon(footX), plane.lat(footZ));
+      return field.heightAt(plane.lon(footX), plane.lat(footZ)) + camberAt(x, z);
     },
+    camberAt,
   );
 }
 
@@ -133,6 +135,8 @@ export function buildBenches(
   clearM: (x: number, z: number, isLap: boolean) => number,
   /** The lap's level on its verge, NaN elsewhere: a street comes up to meet it. */
   lapLevel: (x: number, z: number) => number = () => Number.NaN,
+  /** What the lap's camber adds to its level here: a banked corner is no level bench. */
+  camberAt: (x: number, z: number) => number = () => 0,
 ): Benches {
   const survey = (x: number, z: number) => field.heightAt(plane.lon(x), plane.lat(z));
 
@@ -216,7 +220,7 @@ export function buildBenches(
         const [dx, dz] = [b.x - a.x, b.z - a.z];
         const t = Math.max(0, Math.min(1, ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1)));
         const insideM = Math.min(halfM - Math.hypot(x - a.x - dx * t, z - a.z - dz * t), clear[Number(isLap)]);
-        return { insideM, level: a.level + (b.level - a.level) * t, isLap };
+        return { insideM, level: a.level + (b.level - a.level) * t + (isLap ? camberAt(x, z) : 0), isLap };
       });
       if (!near.length) return null;
       /** Room to spare where two levels are as good as one. */

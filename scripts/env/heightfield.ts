@@ -7,6 +7,7 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { smoothTerrainTrackProfile } from "../../src/lib/track/elevation";
+import { riseAt, type TrackCamber } from "../../src/lib/track/track-camber";
 import {
   bboxSizeMeters,
   sampleRaster,
@@ -35,6 +36,8 @@ export interface TrackConstraint {
    * `buried`: past the vault the road is in a cutting. Defaults to `buried`.
    */
   vaulted?(lon: number, lat: number): boolean;
+  /** How the road lies across itself; level without one. */
+  camber?: TrackCamber;
 }
 
 export interface HeightFieldStats {
@@ -205,6 +208,7 @@ function burnTrack(
   blendM: number,
   vaulted: ((lon: number, lat: number) => boolean) | undefined,
   walls?: (lon0: number, lat0: number, lon1: number, lat1: number) => boolean,
+  camber?: TrackCamber,
 ): HeightFieldStats {
   const cellX = bboxSizeMeters(bbox).width / (width - 1);
   const cellZ = bboxSizeMeters(bbox).height / (height - 1);
@@ -305,8 +309,9 @@ function burnTrack(
           && walls(toLon(ax + abx * t), toLat(az + abz * t), toLon(px), toLat(pz))
         ) continue;
         const idx = row * width + col;
-        const elevation = ea + (eb - ea) * t;
         const arc = arcAt[i] + t * (arcAt[i + 1] - arcAt[i]);
+        const isRight = dz * abx - dx * abz > 0;
+        const elevation = ea + (eb - ea) * t + (camber ? riseAt(camber, arc / lap, isRight ? dist : -dist) : 0);
         const apart = Math.abs(arc - bestArc[idx]);
         const otherLeg = Number.isFinite(bestDist[idx]) && Math.min(apart, lap - apart) > 3 * reach;
         // Where two legs of the lap meet, the lower road keeps the verge.
@@ -411,6 +416,7 @@ export function buildHeightField(options: BuildHeightFieldOptions): HeightField 
     track.blendM ?? DEFAULT_BLEND_M,
     track.vaulted ?? track.buried,
     track.walls,
+    track.camber,
   );
 
   return heightFieldFrom({

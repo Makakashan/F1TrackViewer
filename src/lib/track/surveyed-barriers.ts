@@ -20,6 +20,10 @@ export interface SurveyedBarrier {
   fence?: boolean;
   /** How many tyres deep a tyre wall is. */
   rows?: number;
+  /** Its paint, where it is not bare. */
+  color?: string;
+  /** Every other segment of a painted wall is this. */
+  second?: string;
   /** x, the height it stands at, z; the road is on the right as the points run. */
   points: [number, number, number][];
 }
@@ -105,23 +109,24 @@ class Run {
   }
 }
 
-function addConcrete(b: Buffers, run: Run) {
-  const half = BARRIER_THICKNESS_M / 2;
+/** A solid bar along the run: a concrete wall, or tyres under a painted cover. */
+function addBlock(b: Buffers, run: Run, half: number, heightM: number, first: THREE.Color, second = first) {
   for (const { i } of run.segments) {
-    run.strip(b, i, [half, -FOOT_M], [half, CONCRETE_M], CONCRETE);
-    run.strip(b, i, [half, CONCRETE_M], [-half, CONCRETE_M], CONCRETE);
-    run.strip(b, i, [-half, CONCRETE_M], [-half, -FOOT_M], CONCRETE);
+    const color = i % 2 ? second : first;
+    run.strip(b, i, [half, -FOOT_M], [half, heightM], color);
+    run.strip(b, i, [half, heightM], [-half, heightM], color);
+    run.strip(b, i, [-half, heightM], [-half, -FOOT_M], color);
   }
-  for (const end of ["first", "last"] as const) run.cap(b, end, half, -FOOT_M, CONCRETE_M, CONCRETE);
+  for (const end of ["first", "last"] as const) run.cap(b, end, half, -FOOT_M, heightM, first);
 }
 
-function addGuardrail(b: Buffers, run: Run) {
+function addGuardrail(b: Buffers, run: Run, paint = STEEL) {
   for (const { i } of run.segments) {
     run.strip(b, i, [0, -FOOT_M], [0, BEAM_FEET_M[0]], PLINTH);
     for (const footM of BEAM_FEET_M) {
       for (let k = 1; k < BEAM.length; k++) {
         const [[y0, out0], [y1, out1]] = [BEAM[k - 1], BEAM[k]];
-        run.strip(b, i, [out0, footM + y0], [out1, footM + y1], STEEL);
+        run.strip(b, i, [out0, footM + y0], [out1, footM + y1], paint);
       }
     }
   }
@@ -142,8 +147,7 @@ function addGuardrail(b: Buffers, run: Run) {
   }
 }
 
-function addTyres(b: Buffers, run: Run, rows: number) {
-  const half = (rows * TYRE_M) / 2;
+function addTyres(b: Buffers, run: Run, half: number, rows: number) {
   const { belt, stack, top } = TYRE_TILE;
   for (const { i, fromM, toM } of run.segments) {
     const [u0, u1] = [fromM / TYRE_M, toM / TYRE_M];
@@ -187,11 +191,15 @@ export function buildSurveyedBarriers(barriers: SurveyedBarrier[]): BarrierGeome
   const frame = buffers();
   const wire = buffers();
   const tyres = buffers();
-  for (const { kind, fence, rows = 1, points } of barriers) {
+  for (const { kind, fence, rows = 1, color, second, points } of barriers) {
+    const paint = color ? new THREE.Color(color) : undefined;
+    const tyreHalf = (rows * TYRE_M) / 2;
     const run = new Run(points);
-    if (kind === "concrete") addConcrete(wall, run);
-    if (kind === "guardrail") addGuardrail(wall, run);
-    if (kind === "tyres") addTyres(tyres, run, rows);
+    if (kind === "concrete") addBlock(wall, run, BARRIER_THICKNESS_M / 2, CONCRETE_M, paint ?? CONCRETE);
+    if (kind === "guardrail") addGuardrail(wall, run, paint);
+    // Painted tyres are painted all over: from above they show the same band of colour.
+    if (kind === "tyres" && paint) addBlock(wall, run, tyreHalf, TYRE_WALL_M, paint, second ? new THREE.Color(second) : undefined);
+    if (kind === "tyres" && !paint) addTyres(tyres, run, tyreHalf, rows);
     if (fence || kind === "fence") addFence(frame, wire, run, kind === "fence" ? 0 : CONCRETE_M);
   }
   return { wall: toGeometry(wall), frame: toGeometry(frame), wire: toGeometry(wire), tyres: toGeometry(tyres) };

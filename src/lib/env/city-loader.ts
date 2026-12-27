@@ -1,12 +1,12 @@
 /** Browser-side loader for the baked city. */
 
+import type { TrackCamber } from "@/lib/track/track-camber";
 import type { VergeRoom } from "@/lib/track/track-reach-limit";
 import type { SurveyedBarrier } from "@/lib/track/surveyed-barriers";
 
 export type CityBelt = "far" | "city" | "core";
 
-/** Far first, so the scene is never empty while the detail arrives. */
-export const CITY_BELT_ORDER: CityBelt[] = ["far", "city", "core"];
+export const CITY_BELTS: CityBelt[] = ["far", "city", "core"];
 
 export interface CityBeltInfo {
   file: string;
@@ -28,6 +28,8 @@ export interface BeyondMap {
   heights: string;
   /** Its colour from above; the sea is what it does not show. */
   paint: string;
+  /** In open country it shows the block's unmapped land too: fields run on under the rim. */
+  hasFields?: true;
   /** Metres from the centre to the edge. */
   reachM: number;
   cellM: number;
@@ -53,7 +55,12 @@ export interface Outskirts {
   walls: string[];
 }
 
-/** The ground's paint from above, and the rectangle of the scene it covers. */
+export interface Sky {
+  /** What the land dissolves into, and the sky down to the horizon. */
+  haze: string;
+  zenith: string;
+}
+
 /** The light of a place known by its light, in place of the scene's own. */
 export interface Daylight {
   sky: string;
@@ -63,11 +70,14 @@ export interface Daylight {
   sea: string;
   /** The sea over a shallow bed. */
   shoal: string;
+  /** Lakes and ponds, where they are darker than elsewhere. */
+  lake?: string;
   /** How much fuller the sky's fill is than elsewhere. */
   fill: number;
   exposure: number;
 }
 
+/** The ground's paint from above, and the rectangle of the scene it covers. */
 export interface GroundMap {
   minX: number;
   minZ: number;
@@ -81,16 +91,32 @@ export interface GroundMap {
   beyond?: BeyondMap;
   /** Int16, five to a tree, the ones by the lap first; see `buildTrees`. */
   trees?: string;
-  /** Haze is what the land dissolves into, and the sky down to the horizon. */
-  sky: Record<"light" | "dark", { haze: string; zenith: string }>;
-  /** Where it is day whatever the theme. */
-  daylight?: Daylight;
+  /** By day and after sunset. */
+  sky: Record<"light" | "dark", Sky>;
+  daylight: Daylight;
+  /** Floodlights' heads: x, y, z each. */
+  lamps?: number[][];
   /** Racing tarmac, the road's own colour where the run-off is the same. */
   asphalt: string;
   /** One kind to a colour channel, painted in this order. */
   layers: [GroundLayer, GroundLayer];
-  /** What is painted on the light ground beside the lap, in colour, over this much of the scene. */
-  art: { file: string; minX: number; minZ: number; widthM: number; depthM: number };
+  /** What is painted on the light ground beside the lap, in colour, over this much of the scene. Without it that ground is plain. */
+  art?: {
+    file: string;
+    minX: number;
+    minZ: number;
+    widthM: number;
+    depthM: number;
+    /** The fine layer's paint cuts its outline; else it lies over all of the light ground. */
+    isCut?: true;
+  };
+  /** Marks painted on the ground here and there: one see-through picture, the places stacked in it from the bottom up. */
+  detail?: { file: string; widthM: number; depthM: number; places: { minX: number; minZ: number }[] };
+  /**
+   * The layers again beside the lap, on a finer grid: square tiles with one texel of their neighbours all round,
+   * `perRow` to a row of the picture. `cells` says which square of the map each is, counted along its rows of `cols`.
+   */
+  near?: { files: { file: string }[]; tileM: number; texelM: number; rangeM: number; perRow: number; cols: number; cells: number[] };
 }
 
 export interface CityManifest {
@@ -111,6 +137,8 @@ export interface CityManifest {
     buried?: [number, number][];
     /** How far the verge may reach before a house or a drop, where there is a verge. */
     verge?: VergeRoom;
+    /** How the road lies across itself, where it was measured; level without it. */
+    camber?: TrackCamber;
   };
   /** Where the ground is painted; without one it is plain. */
   ground?: GroundMap;
@@ -129,7 +157,8 @@ export function cityBeltUrl(circuitId: string, belt: CityBelt): string {
 }
 
 export function groundUrls(circuitId: string, ground: GroundMap) {
-  return [...ground.layers, ground.art].map(({ file }) => `${cityBaseUrl(circuitId)}/${file}`);
+  const url = ({ file }: { file: string }) => `${cityBaseUrl(circuitId)}/${file}`;
+  return { layers: ground.layers.map(url), art: ground.art && url(ground.art), detail: ground.detail && url(ground.detail), near: ground.near?.files.map(url) ?? [] };
 }
 
 export function treesUrl(circuitId: string, file: string): string {

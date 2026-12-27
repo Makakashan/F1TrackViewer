@@ -1,6 +1,6 @@
 "use client";
 
-/** Mounts the baked city. Belts arrive far first, so there is a horizon before a skyline. */
+/** Mounts the baked city, in one piece once all of it is here. */
 
 import { useEffect, useRef, useState } from "react";
 import * as THREE from "three";
@@ -9,21 +9,22 @@ import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
 import { BAKED_MESH_COLORS, WATER_ROUGHNESS, type BakedMeshKind } from "@/lib/env/diorama-palette";
+import { paintBays } from "@/lib/env/bay-paint";
 import { paintFacades } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts } from "@/lib/env/outskirts";
 import { buildTrees, standTrees } from "@/lib/env/trees";
-import { paintSea } from "@/lib/env/water";
+import { paintSea, setSeaSky } from "@/lib/env/water";
 import {
   beyondUrls,
-  CITY_BELT_ORDER,
+  CITY_BELTS,
   cityBeltUrl,
   groundUrls,
   treesUrl,
   type BeyondMap,
-  type CityBelt,
   type CityManifest,
+  type Daylight,
   type GroundMap,
 } from "@/lib/env/city-loader";
 
@@ -31,18 +32,21 @@ export interface CityLayerProps {
   manifest: CityManifest;
   /** The theme the scene is drawn in. The bake ships the light one. */
   resolvedTheme: "light" | "dark";
-  onBeltLoaded?: (belt: CityBelt) => void;
+  /** The sky after sunset. */
+  isNight?: boolean;
+  onLoaded?: () => void;
   /** The ground's paint, for what lies on it outside the bake. Null once it is gone. */
   onGroundLoaded?: (textures: GroundTextures | null) => void;
   /** The look spike draws its own barrier along the track. */
   hideBarrier?: boolean;
   /** Admin only: draw the ground and nothing else, so its shading is its own. */
   terrainOnly?: boolean;
+  shadows?: CityShadows;
 }
 
 /** Repaint a belt for the theme by mesh name; the GLB carries only the light palette. */
-function paintForTheme(group: THREE.Group, theme: "light" | "dark", sea?: string) {
-  const palette = { ...BAKED_MESH_COLORS[theme], ...(sea && { water: sea }) };
+function paintForTheme(group: THREE.Group, theme: "light" | "dark", water?: Daylight) {
+  const palette = { ...BAKED_MESH_COLORS[theme], ...(water && { water: water.sea }), ...(water?.lake && { pond: water.lake }) };
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     const materials = Array.isArray(node.material) ? node.material : [node.material];
@@ -56,7 +60,11 @@ function paintForTheme(group: THREE.Group, theme: "light" | "dark", sea?: string
 
 async function loadGround(circuitId: string, map: GroundMap): Promise<GroundTextures> {
   const loader = new THREE.TextureLoader();
-  return Promise.all(groundUrls(circuitId, map).map((url) => loader.loadAsync(url)));
+  const urls = groundUrls(circuitId, map);
+  const load = (url?: string) => (url ? loader.loadAsync(url) : undefined);
+  const all = (group: string[]) => Promise.all(group.map((url) => loader.loadAsync(url)));
+  const [art, detail, layers, near] = await Promise.all([load(urls.art), load(urls.detail), all(urls.layers), all(urls.near)]);
+  return { layers, art, detail, near };
 }
 
 /** What the paint lies on: the ground, and a road that dives under it. */
@@ -140,7 +148,7 @@ function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { he
  * Meshes that z-fight with the ground: the ones that lie *on* it, and the
  * plinth's wall, which the seabed's edge meets in its own plane.
  */
-const DECAL_MESHES = new Set(["park", "pool", "pitch", "plinth"]);
+const DECAL_MESHES = new Set(["park", "pool", "pond", "pitch", "bays", "plinth"]);
 
 /**
  * `polygonOffset` instead of lifting the geometry: decals sit 0.12 m up, under the
@@ -168,6 +176,17 @@ function liftDecals(group: THREE.Group) {
 function setBarrierVisible(group: THREE.Object3D, visible: boolean) {
   group.traverse((node) => {
     if (node instanceof THREE.Mesh && node.name === "barrier") node.visible = visible;
+  });
+}
+
+/** How much of the city the sun's shadow map knows: phones take shadows and are spared drawing theirs. */
+export type CityShadows = "none" | "takes" | "casts";
+const SHADOW_CASTERS = new Set(["building", "model"]);
+function setShadows(group: THREE.Object3D, shadows: CityShadows) {
+  group.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    node.receiveShadow = shadows !== "none";
+    node.castShadow = shadows === "casts" && SHADOW_CASTERS.has(node.name.replace(/_\d+$/, ""));
   });
 }
 
@@ -207,121 +226,112 @@ function disposeGroup(group: THREE.Group) {
 }
 
 function disposeGround(ground: GroundTextures | null) {
-  for (const texture of ground ?? []) texture.dispose();
+  // The fields are the country's own picture, and go with it.
+  for (const texture of ground ? [...ground.layers, ...ground.near, ground.art, ground.detail] : []) texture?.dispose();
 }
 
 export default function CityLayer({
   manifest,
   resolvedTheme,
-  onBeltLoaded,
+  isNight = false,
+  onLoaded,
   onGroundLoaded,
   hideBarrier = false,
   terrainOnly = false,
+  shadows = "none",
 }: CityLayerProps) {
   const invalidate = useThree((state) => state.invalidate);
   const gl = useThree((state) => state.gl);
   const get = useThree((state) => state.get);
   const rootRef = useRef<THREE.Group>(null);
-  // A belt lands between renders and has to arrive already painted, so the
-  // loader reads the theme through a ref rather than depending on it — a
-  // dependency there would refetch every belt on a theme switch.
+  // Read through a ref by the loader: a dependency there would refetch the city on a theme switch.
   const themeRef = useRef(resolvedTheme);
   const hideBarrierRef = useRef(hideBarrier);
   const terrainOnlyRef = useRef(terrainOnly);
+  const shadowsRef = useRef(shadows);
   const [error, setError] = useState<string | null>(null);
-  const sea = manifest.ground?.daylight?.sea;
+  const daylight = manifest.ground?.daylight;
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
 
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const loaded: THREE.Group[] = [];
+    const { circuitId, ground: map } = manifest;
+    let loaded: THREE.Group[] = [];
     let cancelled = false;
     let ground: GroundTextures | null = null;
     let beyond: Beyond | null = null;
 
+    // Without its pictures the ground is plain, which is no reason to lose the city.
+    const orNothing = <T,>(what: string, load: Promise<T> | undefined): Promise<T | null> =>
+      (load ?? Promise.resolve(null)).catch((err) => {
+        console.warn(`city layer: no ${what}: ${String(err)}`);
+        return null;
+      });
+
     (async () => {
-      if (manifest.ground) {
-        // Without the pictures the ground is plain, which is no reason to lose the city.
-        ground = await loadGround(manifest.circuitId, manifest.ground).catch((err) => {
-          console.warn(`city layer: no ground map: ${String(err)}`);
-          return null;
-        });
-        const around = manifest.ground.beyond;
-        beyond = around
-          ? await loadBeyond(manifest.circuitId, around).catch((err) => {
-              console.warn(`city layer: nothing past the block: ${String(err)}`);
-              return null;
-            })
-          : null;
-        if (cancelled) {
-          disposeGround(ground);
-          disposeBeyond(beyond);
-          return;
-        }
-        for (const texture of [...(ground ?? []), ...(beyond ? [beyond.paint, beyond.nearPaint, beyond.nearRoads] : [])]) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
-        onGroundLoaded?.(ground);
+      const pictures = Promise.all([
+        orNothing("ground map", map && loadGround(circuitId, map)),
+        orNothing("country past the block", map?.beyond && loadBeyond(circuitId, map.beyond)),
+        orNothing("trees", map?.trees ? numbers(treesUrl(circuitId, map.trees)) : undefined),
+      ]);
+      const belts = await Promise.allSettled(
+        CITY_BELTS.map(async (belt) => {
+          const { scene } = await loader.loadAsync(cityBeltUrl(circuitId, belt));
+          scene.name = `city-${belt}`;
+          return scene;
+        }),
+      );
+      const [groundTextures, country, trees] = await pictures;
+      const groups = belts.flatMap((belt) => (belt.status === "fulfilled" ? [belt.value] : []));
+      const failed = belts.find((belt) => belt.status === "rejected");
+      if (cancelled || failed) {
+        groups.forEach(disposeGroup);
+        disposeGround(groundTextures);
+        disposeBeyond(country);
+        if (!cancelled && failed) setError(String(failed.reason));
+        return;
       }
-      // Every device loads every belt: each belt owns its own blocks of ground, so
-      // a phone that skipped the core was left with the sea round the track.
+      [loaded, ground, beyond] = [groups, groundTextures, country];
+
+      if (ground && map?.beyond?.hasFields) ground.fields = beyond?.paint;
+      for (const texture of [...(ground?.layers ?? []), ground?.art, ground?.detail, beyond?.paint, beyond?.nearPaint, beyond?.nearRoads]) if (texture) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
       let meetLight: ReturnType<typeof openHorizon> = null;
-      for (const belt of CITY_BELT_ORDER) {
-        try {
-          const gltf = await loader.loadAsync(cityBeltUrl(manifest.circuitId, belt));
-          if (cancelled) {
-            disposeGroup(gltf.scene);
-            return;
-          }
-          gltf.scene.name = `city-${belt}`;
-          if (manifest.ground && ground) {
-            drapeGround(gltf.scene, manifest.ground, ground);
-          }
-          if (manifest.ground?.beyond && beyond) {
-            meetLight = openHorizon(gltf.scene, manifest.ground, manifest.ground.beyond, beyond) ?? meetLight;
-          }
-          if (manifest.ground?.beyond && manifest.ground.daylight && beyond) {
-            const { beyond: around, daylight, sky } = manifest.ground;
-            const { nearPaint } = beyond;
-            gltf.scene.traverse((node) => {
-              if (node instanceof THREE.Mesh && node.name === "water") paintSea(node.material, around.outskirts, nearPaint, daylight, sky.light);
-            });
-          }
-          gltf.scene.traverse((node) => {
-            if (node instanceof THREE.Mesh && node.name === "building" && node.geometry.hasAttribute("uv")) paintFacades(node.material);
+      for (const group of groups) {
+        if (map && ground) drapeGround(group, map, ground);
+        if (map?.beyond && beyond) {
+          meetLight = openHorizon(group, map, map.beyond, beyond) ?? meetLight;
+          const { beyond: around, daylight } = map;
+          const { nearPaint } = beyond;
+          group.traverse((node) => {
+            if (node instanceof THREE.Mesh && node.name === "water") paintSea(node.material, around.outskirts, nearPaint, daylight);
           });
-          paintForTheme(gltf.scene, themeRef.current, manifest.ground?.daylight?.sea);
-          liftDecals(gltf.scene);
-          setTerrainOnly(gltf.scene, terrainOnlyRef.current);
-          // After it: the call above turns every mesh back on.
-          if (!terrainOnlyRef.current) setBarrierVisible(gltf.scene, !hideBarrierRef.current);
-          root.add(gltf.scene);
-          loaded.push(gltf.scene);
-          onBeltLoaded?.(belt);
-          // frameloop is "demand": a belt that arrives outside a render is a
-          // change nothing would otherwise draw.
-          invalidate();
-        } catch (err) {
-          if (!cancelled) setError(`${belt}: ${String(err)}`);
-          return;
         }
-      }
-      if (manifest.ground?.trees) {
-        const trees = await numbers(treesUrl(manifest.circuitId, manifest.ground.trees)).catch((err) => {
-          console.warn(`city layer: no trees: ${String(err)}`);
-          return null;
+        group.traverse((node) => {
+          if (node instanceof THREE.Mesh && node.name === "building" && node.geometry.hasAttribute("uv")) paintFacades(node.material);
+          if (node instanceof THREE.Mesh && node.name === "bays") paintBays(node.material);
         });
-        if (cancelled) return;
-        if (trees) {
-          const group = new THREE.Group().add(...buildTrees(trees));
-          group.name = "trees";
-          paintForTheme(group, themeRef.current);
-          setTerrainOnly(group, terrainOnlyRef.current);
-          root.add(group);
-          loaded.push(group);
-        }
+        paintForTheme(group, themeRef.current, map?.daylight);
+        liftDecals(group);
+        setTerrainOnly(group, terrainOnlyRef.current);
+        // After it: the call above turns every mesh back on.
+        if (!terrainOnlyRef.current) setBarrierVisible(group, !hideBarrierRef.current);
       }
+      if (trees) {
+        const group = new THREE.Group().add(...buildTrees(trees));
+        group.name = "trees";
+        paintForTheme(group, themeRef.current);
+        setTerrainOnly(group, terrainOnlyRef.current);
+        groups.push(group);
+      }
+      for (const group of groups) setShadows(group, shadowsRef.current);
+      // All at once: the sea lies under the whole block, and shows wherever a belt is not in yet.
+      root.add(...groups);
       meetLight?.(root.getObjectsByProperty("name", "terrain").filter((node) => node instanceof THREE.Mesh));
+      if (ground) onGroundLoaded?.(ground);
+      onLoaded?.();
+      // frameloop is "demand": a city that arrives outside a render is a change nothing would otherwise draw.
       invalidate();
     })();
 
@@ -336,15 +346,15 @@ export default function CityLayer({
       disposeBeyond(beyond);
       invalidate();
     };
-  }, [manifest, gl, invalidate, onBeltLoaded, onGroundLoaded]);
+  }, [manifest, gl, invalidate, onLoaded, onGroundLoaded]);
 
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
     themeRef.current = resolvedTheme;
-    paintForTheme(root, resolvedTheme, sea);
+    paintForTheme(root, resolvedTheme, daylight);
     invalidate();
-  }, [resolvedTheme, sea, invalidate]);
+  }, [resolvedTheme, daylight, invalidate]);
 
   useEffect(() => {
     const root = rootRef.current;
@@ -363,10 +373,20 @@ export default function CityLayer({
     invalidate();
   }, [terrainOnly, invalidate]);
 
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    shadowsRef.current = shadows;
+    setShadows(root, shadows);
+    invalidate();
+  }, [shadows, invalidate]);
+
   const skies = manifest.ground?.sky;
   useEffect(() => {
     if (!skies) return;
-    const sky = skyTexture(skies[resolvedTheme]);
+    const colors = skies[isNight ? "dark" : "light"];
+    setSeaSky(colors);
+    const sky = skyTexture(colors);
     const { scene } = get();
     scene.background = sky;
     invalidate();
@@ -375,7 +395,7 @@ export default function CityLayer({
       sky.dispose();
       invalidate();
     };
-  }, [skies, resolvedTheme, get, invalidate]);
+  }, [skies, isNight, get, invalidate]);
 
   useEffect(() => {
     if (error) console.warn(`city layer: ${error}`);

@@ -1,5 +1,5 @@
 import type * as THREE from "three";
-import { gantryParts, type BannerPlace, type Place, type PlaceAt } from "@/lib/track/gantry-parts";
+import { FOOT_M, gantryParts, type BannerPlace, type Place, type PlaceAt } from "@/lib/track/gantry-parts";
 
 /** A gantry of tubes with a banner down either side: legs that lean out, a beam that bows up. */
 
@@ -57,7 +57,7 @@ export function buildTrussGantry(fromM: number, toM: number, at: PlaceAt): THREE
       side * (FOOT_HALF_DEPTH_M + (halfDepthM - FOOT_HALF_DEPTH_M) * share),
     ];
     for (const side of [-1, 1]) {
-      tube(footAt(side, 0), topAt(end, side), TUBE_M.main);
+      tube(footAt(side, FOOT_M / kneeM), topAt(end, side), TUBE_M.main);
       tube(lower, topAt(end, side), TUBE_M.main);
       tube(lower, footAt(side, 0.04), TUBE_M.main);
       tube(lower, footAt(side, 0.5), TUBE_M.brace);

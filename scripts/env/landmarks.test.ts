@@ -14,7 +14,12 @@ const landmarks: Landmark[] = [
   { kind: "truss-stand", front, depthM: 17 },
   { kind: "tent-hall", front, depthM: 25, heightM: 10, bays: 2, masts: 3, blockM: 8 },
   { kind: "block", front, depthM: 20, heightM: 9 },
+  { kind: "media-centre", front, depthM: 26 },
+  { kind: "canopy-stand", front, depthM: 18 },
   { kind: "round-tower", centre: [45, 15], radiusM: 15, floors: 5 },
+  { kind: "carport", front, depthM: 13, heightM: 3 },
+  { kind: "air-dome", centre: [45, 15], radiusM: 16, heightM: 14 },
+  { kind: "amphitheatre", centre: [45, 5], radiiM: [8, 30], bearings: [130, 230], heightM: 9 },
 ];
 
 for (const landmark of landmarks) {
@@ -31,6 +36,11 @@ for (const landmark of landmarks) {
     expect(positions.every(Number.isFinite)).toBe(true);
   });
 }
+
+test("a carport stands where the ground cannot be read under one of its posts", () => {
+  const { positions } = buildLandmarks([{ kind: "carport", front, depthM: 13, heightM: 3 }], plane, (x) => (x === 50 ? Number.NaN : GROUND));
+  expect(positions.every(Number.isFinite)).toBe(true);
+});
 
 const outline: [number, number][] = [[0, 0], [30, 0], [30, 12], [0, 12]];
 const heights = (landmark: Landmark) => buildLandmarks([landmark], plane, () => GROUND).positions.filter((_, i) => i % 3 === 1);
@@ -185,4 +195,41 @@ test("a dome and a belfry reach the heights they were given, over their own cent
     expect(positions.every(Number.isFinite)).toBe(true);
     expect(albedo!.length).toBe(positions.length);
   }
+});
+
+test("a road bridge comes down to the ground at both feet and leaves the lap its room", () => {
+  const lane: Landmark = { kind: "road-bridge", front: [[0, 0], [160, 0]], depthM: 8, spanM: [65, 95] };
+  const { positions, indices, albedo } = buildLandmarks([lane], plane, () => GROUND);
+  expect(albedo!.length).toBe(positions.length);
+  const corners = indices.map((i) => positions.slice(i * 3, i * 3 + 3));
+  const over = (from: number, to: number) => corners.filter(([x, , z]) => x >= from && x <= to && z > -0.1 && z < 8.1).map(([, y]) => y - GROUND);
+  // Between the columns only the girders are overhead.
+  expect(Math.min(...over(73, 87))).toBeGreaterThan(5);
+  expect(Math.max(...over(0, 0.1))).toBeLessThan(0.3);
+  expect(Math.max(...over(159.9, 160))).toBeLessThan(0.3);
+});
+
+test("the wing's floor runs with the ground from end to end", () => {
+  const slope = (x: number) => GROUND + x / 60;
+  const { positions } = buildLandmarks([{ kind: "wing", front: [[0, 0], [360, 0]], depthM: 26 }], plane, slope);
+  const topNear = (at: number) => Math.max(...positions.flatMap((x, i) => (i % 3 === 0 && Math.abs(x - at) < 6 ? [positions[i + 1]] : [])));
+  // The roof is as high over the garages at 280 as at 343 by the drawing, less than half a metre apart.
+  expect(topNear(343) - slope(343) - (topNear(268) - slope(268))).toBeLessThan(1);
+  expect(topNear(343)).toBeGreaterThan(slope(343) + 9);
+});
+
+test("a shed keeps its eaves, ridges and doors where they are asked for", () => {
+  const shed: Landmark = { kind: "shed", front, depthM: 24, heightM: 6, ridgeM: 2, ridges: 2, hipM: 5, rooflights: 8, seamsM: 6, bricksM: 1, doors: { front: 4 }, windows: { back: 2 } };
+  const { positions, albedo } = buildLandmarks([shed], plane, () => GROUND);
+  const points = Array.from({ length: positions.length / 3 }, (_, i) => positions.slice(i * 3, i * 3 + 3));
+  expect(albedo!.length).toBe(positions.length);
+  expect(positions.every(Number.isFinite)).toBe(true);
+  // Rooflights and joints stand a hand proud of the slopes.
+  expect(Math.max(...points.map(([, y]) => y))).toBeLessThan(GROUND + 8.2);
+  const top = Math.max(...points.map(([, y]) => y)) - 0.12;
+  const crest = points.filter(([, y]) => Math.abs(y - top) < 0.01);
+  expect([...new Set(crest.map(([, , z]) => Math.round(z)))].sort((a, b) => a - b)).toEqual([6, 18]);
+  expect(Math.min(...crest.map(([x]) => x))).toBeCloseTo(5);
+  // Before the front are the doors, each a face and an upper edge, and the eave over them.
+  expect(points.filter(([, y, z]) => z < 0 && z > -0.2 && y < GROUND + 5).length).toBe(4 * (6 + 3));
 });
