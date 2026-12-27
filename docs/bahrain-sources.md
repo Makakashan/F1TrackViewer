@@ -15,7 +15,8 @@ Photographs and Esri's imagery were looked at and measured, never baked.
 ## Ground
 
 - Run-off, service ways, lawns and the inner tracks: Esri World Imagery at zoom 19, as served in December 2026. Between
-  the walls the ground is sorted by colour; past them it is drawn by hand and off OSM's streets.
+  the walls the ground is sorted by colour, its edges and service ways drawn over it by hand; past them it is
+  drawn by hand and off OSM's streets.
 - Paint on the run-off: the mosaic, the crescents, both letterings of the name and the blue strip are traced off the same
   picture. Its colour is blurred there, so the reds and the yellow are set by hand.
 - The strip of turf along the main straight is on the picture, and so is the gap in the wall by the first grandstand.
