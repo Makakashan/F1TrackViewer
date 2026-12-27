@@ -104,7 +104,7 @@ function planDistance(x: number, z: number, positions: number[], a: number, b: n
   );
 }
 
-function segmentDistance(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
+export function segmentDistance(x: number, z: number, ax: number, az: number, bx: number, bz: number): number {
   const dx = bx - ax;
   const dz = bz - az;
   const length2 = dx * dx + dz * dz;
@@ -301,20 +301,12 @@ export function buildGroundShade(
 }
 
 /** The same shade, let go toward ground that is drawn apart and carries none, or that one's edge shows. */
-export function clearShade(shade: GroundShade, ring: Point[], fromM: number, easeM: number): GroundShade {
-  const outline = ring.map(({ x, z }): [number, number] => [x, z]);
-  const away = (x: number, z: number) => {
-    if (pointInPolygon(x, z, outline)) return 0;
-    return Math.min(...ring.map((a, i) => {
-      const b = ring[(i + 1) % ring.length];
-      return segmentDistance(x, z, a.x, a.z, b.x, b.z);
-    }));
-  };
+export function clearShade(shade: GroundShade, awayM: (x: number, z: number) => number, easeM: number): GroundShade {
   return {
     sloped: shade.sloped,
     at: (x, z, cell) => {
       const colour = shade.at(x, z, cell);
-      const share = Math.min(1, Math.max(0, (away(x, z) - fromM) / easeM));
+      const share = Math.min(1, Math.max(0, awayM(x, z) / easeM));
       return colour && (colour.map((value) => 1 + (value - 1) * share) as [number, number, number]);
     },
   };
@@ -362,3 +354,15 @@ export function applyAlbedo(mesh: Mesh, tone: [number, number, number], chromaKe
 
 /** How much of a merged model's own colour survives. */
 const CHROMA_KEPT = 0.35;
+
+/** Metres from a ring, none inside it. */
+export function ringDistance(ring: Point[]): (x: number, z: number) => number {
+  const outline = ring.map(({ x, z }): [number, number] => [x, z]);
+  return (x, z) => {
+    if (pointInPolygon(x, z, outline)) return 0;
+    return Math.min(...ring.map((a, i) => {
+      const b = ring[(i + 1) % ring.length];
+      return segmentDistance(x, z, a.x, a.z, b.x, b.z);
+    }));
+  };
+}

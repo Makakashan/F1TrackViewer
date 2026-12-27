@@ -9,6 +9,7 @@ import { join } from "node:path";
 import sharp from "sharp";
 
 import type { Daylight, GroundMap } from "../../src/lib/env/city-loader";
+import { segmentDistance } from "./ao";
 import type { BayRow } from "./bays";
 import { REACH_M, type BeyondPaint } from "./beyond";
 import type { Tree } from "./canopy";
@@ -46,19 +47,22 @@ interface GroundPaint {
 
 /** Matched by eye to the satellite picture, under the light painted ground gets. */
 const DESERT: GroundPaint = {
-  base: "#D3BA93",
-  green: "#93A667",
+  base: "#CDBA9A",
+  green: "#6F8552",
   paved: "#A29A89",
   concrete: "#E9DDC3",
   painted: "#84BDC5",
-  tarmac: "#857D70",
+  // The service ways are the lap's asphalt, with sand on it.
+  tarmac: "#706B64",
   asphalt: "#5F5E5B",
   beyond: {
-    trees: "#93A667", scrub: "#BDB183", grass: "#A8AC72", bare: "#D3BA93", built: "#C4B697", roads: "#857D70",
+    trees: "#93A667", scrub: "#BDB183", grass: "#A8AC72", bare: "#CDBA9A", built: "#C4B697", roads: "#7B746A",
     easeM: 300, scene: "39/R/VJ/2025/2/S2B_39RVJ_20250202_0_L2A",
     houses: { roofs: { small: ["#EDE6D8", "#D9CFBC", "#F3EEE6"], large: ["#E6E1D6", "#C9C2B4"] }, walls: ["#E9DFCB", "#F0E8D8", "#DCCFB6"], untaggedM: { small: [3.5, 7], large: [5, 10] }, hasGardens: false },
   },
-  sky: { light: { haze: "#D8CDBD", zenith: "#A9BFD3" }, dark: { haze: "#2F2925", zenith: "#080A11" } },
+  sky: { light: { haze: "#DBD9D1", zenith: "#76A4D0" }, dark: { haze: "#2F2925", zenith: "#080A11" } },
+  // By eye beside pictures of winter testing, which runs by day: high sun, dust along the horizon.
+  daylight: { sky: "#E4ECF5", bounce: "#D4C7B0", sun: "#FFF5E2", sea: "#2B6A75", shoal: "#7DB9B0", fill: 1.4, exposure: 1.08 },
   trees: [PALM_MODEL],
 };
 
@@ -120,6 +124,8 @@ const MIDLANDS: GroundPaint = {
     },
   },
   sky: { light: { haze: "#CBD6DD", zenith: "#7FA6CC" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye: a July afternoon with thin cloud over dry grass.
+  daylight: { sky: "#E6ECF2", bounce: "#C6C2A6", sun: "#FFF6E8", sea: "#3E6365", shoal: "#8B9C8A", fill: 1.45, exposure: 1.08 },
   trees: [],
 };
 
@@ -468,7 +474,7 @@ export async function bakeGroundMap(
     for (let row = 0; row * NEAR.tileM < depthM; row++) {
       for (let col = 0; col < cols; col++) {
         const middle = { x: minX + (col + 0.5) * NEAR.tileM, z: minZ + (row + 0.5) * NEAR.tileM };
-        const away = Math.min(...line.map((p) => Math.hypot(p.x - middle.x, p.z - middle.z)));
+        const away = Math.min(...line.map((b, i) => segmentDistance(middle.x, middle.z, line.at(i - 1)!.x, line.at(i - 1)!.z, b.x, b.z)));
         if (away < NEAR.reachM) beside.push({ col, row, away });
       }
     }

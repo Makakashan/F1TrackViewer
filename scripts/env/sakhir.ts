@@ -123,3 +123,80 @@ function roundTower(b: Builder, f: Frame) {
   // The way across to the house.
   b.box(f, [u + headR - 0.5, 0.5], [v - 1.6, v + 1.6], [9.4, 12.2], GLASS, ROOF);
 }
+
+const CARPORT = { slabM: 0.18, everyM: 10, postM: 0.12, roof: "#4a4c4d", under: "#8f8d88" };
+
+/** One pitch over a double row of cars, as high over the ground all along. */
+export function carport(b: Builder, f: Frame, length: number, depth: number, heightM: number, groundAt: (x: number, z: number) => number) {
+  const { slabM, everyM, postM, roof, under } = CARPORT;
+  const bays = Math.max(1, Math.round(length / everyM));
+  const tops = Array.from({ length: bays + 1 }, (_, i) => {
+    const [x0, y0, z0] = f.at((length * i) / bays, 0, 0);
+    const [x1, , z1] = f.at((length * i) / bays, depth, 0);
+    // There is no ground to read on a seam between two of its meshes.
+    const levels = [groundAt(x0, z0), groundAt((x0 + x1) / 2, (z0 + z1) / 2), groundAt(x1, z1)].filter(Number.isFinite);
+    return (levels.length ? Math.max(...levels) : y0) + heightM;
+  });
+  const at = (i: number, v: number, y: number): Point => {
+    const [x, , z] = f.at((length * i) / bays, v, 0);
+    return [x, tops[i] + y, z];
+  };
+  for (let i = 0; i <= bays; i++) {
+    b.bar(at(i, depth / 2, -heightM - 0.1), at(i, depth / 2, -slabM), postM, STEEL);
+    if (i === bays) break;
+    b.quad(at(i, 0, 0), at(i + 1, 0, 0), at(i + 1, depth, 0), at(i, depth, 0), UP, roof);
+    b.quad(at(i, 0, -slabM), at(i + 1, 0, -slabM), at(i + 1, depth, -slabM), at(i, depth, -slabM), minus(UP), under);
+    for (const [v, toward] of [[0, minus(f.back)], [depth, f.back]] as [number, Facing][]) {
+      b.quad(at(i, v, -slabM), at(i + 1, v, -slabM), at(i + 1, v, 0), at(i, v, 0), toward, under);
+    }
+  }
+  for (const [i, toward] of [[0, minus(f.along)], [bays, f.along]] as [number, Facing][]) {
+    b.quad(at(i, 0, -slabM), at(i, depth, -slabM), at(i, depth, 0), at(i, 0, 0), toward, under);
+  }
+}
+
+/** What stands on its own is this deep in the ground. */
+const FOOT_M = -0.4;
+const BOWL = { rows: 14, slices: 14, stageM: 1.2, seats: ["#e4d9c2", "#d6c9ae"], wall: "#c9b48f", stage: "#8f97b8" };
+
+/** `centre` is on the ground, in the middle of the stage's front. */
+export function amphitheatre(b: Builder, [x, y, z]: Point, [near, far]: Span, [from, to]: Span, heightM: number) {
+  const { rows, slices, stageM, seats, wall, stage } = BOWL;
+  const turn = (i: number) => ((from + ((to - from) * i) / slices) * Math.PI) / 180;
+  const at = (i: number, r: number, h: number): Point => [x + Math.sin(turn(i)) * r, y + h, z - Math.cos(turn(i)) * r];
+  const out = (i: number, sign = 1): Facing => [Math.sin(turn(i)) * sign, 0, -Math.cos(turn(i)) * sign];
+  const [step, rise] = [(far - near) / rows, (heightM - stageM) / rows];
+  for (let i = 0; i < slices; i++) {
+    b.flat([at(i, 0, stageM), at(i, near, stageM), at(i + 1, near, stageM)], UP, stage);
+    for (let row = 0; row < rows; row++) {
+      const [r, h] = [near + row * step, stageM + (row + 1) * rise];
+      b.quad(at(i, r, h - rise), at(i + 1, r, h - rise), at(i + 1, r, h), at(i, r, h), out(i + 0.5, -1), seats[1]);
+      b.quad(at(i, r, h), at(i + 1, r, h), at(i + 1, r + step, h), at(i, r + step, h), UP, seats[row % 2]);
+    }
+    b.quad(at(i, far, FOOT_M), at(i + 1, far, FOOT_M), at(i + 1, far, heightM), at(i, far, heightM), out(i + 0.5), wall);
+  }
+  for (const [end, sign] of [[0, -1], [slices, 1]]) {
+    const side: Facing = [Math.cos(turn(end)) * sign, 0, Math.sin(turn(end)) * sign];
+    b.quad(at(end, 0, FOOT_M), at(end, near, FOOT_M), at(end, near, stageM), at(end, 0, stageM), side, wall);
+    for (let row = 0; row < rows; row++) {
+      const [r, h] = [near + row * step, stageM + (row + 1) * rise];
+      b.quad(at(end, r, FOOT_M), at(end, r + step, FOOT_M), at(end, r + step, h), at(end, r, h), side, wall);
+    }
+  }
+}
+
+/** `centre` is on the ground. */
+export function airDome(b: Builder, [x, y, z]: Point, radiusM: number, heightM: number) {
+  const [round, up] = [40, 10];
+  b.cloth(
+    Array.from({ length: round }, (_, i) =>
+      Array.from({ length: up + 1 }, (_, j) => {
+        const [turn, rise] = [(i / round) * Math.PI * 2, (j / up) * (Math.PI / 2)];
+        // Its foot goes into the ground, and its top is a point no triangle folds at.
+        const r = radiusM * Math.max(0.01, Math.cos(rise));
+        return [x + Math.cos(turn) * r, y + (j ? 0 : FOOT_M) + heightM * Math.sin(rise), z + Math.sin(turn) * r] as Point;
+      }),
+    ),
+    true,
+  );
+}

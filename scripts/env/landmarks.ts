@@ -12,7 +12,7 @@ import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
-import { mediaCentre } from "./sakhir";
+import { airDome, amphitheatre, carport, mediaCentre } from "./sakhir";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
 
@@ -58,6 +58,12 @@ export type Landmark = { note?: string } & (
   | { kind: "plinths"; outlines: LonLat[][]; heightM: number; color?: string }
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
   | (Straight & { kind: "media-centre" })
+  /** A roof over parked cars on a row of posts. */
+  | (Straight & { kind: "carport"; heightM: number })
+  /** Rows cut into a hill round a stage, between two compass bearings from it. */
+  | { kind: "amphitheatre"; centre: LonLat; radiiM: [number, number]; bearings: [number, number]; heightM: number }
+  /** Cloth held up by air: an ellipsoid's upper half. */
+  | { kind: "air-dome"; centre: LonLat; radiusM: number; heightM: number }
   /** Walked with the crowd on the left. */
   | (Straight & { kind: "podium"; style: PodiumStyle })
   | (Straight & { kind: "block"; heightM: number; color?: string; top?: string })
@@ -904,6 +910,16 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       storeys(b, outline, courts, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark);
       continue;
     }
+    if (landmark.kind === "amphitheatre") {
+      const { x, z } = scene(landmark.centre);
+      amphitheatre(b, [x, groundAt(x, z), z], landmark.radiiM, landmark.bearings, landmark.heightM);
+      continue;
+    }
+    if (landmark.kind === "air-dome") {
+      const { x, z } = scene(landmark.centre);
+      airDome(b, [x, groundAt(x, z), z], landmark.radiusM, landmark.heightM);
+      continue;
+    }
     if (landmark.kind === "arcade") {
       arcade(b, landmark.line.map(scene).map(({ x, z }) => new Vector2(x, z)), landmark.tops, landmark.footM, landmark.everyM, landmark.archM);
       continue;
@@ -960,6 +976,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       const [near, far] = [levels[0] - base, levels[2] - base];
       roadBridge(b, frame, length, depthM, landmark.spanM, [near, far], landmark.hoarding);
     } else if (landmark.kind === "sails") sails(b, frame, 0, length, depthM, landmark.heightM, landmark.masts);
+    else if (landmark.kind === "carport") carport(b, frame, length, depthM, landmark.heightM, groundAt);
     else if (landmark.kind === "media-centre") mediaCentre(b, frame, length, depthM);
     else if (landmark.kind === "podium") podium(b, frame, length, depthM, landmark.style);
     else if (landmark.kind === "lodge") lodge(b, frame, length, depthM);
