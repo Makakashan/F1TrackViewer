@@ -106,8 +106,8 @@ Everything the app reads is committed under `public/`, so running it never touch
 ```
 
 `/` with no `track` opens the globe. `camera` is `iso`, `top` or `side`; `quality` is `auto`,
-`performance` or `quality`. `/admin` is a local tool for inspecting car models and the instanced
-fleet.
+`performance` or `quality`. A circuit raced at night is lit by its lamps; `light=day` shows it by day.
+`/admin` is a local tool for inspecting car models and the instanced fleet.
 
 ## Scripts
 

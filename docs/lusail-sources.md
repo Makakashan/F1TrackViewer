@@ -45,6 +45,7 @@ Photographs and Esri's imagery were looked at and measured, never baked.
 ## Still approximation
 
 - Heights of the floors, sheds and tents. OSM tags none; a house gets one by its size.
+- The light at night: the colour of the lamps, how far each one reaches and how dark the desert is.
 - The colours of the seats, and the DHL blocks on the pit building's front, which are plain red marks here.
 - The rooms of the club under its tree, and the trees' species.
 - The hospitality hall has its white roof of 2023; the September picture shows it dark.

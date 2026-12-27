@@ -1,12 +1,13 @@
 "use client";
 
-import { Box, Flag, Globe2, Layers, SlidersHorizontal, Square, X } from "lucide-react";
+import { Box, Flag, Globe2, Layers, Moon, SlidersHorizontal, Square, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useAppPref } from "@/components/app-pref-provider";
 import { SiteHeader, buttons } from "@/components/site-header";
 import { elevationStats } from "@/lib/track/elevation";
 import type { TrackMarkers, TrackViewMode } from "@/lib/track/track-markers";
 import type { CameraPreset } from "@/components/track/track-viewer";
+import type { Night } from "@/hooks/use-night";
 
 type SceneProps = {
   properties: { Name: string; Location: string; length: number; opened: number; firstgp: number; altitude: number; id: string } | null;
@@ -18,6 +19,7 @@ type SceneProps = {
   environmentAvailable: boolean;
   environmentEnabled: boolean;
   setEnvironmentEnabled: (on: boolean) => void;
+  night: Night;
   onRace: () => void;
   onEarth: () => void;
   /** Replaces Earth and Race in the header: the admin view has neither. */
@@ -40,6 +42,7 @@ export function TrackScene({
   environmentAvailable,
   environmentEnabled,
   setEnvironmentEnabled,
+  night: { isNight, setNight },
   onRace,
   onEarth,
   actions,
@@ -143,6 +146,11 @@ export function TrackScene({
         {environmentAvailable && (
           <button className={dockButton(environmentEnabled)} onClick={() => setEnvironmentEnabled(!environmentEnabled)}>
             {t.city}
+          </button>
+        )}
+        {isNight !== null && (
+          <button className={dockButton(isNight)} onClick={() => setNight(!isNight)} aria-pressed={isNight}>
+            <Moon className="h-4 w-4" /> <span className="hidden sm:inline">{t.night}</span>
           </button>
         )}
         <span className="mx-1 h-6 w-px shrink-0 bg-border" />

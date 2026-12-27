@@ -55,7 +55,12 @@ export interface Outskirts {
   walls: string[];
 }
 
-/** The ground's paint from above, and the rectangle of the scene it covers. */
+export interface Sky {
+  /** What the land dissolves into, and the sky down to the horizon. */
+  haze: string;
+  zenith: string;
+}
+
 /** The light of a place known by its light, in place of the scene's own. */
 export interface Daylight {
   sky: string;
@@ -72,6 +77,7 @@ export interface Daylight {
   exposure: number;
 }
 
+/** The ground's paint from above, and the rectangle of the scene it covers. */
 export interface GroundMap {
   minX: number;
   minZ: number;
@@ -85,10 +91,11 @@ export interface GroundMap {
   beyond?: BeyondMap;
   /** Int16, five to a tree, the ones by the lap first; see `buildTrees`. */
   trees?: string;
-  /** Haze is what the land dissolves into, and the sky down to the horizon. */
-  sky: Record<"light" | "dark", { haze: string; zenith: string }>;
-  /** Where it is day whatever the theme. */
-  daylight?: Daylight;
+  /** By day and after sunset. */
+  sky: Record<"light" | "dark", Sky>;
+  daylight: Daylight;
+  /** Floodlights' heads: x, y, z each. */
+  lamps?: number[][];
   /** Racing tarmac, the road's own colour where the run-off is the same. */
   asphalt: string;
   /** One kind to a colour channel, painted in this order. */

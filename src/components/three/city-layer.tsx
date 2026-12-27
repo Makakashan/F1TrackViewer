@@ -15,7 +15,7 @@ import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-pain
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts } from "@/lib/env/outskirts";
 import { buildTrees, standTrees } from "@/lib/env/trees";
-import { paintSea } from "@/lib/env/water";
+import { paintSea, setSeaSky } from "@/lib/env/water";
 import {
   beyondUrls,
   CITY_BELTS,
@@ -32,6 +32,8 @@ export interface CityLayerProps {
   manifest: CityManifest;
   /** The theme the scene is drawn in. The bake ships the light one. */
   resolvedTheme: "light" | "dark";
+  /** The sky after sunset. */
+  isNight?: boolean;
   onLoaded?: () => void;
   /** The ground's paint, for what lies on it outside the bake. Null once it is gone. */
   onGroundLoaded?: (textures: GroundTextures | null) => void;
@@ -219,6 +221,7 @@ function disposeGround(ground: GroundTextures | null) {
 export default function CityLayer({
   manifest,
   resolvedTheme,
+  isNight = false,
   onLoaded,
   onGroundLoaded,
   hideBarrier = false,
@@ -285,13 +288,11 @@ export default function CityLayer({
         if (map && ground) drapeGround(group, map, ground);
         if (map?.beyond && beyond) {
           meetLight = openHorizon(group, map, map.beyond, beyond) ?? meetLight;
-          const { beyond: around, daylight, sky } = map;
+          const { beyond: around, daylight } = map;
           const { nearPaint } = beyond;
-          if (daylight) {
-            group.traverse((node) => {
-              if (node instanceof THREE.Mesh && node.name === "water") paintSea(node.material, around.outskirts, nearPaint, daylight, sky.light);
-            });
-          }
+          group.traverse((node) => {
+            if (node instanceof THREE.Mesh && node.name === "water") paintSea(node.material, around.outskirts, nearPaint, daylight);
+          });
         }
         group.traverse((node) => {
           if (node instanceof THREE.Mesh && node.name === "building" && node.geometry.hasAttribute("uv")) paintFacades(node.material);
@@ -360,7 +361,9 @@ export default function CityLayer({
   const skies = manifest.ground?.sky;
   useEffect(() => {
     if (!skies) return;
-    const sky = skyTexture(skies[resolvedTheme]);
+    const colors = skies[isNight ? "dark" : "light"];
+    setSeaSky(colors);
+    const sky = skyTexture(colors);
     const { scene } = get();
     scene.background = sky;
     invalidate();
@@ -369,7 +372,7 @@ export default function CityLayer({
       sky.dispose();
       invalidate();
     };
-  }, [skies, resolvedTheme, get, invalidate]);
+  }, [skies, isNight, get, invalidate]);
 
   useEffect(() => {
     if (error) console.warn(`city layer: ${error}`);

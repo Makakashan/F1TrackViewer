@@ -846,6 +846,17 @@ function turret(b: Builder, f: Frame, radius: number, foot: number, cap: number,
   b.bar(f.at(0, 0, crown - 0.3), f.at(0, 0, top), 0.12, capColor);
 }
 
+/** Just before the middle of each floodlight's rows of lamps, so from behind they hide its glow: x, y, z. */
+export function lampHeads(landmarks: Landmark[], plane: ScenePlane, groundAt: (x: number, z: number) => number): number[][] {
+  return landmarks.flatMap((landmark) =>
+    landmark.kind !== "light-masts" ? [] : landmark.at.map(([lon, lat, heightM, bearingDeg]) => {
+      const [x, z] = [plane.x(lon), plane.z(lat)];
+      const bearing = (bearingDeg * Math.PI) / 180;
+      return [x + 0.9 * Math.sin(bearing), groundAt(x, z) + heightM - 1.6, z - 0.9 * Math.cos(bearing)].map((v) => Math.round(v * 10) / 10);
+    }),
+  );
+}
+
 export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundAt: (x: number, z: number) => number): Mesh {
   const b = new Builder();
   const scene = ([lon, lat]: LonLat) => ({ x: plane.x(lon), z: plane.z(lat) });

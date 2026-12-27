@@ -315,9 +315,8 @@ Nobody maps a villa's garden, and the satellite calls it built-up, so it came ou
 `hasGardens` in the paint (`scripts/env/gardens.ts`), ground less than 42 % under roofs and roads is
 green, in the block only near green that is known and away from the sea, the lap and mapped paving.
 
-A paint may carry a `daylight`: the colours of the sky's fill, of the bounce, the sun and the sea.
-Monaco's does. `look-sun` then lights the map view too, in either theme, since the race is run by
-day, and draws through three's neutral curve. The film curve greyed the pale walls, and turning the
+Every paint carries a `daylight`: the colours of the sky's fill, of the bounce, the sun and the sea.
+`look-sun` then lights the map view too, in either theme, and draws through three's neutral curve. The film curve greyed the pale walls, and turning the
 exposure up only bleached them. Where `lake` is given, lids of still water inland take that colour. The knobs of the look panel multiply these values.
 
 Its sea pales over the shoals: the spare channel of `outskirts.webp` says how shallow it is, from how
@@ -374,13 +373,15 @@ frames, thirty a second. In the performance quality, which phones get by default
 system asks for less motion, nobody asks and it moves only while the camera does. On an RX 6900 XT
 at 1500 by 900 the sea takes about 0.4 ms of a frame and the rest under 0.1.
 
-The scene's blue and red rim lights are replaced there by one pale fill: on sand and asphalt
-that have colours of their own they read as a pink cast. The hemisphere light's lower half is the
-pale ground's own bounce (`PAINTED_BOUNCE`), or every wall turned from the sun is black, and the
-sun is stronger than over the plain model in both themes. In the race view the afternoon sun stands
-in the south-west, north-west south of the equator (`look-sun.tsx`). Its one shadow map covers a box
-round what the camera looks at, which grows as the camera backs off, about a texel to a pixel, and
-shadows fade over the box's last quarter: a fixed box ended them on a line in the middle of the pits.
+A circuit raced after sunset (`src/data/night-races.ts`) is lit by its floodlights instead, unless
+the link says `light=day`. The bake writes where the lamps of the `light-masts` landmarks hang into
+the manifest, and `night-lights` paints from them, once, a picture of where their light falls
+(`src/lib/env/floodlight.ts`). Two far spotlights throw that picture over the scene: a lamp each
+would be two hundred lights a pixel. They cast no shadows, and cost 0.1 to 0.2 ms a frame at Bahrain.
+
+By day in the race view the afternoon sun stands in the south-west, north-west south of the equator
+(`look-sun.tsx`). Its one shadow map covers a box round what the camera looks at, which grows as the
+camera backs off, about a texel to a pixel, and shadows fade over the box's last quarter: a fixed box ended them on a line in the middle of the pits.
 
 A road that dives under the lap is an entry in `overrides.json` → `underpasses`
 (`scripts/env/underpass.ts`). Its two ramps are cut out of the core belt the way the ribbon's
