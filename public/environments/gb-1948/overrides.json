@@ -1803,24 +1803,6 @@
    "note": "Its roof bar"
   },
   {
-   "kind": "block",
-   "front": [
-    [
-     -1.0225738,
-     52.0698857
-    ],
-    [
-     -1.0224072,
-     52.0699944
-    ]
-   ],
-   "depthM": 17.3,
-   "heightM": 10,
-   "color": "#a99d8c",
-   "top": "#8c7a66",
-   "note": "The hotel's lower wing"
-  },
-  {
    "kind": "skybridge",
    "front": [
     [
@@ -1939,24 +1921,6 @@
    "note": "BRDC clubhouse"
   },
   {
-   "kind": "block",
-   "front": [
-    [
-     -1.0083922,
-     52.0726624
-    ],
-    [
-     -1.0080122,
-     52.0708119
-    ]
-   ],
-   "depthM": 18.1,
-   "heightM": 8,
-   "color": "#eceeee",
-   "top": "#eceeee",
-   "note": "Hall behind Becketts"
-  },
-  {
    "kind": "podium",
    "style": "blade",
    "front": [
@@ -1973,7 +1937,2391 @@
    "note": "The podium"
   },
   {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0268998,
+     52.0668091
+    ],
+    [
+     -1.026928,
+     52.0673532
+    ]
+   ],
+   "depthM": 47.3,
+   "heightM": 9,
+   "ridgeM": 2.2,
+   "color": "#6a7177",
+   "roof": "#dbe0e0",
+   "doorM": [
+    4.5,
+    5
+   ],
+   "doorColor": "#c9cdd0",
+   "ridges": 2,
+   "hipM": 8,
+   "rooflights": 11,
+   "doors": {
+    "front": 5
+   },
+   "windows": {
+    "end": 2,
+    "start": 2
+   },
+   "note": "Silverstone Park, new hall"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0270441,
+     52.0683306
+    ],
+    [
+     -1.0270881,
+     52.0689468
+    ]
+   ],
+   "depthM": 39.2,
+   "heightM": 9,
+   "ridgeM": 2.2,
+   "color": "#6a7177",
+   "roof": "#dbe0e0",
+   "doorM": [
+    4.5,
+    5
+   ],
+   "doorColor": "#c9cdd0",
+   "hipM": 10,
+   "rooflights": 11,
+   "doors": {
+    "front": 4
+   },
+   "windows": {
+    "end": 2,
+    "start": 2
+   },
+   "note": "Silverstone Park, new hall"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0272767,
+     52.0676351
+    ],
+    [
+     -1.0273011,
+     52.0679715
+    ]
+   ],
+   "depthM": 70.1,
+   "heightM": 9,
+   "ridgeM": 2.2,
+   "color": "#6a7177",
+   "roof": "#dbe0e0",
+   "doorM": [
+    4.5,
+    5
+   ],
+   "doorColor": "#c9cdd0",
+   "hipM": 9,
+   "rooflights": 11,
+   "doors": {
+    "front": 4
+   },
+   "windows": {
+    "end": 2,
+    "start": 2
+   },
+   "note": "Silverstone Park, new hall"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0284944,
+     52.0683746
+    ],
+    [
+     -1.0286071,
+     52.0687563
+    ]
+   ],
+   "depthM": 52.6,
+   "heightM": 9,
+   "ridgeM": 2.2,
+   "color": "#6a7177",
+   "roof": "#dbe0e0",
+   "doorM": [
+    4.5,
+    5
+   ],
+   "doorColor": "#c9cdd0",
+   "ridges": 2,
+   "hipM": 7,
+   "rooflights": 9,
+   "doors": {
+    "front": 4
+   },
+   "windows": {
+    "end": 2,
+    "start": 2
+   },
+   "note": "Silverstone Park, new hall"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0275986,
+     52.0690292
+    ],
+    [
+     -1.0276114,
+     52.0693716
+    ]
+   ],
+   "depthM": 55.7,
+   "heightM": 9,
+   "ridgeM": 2.2,
+   "color": "#6a7177",
+   "roof": "#dbe0e0",
+   "doorM": [
+    4.5,
+    5
+   ],
+   "doorColor": "#c9cdd0",
+   "hipM": 8,
+   "rooflights": 9,
+   "doors": {
+    "front": 4
+   },
+   "windows": {
+    "end": 2,
+    "start": 2
+   },
+   "note": "Silverstone Park, new hall"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0280974,
+     52.067659
+    ],
+    [
+     -1.0282128,
+     52.0680688
+    ]
+   ],
+   "depthM": 31.7,
+   "heightM": 9,
+   "ridgeM": 2.2,
+   "color": "#6a7177",
+   "roof": "#dbe0e0",
+   "doorM": [
+    4.5,
+    5
+   ],
+   "doorColor": "#c9cdd0",
+   "hipM": 8,
+   "rooflights": 8,
+   "doors": {
+    "front": 3
+   },
+   "windows": {
+    "end": 2,
+    "start": 2
+   },
+   "note": "Silverstone Park, new hall"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0234473,
+     52.0770967
+    ],
+    [
+     -1.0232269,
+     52.0777938
+    ]
+   ],
+   "depthM": 25.9,
+   "heightM": 6.5,
+   "ridgeM": 1.8,
+   "rooflights": 18,
+   "color": "#7f9089",
+   "roof": "#9fb0a7",
+   "doors": {
+    "front": 9
+   },
+   "windows": {
+    "back": 2
+   },
+   "bricksM": 1.2,
+   "note": "Workshops, green sheet"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0241608,
+     52.0780901
+    ],
+    [
+     -1.0238983,
+     52.0776186
+    ]
+   ],
+   "depthM": 24.4,
+   "heightM": 7.5,
+   "ridgeM": 1.8,
+   "seamsM": 7,
+   "color": "#9aa39f",
+   "roof": "#b6c0ba",
+   "doors": {
+    "front": 3
+   },
+   "windows": {
+    "front": 2,
+    "end": 2
+   },
+   "note": "3C Test"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0243103,
+     52.0767199
+    ],
+    [
+     -1.0236559,
+     52.0769461
+    ]
+   ],
+   "depthM": 24.8,
+   "heightM": 6,
+   "ridgeM": 1.6,
+   "ridges": 2,
+   "rooflights": 9,
+   "color": "#a9a59a",
+   "roof": "#c8c5ba",
+   "doors": {
+    "front": 6
+   },
+   "windows": {
+    "back": 1
+   },
+   "bricksM": 1.2,
+   "note": "Workshops, two spans"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0238645,
+     52.0772243
+    ],
+    [
+     -1.0245608,
+     52.076982
+    ]
+   ],
+   "depthM": 21.8,
+   "heightM": 6,
+   "ridgeM": 1.8,
+   "rooflights": 16,
+   "color": "#a9a59a",
+   "roof": "#c8c5ba",
+   "doors": {
+    "front": 8
+   },
+   "windows": {
+    "back": 1
+   },
+   "bricksM": 1.2,
+   "note": "Workshops"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0244486,
+     52.0764091
+    ],
+    [
+     -1.0251208,
+     52.076183
+    ]
+   ],
+   "depthM": 22.2,
+   "heightM": 7.4,
+   "ridgeM": 1,
+   "seamsM": 6,
+   "color": "#d6d8d6",
+   "roof": "#cdc8bf",
+   "windows": {
+    "front": 2,
+    "back": 2,
+    "start": 2,
+    "end": 2
+   },
+   "windowM": [
+    2.6,
+    1.7
+   ],
+   "note": "Innovation Centre"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0235911,
+     52.0763637
+    ],
+    [
+     -1.0230311,
+     52.0763794
+    ]
+   ],
+   "depthM": 21.9,
+   "heightM": 6.4,
+   "ridgeM": 1.6,
+   "seamsM": 6.5,
+   "color": "#6f8683",
+   "roof": "#87a09d",
+   "doors": {
+    "front": 3
+   },
+   "windows": {
+    "back": 1,
+    "start": 1
+   },
+   "note": "Grand Prix Racewear"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0252685,
+     52.0778937
+    ],
+    [
+     -1.0253613,
+     52.0775698
+    ]
+   ],
+   "depthM": 15.6,
+   "heightM": 6,
+   "ridgeM": 1.4,
+   "seamsM": 6,
+   "color": "#c9ccc8",
+   "roof": "#e9eae5",
+   "doors": {
+    "front": 3
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Silverstone Composites"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0256326,
+     52.077216
+    ],
+    [
+     -1.0253488,
+     52.077416
+    ]
+   ],
+   "depthM": 16.8,
+   "heightM": 6,
+   "ridgeM": 1.3,
+   "seamsM": 5,
+   "color": "#c9ccc8",
+   "roof": "#eceee9",
+   "doors": {
+    "front": 2
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Dumarey Flybrid"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0230312,
+     52.0765785
+    ],
+    [
+     -1.0231889,
+     52.0765746
+    ]
+   ],
+   "depthM": 12.1,
+   "heightM": 4.6,
+   "ridgeM": 0.7,
+   "ridges": 3,
+   "rooflights": 4,
+   "color": "#b9bdb9",
+   "roof": "#d8dcd6",
+   "doors": {
+    "front": 2
+   },
+   "note": "Workshop"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0221969,
+     52.0723046
+    ],
+    [
+     -1.0214777,
+     52.0723399
+    ]
+   ],
+   "depthM": 17.4,
+   "heightM": 5.4,
+   "ridgeM": 1.9,
+   "bricksM": 2,
+   "rooflights": 10,
+   "color": "#c6c6c0",
+   "roof": "#dcdcd6",
+   "doors": {
+    "front": 7
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Farm workshops"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0215335,
+     52.0726426
+    ],
+    [
+     -1.0222395,
+     52.0726049
+    ]
+   ],
+   "depthM": 17.1,
+   "heightM": 5.4,
+   "ridgeM": 1.9,
+   "bricksM": 2,
+   "rooflights": 14,
+   "color": "#c6c6c0",
+   "roof": "#e2e2dc",
+   "doors": {
+    "front": 8
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Farm workshops"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0222468,
+     52.0729244
+    ],
+    [
+     -1.0215734,
+     52.0729608
+    ]
+   ],
+   "depthM": 13.6,
+   "heightM": 5.4,
+   "ridgeM": 1.9,
+   "bricksM": 2,
+   "rooflights": 8,
+   "color": "#a5a29a",
+   "roof": "#a6a299",
+   "doors": {
+    "front": 7
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Farm workshops"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0216083,
+     52.0732019
+    ],
+    [
+     -1.0222745,
+     52.0731632
+    ]
+   ],
+   "depthM": 13.5,
+   "heightM": 5.4,
+   "ridgeM": 1.9,
+   "bricksM": 2,
+   "rooflights": 8,
+   "color": "#a5a29a",
+   "roof": "#a6a299",
+   "doors": {
+    "front": 7
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Farm workshops"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0219527,
+     52.0786606
+    ],
+    [
+     -1.0225305,
+     52.0791535
+    ]
+   ],
+   "depthM": 19.1,
+   "heightM": 5.2,
+   "ridgeM": 1.3,
+   "seamsM": 9.4,
+   "color": "#a3aaa7",
+   "roof": "#bac0bc",
+   "doors": {
+    "front": 12
+   },
+   "windows": {
+    "back": 1
+   },
+   "bricksM": 1.2,
+   "note": "Row of workshops"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0236448,
+     52.0781428
+    ],
+    [
+     -1.0225683,
+     52.0786225
+    ]
+   ],
+   "depthM": 20.7,
+   "heightM": 5.2,
+   "ridgeM": 1.2,
+   "seamsM": 13,
+   "color": "#a3aaa7",
+   "roof": "#b7beb9",
+   "doors": {
+    "front": 18
+   },
+   "windows": {
+    "back": 1
+   },
+   "bricksM": 1.2,
+   "note": "Row of workshops"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0228514,
+     52.0788645
+    ],
+    [
+     -1.0233831,
+     52.0786292
+    ]
+   ],
+   "depthM": 15.2,
+   "heightM": 4.6,
+   "ridgeM": 0.9,
+   "seamsM": 9,
+   "color": "#a3aaa7",
+   "roof": "#b7beb9",
+   "doors": {
+    "front": 15
+   },
+   "bricksM": 1.2,
+   "note": "Row of workshops"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0221242,
+     52.0744526
+    ],
+    [
+     -1.0221596,
+     52.0746851
+    ]
+   ],
+   "depthM": 35.0,
+   "heightM": 6,
+   "color": "#8d9396",
+   "roof": "#a9b0ad",
+   "windows": {
+    "front": 1,
+    "start": 1,
+    "end": 1,
+    "back": 1
+   },
+   "windowM": [
+    3.4,
+    2.6
+   ],
+   "bayM": 4,
+   "note": "Silverstone Museum, the way in"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0220347,
+     52.0737686
+    ],
+    [
+     -1.0221388,
+     52.0744518
+    ]
+   ],
+   "depthM": 38.0,
+   "heightM": 7.5,
+   "ridgeM": 3.6,
+   "seamsM": 8,
+   "color": "#b3b8b9",
+   "roof": "#d3d7d5",
+   "doors": {
+    "start": 1
+   },
+   "doorM": [
+    9,
+    6
+   ],
+   "windows": {
+    "front": 1
+   },
+   "note": "Silverstone Museum, the hangar"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0159862,
+     52.0798023
+    ],
+    [
+     -1.0146254,
+     52.0798787
+    ]
+   ],
+   "depthM": 17,
+   "heightM": 11.5,
+   "color": "#3b3f45",
+   "roof": "#6c7071",
+   "windows": {
+    "front": 3,
+    "back": 3,
+    "start": 3,
+    "end": 3
+   },
+   "windowM": [
+    2.4,
+    1.8
+   ],
+   "bayM": 3.2,
+   "note": "Silverstone UTC"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0158181,
+     52.0796584
+    ],
+    [
+     -1.0147192,
+     52.0797201
+    ]
+   ],
+   "depthM": 13,
+   "heightM": 5.5,
+   "color": "#8d8f8f",
+   "roof": "#a49f96",
+   "windows": {
+    "back": 1
+   },
+   "windowM": [
+    3,
+    2
+   ],
+   "bayM": 4,
+   "note": "Silverstone UTC, the workshops"
+  },
+  {
    "kind": "block",
+   "front": [
+    [
+     -1.0158252,
+     52.0796571
+    ],
+    [
+     -1.0147118,
+     52.0797196
+    ]
+   ],
+   "depthM": 1.2,
+   "heightM": 6.4,
+   "color": "#c5342f",
+   "note": "Its red band"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0147272,
+     52.0786198
+    ],
+    [
+     -1.0129443,
+     52.0787082
+    ]
+   ],
+   "depthM": 17.7,
+   "heightM": 5.6,
+   "seamsM": 6.5,
+   "color": "#d9dcda",
+   "roof": "#cbd6cf",
+   "doorM": [
+    4.6,
+    3.6
+   ],
+   "doorColor": "#6f777e",
+   "ridgeM": 1.6,
+   "hipM": 8,
+   "doors": {
+    "front": 20,
+    "back": 20
+   },
+   "note": "The national pits"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.016978,
+     52.0785077
+    ],
+    [
+     -1.015863,
+     52.0785733
+    ]
+   ],
+   "depthM": 16.2,
+   "heightM": 5.8,
+   "ridgeM": 1.6,
+   "seamsM": 6.4,
+   "color": "#e6e8e8",
+   "roof": "#f0f1f0",
+   "doorM": [
+    4.6,
+    3.6
+   ],
+   "doorColor": "#6f777e",
+   "doors": {
+    "front": 12,
+    "back": 12
+   },
+   "note": "The national pits, race week's white roof"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0158454,
+     52.0785553
+    ],
+    [
+     -1.0151586,
+     52.0786003
+    ]
+   ],
+   "depthM": 16.6,
+   "heightM": 5.6,
+   "seamsM": 6.5,
+   "color": "#d9dcda",
+   "roof": "#cbd6cf",
+   "doorM": [
+    4.6,
+    3.6
+   ],
+   "doorColor": "#6f777e",
+   "ridgeM": 1.6,
+   "doors": {
+    "front": 8,
+    "back": 8
+   },
+   "note": "The national pits"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0154066,
+     52.0778346
+    ],
+    [
+     -1.0163088,
+     52.0777827
+    ]
+   ],
+   "depthM": 17.9,
+   "heightM": 4.4,
+   "ridgeM": 0.8,
+   "seamsM": 4.6,
+   "color": "#d3d5d3",
+   "roof": "#bcc0c2",
+   "windows": {
+    "front": 1,
+    "back": 1,
+    "start": 1
+   },
+   "doors": {},
+   "note": "Pit Stop Cafe"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0150552,
+     52.0778549
+    ],
+    [
+     -1.0152029,
+     52.0778464
+    ]
+   ],
+   "depthM": 16.9,
+   "heightM": 4.4,
+   "ridgeM": 0.8,
+   "seamsM": 4.6,
+   "color": "#d3d5d3",
+   "roof": "#bcc0c2",
+   "windows": {
+    "front": 1
+   },
+   "note": "Beside the cafe"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0152361,
+     52.0778715
+    ],
+    [
+     -1.0153889,
+     52.0778627
+    ]
+   ],
+   "depthM": 10.9,
+   "heightM": 3.2,
+   "color": "#b8b5ad",
+   "roof": "#c6c3ba",
+   "note": "Beside the cafe"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0122848,
+     52.0785956
+    ],
+    [
+     -1.0122593,
+     52.0783833
+    ]
+   ],
+   "depthM": 17.7,
+   "heightM": 5,
+   "ridgeM": 2,
+   "hipM": 6,
+   "rooflights": 3,
+   "color": "#d9dcda",
+   "roof": "#ccd6d0",
+   "doors": {
+    "front": 3,
+    "back": 3
+   },
+   "note": "Scrutineering"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0172546,
+     52.0784708
+    ],
+    [
+     -1.0169797,
+     52.0784876
+    ]
+   ],
+   "depthM": 16.8,
+   "heightM": 9,
+   "color": "#e4e6e4",
+   "roof": "#8d887f",
+   "windows": {
+    "front": 3,
+    "back": 3,
+    "start": 3,
+    "end": 3
+   },
+   "windowM": [
+    2.6,
+    1.6
+   ],
+   "note": "Race control of the old pits"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0140808,
+     52.0779668
+    ],
+    [
+     -1.014312,
+     52.077952
+    ]
+   ],
+   "depthM": 12.0,
+   "heightM": 4,
+   "ridgeM": 0.8,
+   "seamsM": 4,
+   "color": "#c9ccca",
+   "roof": "#a9adad",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "note": "In the national paddock"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0144409,
+     52.0780349
+    ],
+    [
+     -1.0144242,
+     52.0779217
+    ]
+   ],
+   "depthM": 6.7,
+   "heightM": 3.2,
+   "ridgeM": 0.5,
+   "rooflights": 3,
+   "color": "#dcdedb",
+   "roof": "#e3e4de",
+   "windows": {
+    "front": 1
+   },
+   "note": "In the national paddock"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0166406,
+     52.0778961
+    ],
+    [
+     -1.016622,
+     52.0777795
+    ]
+   ],
+   "depthM": 7.0,
+   "heightM": 3.4,
+   "ridgeM": 0.5,
+   "seamsM": 3,
+   "color": "#c9ccca",
+   "roof": "#a9adad",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "note": "By the cafe"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0160715,
+     52.0762736
+    ],
+    [
+     -1.0164679,
+     52.07649
+    ]
+   ],
+   "depthM": 22.1,
+   "heightM": 4.6,
+   "ridgeM": 0.7,
+   "seamsM": 6,
+   "color": "#e3e5e4",
+   "roof": "#c0c4c6",
+   "windows": {
+    "front": 1,
+    "back": 1,
+    "end": 1
+   },
+   "doors": {
+    "start": 3
+   },
+   "doorM": [
+    3.6,
+    3.2
+   ],
+   "note": "Medical centre"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0176026,
+     52.0769039
+    ],
+    [
+     -1.0181626,
+     52.0772135
+    ]
+   ],
+   "depthM": 15.2,
+   "heightM": 6.8,
+   "ridgeM": 1,
+   "seamsM": 5,
+   "color": "#dcdcd4",
+   "roof": "#e6e5dc",
+   "windows": {
+    "front": 2,
+    "back": 2,
+    "start": 2,
+    "end": 2
+   },
+   "windowM": [
+    2.2,
+    1.5
+   ],
+   "note": "Clubhouse at Luffield"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0172343,
+     52.0769165
+    ],
+    [
+     -1.0169544,
+     52.0771003
+    ]
+   ],
+   "depthM": 16.6,
+   "heightM": 5,
+   "ridgeM": 1,
+   "seamsM": 4.5,
+   "color": "#c3c8cb",
+   "roof": "#a9b2b8",
+   "doors": {
+    "front": 4
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Workshop at Luffield"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0176018,
+     52.0645511
+    ],
+    [
+     -1.0173507,
+     52.0645102
+    ]
+   ],
+   "depthM": 13.0,
+   "heightM": 5.6,
+   "color": "#d9d5ca",
+   "roof": "#c4b69e",
+   "windows": {
+    "front": 1,
+    "start": 1,
+    "end": 1,
+    "back": 1
+   },
+   "note": "The circuit's house inside Stowe"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0174209,
+     52.0643485
+    ],
+    [
+     -1.0176722,
+     52.064389
+    ]
+   ],
+   "depthM": 5.6,
+   "heightM": 3.6,
+   "ridgeM": 0.5,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "windows": {
+    "front": 1,
+    "start": 1,
+    "end": 1
+   },
+   "windowM": [
+    2.6,
+    2.2
+   ],
+   "bayM": 3.2,
+   "note": "Its glazed side"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0172775,
+     52.0644882
+    ],
+    [
+     -1.0173142,
+     52.064398
+    ]
+   ],
+   "depthM": 6.0,
+   "heightM": 3.4,
+   "color": "#8f9290",
+   "roof": "#a9aaa5",
+   "note": "Its plant"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0203052,
+     52.0690524
+    ],
+    [
+     -1.0205495,
+     52.0688446
+    ]
+   ],
+   "depthM": 14.9,
+   "heightM": 5.5,
+   "ridgeM": 0.8,
+   "seamsM": 7,
+   "color": "#7d858b",
+   "roof": "#566068",
+   "windows": {
+    "front": 1
+   },
+   "doors": {
+    "end": 1
+   },
+   "note": "Hall by the entrance"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0216429,
+     52.0776108
+    ],
+    [
+     -1.0214485,
+     52.0778678
+    ]
+   ],
+   "depthM": 12.3,
+   "heightM": 3.2,
+   "color": "#8d8981",
+   "roof": "#7f7b74",
+   "note": "Old block by Woodcote"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.018286,
+     52.0783505
+    ],
+    [
+     -1.0190092,
+     52.078091
+    ]
+   ],
+   "depthM": 6.4,
+   "heightM": 4,
+   "color": "#b3b2ab",
+   "roof": "#908e87",
+   "doors": {
+    "front": 12
+   },
+   "doorM": [
+    3.6,
+    2.8
+   ],
+   "note": "Garages under the Woodcote terrace"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.018039,
+     52.0783649
+    ],
+    [
+     -1.0182864,
+     52.0783505
+    ]
+   ],
+   "depthM": 6,
+   "heightM": 4,
+   "color": "#b3b2ab",
+   "roof": "#908e87",
+   "doors": {
+    "front": 4
+   },
+   "doorM": [
+    3.6,
+    2.8
+   ],
+   "note": "Garages under the Woodcote terrace"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0174106,
+     52.0784026
+    ],
+    [
+     -1.0179431,
+     52.0783712
+    ]
+   ],
+   "depthM": 6,
+   "heightM": 4,
+   "color": "#b3b2ab",
+   "roof": "#908e87",
+   "doors": {
+    "front": 8
+   },
+   "doorM": [
+    3.6,
+    2.8
+   ],
+   "note": "Garages under the Woodcote terrace"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0179338,
+     52.0783146
+    ],
+    [
+     -1.0180297,
+     52.0783083
+    ]
+   ],
+   "depthM": 20.5,
+   "heightM": 7,
+   "color": "#5b5e60",
+   "roof": "#6e6f6d",
+   "windows": {
+    "front": 2,
+    "start": 2,
+    "end": 2,
+    "back": 2
+   },
+   "note": "The tower on the Woodcote terrace"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0188231,
+     52.0778642
+    ],
+    [
+     -1.0188837,
+     52.077816
+    ]
+   ],
+   "depthM": 27.3,
+   "heightM": 6.5,
+   "color": "#d9d6cc",
+   "roof": "#c0b49f",
+   "windows": {
+    "front": 2,
+    "start": 2,
+    "end": 2
+   },
+   "note": "House at the end of the terrace"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0188823,
+     52.0729054
+    ],
+    [
+     -1.0191014,
+     52.0729049
+    ]
+   ],
+   "depthM": 22.0,
+   "heightM": 5.6,
+   "ridgeM": 2.6,
+   "hipM": 3,
+   "roof": "#76706c",
+   "windows": {
+    "front": 2,
+    "back": 2,
+    "start": 2,
+    "end": 2
+   },
+   "color": "#9b6a50",
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "BRDC Farm"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0198519,
+     52.0732573
+    ],
+    [
+     -1.019962,
+     52.0734889
+    ]
+   ],
+   "depthM": 11.8,
+   "heightM": 3.6,
+   "ridgeM": 2.4,
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "color": "#9b6a50",
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Farm building"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0193782,
+     52.0736049
+    ],
+    [
+     -1.0192625,
+     52.0733931
+    ]
+   ],
+   "depthM": 8.6,
+   "heightM": 3.6,
+   "ridgeM": 2.2,
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "color": "#9b6a50",
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Farm building"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0195369,
+     52.0730097
+    ],
+    [
+     -1.0193195,
+     52.0730176
+    ]
+   ],
+   "depthM": 8.6,
+   "heightM": 3.2,
+   "ridgeM": 2,
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "color": "#9b6a50",
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Farm building"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0194964,
+     52.0735587
+    ],
+    [
+     -1.0199157,
+     52.0734826
+    ]
+   ],
+   "depthM": 6.7,
+   "heightM": 3.2,
+   "ridgeM": 0.8,
+   "seamsM": 5,
+   "roof": "#dcdcd4",
+   "doors": {
+    "front": 6
+   },
+   "doorM": [
+    2.6,
+    2.4
+   ],
+   "color": "#9b6a50",
+   "note": "Stables"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0174483,
+     52.0731409
+    ],
+    [
+     -1.0177876,
+     52.0731525
+    ]
+   ],
+   "depthM": 15.8,
+   "heightM": 5.4,
+   "roof": "#b3aa9b",
+   "windows": {
+    "front": 2,
+    "back": 2
+   },
+   "color": "#9b6a50",
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "House by the farm"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0183508,
+     52.0729225
+    ],
+    [
+     -1.0185837,
+     52.0729327
+    ]
+   ],
+   "depthM": 7.2,
+   "heightM": 3,
+   "ridgeM": 1.6,
+   "roof": "#5c6166",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "color": "#9b6a50",
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Cottage"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0222213,
+     52.0751238
+    ],
+    [
+     -1.0222036,
+     52.0749261
+    ]
+   ],
+   "depthM": 9.4,
+   "heightM": 4.8,
+   "ridgeM": 2.4,
+   "roof": "#5f5a57",
+   "windows": {
+    "front": 2,
+    "back": 2
+   },
+   "color": "#9b6a50",
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "House"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0190415,
+     52.073163
+    ],
+    [
+     -1.0190307,
+     52.0733489
+    ]
+   ],
+   "depthM": 36.1,
+   "heightM": 4.4,
+   "ridgeM": 2.2,
+   "ridges": 2,
+   "rooflights": 5,
+   "roof": "#6f6a66",
+   "color": "#8f7a68",
+   "doors": {
+    "end": 3
+   },
+   "windows": {
+    "front": 1
+   },
+   "note": "Barns, two under one roof"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0221832,
+     52.0747644
+    ],
+    [
+     -1.021804,
+     52.0747804
+    ]
+   ],
+   "depthM": 8.9,
+   "heightM": 4,
+   "color": "#a7a59d",
+   "roof": "#8b8a84",
+   "windows": {
+    "front": 1
+   },
+   "note": "Historic Sports Car Club"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0188828,
+     52.0724291
+    ],
+    [
+     -1.0193124,
+     52.0724393
+    ]
+   ],
+   "depthM": 41.2,
+   "heightM": 6,
+   "ridgeM": 2.2,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 6,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1
+   },
+   "note": "Tent by the farm, race week"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0202093,
+     52.073346
+    ],
+    [
+     -1.0200595,
+     52.0727512
+    ]
+   ],
+   "depthM": 14.2,
+   "heightM": 5,
+   "ridgeM": 1.6,
+   "seamsM": 6,
+   "color": "#d5d6d0",
+   "roof": "#eeeeea",
+   "doors": {
+    "front": 8
+   },
+   "note": "Stores along the old runway"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0200733,
+     52.0728061
+    ],
+    [
+     -1.0195139,
+     52.0725937
+    ]
+   ],
+   "depthM": 14.6,
+   "heightM": 5,
+   "ridgeM": 1.6,
+   "seamsM": 6,
+   "color": "#d5d6d0",
+   "roof": "#eeeeea",
+   "doors": {
+    "front": 5
+   },
+   "note": "Stores along the old runway"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0184176,
+     52.0742096
+    ],
+    [
+     -1.0178958,
+     52.0745572
+    ]
+   ],
+   "depthM": 16.6,
+   "heightM": 6,
+   "ridgeM": 2.4,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "note": "Hospitality, race week"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0137168,
+     52.0794441
+    ],
+    [
+     -1.013923,
+     52.0794383
+    ]
+   ],
+   "depthM": 15.0,
+   "heightM": 3,
+   "ridgeM": 0.7,
+   "wellM": 3,
+   "color": "#d5d8d8",
+   "roof": "#e3e6e8",
+   "doors": {
+    "front": 2,
+    "back": 2
+   },
+   "doorM": [
+    1.1,
+    2.1
+   ],
+   "doorColor": "#5f7f99",
+   "note": "Washrooms"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0232473,
+     52.0738687
+    ],
+    [
+     -1.0231387,
+     52.0739534
+    ]
+   ],
+   "depthM": 16.0,
+   "heightM": 3,
+   "ridgeM": 0.7,
+   "wellM": 3,
+   "color": "#d5d8d8",
+   "roof": "#e3e6e8",
+   "doors": {
+    "front": 2,
+    "back": 2
+   },
+   "doorM": [
+    1.1,
+    2.1
+   ],
+   "doorColor": "#5f7f99",
+   "note": "Washrooms"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0246994,
+     52.06619
+    ],
+    [
+     -1.0245483,
+     52.0661252
+    ]
+   ],
+   "depthM": 12.4,
+   "heightM": 3,
+   "ridgeM": 0.7,
+   "wellM": 3,
+   "color": "#d5d8d8",
+   "roof": "#e3e6e8",
+   "doors": {
+    "front": 2,
+    "back": 2
+   },
+   "doorM": [
+    1.1,
+    2.1
+   ],
+   "doorColor": "#5f7f99",
+   "note": "Washrooms"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0223541,
+     52.0777788
+    ],
+    [
+     -1.0222815,
+     52.0778754
+    ]
+   ],
+   "depthM": 12.0,
+   "heightM": 3,
+   "ridgeM": 0.7,
+   "wellM": 3,
+   "color": "#d5d8d8",
+   "roof": "#e3e6e8",
+   "doors": {
+    "front": 2,
+    "back": 2
+   },
+   "doorM": [
+    1.1,
+    2.1
+   ],
+   "doorColor": "#5f7f99",
+   "note": "Washrooms"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0225034,
+     52.0709127
+    ],
+    [
+     -1.0225014,
+     52.0708017
+    ]
+   ],
+   "depthM": 11.2,
+   "heightM": 3,
+   "ridgeM": 0.7,
+   "wellM": 3,
+   "color": "#d5d8d8",
+   "roof": "#e3e6e8",
+   "doors": {
+    "front": 2,
+    "back": 2
+   },
+   "doorM": [
+    1.1,
+    2.1
+   ],
+   "doorColor": "#5f7f99",
+   "note": "Washrooms"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0214183,
+     52.0716718
+    ],
+    [
+     -1.0214418,
+     52.0715634
+    ]
+   ],
+   "depthM": 11.0,
+   "heightM": 3,
+   "ridgeM": 0.7,
+   "wellM": 3,
+   "color": "#d5d8d8",
+   "roof": "#e3e6e8",
+   "doors": {
+    "front": 2,
+    "back": 2
+   },
+   "doorM": [
+    1.1,
+    2.1
+   ],
+   "doorColor": "#5f7f99",
+   "note": "Washrooms"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0173649,
+     52.062558
+    ],
+    [
+     -1.0175376,
+     52.0625329
+    ]
+   ],
+   "depthM": 11.2,
+   "heightM": 3,
+   "ridgeM": 0.7,
+   "wellM": 3,
+   "color": "#d5d8d8",
+   "roof": "#e3e6e8",
+   "doors": {
+    "front": 2,
+    "back": 2
+   },
+   "doorM": [
+    1.1,
+    2.1
+   ],
+   "doorColor": "#5f7f99",
+   "note": "Washrooms"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0074203,
+     52.0722447
+    ],
+    [
+     -1.0072968,
+     52.0721644
+    ]
+   ],
+   "depthM": 12.4,
+   "heightM": 3,
+   "ridgeM": 0.7,
+   "wellM": 3,
+   "color": "#d5d8d8",
+   "roof": "#e3e6e8",
+   "doors": {
+    "front": 2,
+    "back": 2
+   },
+   "doorM": [
+    1.1,
+    2.1
+   ],
+   "doorColor": "#5f7f99",
+   "note": "Washrooms"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0121261,
+     52.0762377
+    ],
+    [
+     -1.0120742,
+     52.0763519
+    ]
+   ],
+   "depthM": 13.0,
+   "heightM": 3,
+   "ridgeM": 0.7,
+   "wellM": 3,
+   "color": "#d5d8d8",
+   "roof": "#e3e6e8",
+   "doors": {
+    "front": 2,
+    "back": 2
+   },
+   "doorM": [
+    1.1,
+    2.1
+   ],
+   "doorColor": "#5f7f99",
+   "note": "Washrooms"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0110537,
+     52.0796143
+    ],
+    [
+     -1.0110548,
+     52.0795307
+    ]
+   ],
+   "depthM": 12.1,
+   "heightM": 3.4,
+   "ridgeM": 0.5,
+   "color": "#cfd2d0",
+   "roof": "#dfe2e0",
+   "ridges": 4,
+   "rooflights": 3,
+   "doors": {
+    "front": 2
+   },
+   "doorM": [
+    1.1,
+    2.1
+   ],
+   "note": "Washrooms"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0183737,
+     52.0792111
+    ],
+    [
+     -1.0183591,
+     52.0790947
+    ]
+   ],
+   "depthM": 13.0,
+   "heightM": 4.4,
+   "ridgeM": 0.5,
+   "color": "#cfd2d0",
+   "roof": "#dfe2e0",
+   "ridges": 4,
+   "rooflights": 3,
+   "windows": {
+    "front": 1,
+    "back": 1,
+    "start": 1
+   },
+   "note": "Woodcote clubhouses"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0195152,
+     52.0792099
+    ],
+    [
+     -1.0196675,
+     52.0791908
+    ]
+   ],
+   "depthM": 7.6,
+   "roof": "#dfe1e0",
+   "heightM": 2.9,
+   "ridgeM": 0.9,
+   "color": "#cfd1cd",
+   "windows": {
+    "back": 1
+   },
+   "doors": {
+    "front": 1
+   },
+   "doorM": [
+    1.2,
+    2.1
+   ],
+   "windowM": [
+    1.2,
+    1
+   ],
+   "bayM": 2.6,
+   "note": "Cabin"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.009425,
+     52.0781228
+    ],
+    [
+     -1.0094375,
+     52.0780279
+    ]
+   ],
+   "depthM": 7.2,
+   "roof": "#c6cac8",
+   "heightM": 2.9,
+   "ridgeM": 0.9,
+   "color": "#cfd1cd",
+   "windows": {
+    "back": 1
+   },
+   "doors": {
+    "front": 1
+   },
+   "doorM": [
+    1.2,
+    2.1
+   ],
+   "windowM": [
+    1.2,
+    1
+   ],
+   "bayM": 2.6,
+   "note": "Cabin"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0209133,
+     52.0784268
+    ],
+    [
+     -1.0208146,
+     52.0784909
+    ]
+   ],
+   "depthM": 6.7,
+   "roof": "#d5d7d2",
+   "heightM": 2.9,
+   "ridgeM": 0.9,
+   "color": "#cfd1cd",
+   "windows": {
+    "back": 1
+   },
+   "doors": {
+    "front": 1
+   },
+   "doorM": [
+    1.2,
+    2.1
+   ],
+   "windowM": [
+    1.2,
+    1
+   ],
+   "bayM": 2.6,
+   "note": "Cabin"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0186172,
+     52.072978
+    ],
+    [
+     -1.0187561,
+     52.0729839
+    ]
+   ],
+   "depthM": 4.4,
+   "roof": "#8d8780",
+   "heightM": 2.9,
+   "ridgeM": 0.9,
+   "color": "#cfd1cd",
+   "windows": {
+    "back": 1
+   },
+   "doors": {
+    "front": 1
+   },
+   "doorM": [
+    1.2,
+    2.1
+   ],
+   "windowM": [
+    1.2,
+    1
+   ],
+   "bayM": 2.6,
+   "note": "Cabin"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0078891,
+     52.0745651
+    ],
+    [
+     -1.0078303,
+     52.0745874
+    ]
+   ],
+   "depthM": 7.6,
+   "roof": "#55585b",
+   "heightM": 2.9,
+   "ridgeM": 0.9,
+   "color": "#cfd1cd",
+   "windows": {
+    "back": 1
+   },
+   "doors": {
+    "front": 1
+   },
+   "doorM": [
+    1.2,
+    2.1
+   ],
+   "windowM": [
+    1.2,
+    1
+   ],
+   "bayM": 2.6,
+   "note": "Cabin"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0074464,
+     52.0739168
+    ],
+    [
+     -1.007377,
+     52.0739069
+    ]
+   ],
+   "depthM": 6.7,
+   "roof": "#55585b",
+   "heightM": 2.9,
+   "ridgeM": 0.9,
+   "color": "#cfd1cd",
+   "windows": {
+    "back": 1
+   },
+   "doors": {
+    "front": 1
+   },
+   "doorM": [
+    1.2,
+    2.1
+   ],
+   "windowM": [
+    1.2,
+    1
+   ],
+   "bayM": 2.6,
+   "note": "Cabin"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0166212,
+     52.07689
+    ],
+    [
+     -1.0168113,
+     52.0768546
+    ]
+   ],
+   "depthM": 5.1,
+   "roof": "#a9adad",
+   "heightM": 2.9,
+   "ridgeM": 0.9,
+   "color": "#cfd1cd",
+   "windows": {
+    "back": 1
+   },
+   "doors": {
+    "front": 1
+   },
+   "doorM": [
+    1.2,
+    2.1
+   ],
+   "windowM": [
+    1.2,
+    1
+   ],
+   "bayM": 2.6,
+   "note": "Cabin"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0223057,
+     52.0753211
+    ],
+    [
+     -1.0223002,
+     52.0752247
+    ]
+   ],
+   "depthM": 4.9,
+   "roof": "#5f5a57",
+   "heightM": 2.9,
+   "ridgeM": 0.9,
+   "color": "#cfd1cd",
+   "windows": {
+    "back": 1
+   },
+   "doors": {
+    "front": 1
+   },
+   "doorM": [
+    1.2,
+    2.1
+   ],
+   "windowM": [
+    1.2,
+    1
+   ],
+   "bayM": 2.6,
+   "note": "Cabin"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0225738,
+     52.0698857
+    ],
+    [
+     -1.0224072,
+     52.0699944
+    ]
+   ],
+   "depthM": 17.3,
+   "heightM": 10,
+   "roof": "#8c7a66",
+   "color": "#a99d8c",
+   "windows": {
+    "front": 3,
+    "back": 3,
+    "start": 3,
+    "end": 3
+   },
+   "windowM": [
+    1.6,
+    1.8
+   ],
+   "bayM": 3.2,
+   "note": "The hotel's lower wing"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0083922,
+     52.0726624
+    ],
+    [
+     -1.0080122,
+     52.0708119
+    ]
+   ],
+   "depthM": 18.1,
+   "heightM": 6,
+   "ridgeM": 2,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "note": "Hall behind Becketts"
+  },
+  {
+   "kind": "shed",
    "front": [
     [
      -1.0193821,
@@ -1985,13 +4333,24 @@
     ]
    ],
    "depthM": 21.8,
-   "heightM": 7,
-   "color": "#eceeee",
-   "top": "#eceeee",
+   "heightM": 5.5,
+   "ridgeM": 2,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
    "note": "Hospitality, race week"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0112434,
@@ -2003,13 +4362,24 @@
     ]
    ],
    "depthM": 20.5,
-   "heightM": 6,
-   "color": "#eceeee",
-   "top": "#eceeee",
+   "heightM": 5,
+   "ridgeM": 1.8,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
    "note": "Hospitality, race week"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0160997,
@@ -2021,13 +4391,23 @@
     ]
    ],
    "depthM": 10.3,
-   "heightM": 5,
-   "color": "#eceeee",
-   "top": "#eceeee",
+   "heightM": 4,
+   "ridgeM": 1.3,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1
+   },
    "note": "Marquee"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0177511,
@@ -2039,31 +4419,47 @@
     ]
    ],
    "depthM": 23.8,
-   "heightM": 9,
-   "color": "#e6e8e8",
-   "top": "#e6e8e8",
+   "heightM": 7.5,
+   "ridgeM": 2.6,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 6.2,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1,
+    "start": 1
+   },
    "note": "Hall in the national paddock"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
-     -1.0184029,
-     52.0773489
+     -1.018587,
+     52.0776201
     ],
     [
-     -1.018723,
-     52.0775286
+     -1.0182669,
+     52.0774404
     ]
    ],
    "depthM": 13.8,
-   "heightM": 6,
-   "color": "#c3c6c8",
-   "top": "#c3c6c8",
+   "heightM": 5,
+   "ridgeM": 0.5,
+   "ridges": 12,
+   "color": "#c6cac8",
+   "roof": "#d9dcda",
+   "doors": {
+    "start": 3
+   },
    "note": "Beside the hall"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0191483,
@@ -2075,31 +4471,23 @@
     ]
    ],
    "depthM": 17.5,
-   "heightM": 7,
-   "color": "#d9dad8",
-   "top": "#d9dad8",
-   "note": "Woodcote clubhouses"
-  },
-  {
-   "kind": "block",
-   "front": [
-    [
-     -1.0185637,
-     52.0792021
-    ],
-    [
-     -1.0183737,
-     52.0792111
-    ]
+   "heightM": 5.5,
+   "color": "#cfcbc0",
+   "roof": "#b9b4a9",
+   "windows": {
+    "front": 1,
+    "back": 2,
+    "start": 1,
+    "end": 1
+   },
+   "windowM": [
+    2.6,
+    1.5
    ],
-   "depthM": 13.0,
-   "heightM": 5,
-   "color": "#c3c6c8",
-   "top": "#c3c6c8",
    "note": "Woodcote clubhouses"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0186952,
@@ -2113,11 +4501,14 @@
    "depthM": 5.0,
    "heightM": 3,
    "color": "#d9dad8",
-   "top": "#d9dad8",
+   "roof": "#e4e4df",
+   "windows": {
+    "back": 1
+   },
    "note": "Woodcote clubhouses"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0150124,
@@ -2130,12 +4521,23 @@
    ],
    "depthM": 22.0,
    "heightM": 7,
-   "color": "#eceeee",
-   "top": "#eceeee",
+   "color": "#e9ebea",
+   "roof": "#dfe4e8",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "ridgeM": 1,
+   "windows": {
+    "front": 2,
+    "back": 2
+   },
    "note": "Hospitality, race week"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.015882,
@@ -2147,13 +4549,23 @@
     ]
    ],
    "depthM": 5.1,
-   "heightM": 5,
-   "color": "#eceeee",
-   "top": "#eceeee",
+   "heightM": 4,
+   "ridgeM": 1,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1
+   },
    "note": "Hospitality, race week"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0188048,
@@ -2165,13 +4577,133 @@
     ]
    ],
    "depthM": 31.0,
-   "heightM": 8,
-   "color": "#eceeee",
-   "top": "#eceeee",
+   "heightM": 6,
+   "ridgeM": 2.6,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
    "note": "Tent before Vale"
   },
   {
-   "kind": "block",
+   "kind": "shed",
+   "front": [
+    [
+     -1.0186667,
+     52.0657196
+    ],
+    [
+     -1.0185644,
+     52.0655983
+    ]
+   ],
+   "depthM": 9.0,
+   "heightM": 4.5,
+   "ridgeM": 1.2,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1
+   },
+   "note": "Tent before Vale, its porch"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0185277,
+     52.0655798
+    ],
+    [
+     -1.0181477,
+     52.065189
+    ]
+   ],
+   "depthM": 9.9,
+   "heightM": 4.5,
+   "ridgeM": 1.2,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1
+   },
+   "note": "Tent before Vale, the kitchens"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0181222,
+     52.0651525
+    ],
+    [
+     -1.0179249,
+     52.0649459
+    ]
+   ],
+   "depthM": 11.8,
+   "heightM": 5,
+   "ridgeM": 1.2,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1
+   },
+   "note": "Tent before Vale, its far room"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0180741,
+     52.0658308
+    ],
+    [
+     -1.0179617,
+     52.0655729
+    ]
+   ],
+   "depthM": 6.9,
+   "heightM": 3.4,
+   "ridgeM": 1,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "note": "Tents by the yard, race week"
+  },
+  {
+   "kind": "shed",
    "front": [
     [
      -1.0163423,
@@ -2183,31 +4715,45 @@
     ]
    ],
    "depthM": 10.6,
-   "heightM": 4,
-   "color": "#c3c6c8",
-   "top": "#c3c6c8",
+   "heightM": 3.6,
+   "ridgeM": 1,
+   "rooflights": 12,
+   "color": "#bfc3c4",
+   "roof": "#bfbfb9",
+   "doors": {
+    "front": 14
+   },
+   "doorM": [
+    3.2,
+    2.7
+   ],
    "note": "Garages behind Stowe"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
-     -1.0161304,
-     52.0627226
+     -1.0164921,
+     52.0626933
     ],
     [
-     -1.016335,
-     52.0625968
+     -1.0162875,
+     52.0628191
     ]
    ],
    "depthM": 15.2,
-   "heightM": 5,
-   "color": "#e6e8e8",
-   "top": "#e6e8e8",
+   "heightM": 4.6,
+   "ridgeM": 1.1,
+   "rooflights": 3,
+   "color": "#dcdedd",
+   "roof": "#e6e7e3",
+   "doors": {
+    "front": 3
+   },
    "note": "Workshop behind Stowe"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0075811,
@@ -2219,13 +4765,13 @@
     ]
    ],
    "depthM": 20.8,
-   "heightM": 4,
-   "color": "#6d7074",
-   "top": "#6d7074",
-   "note": "By the perimeter road"
+   "heightM": 1.1,
+   "color": "#a89d8b",
+   "roof": "#54575a",
+   "note": "Footing of a hall by the perimeter road"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0079757,
@@ -2237,31 +4783,21 @@
     ]
    ],
    "depthM": 6.0,
-   "heightM": 3.5,
-   "color": "#e6e8e8",
-   "top": "#e6e8e8",
-   "note": "Shed"
-  },
-  {
-   "kind": "block",
-   "front": [
-    [
-     -1.0075518,
-     52.0721683
-    ],
-    [
-     -1.0074203,
-     52.0722447
-    ]
+   "heightM": 3,
+   "ridgeM": 0.9,
+   "color": "#d8d4cc",
+   "roof": "#c23b32",
+   "doors": {
+    "start": 1
+   },
+   "doorM": [
+    3,
+    2.5
    ],
-   "depthM": 12.3,
-   "heightM": 4,
-   "color": "#e6e8e8",
-   "top": "#e6e8e8",
-   "note": "Shed"
+   "note": "Red shed"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0074276,
@@ -2273,13 +4809,29 @@
     ]
    ],
    "depthM": 5.5,
-   "heightM": 3.5,
-   "color": "#e6e8e8",
-   "top": "#e6e8e8",
-   "note": "Shed"
+   "heightM": 2.8,
+   "ridgeM": 0.9,
+   "color": "#cfd1cd",
+   "windows": {
+    "back": 1
+   },
+   "doors": {
+    "front": 1
+   },
+   "doorM": [
+    1.2,
+    2.1
+   ],
+   "windowM": [
+    1.2,
+    1
+   ],
+   "bayM": 2.6,
+   "roof": "#e8eaea",
+   "note": "Cabin"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0132806,
@@ -2291,13 +4843,24 @@
     ]
    ],
    "depthM": 25.5,
-   "heightM": 6,
-   "color": "#eceeee",
-   "top": "#eceeee",
+   "heightM": 5.5,
+   "ridgeM": 2,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
+   ],
+   "bayM": 5,
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
    "note": "Hall, race week"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0123526,
@@ -2309,13 +4872,19 @@
     ]
    ],
    "depthM": 14.4,
-   "heightM": 7,
-   "color": "#c3c6c8",
-   "top": "#c3c6c8",
+   "heightM": 6.2,
+   "ridgeM": 0.5,
+   "seamsM": 4,
+   "color": "#8a8f94",
+   "roof": "#474c55",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
    "note": "Solar roof"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0133756,
@@ -2327,31 +4896,51 @@
     ]
    ],
    "depthM": 19.4,
-   "heightM": 7,
-   "color": "#b9bcbe",
-   "top": "#b9bcbe",
+   "heightM": 6.4,
+   "ridgeM": 1.3,
+   "rooflights": 5,
+   "color": "#aeb4b7",
+   "roof": "#e4e6e2",
+   "bricksM": 1.2,
+   "doors": {
+    "back": 2
+   },
+   "windows": {
+    "front": 1
+   },
    "note": "Factory"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
+    [
+     -1.0138396,
+     52.0684008
+    ],
     [
      -1.0137994,
      52.0687458
-    ],
-    [
-     -1.0131856,
-     52.0687188
     ]
    ],
-   "depthM": 38.5,
-   "heightM": 8,
-   "color": "#b9bcbe",
-   "top": "#b9bcbe",
+   "depthM": 42.1,
+   "heightM": 6.8,
+   "ridgeM": 1.3,
+   "ridges": 2,
+   "rooflights": 8,
+   "color": "#aeb4b7",
+   "roof": "#e4e6e2",
+   "bricksM": 1.2,
+   "doors": {
+    "front": 4,
+    "back": 4
+   },
+   "windows": {
+    "start": 2
+   },
    "note": "Factory"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0139748,
@@ -2363,139 +4952,122 @@
     ]
    ],
    "depthM": 25.3,
-   "heightM": 6,
+   "heightM": 5,
+   "ridgeM": 0.9,
+   "seamsM": 4.5,
    "color": "#a3a6a8",
-   "top": "#a3a6a8",
+   "roof": "#9da2a0",
+   "doors": {
+    "back": 3
+   },
+   "windows": {
+    "front": 1
+   },
    "note": "South of the factory"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
-     -1.0155532,
-     52.0685032
+     -1.01556,
+     52.0684857
     ],
     [
-     -1.0159039,
-     52.0676049
+     -1.0157237,
+     52.0680664
     ]
    ],
    "depthM": 12.4,
-   "heightM": 5,
-   "color": "#b9bcbe",
-   "top": "#b9bcbe",
+   "heightM": 4,
+   "ridgeM": 0.8,
+   "seamsM": 6,
+   "color": "#d5d8d9",
+   "roof": "#eceeed",
+   "doors": {
+    "back": 11,
+    "front": 11
+   },
+   "doorM": [
+    3.6,
+    2.9
+   ],
    "note": "Stowe circuit's pits"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
-     -1.0209385,
+     -1.0157237,
+     52.0680664
+    ],
+    [
+     -1.015768,
+     52.0679529
+    ]
+   ],
+   "depthM": 12.4,
+   "heightM": 4.8,
+   "color": "#d5d8d9",
+   "roof": "#eceeed",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "note": "Stowe circuit's pits"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0157823,
+     52.067955
+    ],
+    [
+     -1.0159181,
+     52.067607
+    ]
+   ],
+   "depthM": 10.4,
+   "heightM": 6.4,
+   "color": "#d5d2c9",
+   "roof": "#c9c4b8",
+   "windows": {
+    "front": 2,
+    "back": 2,
+    "end": 2
+   },
+   "note": "Stowe circuit's offices"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0206828,
      52.072878
     ],
     [
-     -1.0209166,
-     52.0727163
+     -1.0208408,
+     52.0724068
     ]
    ],
-   "depthM": 15.5,
-   "heightM": 4,
-   "color": "#eceeee",
-   "top": "#eceeee",
-   "note": "Marquee"
-  },
-  {
-   "kind": "block",
-   "front": [
-    [
-     -1.020902,
-     52.0726579
-    ],
-    [
-     -1.0208727,
-     52.0724917
-    ]
+   "depthM": 17.1,
+   "heightM": 3.6,
+   "ridgeM": 1.2,
+   "color": "#e9ebea",
+   "roof": "#f1f2f1",
+   "seamsM": 5,
+   "windowM": [
+    4.2,
+    2.6
    ],
-   "depthM": 15.4,
-   "heightM": 4,
-   "color": "#eceeee",
-   "top": "#eceeee",
-   "note": "Marquee"
+   "bayM": 5,
+   "windows": {
+    "front": 1
+   },
+   "note": "Tents along the hedge, race week"
   },
   {
-   "kind": "block",
-   "front": [
-    [
-     -1.0210861,
-     52.0724378
-    ],
-    [
-     -1.0208611,
-     52.0724486
-    ]
-   ],
-   "depthM": 12.5,
-   "heightM": 4,
-   "color": "#eceeee",
-   "top": "#eceeee",
-   "note": "Marquee"
-  },
-  {
-   "kind": "block",
-   "front": [
-    [
-     -1.016978,
-     52.0785077
-    ],
-    [
-     -1.015863,
-     52.0785733
-    ]
-   ],
-   "depthM": 16.2,
-   "heightM": 7,
-   "color": "#e6e8e8",
-   "top": "#e6e8e8",
-   "note": "Old garages"
-  },
-  {
-   "kind": "block",
-   "front": [
-    [
-     -1.0158454,
-     52.0785553
-    ],
-    [
-     -1.0151586,
-     52.0786003
-    ]
-   ],
-   "depthM": 16.6,
-   "heightM": 5,
-   "color": "#c3c6c8",
-   "top": "#c3c6c8",
-   "note": "Old garages"
-  },
-  {
-   "kind": "block",
-   "front": [
-    [
-     -1.0119434,
-     52.0762063
-    ],
-    [
-     -1.0121261,
-     52.0762377
-    ]
-   ],
-   "depthM": 13.2,
-   "heightM": 3.5,
-   "color": "#d9dad8",
-   "top": "#d9dad8",
-   "note": "Hut"
-  },
-  {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.0121407,
@@ -2507,13 +5079,14 @@
     ]
    ],
    "depthM": 3.0,
-   "heightM": 2.8,
-   "color": "#e6e8e8",
-   "top": "#e6e8e8",
+   "heightM": 2.6,
+   "ridgeM": 0.5,
+   "color": "#cfd1cd",
+   "roof": "#b9bcb9",
    "note": "Hut"
   },
   {
-   "kind": "block",
+   "kind": "shed",
    "front": [
     [
      -1.017529,
@@ -2525,10 +5098,1765 @@
     ]
    ],
    "depthM": 3.5,
-   "heightM": 2.8,
-   "color": "#e6e8e8",
-   "top": "#e6e8e8",
+   "heightM": 2.6,
+   "ridgeM": 0.5,
+   "color": "#e0e1de",
+   "roof": "#e6e6e0",
+   "doors": {
+    "front": 1
+   },
+   "doorM": [
+    1.1,
+    2
+   ],
    "note": "Hut"
+  },
+  {
+   "kind": "plinths",
+   "outlines": [
+    [
+     [
+      -1.0124411,
+      52.0664998
+     ],
+     [
+      -1.0124602,
+      52.0664653
+     ],
+     [
+      -1.0124864,
+      52.0664326
+     ],
+     [
+      -1.0125193,
+      52.0664023
+     ],
+     [
+      -1.0125584,
+      52.066375
+     ],
+     [
+      -1.0126029,
+      52.0663509
+     ],
+     [
+      -1.0126522,
+      52.0663307
+     ],
+     [
+      -1.0127054,
+      52.0663146
+     ],
+     [
+      -1.0127615,
+      52.0663029
+     ],
+     [
+      -1.012822,
+      52.0664417
+     ],
+     [
+      -1.0127949,
+      52.0664474
+     ],
+     [
+      -1.0127691,
+      52.0664552
+     ],
+     [
+      -1.0127453,
+      52.066465
+     ],
+     [
+      -1.0127237,
+      52.0664766
+     ],
+     [
+      -1.0127048,
+      52.0664898
+     ],
+     [
+      -1.0126889,
+      52.0665045
+     ],
+     [
+      -1.0126762,
+      52.0665203
+     ],
+     [
+      -1.012667,
+      52.066537
+     ]
+    ]
+   ],
+   "heightM": 6,
+   "color": "#a3a7aa",
+   "note": "Porsche Experience Centre, the hall"
+  },
+  {
+   "kind": "plinths",
+   "outlines": [
+    [
+     [
+      -1.0126712,
+      52.0665719
+     ],
+     [
+      -1.0126764,
+      52.0666002
+     ],
+     [
+      -1.0126918,
+      52.0666272
+     ],
+     [
+      -1.0127165,
+      52.0666514
+     ],
+     [
+      -1.0127494,
+      52.0666716
+     ],
+     [
+      -1.0127887,
+      52.0666868
+     ],
+     [
+      -1.0128326,
+      52.0666962
+     ],
+     [
+      -1.0128787,
+      52.0666994
+     ],
+     [
+      -1.0129249,
+      52.0666962
+     ],
+     [
+      -1.0129688,
+      52.0666868
+     ],
+     [
+      -1.0130081,
+      52.0666716
+     ],
+     [
+      -1.013041,
+      52.0666514
+     ],
+     [
+      -1.0130657,
+      52.0666272
+     ],
+     [
+      -1.0130811,
+      52.0666002
+     ],
+     [
+      -1.0130863,
+      52.0665719
+     ],
+     [
+      -1.0130811,
+      52.0665435
+     ],
+     [
+      -1.0130657,
+      52.0665165
+     ],
+     [
+      -1.013041,
+      52.0664923
+     ],
+     [
+      -1.0130081,
+      52.0664721
+     ],
+     [
+      -1.0129688,
+      52.0664569
+     ],
+     [
+      -1.0129249,
+      52.0664475
+     ],
+     [
+      -1.0128787,
+      52.0664443
+     ],
+     [
+      -1.0128326,
+      52.0664475
+     ],
+     [
+      -1.0127887,
+      52.0664569
+     ],
+     [
+      -1.0127494,
+      52.0664721
+     ],
+     [
+      -1.0127165,
+      52.0664923
+     ],
+     [
+      -1.0126918,
+      52.0665165
+     ],
+     [
+      -1.0126764,
+      52.0665435
+     ]
+    ]
+   ],
+   "heightM": 5.4,
+   "color": "#aeb2b4",
+   "note": "Its drum"
+  },
+  {
+   "kind": "plinths",
+   "outlines": [
+    [
+     [
+      -1.0127268,
+      52.0665719
+     ],
+     [
+      -1.0127306,
+      52.0665927
+     ],
+     [
+      -1.0127418,
+      52.0666124
+     ],
+     [
+      -1.0127599,
+      52.0666301
+     ],
+     [
+      -1.012784,
+      52.0666449
+     ],
+     [
+      -1.0128128,
+      52.066656
+     ],
+     [
+      -1.0128449,
+      52.0666629
+     ],
+     [
+      -1.0128787,
+      52.0666653
+     ],
+     [
+      -1.0129126,
+      52.0666629
+     ],
+     [
+      -1.0129447,
+      52.066656
+     ],
+     [
+      -1.0129735,
+      52.0666449
+     ],
+     [
+      -1.0129976,
+      52.0666301
+     ],
+     [
+      -1.0130157,
+      52.0666124
+     ],
+     [
+      -1.0130269,
+      52.0665927
+     ],
+     [
+      -1.0130307,
+      52.0665719
+     ],
+     [
+      -1.0130269,
+      52.0665511
+     ],
+     [
+      -1.0130157,
+      52.0665313
+     ],
+     [
+      -1.0129976,
+      52.0665136
+     ],
+     [
+      -1.0129735,
+      52.0664988
+     ],
+     [
+      -1.0129447,
+      52.0664877
+     ],
+     [
+      -1.0129126,
+      52.0664808
+     ],
+     [
+      -1.0128787,
+      52.0664784
+     ],
+     [
+      -1.0128449,
+      52.0664808
+     ],
+     [
+      -1.0128128,
+      52.0664877
+     ],
+     [
+      -1.012784,
+      52.0664988
+     ],
+     [
+      -1.0127599,
+      52.0665136
+     ],
+     [
+      -1.0127418,
+      52.0665313
+     ],
+     [
+      -1.0127306,
+      52.0665511
+     ]
+    ]
+   ],
+   "heightM": 5.7,
+   "color": "#2f3237",
+   "note": "The dark roof inside it"
+  },
+  {
+   "kind": "plinths",
+   "outlines": [
+    [
+     [
+      -1.0127823,
+      52.0665719
+     ],
+     [
+      -1.0127847,
+      52.0665851
+     ],
+     [
+      -1.0127918,
+      52.0665976
+     ],
+     [
+      -1.0128033,
+      52.0666088
+     ],
+     [
+      -1.0128186,
+      52.0666182
+     ],
+     [
+      -1.0128369,
+      52.0666253
+     ],
+     [
+      -1.0128573,
+      52.0666297
+     ],
+     [
+      -1.0128787,
+      52.0666312
+     ],
+     [
+      -1.0129002,
+      52.0666297
+     ],
+     [
+      -1.0129206,
+      52.0666253
+     ],
+     [
+      -1.0129389,
+      52.0666182
+     ],
+     [
+      -1.0129542,
+      52.0666088
+     ],
+     [
+      -1.0129656,
+      52.0665976
+     ],
+     [
+      -1.0129728,
+      52.0665851
+     ],
+     [
+      -1.0129752,
+      52.0665719
+     ],
+     [
+      -1.0129728,
+      52.0665587
+     ],
+     [
+      -1.0129656,
+      52.0665461
+     ],
+     [
+      -1.0129542,
+      52.0665349
+     ],
+     [
+      -1.0129389,
+      52.0665255
+     ],
+     [
+      -1.0129206,
+      52.0665184
+     ],
+     [
+      -1.0129002,
+      52.0665141
+     ],
+     [
+      -1.0128787,
+      52.0665126
+     ],
+     [
+      -1.0128573,
+      52.0665141
+     ],
+     [
+      -1.0128369,
+      52.0665184
+     ],
+     [
+      -1.0128186,
+      52.0665255
+     ],
+     [
+      -1.0128033,
+      52.0665349
+     ],
+     [
+      -1.0127918,
+      52.0665461
+     ],
+     [
+      -1.0127847,
+      52.0665587
+     ]
+    ]
+   ],
+   "heightM": 6.6,
+   "color": "#aab0ad",
+   "note": "And its middle"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0128115,
+     52.066394
+    ],
+    [
+     -1.0129226,
+     52.0664281
+    ]
+   ],
+   "depthM": 9.8,
+   "heightM": 8.6,
+   "color": "#4a4e53",
+   "roof": "#8b8a84",
+   "windows": {
+    "front": 2,
+    "start": 2,
+    "end": 2
+   },
+   "note": "Its tower"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0291079,
+     52.0765692
+    ],
+    [
+     -1.0269623,
+     52.0770021
+    ]
+   ],
+   "depthM": 63.6,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 2,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 2,
+    "back": 2
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0293963,
+     52.0705813
+    ],
+    [
+     -1.0294939,
+     52.0716885
+    ]
+   ],
+   "depthM": 71.4,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 2,
+   "color": "#6b7074",
+   "roof": "#5f646a",
+   "rooflights": 21,
+   "doors": {
+    "front": 14
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0328505,
+     52.0716317
+    ],
+    [
+     -1.0323238,
+     52.0724904
+    ]
+   ],
+   "depthM": 77.3,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 2,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 17,
+   "doors": {
+    "front": 11
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0318582,
+     52.0759918
+    ],
+    [
+     -1.0305546,
+     52.0762548
+    ]
+   ],
+   "depthM": 58.0,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 2,
+   "color": "#6b7074",
+   "roof": "#5f646a",
+   "rooflights": 16,
+   "doors": {
+    "front": 10
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0314646,
+     52.0736751
+    ],
+    [
+     -1.029366,
+     52.0737479
+    ]
+   ],
+   "depthM": 32.2,
+   "heightM": 5.4,
+   "ridgeM": 2.3,
+   "ridges": 1,
+   "color": "#c9cdcc",
+   "roof": "#e4e6e3",
+   "rooflights": 24,
+   "doors": {
+    "front": 16
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0313067,
+     52.0711272
+    ],
+    [
+     -1.030824,
+     52.071919
+    ]
+   ],
+   "depthM": 44.4,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 2,
+   "color": "#6b7074",
+   "roof": "#5f646a",
+   "rooflights": 16,
+   "doors": {
+    "front": 10
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0307773,
+     52.0747081
+    ],
+    [
+     -1.0293063,
+     52.0748133
+    ]
+   ],
+   "depthM": 36.4,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 1,
+   "color": "#c9cdcc",
+   "roof": "#e4e6e3",
+   "rooflights": 17,
+   "doors": {
+    "front": 11
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0280773,
+     52.0694876
+    ],
+    [
+     -1.029004,
+     52.0693895
+    ]
+   ],
+   "depthM": 52.7,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 2,
+   "color": "#6b7074",
+   "roof": "#5f646a",
+   "rooflights": 11,
+   "doors": {
+    "front": 7
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0307362,
+     52.0740425
+    ],
+    [
+     -1.0288251,
+     52.0741694
+    ]
+   ],
+   "depthM": 25.8,
+   "heightM": 5.4,
+   "ridgeM": 1.8,
+   "ridges": 1,
+   "color": "#c9cdcc",
+   "roof": "#e4e6e3",
+   "rooflights": 22,
+   "doors": {
+    "front": 15
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0303432,
+     52.0763016
+    ],
+    [
+     -1.0294507,
+     52.0764817
+    ]
+   ],
+   "depthM": 52.2,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 2,
+   "color": "#c9cdcc",
+   "roof": "#e4e6e3",
+   "rooflights": 11,
+   "doors": {
+    "front": 7
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0314164,
+     52.0729773
+    ],
+    [
+     -1.0303243,
+     52.073021
+    ]
+   ],
+   "depthM": 38.8,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 2,
+   "color": "#c9cdcc",
+   "roof": "#e4e6e3",
+   "rooflights": 12,
+   "doors": {
+    "front": 8
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0328838,
+     52.0729301
+    ],
+    [
+     -1.0315919,
+     52.0729697
+    ]
+   ],
+   "depthM": 32.5,
+   "heightM": 5.4,
+   "ridgeM": 2.3,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 15,
+   "doors": {
+    "front": 10
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0296055,
+     52.07243
+    ],
+    [
+     -1.0285969,
+     52.072458
+    ]
+   ],
+   "depthM": 36.7,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 2,
+   "color": "#6b7074",
+   "roof": "#5f646a",
+   "rooflights": 12,
+   "doors": {
+    "front": 8
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0292795,
+     52.0726898
+    ],
+    [
+     -1.0293291,
+     52.0731783
+    ]
+   ],
+   "depthM": 40.2,
+   "heightM": 5.4,
+   "ridgeM": 2.4,
+   "ridges": 2,
+   "color": "#c9cdcc",
+   "roof": "#e4e6e3",
+   "rooflights": 9,
+   "doors": {
+    "front": 6
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0326709,
+     52.0735967
+    ],
+    [
+     -1.0316489,
+     52.073628
+    ]
+   ],
+   "depthM": 28.0,
+   "heightM": 5.4,
+   "ridgeM": 2.0,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 12,
+   "doors": {
+    "front": 8
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -0.9973148,
+     52.0791076
+    ],
+    [
+     -0.9966686,
+     52.0788033
+    ]
+   ],
+   "depthM": 31.5,
+   "heightM": 5.4,
+   "ridgeM": 2.2,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 9,
+   "doors": {
+    "front": 6
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0288428,
+     52.0735808
+    ],
+    [
+     -1.0279816,
+     52.073606
+    ]
+   ],
+   "depthM": 27.6,
+   "heightM": 5.4,
+   "ridgeM": 1.9,
+   "ridges": 1,
+   "color": "#c9cdcc",
+   "roof": "#e4e6e3",
+   "rooflights": 10,
+   "doors": {
+    "front": 7
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0377097,
+     52.0607413
+    ],
+    [
+     -1.0383296,
+     52.0606064
+    ]
+   ],
+   "depthM": 21.4,
+   "heightM": 5.4,
+   "ridgeM": 1.4,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 7,
+   "doors": {
+    "front": 5
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0375495,
+     52.0613022
+    ],
+    [
+     -1.0379905,
+     52.0612112
+    ]
+   ],
+   "depthM": 27.0,
+   "heightM": 5.4,
+   "ridgeM": 1.9,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 5,
+   "doors": {
+    "front": 4
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0307388,
+     52.0755468
+    ],
+    [
+     -1.0301708,
+     52.0756577
+    ]
+   ],
+   "depthM": 15.7,
+   "heightM": 5.4,
+   "ridgeM": 1.1,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 2,
+    "back": 2
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0360636,
+     52.0870782
+    ],
+    [
+     -1.0355895,
+     52.08703
+    ]
+   ],
+   "depthM": 20.0,
+   "heightM": 5.4,
+   "ridgeM": 1.3,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 5,
+   "doors": {
+    "front": 4
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0037832,
+     52.085192
+    ],
+    [
+     -1.0035358,
+     52.0853607
+    ]
+   ],
+   "depthM": 24.2,
+   "heightM": 5.4,
+   "ridgeM": 1.7,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 4,
+   "doors": {
+    "front": 3
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0236431,
+     52.0595572
+    ],
+    [
+     -1.0242699,
+     52.0594036
+    ]
+   ],
+   "depthM": 13.1,
+   "heightM": 5.4,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 8,
+   "doors": {
+    "front": 5
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0382018,
+     52.0615273
+    ],
+    [
+     -1.0383416,
+     52.061767
+    ]
+   ],
+   "depthM": 20.4,
+   "heightM": 3.8,
+   "ridgeM": 1.4,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 5,
+   "doors": {
+    "front": 3
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0266496,
+     52.0588009
+    ],
+    [
+     -1.0273173,
+     52.0586379
+    ]
+   ],
+   "depthM": 12.2,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 8,
+   "doors": {
+    "front": 5
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0153773,
+     52.0850439
+    ],
+    [
+     -1.0152166,
+     52.0852386
+    ]
+   ],
+   "depthM": 23.1,
+   "heightM": 3.8,
+   "ridgeM": 1.6,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 4,
+   "doors": {
+    "front": 3
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.031887,
+     52.07444
+    ],
+    [
+     -1.0319695,
+     52.0746396
+    ]
+   ],
+   "depthM": 19.9,
+   "heightM": 3.8,
+   "ridgeM": 1.4,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 4,
+   "doors": {
+    "front": 3
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0019239,
+     52.08141
+    ],
+    [
+     -1.0014559,
+     52.0813831
+    ]
+   ],
+   "depthM": 14.0,
+   "heightM": 3.8,
+   "ridgeM": 1.0,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 5,
+   "doors": {
+    "front": 4
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.015552,
+     52.0852751
+    ],
+    [
+     -1.0152608,
+     52.0851838
+    ]
+   ],
+   "depthM": 17.5,
+   "heightM": 3.8,
+   "ridgeM": 1.2,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.028864,
+     52.0777875
+    ],
+    [
+     -1.0284829,
+     52.0778707
+    ]
+   ],
+   "depthM": 13.8,
+   "heightM": 3.8,
+   "ridgeM": 1.0,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 5,
+   "doors": {
+    "front": 3
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0341658,
+     52.075469
+    ],
+    [
+     -1.0338499,
+     52.0755325
+    ]
+   ],
+   "depthM": 14.8,
+   "heightM": 3.8,
+   "ridgeM": 1.0,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0323212,
+     52.0632641
+    ],
+    [
+     -1.0328511,
+     52.0633715
+    ]
+   ],
+   "depthM": 8.8,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0344927,
+     52.0769348
+    ],
+    [
+     -1.0344529,
+     52.0771583
+    ]
+   ],
+   "depthM": 11.9,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0340921,
+     52.0771961
+    ],
+    [
+     -1.0337039,
+     52.0771791
+    ]
+   ],
+   "depthM": 10.3,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0230924,
+     52.0849314
+    ],
+    [
+     -1.0228537,
+     52.0851337
+    ]
+   ],
+   "depthM": 9.9,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -0.9965573,
+     52.0825492
+    ],
+    [
+     -0.9967874,
+     52.0823955
+    ]
+   ],
+   "depthM": 10.0,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0305289,
+     52.0825479
+    ],
+    [
+     -1.0303134,
+     52.0824622
+    ]
+   ],
+   "depthM": 11.8,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0309292,
+     52.0867481
+    ],
+    [
+     -1.0309473,
+     52.0868985
+    ]
+   ],
+   "depthM": 13.5,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0324761,
+     52.0572179
+    ],
+    [
+     -1.0323899,
+     52.05743
+    ]
+   ],
+   "depthM": 8.3,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0305418,
+     52.0829011
+    ],
+    [
+     -1.0306695,
+     52.0830264
+    ]
+   ],
+   "depthM": 11.8,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0206838,
+     52.0841571
+    ],
+    [
+     -1.0205031,
+     52.0840685
+    ]
+   ],
+   "depthM": 10.9,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 3,
+   "doors": {
+    "front": 2
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0248879,
+     52.0588862
+    ],
+    [
+     -1.0251266,
+     52.0589689
+    ]
+   ],
+   "depthM": 9.2,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0305406,
+     52.0842389
+    ],
+    [
+     -1.0305372,
+     52.0843741
+    ]
+   ],
+   "depthM": 10.6,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0155031,
+     52.0853301
+    ],
+    [
+     -1.0152157,
+     52.0852383
+    ]
+   ],
+   "depthM": 7.0,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0248714,
+     52.0876507
+    ],
+    [
+     -1.0249304,
+     52.0878082
+    ]
+   ],
+   "depthM": 9.1,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#9b6a50",
+   "roof": "#a85f45",
+   "windows": {
+    "front": 1,
+    "back": 1
+   },
+   "windowM": [
+    1.1,
+    1.3
+   ],
+   "bayM": 3,
+   "note": "Its roof is off the picture, the rest by its size"
+  },
+  {
+   "kind": "shed",
+   "front": [
+    [
+     -1.0206266,
+     52.0853421
+    ],
+    [
+     -1.0204166,
+     52.0853395
+    ]
+   ],
+   "depthM": 10.5,
+   "heightM": 3.8,
+   "ridgeM": 0.9,
+   "ridges": 1,
+   "color": "#a9adad",
+   "roof": "#b3b7b4",
+   "rooflights": 2,
+   "doors": {
+    "front": 2
+   },
+   "windows": {
+    "back": 1
+   },
+   "note": "Its roof is off the picture, the rest by its size"
   }
  ],
  "buildings": {
@@ -2647,7 +6975,137 @@
    "way/1494468856",
    "way/1494468857",
    "way/1494468858",
-   "way/507977621"
+   "way/507977621",
+   "way/1120614881",
+   "way/1120614877",
+   "way/1120614882",
+   "way/1120614879",
+   "way/1120614878",
+   "way/1120614880",
+   "way/606749100",
+   "way/446108601",
+   "way/4859638",
+   "way/4859791",
+   "way/606749102",
+   "way/606749101",
+   "way/4859801",
+   "way/4859812",
+   "way/4859778",
+   "way/4859783",
+   "way/606749103",
+   "way/437331752",
+   "way/437331750",
+   "way/437332154",
+   "way/437332152",
+   "way/437331751",
+   "way/1443673605",
+   "way/1443673606",
+   "way/1443673607",
+   "way/4859637",
+   "way/1443673595",
+   "way/1443673596",
+   "way/1443673597",
+   "way/1443673598",
+   "way/1443673599",
+   "way/1443673600",
+   "way/4859636",
+   "way/1443673601",
+   "way/1443673602",
+   "way/1443673603",
+   "way/1443673604",
+   "way/4859635",
+   "way/437429280",
+   "way/437429286",
+   "way/4859939",
+   "way/169922678",
+   "way/169741719",
+   "way/169741718",
+   "way/1430487459",
+   "way/1430487458",
+   "way/169922679",
+   "way/169848883",
+   "way/605869294",
+   "way/605869293",
+   "way/359389591",
+   "way/804928148",
+   "way/606064765",
+   "way/169922886",
+   "way/359885208",
+   "way/359884338",
+   "way/359275249",
+   "way/359884805",
+   "way/359275247",
+   "way/605869312",
+   "way/606789731",
+   "way/4859879",
+   "way/359884121",
+   "way/606749077",
+   "way/804928149",
+   "way/359275250",
+   "way/1526452828",
+   "way/606774719",
+   "way/360604108",
+   "way/169960590",
+   "way/606793591",
+   "way/431248634",
+   "way/360601770",
+   "way/359420876",
+   "way/606060059",
+   "way/1430486561",
+   "way/1430486578",
+   "way/1430486595",
+   "way/606789732",
+   "way/1526537369",
+   "way/1526537374",
+   "way/605888497",
+   "way/4859875",
+   "way/359423684",
+   "way/1200830648",
+   "way/1349735056",
+   "way/1349735058",
+   "way/1413036189",
+   "way/605765019",
+   "way/1349735057",
+   "way/437426536",
+   "way/1120614876",
+   "way/437426535",
+   "way/1413036188",
+   "way/605765020",
+   "way/1120614873",
+   "way/1349735055",
+   "way/605765022",
+   "way/1120614874",
+   "way/289694042",
+   "way/605765021",
+   "way/830542078",
+   "way/830542077",
+   "way/1494468965",
+   "way/1412920285",
+   "way/289706959",
+   "way/7998127",
+   "way/4860007",
+   "way/349600485",
+   "way/606796464",
+   "way/3959380",
+   "way/606181041",
+   "way/606796463",
+   "way/605765016",
+   "way/4261055",
+   "way/606844267",
+   "way/434805668",
+   "way/434805669",
+   "way/1412920508",
+   "way/1414520634",
+   "way/1223341684",
+   "way/1412920385",
+   "way/1163995929",
+   "way/1223341677",
+   "way/432809474",
+   "way/8167647",
+   "way/1412920344",
+   "way/606796465",
+   "way/1412920265",
+   "way/432811484"
   ],
   "height": {
    "way/1526537369": 6.5,
