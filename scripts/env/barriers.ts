@@ -14,7 +14,7 @@ export const BARRIER_REACH_M = 90;
 const ROAD_CLEARANCE_M = 6;
 const STEP_M = 6;
 /** One block of a tyre wall painted in two colours. */
-const BLOCK_M = 2.4;
+const BLOCK_M = 3.25;
 /** A side is surveyed where a line stands beside this much of the lap; less is a patchy map. */
 const MIN_COVERAGE = 0.5;
 const COVERAGE_BIN_M = 10;
@@ -57,16 +57,32 @@ function wallsOf(points: Point[]): Point[][] {
   return walls.filter((wall) => wall.length > 1);
 }
 
-function resample(points: Point[], stepM = STEP_M): Point[] {
+function resample(points: Point[]): Point[] {
   const out: Point[] = [];
   for (let i = 1; i < points.length; i++) {
     const [ax, az] = points[i - 1];
     const [bx, bz] = points[i];
-    const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / stepM));
+    const steps = Math.max(1, Math.ceil(Math.hypot(bx - ax, bz - az) / STEP_M));
     for (let k = 0; k < steps; k++) out.push([ax + ((bx - ax) * k) / steps, az + ((bz - az) * k) / steps]);
   }
   out.push(points[points.length - 1]);
   return out;
+}
+
+/** The line in even steps of about `stepM`, whatever its corners. */
+function evenly(points: Point[], stepM: number): Point[] {
+  const alongM = [0];
+  for (let i = 1; i < points.length; i++) alongM.push(alongM[i - 1] + Math.hypot(points[i][0] - points[i - 1][0], points[i][1] - points[i - 1][1]));
+  const lengthM = alongM[alongM.length - 1];
+  const steps = Math.max(1, Math.round(lengthM / stepM));
+  let i = 1;
+  return Array.from({ length: steps + 1 }, (_, k) => {
+    const m = (lengthM * k) / steps;
+    while (i < points.length - 1 && alongM[i] < m) i++;
+    const t = (m - alongM[i - 1]) / (alongM[i] - alongM[i - 1]);
+    const [[ax, az], [bx, bz]] = [points[i - 1], points[i]];
+    return [ax + (bx - ax) * t, az + (bz - az) * t];
+  });
 }
 
 function crosses(a: Point, b: Point, c: Point, d: Point): boolean {
@@ -200,7 +216,7 @@ export function surveyBarriers(
   };
 
   const stand = (line: (typeof drawn)[number], reachM: number) => {
-    for (const piece of without(line.points, inPlaceOf(line))) keep(line, resample(piece, line.second ? BLOCK_M : STEP_M), reachM);
+    for (const piece of without(line.points, inPlaceOf(line))) keep(line, line.second ? evenly(piece, BLOCK_M) : resample(piece), reachM);
   };
   // What is drawn by hand is the circuit's, however deep the run-off before it.
   for (const line of drawn) stand(line, Infinity);
