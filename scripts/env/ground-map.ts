@@ -46,15 +46,16 @@ interface GroundPaint {
 
 /** Matched by eye to the satellite picture, under the light painted ground gets. */
 const DESERT: GroundPaint = {
-  base: "#D3BA93",
-  green: "#93A667",
+  base: "#CDBA9A",
+  green: "#6F8552",
   paved: "#A29A89",
   concrete: "#E9DDC3",
   painted: "#84BDC5",
-  tarmac: "#857D70",
+  // The service ways are the lap's asphalt, with sand on it.
+  tarmac: "#706B64",
   asphalt: "#5F5E5B",
   beyond: {
-    trees: "#93A667", scrub: "#BDB183", grass: "#A8AC72", bare: "#D3BA93", built: "#C4B697", roads: "#857D70",
+    trees: "#93A667", scrub: "#BDB183", grass: "#A8AC72", bare: "#CDBA9A", built: "#C4B697", roads: "#7B746A",
     easeM: 300, scene: "39/R/VJ/2025/2/S2B_39RVJ_20250202_0_L2A",
     houses: { roofs: { small: ["#EDE6D8", "#D9CFBC", "#F3EEE6"], large: ["#E6E1D6", "#C9C2B4"] }, walls: ["#E9DFCB", "#F0E8D8", "#DCCFB6"], untaggedM: { small: [3.5, 7], large: [5, 10] }, hasGardens: false },
   },
