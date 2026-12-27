@@ -382,6 +382,9 @@ would be two hundred lights a pixel. They cast no shadows, and cost 0.1 to 0.2 m
 By day in the race view the afternoon sun stands in the south-west, north-west south of the equator
 (`look-sun.tsx`). Its one shadow map covers a box round what the camera looks at, which grows as the
 camera backs off, about a texel to a pixel, and shadows fade over the box's last quarter: a fixed box ended them on a line in the middle of the pits.
+The city takes shadows there, and its buildings, stands and trees cast them (`setShadows` in `city-layer.tsx`), for 0.1 to 0.2 ms
+a frame; phones take them and cast none of the city's. Fences cast none: a post is thinner than a texel and smears.
+A car also carries its own dark patch under the floor (`car-fleet.tsx`), which is all that holds it to the road at night.
 
 A road that dives under the lap is an entry in `overrides.json` → `underpasses`
 (`scripts/env/underpass.ts`). Its two ramps are cut out of the core belt the way the ribbon's

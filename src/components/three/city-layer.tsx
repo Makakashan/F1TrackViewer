@@ -41,6 +41,7 @@ export interface CityLayerProps {
   hideBarrier?: boolean;
   /** Admin only: draw the ground and nothing else, so its shading is its own. */
   terrainOnly?: boolean;
+  shadows?: CityShadows;
 }
 
 /** Repaint a belt for the theme by mesh name; the GLB carries only the light palette. */
@@ -178,6 +179,17 @@ function setBarrierVisible(group: THREE.Object3D, visible: boolean) {
   });
 }
 
+/** How much of the city the sun's shadow map knows: phones take shadows and are spared drawing theirs. */
+export type CityShadows = "none" | "takes" | "casts";
+const SHADOW_CASTERS = new Set(["building", "model"]);
+function setShadows(group: THREE.Object3D, shadows: CityShadows) {
+  group.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    node.receiveShadow = shadows !== "none";
+    node.castShadow = shadows === "casts" && SHADOW_CASTERS.has(node.name.replace(/_\d+$/, ""));
+  });
+}
+
 /** Everything but the ground off, so a shadow on the terrain is the terrain's own. */
 const TERRAIN_TAB_KEEPS = new Set([
   "terrain",
@@ -226,6 +238,7 @@ export default function CityLayer({
   onGroundLoaded,
   hideBarrier = false,
   terrainOnly = false,
+  shadows = "none",
 }: CityLayerProps) {
   const invalidate = useThree((state) => state.invalidate);
   const gl = useThree((state) => state.gl);
@@ -235,6 +248,7 @@ export default function CityLayer({
   const themeRef = useRef(resolvedTheme);
   const hideBarrierRef = useRef(hideBarrier);
   const terrainOnlyRef = useRef(terrainOnly);
+  const shadowsRef = useRef(shadows);
   const [error, setError] = useState<string | null>(null);
   const daylight = manifest.ground?.daylight;
 
@@ -311,6 +325,7 @@ export default function CityLayer({
         setTerrainOnly(group, terrainOnlyRef.current);
         groups.push(group);
       }
+      for (const group of groups) setShadows(group, shadowsRef.current);
       // All at once: the sea lies under the whole block, and shows wherever a belt is not in yet.
       root.add(...groups);
       meetLight?.(root.getObjectsByProperty("name", "terrain").filter((node) => node instanceof THREE.Mesh));
@@ -357,6 +372,14 @@ export default function CityLayer({
     if (!terrainOnly) setBarrierVisible(root, !hideBarrierRef.current);
     invalidate();
   }, [terrainOnly, invalidate]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    shadowsRef.current = shadows;
+    setShadows(root, shadows);
+    invalidate();
+  }, [shadows, invalidate]);
 
   const skies = manifest.ground?.sky;
   useEffect(() => {

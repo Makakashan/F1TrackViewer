@@ -717,6 +717,7 @@ export default function TrackMesh({
             // A paved road buries the baked barrier, bar the odd stretch of its top coming through.
             hideBarrier={raceView ? !walled || (newLook && lookBarriers) : paved}
             terrainOnly={terrainOnly}
+            shadows={!raceView || !newLook ? "none" : lowDetail ? "takes" : "casts"}
           />
           {traffic && !terrainOnly && <SeaTraffic traffic={traffic} isStill={!!lowDetail} />}
           <CameraGroundClamp version={citiesLoaded} isFollowing={raceView && !!cameraFollow} />
