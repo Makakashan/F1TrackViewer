@@ -16,7 +16,7 @@
   "belts": {
     "core": {
       "file": "core.glb",
-      "bytes": 824692,
+      "bytes": 815220,
       "triangles": 222893,
       "drawCalls": 3,
       "radiusM": 150,
@@ -3125,13 +3125,22 @@
     "base": "#E0D2B3",
     "sky": {
       "light": {
-        "haze": "#D8CDBD",
-        "zenith": "#A9BFD3"
+        "haze": "#DBD9D1",
+        "zenith": "#76A4D0"
       },
       "dark": {
         "haze": "#2F2925",
         "zenith": "#080A11"
       }
+    },
+    "daylight": {
+      "sky": "#E4ECF5",
+      "bounce": "#D4C7B0",
+      "sun": "#FFF5E2",
+      "sea": "#2B6A75",
+      "shoal": "#7DB9B0",
+      "fill": 1.4,
+      "exposure": 1.08
     },
     "asphalt": "#5F5E5B",
     "layers": [
@@ -22760,5 +22769,5 @@
     "centreline": "bacinger/f1-circuits"
   },
   "attribution": "© OpenStreetMap contributors",
-  "generatedAt": "2026-12-26"
+  "generatedAt": "2026-12-27"
 }
