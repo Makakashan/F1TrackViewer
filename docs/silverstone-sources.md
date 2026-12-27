@@ -57,10 +57,13 @@ Photographs and Esri's imagery were looked at and measured, never baked.
   and banks off https://commons.wikimedia.org/wiki/File:Wellington_Straight,_Silverstone_-_geograph.org.uk_-_4595947.jpg
   and the touring car picture above.
 - Escapade's lodges: OSM's outlines, shape off a drawing on the e-architect page.
+- Halls, workshops, garages, tents and washrooms on the property and in the estate beside it: outlines OSM's or off the
+  picture; ridges, rooflights, joints and roof colours off the pictures of April and June 2025.
 
 ## Still approximation
 
-- Heights of the stands, sheds and lodges. OSM tags none; sheds are one floor by their size.
+- Heights of the stands, halls and lodges. OSM tags none.
+- The halls' walls: their colours, doors and windows go by what each building is for, not by a photograph.
 - What the hoardings said in 2025. The Wellington bridge was green in 2016 and has no words here; the green
   arms by the pit entry are on both pictures and wear ROLEX by their colour; the words on the bridge by
   the old pits are ours.

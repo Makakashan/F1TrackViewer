@@ -13,6 +13,7 @@ import type { ScenePlane } from "./plane";
 import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
 import { airDome, amphitheatre, carport, mediaCentre } from "./sakhir";
+import { shed, type Shed } from "./sheds";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
 
@@ -67,6 +68,8 @@ export type Landmark = { note?: string } & (
   /** Walked with the crowd on the left. */
   | (Straight & { kind: "podium"; style: PodiumStyle })
   | (Straight & { kind: "block"; heightM: number; color?: string; top?: string })
+  /** A hall, a workshop, a tent: told by its roof, doors and windows. */
+  | (Straight & { kind: "shed" } & Shed)
   | ({ kind: "storeys" } & Storeys)
   /** Caissons facing the sea, walked with the sea on the left. Heights over the sea. */
   | { kind: "sea-wall"; line: LonLat[]; heightM: number; plain?: boolean }
@@ -990,6 +993,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "carport") carport(b, frame, length, depthM, landmark.heightM, groundAt);
     else if (landmark.kind === "media-centre") mediaCentre(b, frame, length, depthM);
     else if (landmark.kind === "podium") podium(b, frame, length, depthM, landmark.style);
+    else if (landmark.kind === "shed") shed(b, frame, length, depthM, landmark);
     else if (landmark.kind === "lodge") lodge(b, frame, length, depthM);
     else if (landmark.kind === "tent-hall") tentHall(b, frame, length, depthM, landmark.heightM, landmark.bays, landmark.masts, landmark.blockM);
     else b.box(frame, [0, length], [0, depthM], [0, landmark.heightM], landmark.color ?? STONE, landmark.top);

@@ -16,32 +16,32 @@
   "belts": {
     "core": {
       "file": "core.glb",
-      "bytes": 925684,
-      "triangles": 238240,
+      "bytes": 899000,
+      "triangles": 237109,
       "drawCalls": 4,
       "radiusM": 150,
       "cellM": 4
     },
     "city": {
       "file": "city.glb",
-      "bytes": 1011240,
-      "triangles": 148239,
+      "bytes": 1374016,
+      "triangles": 171472,
       "drawCalls": 4,
       "radiusM": 600,
       "cellM": 8
     },
     "far": {
       "file": "far.glb",
-      "bytes": 470828,
-      "triangles": 61530,
+      "bytes": 457996,
+      "triangles": 61046,
       "drawCalls": 4,
       "radiusM": null,
       "cellM": 16
     }
   },
   "counts": {
-    "buildings": 610,
-    "triangles": 448009,
+    "buildings": 480,
+    "triangles": 469627,
     "drawCalls": 12
   },
   "track": {
@@ -1051,10 +1051,10 @@
         17,
         17,
         17,
-        16.6,
-        15.6,
-        15.6,
-        16.6,
+        17,
+        17,
+        17,
+        17,
         17,
         17,
         17,
