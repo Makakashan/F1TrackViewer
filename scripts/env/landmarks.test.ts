@@ -217,3 +217,19 @@ test("the wing's floor runs with the ground from end to end", () => {
   expect(topNear(343) - slope(343) - (topNear(268) - slope(268))).toBeLessThan(1);
   expect(topNear(343)).toBeGreaterThan(slope(343) + 9);
 });
+
+test("a shed keeps its eaves, ridges and doors where they are asked for", () => {
+  const shed: Landmark = { kind: "shed", front, depthM: 24, heightM: 6, ridgeM: 2, ridges: 2, hipM: 5, rooflights: 8, seamsM: 6, bricksM: 1, doors: { front: 4 }, windows: { back: 2 } };
+  const { positions, albedo } = buildLandmarks([shed], plane, () => GROUND);
+  const points = Array.from({ length: positions.length / 3 }, (_, i) => positions.slice(i * 3, i * 3 + 3));
+  expect(albedo!.length).toBe(positions.length);
+  expect(positions.every(Number.isFinite)).toBe(true);
+  // Rooflights and joints stand a hand proud of the slopes.
+  expect(Math.max(...points.map(([, y]) => y))).toBeLessThan(GROUND + 8.2);
+  const top = Math.max(...points.map(([, y]) => y)) - 0.12;
+  const crest = points.filter(([, y]) => Math.abs(y - top) < 0.01);
+  expect([...new Set(crest.map(([, , z]) => Math.round(z)))].sort((a, b) => a - b)).toEqual([6, 18]);
+  expect(Math.min(...crest.map(([x]) => x))).toBeCloseTo(5);
+  // Before the front are the doors, each a face and an upper edge, and the eave over them.
+  expect(points.filter(([, y, z]) => z < 0 && z > -0.2 && y < GROUND + 5).length).toBe(4 * (6 + 3));
+});

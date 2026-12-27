@@ -409,6 +409,8 @@ desert each tree is a dark spot on the picture, so the ground survey's `trees` l
 
 Buildings a circuit is recognised by are entries in `landmarks`
 (`scripts/env/landmarks.ts`), and the boxes they replace are listed in `buildings.remove`.
+A plain hall, tent or washroom is a `shed` (`scripts/env/sheds.ts`): its ridges, rooflights, doors and
+windows are counts in the entry.
 Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower,
 flats behind balconies, a sea wall, a flat deck, a lane over the lap — set on a front line that faces the track or
 on an outline. They ship as one mesh with a colour at every vertex:
