@@ -27,8 +27,12 @@ export interface FacadeDress {
 export const facadeCode = ({ kind, shade, hasShops }: FacadeDress) =>
   FACADE_KINDS[kind] + KINDS_MAX * (shade + FACADE_SHADES * Number(hasShops));
 
+/** 1 after dark, when some of the windows are lit. */
+export const facadeLamps = { value: 0 };
+
 const PARS = /* glsl */ `#include <common>
 varying vec3 vFacade;
+uniform float facadeLamps;
 
 // Counted from its own cell, or the rounding of a long wall's far end shows as grain.
 float facadeUpTo(float x, float cell, float from, float to) {
@@ -74,6 +78,7 @@ if (facadeDress > 0.5) {
   vec3 glass = mix(vec3(0.150, 0.195, 0.235), vec3(0.290, 0.360, 0.420), mix(0.5, fract(at.y), near));
   glass *= mix(1.0, 0.75 + 0.5 * chance, near);
   glass = mix(glass, vec3(0.62, 0.58, 0.50), 0.7 * near * step(0.84, chance));
+  float lamplit = facadeLamps * mix(0.4, step(0.6, chance), near);
 
   // Nothing opens below a third of a storey: that much of one more is the roof's parapet.
   if (kind < 1.5) {
@@ -85,6 +90,7 @@ if (facadeDress > 0.5) {
     wall *= 1.0 + 0.07 * max(surround, facadeShare(at.y, px.y, 0.0, 0.06)) - 0.12 * facadeShare(at.y, px.y, 0.94, 1.0);
     wall = mix(wall, facadeShade(shade), tall * shutters);
     wall = mix(wall, glass, tall * opening);
+    lamplit *= tall * opening;
     // The rail across the lower part of a French window.
     wall = mix(wall, bare * 0.55, 0.6 * near * opening * facadeShare(at.y, px.y, 0.33, 0.50));
   } else if (kind < 2.5) {
@@ -132,6 +138,7 @@ if (facadeDress > 0.5) {
     wall *= 1.0 - 0.10 * facadeShare(at.y, px.y, 0.95, 1.0);
     wall = mix(wall, bare * 0.88, frame);
     wall = mix(wall, glass, pane * (1.0 - mullion));
+    lamplit *= pane * (1.0 - mullion);
   }
   if (hasShops) {
     // One storey, not a repeating one: how much of the pixel is in it.
@@ -142,11 +149,13 @@ if (facadeDress > 0.5) {
     wall = mix(wall, shop, street);
   }
   diffuseColor.rgb = wall;
+  if (kind < 1.5 || (kind > 2.5 && kind < 3.5)) totalEmissiveRadiance += lamplit * vec3(0.95, 0.66, 0.34);
 }`;
 
 /** Dresses the walls of a mesh that says where its bays and storeys are. */
 export function paintFacades(material: THREE.MeshStandardMaterial) {
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.facadeLamps = facadeLamps;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vFacade;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import type { BeyondMap } from "@/lib/env/city-loader";
+import type { BeyondMap, Sky } from "@/lib/env/city-loader";
 
 /**
  * Painted ground does not end at the edge of the block: past the rim the country runs on in
@@ -223,7 +223,7 @@ export function buildHorizon(
 }
 
 /** Haze to a little above the horizon, sky over it, haze below: what the land dissolves into. */
-export function skyTexture({ haze, zenith }: { haze: string; zenith: string }): THREE.Texture {
+export function skyTexture({ haze, zenith }: Sky): THREE.Texture {
   const canvas = document.createElement("canvas");
   canvas.width = 4;
   canvas.height = 512;

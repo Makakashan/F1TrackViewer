@@ -32,9 +32,12 @@ import CameraTargetReadout from "@/components/three/camera-target-readout";
 import { useAppPref } from "@/components/app-pref-provider";
 import SceneDebugHandle from "@/components/three/scene-debug-handle";
 import LookSun from "@/components/three/look-sun";
+import NightLights from "@/components/three/night-lights";
 import { useLookLab } from "@/lib/look-lab";
 
 forgiveDeadPointers();
+
+const NO_LAMPS: number[][] = [];
 
 export type CameraPreset = "top" | "iso" | "side";
 
@@ -44,6 +47,8 @@ export interface TrackViewerProps {
   trackWidth?: number;
   autoRotate?: boolean;
   resolvedTheme?: "light" | "dark";
+  /** After sunset, under the circuit's lamps. Only a painted circuit has them. */
+  isNight?: boolean;
   cameraPreset?: CameraPreset | null;
   startFinishCalibration?: boolean;
   /** Admin only: the baked ground with nothing standing on it. */
@@ -84,15 +89,13 @@ function SceneSpinner() {
   );
 }
 
-/** Pale ground lights the walls that stand on it. Without that a wall turned from the sun is black. */
-const PAINTED_BOUNCE = "#8f877b";
-
 export default function TrackViewer({
   geojson,
   elevations,
   trackWidth = 7,
   autoRotate = false,
   resolvedTheme = "dark",
+  isNight: wantsNight = false,
   cameraPreset = null,
   startFinishCalibration = false,
   terrainOnly = false,
@@ -130,8 +133,8 @@ export default function TrackViewer({
   const [pixelRatio, setPixelRatio] = useState(PIXEL_RATIOS[0]);
   const [ratioWatch] = useState(watchPixelRatio);
   const circuitId = geojson.features[0]?.properties.id;
-  const painted = Boolean(cityManifest?.ground);
   const daylight = cityManifest?.ground?.daylight;
+  const isNight = wantsNight && !!daylight;
   const sceneTheme = daylight ? "light" : resolvedTheme;
   const calibrationEnabled = startFinishCalibration;
   const { t } = useAppPref();
@@ -215,39 +218,17 @@ export default function TrackViewer({
           }}
           style={{ background: bgGradient, touchAction: "none" }}
         >
-          {newLook || daylight ? (
-            <LookSun latitude={geojson.features[0]?.geometry.coordinates[0]?.[1] ?? 0} bounce={painted ? PAINTED_BOUNCE : "#5d564c"} daylight={daylight} casts={!frugal} />
+          {isNight ? (
+            <NightLights coords={geojson.features[0].geometry.coordinates} elevations={cityManifest!.track.elevations} lamps={cityManifest!.ground!.lamps ?? NO_LAMPS} />
+          ) : newLook || daylight ? (
+            <LookSun latitude={geojson.features[0]?.geometry.coordinates[0]?.[1] ?? 0} daylight={daylight} casts={!frugal} />
           ) : (
             <>
-              <ambientLight intensity={resolvedTheme === "dark" ? (painted ? 0.8 : 0.42) : 0.55} />
-              <hemisphereLight
-                args={
-                  resolvedTheme === "dark"
-                    ? ["#AFC2FF", painted ? PAINTED_BOUNCE : "#07080C", painted ? 1 : 0.58]
-                    : ["#AAB4D8", painted ? PAINTED_BOUNCE : "#16181D", 0.48]
-                }
-              />
-              <directionalLight
-                position={[500, 800, 400]}
-                intensity={resolvedTheme === "dark" ? (painted ? 2.6 : 1.45) : painted ? 1.9 : 1.05}
-              />
-              {painted ? (
-                // Painted ground has colours of its own, and blue and red rims turned sand and asphalt pink.
-                <directionalLight position={[-400, 300, -500]} intensity={0.75} color="#F4EFE6" />
-              ) : (
-                <>
-                  <directionalLight
-                    position={[-400, 300, -500]}
-                    intensity={0.5}
-                    color="#7D9BFF"
-                  />
-                  <directionalLight
-                    position={[0, 260, -900]}
-                    intensity={0.55}
-                    color="#E10600"
-                  />
-                </>
-              )}
+              <ambientLight intensity={resolvedTheme === "dark" ? 0.42 : 0.55} />
+              <hemisphereLight args={resolvedTheme === "dark" ? ["#AFC2FF", "#07080C", 0.58] : ["#AAB4D8", "#16181D", 0.48]} />
+              <directionalLight position={[500, 800, 400]} intensity={resolvedTheme === "dark" ? 1.45 : 1.05} />
+              <directionalLight position={[-400, 300, -500]} intensity={0.5} color="#7D9BFF" />
+              <directionalLight position={[0, 260, -900]} intensity={0.55} color="#E10600" />
             </>
           )}
 
@@ -259,6 +240,7 @@ export default function TrackViewer({
               trackWidth={trackWidth}
               elevations={elevations}
               resolvedTheme={sceneTheme}
+              isNight={isNight}
               cameraPreset={cameraPreset}
               // An old calibration kept in the browser would move the line for its owner alone.
               calibratedStartFinishS={calibrationEnabled ? calibration.calibratedStartFinishS : null}

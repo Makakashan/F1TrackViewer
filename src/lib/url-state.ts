@@ -6,6 +6,9 @@ import { DEFAULT_HALF_WIDTH_M } from "@/lib/track/track-geometry";
 
 export type QualityMode = "auto" | "performance" | "quality";
 
+/** The hour of a night race: as it is run, or by day. */
+export type Light = "day" | "night";
+
 const TRACK_PREFS_KEY = "f1tv:trackPrefs";
 
 interface TrackPrefs {
@@ -59,6 +62,7 @@ function readUrlParams() {
     terrain: p.get("terrain"),
     realwidth: p.get("realwidth"),
     quality: p.get("quality"),
+    light: p.get("light"),
     edit: p.get("edit"),
   };
 }
@@ -75,6 +79,8 @@ interface UrlState {
   environmentTerrain: boolean;
   realWidthEnabled: boolean;
   qualityMode: QualityMode;
+  /** Null is as the race is run. */
+  light: Light | null;
   /** The track editor, a local tool: `?edit=1`, honoured only under `next dev`. */
   editMode: boolean;
   hydrated: boolean;
@@ -89,6 +95,7 @@ interface UrlState {
   setEnvironmentTerrain: (v: boolean) => void;
   setRealWidthEnabled: (v: boolean) => void;
   setQualityMode: (m: QualityMode) => void;
+  setLight: (light: Light) => void;
   hydrate: (circuits: { id: string }[]) => void;
   /** Write the current state to the URL (replaceState). */
   syncUrl: (opts: {
@@ -108,6 +115,7 @@ export const useUrlState = create<UrlState>((set, get) => ({
   environmentTerrain: true,
   realWidthEnabled: false,
   qualityMode: "auto",
+  light: null,
   editMode: false,
   hydrated: false,
 
@@ -143,6 +151,8 @@ export const useUrlState = create<UrlState>((set, get) => ({
     writeTrackPref("qualityMode", m);
     set({ qualityMode: m });
   },
+  // Not persisted: one circuit seen by day is no wish to see them all so.
+  setLight: (light) => set({ light }),
 
   hydrate: (circuits) => {
     const s = get();
@@ -208,6 +218,10 @@ export const useUrlState = create<UrlState>((set, get) => ({
       patch.qualityMode = url.quality;
     }
 
+    if (url.light === "day" || url.light === "night") {
+      patch.light = url.light;
+    }
+
     if (url.edit === "1") {
       patch.editMode = true;
     }
@@ -266,6 +280,12 @@ export const useUrlState = create<UrlState>((set, get) => ({
       params.set("quality", s.qualityMode);
     } else {
       params.delete("quality");
+    }
+
+    if (s.light) {
+      params.set("light", s.light);
+    } else {
+      params.delete("light");
     }
 
     const nextSearch = `?${params.toString()}`;

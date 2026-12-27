@@ -11,6 +11,7 @@ import { type CircuitProperties } from "@/lib/f1-circuits";
 import { useCircuits } from "@/hooks/use-circuits";
 import { useTrackData } from "@/hooks/use-track-data";
 import { useCircuitScene } from "@/hooks/use-circuit-scene";
+import { useNight } from "@/hooks/use-night";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import type { TrackViewMode } from "@/lib/track/track-markers";
 import type { StartFinishPlacement } from "@/lib/track/start-finish";
@@ -70,6 +71,7 @@ export default function F1TrackApp({
   const [footerDismissed, setFooterDismissed] = useState(true);
   const { markers, widthProfile, environmentBundle, environmentAvailable, cityManifest } =
     useCircuitScene(selectedId, environmentEnabled);
+  const night = useNight(selectedId, cityManifest);
 
   // Where a city is baked, show the ground the bake drew; the elevation API is metres off in the
   // tunnel.
@@ -149,6 +151,7 @@ export default function F1TrackApp({
               trackWidth={trackWidth}
               autoRotate={autoRotate}
               resolvedTheme={resolvedTheme}
+              isNight={!!night.isNight}
               cameraPreset={cameraPreset}
               startFinishCalibration={startFinishCalibration}
               terrainOnly={terrainOnly}
@@ -182,6 +185,7 @@ export default function F1TrackApp({
               environmentAvailable={!!environmentAvailable}
               environmentEnabled={environmentEnabled}
               setEnvironmentEnabled={setUrlEnvironmentEnabled}
+              night={night}
               onRace={() => setUrlRaceMode(true)}
               onEarth={handleBackToGlobe}
               status={startFinishCalibration ? startFinishPlacement?.source : undefined}

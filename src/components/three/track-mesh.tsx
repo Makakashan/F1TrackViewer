@@ -127,6 +127,7 @@ export interface TrackMeshProps {
   trackWidth: number;
   elevations?: number[] | null;
   resolvedTheme: "light" | "dark";
+  isNight?: boolean;
   cameraPreset?: CameraPreset | null;
   calibratedStartFinishS?: number | null;
   onStartFinishResolved?: (s: number) => void;
@@ -174,6 +175,7 @@ export default function TrackMesh({
   trackWidth,
   elevations,
   resolvedTheme,
+  isNight,
   cameraPreset,
   calibratedStartFinishS,
   onStartFinishResolved,
@@ -709,6 +711,7 @@ export default function TrackMesh({
           <CityLayer
             manifest={cityManifest!}
             resolvedTheme={resolvedTheme}
+            isNight={isNight}
             onLoaded={onCityLoaded}
             onGroundLoaded={setGroundTextures}
             // A paved road buries the baked barrier, bar the odd stretch of its top coming through.
