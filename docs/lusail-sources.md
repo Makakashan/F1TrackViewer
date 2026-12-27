@@ -27,7 +27,10 @@ Photographs and Esri's imagery were looked at and measured, never baked.
   (https://www.fia.com/system/files/decision-document/2025_qatar_grand_prix_-_race_directors_event_notes_.pdf).
 - The country round: Sentinel-2, 29 November 2025, the race weekend.
 - Trees: 1841, each a dark spot on the sand of the picture; in the garden by turn 1 a bush for each.
-- Walls: OSM's lines. Where one steps aside it is two walls with a way out between, as the picture shows. Tyre walls and which stretches are maroon: the picture.
+- Walls: OSM's lines. Where one steps aside it is two walls with a way out between, as the picture shows. Tyre walls, their place, depth (1.3–3.9 m) and
+  maroon and white blocks (3.25 m), measured on the picture along each wall; the concrete wall stands behind its tyres.
+  Approximate: a few walls, by turns 1, 2 and 9, look paler there, with shorter blocks.
+- The service road behind the walls, the dark strips across the run-off at turns 4, 8 and 10, five helipads: the picture.
 
 ## Buildings
 
@@ -39,11 +42,14 @@ Photographs and Esri's imagery were looked at and measured, never baked.
   https://www.motogp.com/en/news/2023/08/24/check-out-the-amazing-new-look-lusail/476496.
 - The hospitality hall before turn 1:
   https://losbergerdeboer.com/me/cases/event-space/premium-hospitality-during-qatars-premier-motorsport-event.
-- Floodlights: 134 of the masts the picture shows, each as tall as its shadow is long (sun 40.5° up), 20 to 36 m.
+- Floodlights: 163 masts, each on the foot the picture shows and as tall as its shadow is long (sun 40.5° up), 20 to 36 m.
+- Three roads under the lap, by turns 1 and 4 and before the last corner: line, width and length of their ramps, and the
+  lattice roofs over four of them with their pairs of trees, off the picture. The roofs' height (8.7 m) is by their shadow.
 - Six ramps behind the main grandstand, the stands at turns 2 and 3, tents and sheds: place and size off the picture.
 
 ## Still approximation
 
+- How deep the roads under the lap go (5.5 and 6 m, by the shadow in the ramps), and which bars the lattice roofs are woven of.
 - Heights of the floors, sheds and tents. OSM tags none; a house gets one by its size.
 - The light at night: the colour of the lamps, how far each one reaches and how dark the desert is.
 - The colours of the seats, and the DHL blocks on the pit building's front, which are plain red marks here.

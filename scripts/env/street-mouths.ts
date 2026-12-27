@@ -10,7 +10,7 @@ import { addFlatQuad, createMesh, type Mesh } from "./mesh";
 import type { HeightField } from "./heightfield";
 import type { StreetWay, SurfaceWay } from "./overpass";
 import type { ScenePlane } from "./plane";
-import type { Underpass } from "./underpass";
+import { mouthsOf, type Underpass } from "./underpass";
 
 /** The survey's hill has to climb this much, this soon, or the way passes under a house or a deck instead. */
 const HILL_M = 2;
@@ -71,7 +71,7 @@ export function buildStreetMouths(
     for (const end of [way.points[0], way.points[way.points.length - 1]]) {
       const tunnel = under.get(end.join());
       if (!tunnel || done.has(end.join())) continue;
-      if (underpasses.some(({ line: [, ...mouths] }) => mouths.slice(0, 2).some((mouth) => crow(end, mouth) < UNDERPASS_M))) continue;
+      if (underpasses.some((underpass) => mouthsOf(underpass).some((mouth) => crow(end, mouth) < UNDERPASS_M))) continue;
       const { next, lengthM } = tunnel;
       const [x, z] = [plane.x(end[0]), plane.z(end[1])];
       const [dx, dz] = [plane.x(next[0]) - x, plane.z(next[1]) - z];

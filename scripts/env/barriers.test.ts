@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { PitLane } from "../../src/lib/track/pit-lane";
 import { surveyBarriers } from "./barriers";
 import type { BarrierWay } from "./overpass";
+import type { CityOverrides } from "./overrides";
 import { scenePlaneFor } from "./plane";
 
 const M = 1 / 111_320;
@@ -43,6 +44,14 @@ describe("surveyBarriers", () => {
   test("a line that steps aside is two walls with a way out between them", () => {
     const steps = [...ring(320, 0, 0.5), ...ring(326, 0.5, 1)];
     expect(survey([way("guardrail", ring(280)), way("concrete", steps)])).toHaveLength(3);
+  });
+
+  test("a tyre wall of two colours is cut into even blocks, however often its line turns", () => {
+    const add = [{ kind: "tyres", rows: 4, color: "#6e2230", second: "#eceeef", points: ring(320) }];
+    const [wall] = surveyBarriers([way("guardrail", ring(280))], { barriers: { add } } as unknown as CityOverrides, LAP, scenePlaneFor(LAP), { buried: () => false }, () => 0)!;
+    const blocks = wall.points.slice(1).map(([x, , z], i) => Math.hypot(x - wall.points[i][0], z - wall.points[i][2]));
+    expect(Math.min(...blocks)).toBeGreaterThan(3);
+    expect(Math.max(...blocks)).toBeLessThan(3.5);
   });
 
   test("a patchy map is no survey", () => {

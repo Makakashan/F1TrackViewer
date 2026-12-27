@@ -228,6 +228,10 @@ export function longStand(b: Builder, f: Frame, length: number, depth: number, r
   }
 }
 
+/** A tree of the ramps' roof stands this far in from its edge; its bars end here, in bays along and in shares of the width. */
+const TREE_IN_M = 1.4;
+const ROOF_FAN: [number, number][] = [[-0.5, 0], [-0.25, 0], [0.25, 0], [0.5, 0], [-0.5, 0.5], [-0.25, 0.75], [0, 0.6], [0.25, 0.75], [0.5, 0.5]];
+
 /** Not a word of it is random: the same bars on every bake. */
 const chance = (i: number) => {
   const x = Math.sin(i * 127.1 + 311.7) * 43758.5453;
@@ -270,6 +274,27 @@ export function latticeTree(b: Builder, f: Frame, radius: number, height: number
   const trunk = radius > 20 ? 0.6 : 0.4;
   b.bar(p(0, 0, FOOT_M), p(0, 0, fork), trunk, WHITE);
   for (let k = 0; k < 5; k++) b.bar(p(0, 0, fork - 0.5), p((k / 5) * 2 * Math.PI + 0.3, radius * 0.5, height - deep), trunk * 0.6, WHITE);
+}
+
+/** A flat roof of white bars over a ramp, on trees that stand in pairs on its two walls. */
+export function latticeRoof(b: Builder, f: Frame, length: number, depth: number, height: number, pairs: number) {
+  const p = f.at;
+  const bay = length / pairs;
+  for (const v of [0, depth]) b.bar(p(0, v, height), p(length, v, height), 0.2, WHITE);
+  for (let k = 0; k <= pairs; k++) b.bar(p(k * bay, 0, height), p(k * bay, depth, height), 0.2, WHITE);
+  for (let k = 0; k < pairs; k++) {
+    const u = (k + 0.5) * bay;
+    for (const [wall, inward] of [[0, 1], [depth, -1]]) {
+      const v = wall + inward * TREE_IN_M;
+      const crown = height - 0.5;
+      b.bar(p(u, v, FOOT_M), p(u, v, crown), 0.34, WHITE);
+      for (const [along, across] of ROOF_FAN) {
+        const knot = p(u + along * bay, wall + inward * across * depth, height);
+        b.bar(p(u, v, crown), knot, 0.13, WHITE);
+        b.bar(p(u, v, height * 0.55), p(u + along * bay * 0.45, v + (inward * across * depth - inward * TREE_IN_M) * 0.45, crown), 0.1, WHITE);
+      }
+    }
+  }
 }
 
 /** Lamps in rows on a crossed head, over a tapering pole. It faces against `f.back`. */

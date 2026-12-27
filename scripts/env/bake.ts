@@ -484,8 +484,9 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     overrides: overrideStats,
   };
   // Painted ground has a verge laid over it; elsewhere there is none to hold back.
+  const stopsAt = [...prepared.flatMap(({ ring, onRoof }) => (onRoof ? [] : [ring])), ...underpass.cuts];
   const verge = groundMap
-    ? buildVergeRoom(ribbon, standOn, isWater, prepared.flatMap(({ ring, onRoof }) => (onRoof ? [] : [ring])), (x, z) => vaults.under(plane.lon(x), plane.lat(z)))
+    ? buildVergeRoom(ribbon, standOn, isWater, stopsAt, (x, z) => vaults.under(plane.lon(x), plane.lat(z)))
     : undefined;
   await writeManifest(outDir, circuitId, field, plane, report, elevations, buriedSpans(plane, field, vaults), verge, camber, groundMap, surveyed);
   return report;

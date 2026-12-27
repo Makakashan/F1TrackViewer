@@ -7,7 +7,7 @@
 import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
-import { hospitality, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
+import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import { toLinear } from "./props";
@@ -50,6 +50,8 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "team-houses"; count: number })
   | (Straight & { kind: "paddock-gate" })
   | (Straight & { kind: "hospitality"; heightM: number })
+  /** Woven bars over a ramp, on that many pairs of trees. */
+  | (Straight & { kind: "lattice-roof"; heightM: number; pairs: number })
   | { kind: "lattice-tree"; centre: LonLat; radiusM: number; heightM: number }
   /** `halfM` is half the side of the square its feet stand on. */
   | { kind: "radio-mast"; centre: LonLat; heightM: number; halfM: number }
@@ -985,6 +987,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "team-houses") teamHouses(b, frame, length, depthM, landmark.count);
     else if (landmark.kind === "paddock-gate") paddockGate(b, frame, length, depthM);
     else if (landmark.kind === "hospitality") hospitality(b, frame, length, depthM, landmark.heightM);
+    else if (landmark.kind === "lattice-roof") latticeRoof(b, frame, length, depthM, landmark.heightM, landmark.pairs);
     else if (landmark.kind === "skybridge") skybridge(b, frame, length, depthM, landmark.deckM, landmark.legs);
     else if (landmark.kind === "road-bridge") {
       const [near, far] = [levels[0] - base, levels[2] - base];
