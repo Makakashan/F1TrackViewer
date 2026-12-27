@@ -40,7 +40,7 @@ interface GroundPaint {
   /** The country past the block's edge. */
   beyond: BeyondPaint;
   sky: GroundMap["sky"];
-  daylight?: Daylight;
+  daylight: Daylight;
   /** What stands for the trees on its map; where there are none, they are found with the woods. */
   trees: string[];
 }
@@ -60,7 +60,7 @@ const DESERT: GroundPaint = {
     easeM: 300, scene: "39/R/VJ/2025/2/S2B_39RVJ_20250202_0_L2A",
     houses: { roofs: { small: ["#EDE6D8", "#D9CFBC", "#F3EEE6"], large: ["#E6E1D6", "#C9C2B4"] }, walls: ["#E9DFCB", "#F0E8D8", "#DCCFB6"], untaggedM: { small: [3.5, 7], large: [5, 10] }, hasGardens: false },
   },
-  sky: { light: { haze: "#DBD9D1", zenith: "#76A4D0" }, dark: { haze: "#2F2925", zenith: "#080A11" } },
+  sky: { light: { haze: "#DBD9D1", zenith: "#76A4D0" }, dark: { haze: "#1A2538", zenith: "#04070F" } },
   // By eye beside pictures of winter testing, which runs by day: high sun, dust along the horizon.
   daylight: { sky: "#E4ECF5", bounce: "#D4C7B0", sun: "#FFF5E2", sea: "#2B6A75", shoal: "#7DB9B0", fill: 1.4, exposure: 1.08 },
   trees: [PALM_MODEL],

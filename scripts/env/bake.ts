@@ -57,7 +57,7 @@ import { applyBuildingOverrides, overrideShoreWays, type OverrideStats } from ".
 import type { TunnelMask } from "./tunnels";
 import { buildStreetMouths } from "./street-mouths";
 import { buildUnderpasses } from "./underpass";
-import { buildLandmarks } from "./landmarks";
+import { buildLandmarks, lampHeads } from "./landmarks";
 import { circuitLengthM } from "./circuit";
 import { bakeGallery, galleryHollow, type VaultedRuns } from "./gallery";
 import { latticeOf, type MeshKind, writeGlb } from "./glb";
@@ -392,6 +392,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
         masks: overrides?.masks ?? [],
       })
     : undefined;
+  const lamps = lampHeads(overrides?.landmarks ?? [], plane, standOn);
+  if (groundMap && lamps.length) groundMap.lamps = lamps;
   if (groundMap && trees.length) {
     groundMap.trees = "trees.bin";
     await writeFile(join(outDir, groundMap.trees), new Uint8Array(packTrees(trees).buffer));
