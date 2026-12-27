@@ -124,6 +124,8 @@ const MIDLANDS: GroundPaint = {
     },
   },
   sky: { light: { haze: "#CBD6DD", zenith: "#7FA6CC" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye: a July afternoon with thin cloud over dry grass.
+  daylight: { sky: "#E6ECF2", bounce: "#C6C2A6", sun: "#FFF6E8", sea: "#3E6365", shoal: "#8B9C8A", fill: 1.45, exposure: 1.08 },
   trees: [],
 };
 
