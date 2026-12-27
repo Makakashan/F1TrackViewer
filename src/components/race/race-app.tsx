@@ -18,6 +18,7 @@ import { useRaceSimulation } from "@/hooks/use-race-simulation";
 import { raceGridOrder, raceLapCount, raceTyreChoices } from "@/lib/race/race-session";
 import { useUrlState } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
+import DayNightSwitch from "@/components/day-night-switch";
 import RaceBetaNotice from "@/components/race/race-beta-notice";
 import RaceCircuitPicker from "@/components/race/race-circuit-picker";
 import RaceControls from "@/components/race/race-controls";
@@ -257,6 +258,8 @@ export default function RaceApp() {
           />
         </div>
 
+        <DayNightSwitch night={night} />
+
         {/* A phone gets one button here; the four the desktop shows leave the
             circuit name no width and end up drawn over it. */}
         <RaceHeaderMenu
@@ -269,7 +272,6 @@ export default function RaceApp() {
           setEnvironmentEnabled={setUrlEnvironmentEnabled}
           environmentTerrain={environmentTerrain}
           setEnvironmentTerrain={setUrlEnvironmentTerrain}
-          night={night}
           realWidthAvailable={!!widthProfile}
           realWidthEnabled={realWidthEnabled}
           setRealWidthEnabled={setUrlRealWidthEnabled}
@@ -284,7 +286,6 @@ export default function RaceApp() {
             setEnvironmentEnabled={setUrlEnvironmentEnabled}
             environmentTerrain={environmentTerrain}
             setEnvironmentTerrain={setUrlEnvironmentTerrain}
-            night={night}
             realWidthAvailable={!!widthProfile}
             realWidthEnabled={realWidthEnabled}
             setRealWidthEnabled={setUrlRealWidthEnabled}
