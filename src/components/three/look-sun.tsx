@@ -19,6 +19,9 @@ const SHADOW_MAP_SIZE = 2048;
 /** Share of the box, from its middle, where shadows are whole; past it they fade instead of ending on a line. */
 const WHOLE_SHARE = 0.75;
 
+/** A shadow at its whole depth is black next to this much sun; the sky fills the rest. */
+const SHADE = 0.75;
+
 /** The last line for a sun's map; a lamp's ends the same, one tab nearer the margin, and has no box. */
 const SHADOW_ANSWER = "\t\t\treturn mix( 1.0, shadow, shadowIntensity );";
 THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fragment.replaceAll(
@@ -108,7 +111,8 @@ export default function LookSun({ latitude, daylight, casts }: LookSunProps) {
         intensity={sunIntensity}
         shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
         shadow-radius={softness}
-        shadow-bias={-0.0003}
+        shadow-intensity={SHADE}
+        shadow-bias={-0.0002}
         shadow-normalBias={normalBias}
       />
     </>

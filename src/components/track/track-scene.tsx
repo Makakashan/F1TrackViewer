@@ -1,8 +1,9 @@
 "use client";
 
-import { Box, Flag, Globe2, Layers, Moon, SlidersHorizontal, Square, X } from "lucide-react";
+import { Box, Flag, Globe2, Layers, SlidersHorizontal, Square, X } from "lucide-react";
 import { useMemo, useState, type ReactNode } from "react";
 import { useAppPref } from "@/components/app-pref-provider";
+import DayNightSwitch from "@/components/day-night-switch";
 import { SiteHeader, buttons } from "@/components/site-header";
 import { elevationStats } from "@/lib/track/elevation";
 import type { TrackMarkers, TrackViewMode } from "@/lib/track/track-markers";
@@ -42,7 +43,7 @@ export function TrackScene({
   environmentAvailable,
   environmentEnabled,
   setEnvironmentEnabled,
-  night: { isNight, setNight },
+  night,
   onRace,
   onEarth,
   actions,
@@ -148,11 +149,7 @@ export function TrackScene({
             {t.city}
           </button>
         )}
-        {isNight !== null && (
-          <button className={dockButton(isNight)} onClick={() => setNight(!isNight)} aria-pressed={isNight}>
-            <Moon className="h-4 w-4" /> <span className="hidden sm:inline">{t.night}</span>
-          </button>
-        )}
+        <DayNightSwitch night={night} />
         <span className="mx-1 h-6 w-px shrink-0 bg-border" />
         <button className={dockButton(panel)} onClick={() => setPanel((open) => !open)} aria-label={t.trackSettings}>
           <SlidersHorizontal className="h-4 w-4" />

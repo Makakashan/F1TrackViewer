@@ -17,6 +17,34 @@ import { buildGrid, GRID_SIZE, type GridEntry } from "@/lib/race/f1-teams";
 
 /** Instances are placed, never resized; one shared vector avoids the churn. */
 const UNIT_SCALE = new THREE.Vector3(1, 1, 1);
+/** The dark under a floor that nearly touches the road: the sun's map is too coarse for it, and night has none. */
+const UNDERBODY = { darkness: 0.8, margin: 0.3, fade: 0.55, lift: 0.015, texelsPerMetre: 12 };
+
+function buildUnderbody(car: THREE.Vector3) {
+  const { darkness, margin, fade, lift, texelsPerMetre } = UNDERBODY;
+  const [width, length] = [car.x + 2 * margin, car.z + 2 * margin];
+  const [across, along] = [width, length].map((metres) => Math.round(metres * texelsPerMetre));
+  const shade = new Uint8Array(across * along * 4);
+  const inward = (at: number, size: number) => THREE.MathUtils.smoothstep(Math.min(at + 0.5, size - at - 0.5) / texelsPerMetre, 0, fade);
+  for (let i = 0; i < across * along; i++) shade[i * 4 + 1] = 255 * inward(i % across, across) * inward(Math.floor(i / across), along);
+  const alphaMap = new THREE.DataTexture(shade, across, along);
+  alphaMap.magFilter = alphaMap.minFilter = THREE.LinearFilter;
+  alphaMap.needsUpdate = true;
+  return {
+    geometry: new THREE.PlaneGeometry(width, length).rotateX(-Math.PI / 2).translate(0, lift, 0),
+    material: new THREE.MeshBasicMaterial({
+      color: 0x000000,
+      alphaMap,
+      opacity: darkness,
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -2,
+      polygonOffsetUnits: -4,
+    }),
+  };
+}
+
 /** A car with its shadow: one further than this out of the picture has nothing to draw in it. */
 const CAR_REACH_M = 12;
 
@@ -82,6 +110,16 @@ const CarFleet = forwardRef<CarFleetHandle, CarFleetProps>(function CarFleet(
       for (const material of materials) material.dispose();
     },
     [materials],
+  );
+
+  const underbody = useMemo(() => buildUnderbody(car.size), [car]);
+  useEffect(
+    () => () => {
+      underbody.geometry.dispose();
+      underbody.material.alphaMap?.dispose();
+      underbody.material.dispose();
+    },
+    [underbody],
   );
 
   const group = useRef<THREE.Group>(null);
@@ -156,7 +194,8 @@ const CarFleet = forwardRef<CarFleetHandle, CarFleetProps>(function CarFleet(
       parts.children.forEach((child, partIndex) => {
         const mesh = child as THREE.InstancedMesh;
         mesh.count = seen;
-        if (!recolour) return;
+        // The underbody comes after the parts, and has no livery.
+        if (!recolour || !colours[partIndex]) return;
         for (let i = 0; i < seen; i++) mesh.setColorAt(i, colours[partIndex][drawn[i]]);
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       });
@@ -169,7 +208,7 @@ const CarFleet = forwardRef<CarFleetHandle, CarFleetProps>(function CarFleet(
   useEffect(() => {
     onStats?.({
       cars: count,
-      drawCalls: car.parts.length,
+      drawCalls: car.parts.length + 1,
       trianglesPerCar: car.triangles,
       formationRadius,
       parts: car.parts.map((part) => ({
@@ -204,6 +243,12 @@ const CarFleet = forwardRef<CarFleetHandle, CarFleetProps>(function CarFleet(
           castShadow
         />
       ))}
+      <instancedMesh
+        ref={attachPart}
+        args={[underbody.geometry, underbody.material, count]}
+        renderOrder={renderOrder}
+        frustumCulled={false}
+      />
     </group>
   );
 });
