@@ -23,6 +23,7 @@ import {
   applyAmbientOcclusion,
   buildGroundShade,
   clearShade,
+  ringDistance,
   buildOccluders,
   paintGround,
 } from "./ao";
@@ -93,7 +94,9 @@ const OUTPUT_ROOT = join(REPO_ROOT, "public", "environments");
  * street trees are mapped right at the kerb.
  */
 const TREE_CLEARANCE_M = 11;
-/** Past the banks of a pit lane, the ground takes this far to get back its full shade. */
+/** The viewer's banks beside the lap carry no shade: they reach this far from its middle. */
+const LAP_BANKS_M = 18;
+/** Past them the ground takes this far to get back its full shade. */
 const SHADE_EASE_M = 12;
 
 /** The palette's building hue, luminance divided out, that merged models are pulled toward. */
@@ -336,6 +339,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     );
     return (Math.atan(run) * 180) / Math.PI;
   };
+  const paint = groundPaintFor(circuitId);
   // The ground's shade once, on the finest surface, and every belt reads it.
   const groundShade = buildGroundShade(
     occluders,
@@ -348,8 +352,10 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     (x, z) => ground.at(x, z, "core"),
     slopeDegAt,
   );
-  const pit = PIT_LANES[circuitId];
-  const seenShade = pit?.grassIsland ? clearShade(groundShade, pitGround(circuitId, inputs.coords), BANK.widthM, SHADE_EASE_M) : groundShade;
+  const offPits = ringDistance(pitGround(circuitId, inputs.coords));
+  const seenShade = paint
+    ? clearShade(groundShade, (x, z) => Math.min(corridor.distance(x, z) - LAP_BANKS_M, offPits(x, z) - BANK.widthM), SHADE_EASE_M)
+    : groundShade;
   for (const belt of BELT_ORDER) {
     paintGround(terrain.meshes[belt], seenShade, occluders, slopeDegAt, terrain.blocks.coarsestCellAt);
   }
@@ -358,7 +364,6 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const outDir = options.outDir ?? join(OUTPUT_ROOT, circuitId);
   await mkdir(outDir, { recursive: true });
 
-  const paint = groundPaintFor(circuitId);
   // Masts and lorries read as trees too, on a quay or a car park.
   const tarmac = (overrides?.masks ?? [])
     .filter(({ kind }) => kind === "tarmac")
