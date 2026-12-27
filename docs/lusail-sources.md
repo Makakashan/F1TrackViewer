@@ -42,11 +42,14 @@ Photographs and Esri's imagery were looked at and measured, never baked.
   https://www.motogp.com/en/news/2023/08/24/check-out-the-amazing-new-look-lusail/476496.
 - The hospitality hall before turn 1:
   https://losbergerdeboer.com/me/cases/event-space/premium-hospitality-during-qatars-premier-motorsport-event.
-- Floodlights: 134 of the masts the picture shows, each as tall as its shadow is long (sun 40.5° up), 20 to 36 m.
+- Floodlights: 163 masts, each on the foot the picture shows and as tall as its shadow is long (sun 40.5° up), 20 to 36 m.
+- Three roads under the lap, by turns 1 and 4 and before the last corner: line, width and length of their ramps, and the
+  lattice roofs over four of them with their pairs of trees, off the picture. The roofs' height (8.7 m) is by their shadow.
 - Six ramps behind the main grandstand, the stands at turns 2 and 3, tents and sheds: place and size off the picture.
 
 ## Still approximation
 
+- How deep the roads under the lap go (5.5 and 6 m, by the shadow in the ramps), and which bars the lattice roofs are woven of.
 - Heights of the floors, sheds and tents. OSM tags none; a house gets one by its size.
 - The light at night: the colour of the lamps, how far each one reaches and how dark the desert is.
 - The colours of the seats, and the DHL blocks on the pit building's front, which are plain red marks here.
