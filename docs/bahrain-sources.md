@@ -29,11 +29,13 @@ Photographs and Esri's imagery were looked at and measured, never baked.
 - Carports, tents, the two domes and the Al Dana Amphitheatre: place and size off the picture. Each dome is as tall
   as its shadow is long.
 - The podium and the media centre: [podium-sources.md](podium-sources.md).
+- Floodlight masts: 194, each standing where its shadow starts and as tall as the shadow is long.
 
 ## Still approximation
 
-- Daylight. The race is run at dusk under lamps; the scene has the day of winter testing, its colours by eye beside
-  photographs.
+- Light. By day the scene has winter testing's, its colours by eye beside photographs. At night the colour of the
+  lamps, how far each one reaches and how dark the desert is are by eye.
 - Heights of cabins, halls and carports, and the rake of the amphitheatre: by eye. OSM tags few of them.
 - Colour of the walls, and where their windows are.
-- The floodlight masts, which the picture shows round the lap, are not built.
+- The floodlight masts beyond the 194 found in the picture: https://www.gulfweekly.com/Articles/349613 counts 495,
+  the small ones among them.
