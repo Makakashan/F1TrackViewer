@@ -37,11 +37,10 @@ const CIRCUIT_TO_TUMFTM: Record<string, string> = {
   "my-1999": "Sepang",
   "ru-2014": "Sochi",
   "jp-1962": "Suzuka",
-  "us-2012": "Austin", // Circuit of the Americas
 };
 
 /** Circuits measured by hand: the widths lie beside the centreline they were read along. */
-const SURVEYED = ["mc-1929", "gb-1948", "qa-2004", "nl-1948"];
+const SURVEYED = ["mc-1929", "gb-1948", "qa-2004", "nl-1948", "us-2012"];
 const FIXES_DIR = join(process.cwd(), "scripts", "centreline-fixes");
 
 const args = process.argv.slice(2);
