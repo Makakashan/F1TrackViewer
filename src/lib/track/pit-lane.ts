@@ -8,9 +8,11 @@ import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
 
 /**
  * The pit lane beside the lap, in the lap's own coordinates: metres along it from s = 0,
- * negative before it, and metres off the centreline, positive on the +side.
+ * negative before it, and metres off the centreline, positive toward the pits.
  */
 export interface PitLane {
+  /** The pits lie on the left of the lap, its -side. The gantry's feet are still counted to the right. */
+  isLeft?: true;
   /** Both edges, with their corners rounded. `null` is the road's own edge: the lane is part of it. */
   lane: { atM: number; inner: number | null; outer: number | null }[];
   /** How far either way its edges are averaged, where they are measured closely enough to need little of it. */
@@ -204,7 +206,10 @@ class Surface {
   }
 }
 
-/** Whether `s` is alongside the lane, where the road's +side has no barrier. */
+/** Which side of the lap the pits are on. */
+export const pitSide = (pit: PitLane): 1 | -1 => (pit.isLeft ? -1 : 1);
+
+/** Whether `s` is alongside the lane, where that side of the road has no barrier. */
 export function besidePitLane(pit: PitLane, s: number, lapLengthM: number): boolean {
   const from = pit.lane[0].atM;
   const to = pit.lane[pit.lane.length - 1].atM;
@@ -280,6 +285,7 @@ export function buildPitLaneGeometry(
   const solids = new Surface();
   const banks = new Surface();
   const up = new THREE.Vector3(0, 1, 0);
+  const hand = pitSide(pit);
 
   const frames = new Map<number, { p: THREE.Vector3; side: THREE.Vector3; along: THREE.Vector3; road: number }>();
   const frame = (atM: number) => {
@@ -290,7 +296,7 @@ export function buildPitLaneGeometry(
       found = {
         p: curve.getPointAt(s),
         along,
-        side: new THREE.Vector3().crossVectors(along, up),
+        side: new THREE.Vector3().crossVectors(along, up).multiplyScalar(hand),
         road: halfWidthAt(halfWidth, s),
       };
       frames.set(atM, found);
@@ -541,7 +547,7 @@ export function buildPitLaneGeometry(
     const lengthM = middle.getLength();
     const steps = Math.ceil(lengthM / ROAD_STEP_M);
     const place = (alongM: number, o: number) => {
-      const across = middle.getTangentAt(alongM / lengthM).setY(0).normalize().cross(up);
+      const across = middle.getTangentAt(alongM / lengthM).setY(0).normalize().cross(up).multiplyScalar(hand);
       return middle.getPointAt(alongM / lengthM).addScaledVector(across, o);
     };
     /** How far along each line beside the middle leaves the lap. */
@@ -664,7 +670,7 @@ export function buildPitLaneGeometry(
     team: number, m0: number, m1: number, offset: (atM: number) => number,
     bottom: number, top: number, fromRoad: boolean, pieces = 1,
   ) => {
-    const [left, right] = fromRoad ? [m1, m0] : [m0, m1];
+    const [left, right] = fromRoad === hand > 0 ? [m1, m0] : [m0, m1];
     const base = boards.positions.length / 3;
     for (let i = 0; i <= pieces; i++) {
       const m = left + ((right - left) * i) / pieces;
