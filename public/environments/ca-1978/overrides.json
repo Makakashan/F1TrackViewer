@@ -74,9 +74,7 @@
   },
   "buildings": {
     "remove": ["way/1074327625", "way/115814115", "way/1203890666", "way/1243714702", "way/1244170828", "way/1244212436", "way/1245018630", "way/1254104362", "way/1254104363", "way/1266911675", "way/143891408", "way/26288030", "way/26698931", "way/42229671", "way/433148456", "way/433148457", "way/433151283", "way/433151288", "way/439917766", "way/440023378", "way/46866695", "way/46866696", "way/46866698", "way/46866699", "way/46866700", "way/643008817", "way/643008820", "way/643008821", "way/645815489", "way/697858334"],
-    "add": [
-      {"id": "drawn/2", "kind": "building", "height": 7, "footprint": [[-73.5280594, 45.5160545], [-73.5277518, 45.5160545], [-73.527739, 45.5157491], [-73.5278671, 45.5156682], [-73.5280466, 45.5156682], [-73.5280594, 45.5160545]]}
-    ]
+    "add": []
   },
   "landmarks": [
     {"kind": "timber-pits", "front": [[-73.5223835, 45.499888], [-73.5232681, 45.5028309]], "depthM": 26.4, "annexM": 18, "teams": [[40.4, 174.4], [181.1, 268.1]], "stairs": [[54, 64], [135, 145], [218, 228]], "note": "The paddock building of 2019: garages under two open floors and a roof of glued timber"},
@@ -187,6 +185,8 @@
     {"kind": "block", "front": [[-73.5269315, 45.5146352], [-73.5270853, 45.515237]], "depthM": 20.6, "heightM": 5, "baseM": 9.600000000000001, "color": "#c9c6be", "top": "#dcd9d1", "note": "The halls on its crest"},
     {"kind": "block", "front": [[-73.5271494, 45.5151562], [-73.5271109, 45.5150753]], "depthM": 8, "heightM": 9, "color": "#c9c6be"},
     {"kind": "block", "front": [[-73.5271007, 45.5149765], [-73.5270622, 45.5148957]], "depthM": 8, "heightM": 9, "color": "#c9c6be"},
-    {"kind": "block", "front": [[-73.5270495, 45.5147879], [-73.5270111, 45.514707]], "depthM": 8, "heightM": 9, "color": "#c9c6be"}
+    {"kind": "block", "front": [[-73.5270495, 45.5147879], [-73.5270111, 45.514707]], "depthM": 8, "heightM": 9, "color": "#c9c6be"},
+    {"kind": "shed", "front": [[-73.5280722, 45.5157401], [-73.5280722, 45.5160365]], "depthM": 24.0, "heightM": 4.6, "ridgeM": 0.7, "color": "#c4c1b8", "roof": "#b9b9b1", "seamsM": 4, "windows": {"front": 1, "back": 1}, "windowM": [2.4, 1.1], "bayM": 4.7, "note": "The workshop behind the rowing basin"},
+    {"kind": "block", "front": [[-73.5280722, 45.5156772], [-73.5280722, 45.5157383]], "depthM": 14, "heightM": 2.9, "color": "#c4c1b8", "top": "#aeada6"}
   ]
 }
