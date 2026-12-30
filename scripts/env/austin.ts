@@ -322,3 +322,40 @@ export function balconyPits(b: Builder, f: Frame, length: number, teams: Span[])
   b.box(f, [length - 11, length + 0.2], [0.4, 12], [first.under, 16.4], "#39434b", "#c4c6c4");
   for (const y of [8.4, 12.2, 16]) b.box(f, [length - 11.2, length + 0.4], [0.2, 12.2], [y, y + 0.35], WHITE);
 }
+
+export interface SeatTier {
+  /** From the front row to the last, off the stage's middle. */
+  radiiM: Span;
+  /** The ground under those two, over the sea. */
+  groundM: Span;
+  /** Compass bearings each block of seats lies between. */
+  blocks: Span[];
+}
+
+const ROW_M = 0.95;
+
+/** Rows of seats on the slope round a stage. `x` and `z` are its middle. */
+export function seatBowl(b: Builder, x: number, z: number, tiers: SeatTier[], color: string, shade: string) {
+  for (const { radiiM: [near, far], groundM: [low, high], blocks } of tiers) {
+    const rows = Math.round((far - near) / ROW_M);
+    for (const [from, to] of blocks) {
+      const slices = Math.max(2, Math.round((to - from) / 6));
+      const at = (slice: number, r: number, y: number): Point => {
+        const turn = (mix(from, to, slice / slices) * Math.PI) / 180;
+        return [x + Math.sin(turn) * r, y, z - Math.cos(turn) * r];
+      };
+      for (let row = 0; row < rows; row++) {
+        const r = near + row * ROW_M;
+        const y = mix(low, high, row / rows);
+        for (let i = 0; i < slices; i++) {
+          const turn = (mix(from, to, (i + 0.5) / slices) * Math.PI) / 180;
+          const inward: Facing = [-Math.sin(turn), 0, Math.cos(turn)];
+          b.quad(at(i, r, y), at(i + 1, r, y), at(i + 1, r, y + 0.55), at(i, r, y + 0.55), inward, shade);
+          b.quad(at(i, r, y + 0.55), at(i + 1, r, y + 0.55), at(i + 1, r + 0.5, y + 0.6), at(i, r + 0.5, y + 0.6), UP, color);
+          b.quad(at(i, r + 0.5, y - 0.3), at(i + 1, r + 0.5, y - 0.3), at(i + 1, r + 0.5, y + 1), at(i, r + 0.5, y + 1), inward, color);
+          b.quad(at(i, r + 0.5, y - 0.3), at(i + 1, r + 0.5, y - 0.3), at(i + 1, r + 0.5, y + 1), at(i, r + 0.5, y + 1), minus(inward), shade);
+        }
+      }
+    }
+  }
+}

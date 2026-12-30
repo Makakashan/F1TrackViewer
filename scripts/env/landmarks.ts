@@ -7,7 +7,7 @@
 import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
-import { balconyPits, observationTower, sailStand } from "./austin";
+import { balconyPits, observationTower, sailStand, seatBowl, type SeatTier } from "./austin";
 import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
@@ -38,6 +38,7 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "sail-stand" })
   /** The front is where its pipes come down, the stage before it. */
   | (Straight & { kind: "observation-tower" })
+  | { kind: "seat-bowl"; centre: LonLat; tiers: SeatTier[]; color: string; shade: string }
   | (Straight & { kind: "marquee"; heightM: number; ridgeM?: number; glazed?: boolean; color?: string })
   /** Under a saw-toothed white roof on thin posts. */
   | (Straight & { kind: "canopy-stand" })
@@ -936,6 +937,11 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     if (landmark.kind === "amphitheatre") {
       const { x, z } = scene(landmark.centre);
       amphitheatre(b, [x, groundAt(x, z), z], landmark.radiiM, landmark.bearings, landmark.heightM);
+      continue;
+    }
+    if (landmark.kind === "seat-bowl") {
+      const { x, z } = scene(landmark.centre);
+      seatBowl(b, x, z, landmark.tiers, landmark.color, landmark.shade);
       continue;
     }
     if (landmark.kind === "air-dome") {

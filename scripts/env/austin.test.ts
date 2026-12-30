@@ -34,3 +34,11 @@ test("the pit building leaves the teams' garages to the pit lane", () => {
   const inTheWay = x.filter((u, i) => u > 51 && u < 89 && z[i] > 0 && z[i] < 3 && y[i] > GROUND + 1 && y[i] < GROUND + 4.5);
   expect(inTheWay).toEqual([]);
 });
+
+test("seats of a bowl stand on its slope and face the stage", () => {
+  const { x, y, z } = built({ kind: "seat-bowl", centre: [0, 0], tiers: [{ radiiM: [34, 53], groundM: [160, 162], blocks: [[300, 330]] }], color: "#8d3b34", shade: "#6b2c28" });
+  const reach = x.map((u, i) => Math.hypot(u, z[i]));
+  expect(Math.min(...reach)).toBeGreaterThan(33);
+  expect(Math.max(...reach)).toBeLessThan(54);
+  expect(Math.min(...y)).toBeGreaterThan(159);
+});
