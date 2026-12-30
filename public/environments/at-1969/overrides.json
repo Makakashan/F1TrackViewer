@@ -139,7 +139,7 @@
     ]
   },
   "buildings": {
-    "remove": ["way/1077423719", "way/1077423720", "way/1077517159", "way/118364939", "way/118364945", "way/1228485529", "way/155581853", "way/194684176", "way/194684180", "way/312030917", "way/312030921", "way/565072384", "way/604402038"],
+    "remove": ["way/1077423719", "way/1077423720", "way/1077517159", "way/118364939", "way/118364945", "way/1228485529", "way/155581853", "way/194684170", "way/194684176", "way/194684180", "way/289114040", "way/312030917", "way/312030921", "way/380480389", "way/380480397", "way/380589358", "way/565072384", "way/604402038"],
     "add": []
   },
   "landmarks": [
@@ -283,6 +283,13 @@
     {"kind": "turret", "centre": [14.7620146, 47.2276734], "radiusM": 2.6, "footM": 757.6, "capM": 772.1, "topM": 778.6, "color": "#f1ede2", "cap": "#5d5a57"},
     {"kind": "storeys", "outline": [[14.759065, 47.2277318], [14.759065, 47.2278755], [14.7593427, 47.2278755], [14.759356, 47.2277318]], "floors": 2, "floorM": 3.2, "color": "#8b8f92", "glass": "#3d4a55", "roof": "#5a5d60", "note": "The inn over turn 3"},
     {"kind": "marquee", "front": [[14.7588533, 47.2275881], [14.7586153, 47.2275791]], "depthM": 17.0, "heightM": 4.6, "ridgeM": 1.8},
-    {"kind": "marquee", "front": [[14.7592766, 47.2276509], [14.7589327, 47.227624]], "depthM": 4.0, "heightM": 2.8, "ridgeM": 0.8}
+    {"kind": "marquee", "front": [[14.7592766, 47.2276509], [14.7589327, 47.227624]], "depthM": 4.0, "heightM": 2.8, "ridgeM": 0.8},
+    {"kind": "storeys", "outline": [[14.7620887, 47.220689], [14.7621865, 47.2206028], [14.761799, 47.220398], [14.7617011, 47.2204842]], "floors": 1, "floorM": 3.5, "color": "#a9adaf", "glass": "#3d4a55", "roof": "#a3a39c", "note": "The driving school: two wings of glass"},
+    {"kind": "storeys", "outline": [[14.7619405, 47.2204204], [14.7619564, 47.2204043], [14.7623466, 47.2205067], [14.7622487, 47.220575]], "floors": 2, "floorM": 3, "color": "#a9adaf", "glass": "#3d4a55", "roof": "#a3a39c"},
+    {"kind": "block", "front": [[14.7618228, 47.2203746], [14.7623585, 47.2205004]], "depthM": 1.1, "heightM": 6.6, "color": "#cdd6dc", "top": "#cdd6dc", "note": "And the pale wall that ties them together"},
+    {"kind": "shed", "front": [[14.7676242, 47.2216538], [14.7687339, 47.2220509]], "depthM": 8.8, "heightM": 4.3, "color": "#b9bcbc", "roof": "#8f908c", "doors": {"front": 16}, "doorM": [3.8, 3.2], "doorColor": "#7d8488", "note": "Garages dug into the bank inside turn 9, under gravel"},
+    {"kind": "shed", "front": [[14.7687432, 47.2220617], [14.7692842, 47.2222521]], "depthM": 10.8, "heightM": 5, "color": "#8f9498", "roof": "#4a4d50", "doors": {"front": 3}, "doorM": [4, 3.6], "doorColor": "#c9cdd0", "windows": {"front": 1, "end": 1}, "windowM": [2.4, 1.4], "bayM": 4},
+    {"kind": "carport", "front": [[14.7685355, 47.2220994], [14.7678345, 47.2218479]], "depthM": 8.6, "heightM": 3, "note": "The long roof over the parked cars across the yard"},
+    {"kind": "shed", "front": [[14.7587343, 47.2194763], [14.7587078, 47.2195751]], "depthM": 13.2, "heightM": 3.8, "color": "#d9dbdb", "roof": "#e4e6e6", "doors": {"start": 1}, "doorM": [3.4, 3], "windows": {"front": 1, "back": 1}, "windowM": [1.6, 1.1], "bayM": 3, "note": "The hall behind turn 1"}
   ]
 }
