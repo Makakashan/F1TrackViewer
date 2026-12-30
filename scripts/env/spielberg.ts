@@ -1,6 +1,7 @@
 /** What stands at the Red Bull Ring and nowhere else. Where each size is from: docs/spielberg-sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
+import { podium as podiumSet } from "./podiums";
 
 type Point = [number, number, number];
 type Facing = [number, number, number];
@@ -207,8 +208,8 @@ export function ringPits(b: Builder, f: Frame, teams: Span[]) {
     b.quad(p(u0, v[0], y[0]), p(u1, v[0], y[0]), p(u1, garagesV + 1, y[0]), p(u0, garagesV + 1, y[0]), DOWN, SOFFIT);
     for (const [u, side] of [[u0, minus(f.along)], [u1, f.along]] as const) b.quad(p(u, v[0], y[0]), p(u, garagesV + 1, y[0]), p(u, garagesV + 1, y[1]), p(u, v[1], y[1]), side, SOFFIT);
   };
-  fascia(main, first, "#e9b51f");
-  for (let u = main[0] + 9; u < main[1] - 8; u += 24) wall([u, u + 7], [first.v[0] - 0.42, first.v[1] - 0.02 + 0.2], [first.y[0] + 0.4, first.y[1] - 0.4], front, "#c81e2b");
+  for (const span of [[main[0], podium[0]], [podium[1], main[1]]] as Span[]) fascia(span, first, "#e9b51f");
+  for (let u = main[0] + 9; u < main[1] - 8; u += 24) if (u + 7 < podium[0] || u > podium[1]) wall([u, u + 7], [first.v[0] - 0.42, first.v[1] - 0.02 + 0.2], [first.y[0] + 0.4, first.y[1] - 0.4], front, "#c81e2b");
   fascia(annex.u, first, GLASS);
   // Dark glass between the balconies, leaning as they do, and the terrace's parapet.
   wall(main, [1.9, 1.3], [first.y[1] - 0.6, second.y[0]], front, "#20262c");
@@ -230,10 +231,7 @@ export function ringPits(b: Builder, f: Frame, teams: Span[]) {
   tent(b, f, [annex.u[0] + 1, annex.u[1] - 0.5], [annex.hallV, backV], [annex.floorM, annex.eaveM], annex.ridgeM, 16, GLASS);
   wall([annex.u[1] - 27, annex.u[1]], [backV + 0.1, backV + 0.1], [FOOT_M, annex.eaveM + 0.4], f.back, SILVER_SHADE);
 
-  // The podium stands out from the first balcony before the green of its wall.
-  b.box(f, podium, [-1.6, 1.4], [first.y[0] - 0.3, first.y[0] + 0.9], "#23272d", "#3a3f45");
-  wall([podium[0] + 1, podium[1] - 1], [1, 1], [first.y[0] + 0.9, second.y[0] - 0.2], front, "#1f2a4a");
-  for (const [k, y] of [[0.36, 0.9], [0.5, 1.2], [0.64, 0.7]]) b.box(f, [mix(...podium, k) - 0.9, mix(...podium, k) + 0.9], [-0.9, 0.3], [first.y[0] + 0.9, first.y[0] + 0.9 + y], "#e4e6e8");
+  podiumSet(b, { ...f, at: (u, v, y) => p(podium[0] + u, v, y) }, podium[1] - podium[0], backV, "bay");
 
   // Race control: a low porch, and a prow of silver sheet that leans out over the lane as it rises.
   b.box(f, porch, [3, 22.6], [FOOT_M, 5.6], SILVER_SHADE, "#a9aeb2");
