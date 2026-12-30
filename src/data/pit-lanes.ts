@@ -841,6 +841,7 @@ export const PIT_LANES: Record<string, PitLane> = {
       { points: [[493, 7], [503, 6.9], [523, 5.4], [543, 3.6], [566.5, 0.7]] },
       { points: [[567, -6.6], [567, 5.7]] },
     ],
+    boxes: { fromM: 28, toM: 243, nearM: 15, farM: 17.4, pitchM: 10.5, colors: ["#1fa35c", "#2f86c9"] },
     // Races end where laps are timed, a hundred and twenty metres before the line they start on.
     finish: { atM: 0, fromM: -6.4, toM: 6.2 },
     gantry: {
