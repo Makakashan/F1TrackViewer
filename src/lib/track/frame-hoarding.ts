@@ -12,9 +12,11 @@ export function frameBanner(fromM: number, toM: number): BannerPlace {
   return { fromM, toM, bottomM: FRAME.bottomM, topM: FRAME.topM, halfDepthM: FRAME.halfDepthM + TUBE_M.main + 0.02 };
 }
 
-/** Held out over the road from the end that stands further from it, where the near one has nowhere to stand. */
+/** Held out over the road from its further end, or over the pit lane from the pit wall: the other end has nowhere to stand. */
 export function buildArmHoarding(fromM: number, toM: number, at: PlaceAt): THREE.BufferGeometry {
-  return buildFrameHoarding(fromM, toM, at, -fromM > toM ? [fromM, fromM + 1.6] : [toM - 1.6, toM]);
+  const overLane = fromM > 0 || toM < 0;
+  const mastAtFrom = -fromM > toM !== overLane;
+  return buildFrameHoarding(fromM, toM, at, mastAtFrom ? [fromM, fromM + 1.6] : [toM - 1.6, toM]);
 }
 
 export function buildFrameHoarding(fromM: number, toM: number, at: PlaceAt, feetM = [fromM, toM]): THREE.BufferGeometry {
