@@ -24,7 +24,7 @@
     },
     "city": {
       "file": "city.glb",
-      "bytes": 1512776,
+      "bytes": 1520924,
       "triangles": 117460,
       "drawCalls": 6,
       "radiusM": 600,

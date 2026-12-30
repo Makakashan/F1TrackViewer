@@ -214,7 +214,8 @@ function mastOfLamps(b: Builder, f: Frame, u: number, v: number, roofM: number) 
   }
 }
 
-const GEODESIC = { splits: 8, strutM: 0.42, color: "#8b9699", /** The dome is cut this far down, as a share of its radius. */ cut: -0.62 };
+/** One net for the dome's two, a strut as wide as both, or from the lap it is lost against the trees. */
+const GEODESIC = { splits: 8, strutM: 0.62, color: "#f2f5f5", /** The dome is cut this far down, as a share of its radius. */ cut: -0.62 };
 
 /** Fuller's dome for Expo 67: bare steel triangles, with the museum's floors on legs inside. */
 export function biosphere(b: Builder, [x, y, z]: Point, radiusM: number, topM: number) {
