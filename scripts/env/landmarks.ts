@@ -82,7 +82,7 @@ export type Landmark = { note?: string } & (
   /** A deck with an upright edge down to `footM`, or to the sea: what the terrain raster is too coarse for. `topM` may be given corner by corner, where it slopes. One that `hangs` has an underside. */
   | { kind: "slab"; outline: LonLat[]; topM: number | number[]; /** One level, or one to a corner, as the top. */ footM?: number | number[]; hangs?: boolean; color?: string; top?: string }
   /** Sunshades on a terrace. `baseM` is its height over the sea. */
-  | { kind: "parasols"; at: LonLat[]; baseM: number; color?: string }
+  | { kind: "parasols"; at: LonLat[]; baseM?: number; color?: string }
   | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
   /** A retaining wall on arches, walked with the open side on the left. `tops` are the wall's heights over the sea at the line's points. */
   | { kind: "arcade"; line: LonLat[]; tops: number[]; footM: number; everyM: number; archM: number }
@@ -917,7 +917,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       continue;
     }
     if (landmark.kind === "parasols") {
-      for (const { x, z } of landmark.at.map(scene)) parasol(b, x, z, landmark.baseM, landmark.color ?? STEEL);
+      for (const { x, z } of landmark.at.map(scene)) parasol(b, x, z, landmark.baseM ?? groundAt(x, z), landmark.color ?? STEEL);
       continue;
     }
     if (landmark.kind === "storeys") {
