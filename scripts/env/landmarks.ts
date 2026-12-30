@@ -605,7 +605,7 @@ function storeys(b: Builder, outline: Vector2[], courts: Vector2[][], base: numb
         if (isBlank(i)) return;
         b.quad(at(edge[i], low), at(edge[j], low), at(edge[j], high), at(edge[i], high), out, color);
         b.quad(at(edge[i], high), at(edge[j], high), at(wall[j], high), at(wall[i], high), UP, color);
-        b.quad(at(edge[i], low), at(edge[j], low), at(wall[j], low), at(wall[i], low), DOWN, STONE_SHADE);
+        if (floor) b.quad(at(edge[i], low), at(edge[j], low), at(wall[j], low), at(wall[i], low), DOWN, STONE_SHADE);
         // Where the balcony runs out at a plain wall.
         const across: Facing = [-out[2], 0, out[0]];
         for (const [corner, side, toward] of [[i, (i + n - 1) % n, minus(across)], [j, j, across]] as const) {
