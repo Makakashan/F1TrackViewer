@@ -112,7 +112,7 @@
     ]
   },
   "buildings": {
-    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/174882363"],
+    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/1366085152", "way/1366085153", "way/1366085154", "way/174882363", "way/175536262", "way/175536264"],
     "add": []
   },
   "landmarks": [
@@ -127,6 +127,18 @@
     {"kind": "scaffold-stand", "front": [[5.9667059, 50.445587], [5.9665472, 50.4456566]], "depthM": 13.0, "baseM": 417.6, "firstM": 0.9, "topM": 6.5, "blocks": 1, "seats": ["#d3d6d6", "#bcc0c0"], "cloth": "#a9aba8"},
     {"kind": "scaffold-stand", "front": [[5.9665472, 50.4456566], [5.9663886, 50.4457262]], "depthM": 13.0, "baseM": 417.5, "firstM": 1.2, "topM": 6.8, "blocks": 1, "seats": ["#d3d6d6", "#bcc0c0"], "cloth": "#a9aba8"},
     {"kind": "scaffold-stand", "front": [[5.9663886, 50.4457262], [5.9662299, 50.4457959]], "depthM": 13.0, "baseM": 418.1, "firstM": 0.9, "topM": 6.5, "blocks": 1, "seats": ["#d3d6d6", "#bcc0c0"], "cloth": "#a9aba8"},
-    {"kind": "red-stand", "front": [[5.9650212, 50.4437881], [5.9656502, 50.4430964]], "depthM": 21.5, "baseM": 416.2, "seatsM": [4.6, 14], "eaveM": 15.6, "note": "The old main stand"}
+    {"kind": "red-stand", "front": [[5.9650212, 50.4437881], [5.9656502, 50.4430964]], "depthM": 21.5, "baseM": 416.2, "seatsM": [4.6, 14], "eaveM": 15.6, "note": "The old main stand"},
+    {"kind": "scaffold-stand", "front": [[5.9640537, 50.4448077], [5.9647024, 50.4440801]], "depthM": 18.0, "baseM": 421.4, "firstM": 3, "topM": 11, "blocks": 6, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#a5262c", "note": "The tented stand beside it"},
+    {"kind": "open-tent", "front": [[5.9640537, 50.4448077], [5.9647024, 50.4440801]], "depthM": 18, "baseM": 421.4, "heightM": 14, "ridgeM": 2.6},
+    {"kind": "scaffold-stand", "front": [[5.9647941, 50.4439903], [5.9649493, 50.4438196]], "depthM": 18.0, "baseM": 420.4, "firstM": 3, "topM": 11, "blocks": 1, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c", "note": "And the open one between them"},
+    {"kind": "scaffold-stand", "front": [[5.9631877, 50.446775], [5.9627011, 50.4467175]], "depthM": 20.7, "baseM": 427.3, "firstM": 1.6, "topM": 10.1, "blocks": 5, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321", "note": "The Gold stands outside La Source"},
+    {"kind": "open-tent", "front": [[5.9631877, 50.446775], [5.9627011, 50.4467175]], "depthM": 20.7, "baseM": 427.3, "heightM": 13.1, "ridgeM": 3},
+    {"kind": "scaffold-stand", "front": [[5.9638125, 50.4466843], [5.9635544, 50.4467454]], "depthM": 18.0, "baseM": 424.7, "firstM": 1.6, "topM": 9.1, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321"},
+    {"kind": "open-tent", "front": [[5.9638125, 50.4466843], [5.9635544, 50.4467454]], "depthM": 18, "baseM": 424.7, "heightM": 12.1, "ridgeM": 2.6},
+    {"kind": "scaffold-stand", "front": [[5.9647165, 50.4463528], [5.9643781, 50.4464579]], "depthM": 14.0, "baseM": 420.3, "firstM": 2.5, "topM": 8.5, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321"},
+    {"kind": "scaffold-stand", "front": [[5.964364, 50.4464651], [5.9639408, 50.4465981]], "depthM": 24.0, "baseM": 421.8, "firstM": 3.1, "topM": 13.6, "blocks": 4, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321"},
+    {"kind": "scaffold-stand", "front": [[5.9635177, 50.4467526], [5.9633062, 50.4467723]], "depthM": 14.0, "baseM": 425.7, "firstM": 1.4, "topM": 7.4, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321"},
+    {"kind": "scaffold-stand", "front": [[5.9720717, 50.4419475], [5.97198, 50.4422655]], "depthM": 24.0, "baseM": 401.1, "firstM": 1.7, "topM": 9.7, "blocks": 4, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321", "note": "The Gold stands at the foot of the climb"},
+    {"kind": "scaffold-stand", "front": [[5.9722057, 50.4423104], [5.9717826, 50.4424002]], "depthM": 13.0, "baseM": 398.1, "firstM": 4.0, "topM": 9.5, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321"}
   ]
 }

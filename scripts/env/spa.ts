@@ -241,3 +241,19 @@ export function redStand(b: Builder, f: Frame, length: number, depth: number, [f
     b.bar(p(u, 1.2, eaveM + 1.2), p(u, depth * 0.55, eaveM + 0.4), 0.1, RED_STEEL);
   }
 }
+
+/** A white pitched roof on posts over a scaffold stand, open before it. Its ridge runs along the front. */
+export function openTent(b: Builder, f: Frame, length: number, depth: number, eaveM: number, ridgeM: number) {
+  const p = f.at;
+  const [lip, tail, middle, peak] = [-1, depth + 0.5, depth / 2, eaveM + ridgeM];
+  for (const [v0, y0, v1, y1] of [[lip, eaveM, middle, peak], [middle, peak, tail, eaveM]]) {
+    b.quad(p(-0.5, v0, y0), p(length + 0.5, v0, y0), p(length + 0.5, v1, y1), p(-0.5, v1, y1), UP, TENT);
+    b.quad(p(-0.5, v0, y0 - 0.2), p(length + 0.5, v0, y0 - 0.2), p(length + 0.5, v1, y1 - 0.2), p(-0.5, v1, y1 - 0.2), DOWN, TENT_SHADE);
+    for (const [u, side] of [[-0.5, minus(f.along)], [length + 0.5, f.along]] as const) b.quad(p(u, v0, y0 - 0.5), p(u, v1, y1 - 0.5), p(u, v1, y1), p(u, v0, y0), side, TENT);
+  }
+  for (const [v, side] of [[lip, minus(f.back)], [tail, f.back]] as const) b.quad(p(-0.5, v, eaveM - 0.5), p(length + 0.5, v, eaveM - 0.5), p(length + 0.5, v, eaveM), p(-0.5, v, eaveM), side, TENT);
+  b.quad(p(0, depth + 0.3, 0), p(length, depth + 0.3, 0), p(length, depth + 0.3, eaveM - 0.4), p(0, depth + 0.3, eaveM - 0.4), f.back, TENT_SHADE);
+  for (let i = 0, n = Math.round(length / 5); i <= n; i++) {
+    for (const v of [-0.6, depth + 0.4]) b.bar(p((i / n) * length, v, FOOT_M), p((i / n) * length, v, eaveM - 0.2), 0.13, BEAM);
+  }
+}

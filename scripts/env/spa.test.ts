@@ -33,3 +33,10 @@ test("the white beams reach out behind the roof they carry", () => {
   expect(Math.max(...over.map(({ z }) => z))).toBeGreaterThan(30);
   expect(Math.max(...points.map(({ y }) => y))).toBeLessThan(23);
 });
+
+test("a tent over a stand is open towards the road", () => {
+  const points = built({ kind: "open-tent", front: [[0, 0], [30, 0]], depthM: 18, baseM: 0, heightM: 12, ridgeM: 2.5 });
+  expect(Math.max(...points.map(({ y }) => y))).toBeCloseTo(14.6, 0);
+  // In front of the seats there are only its posts.
+  expect(points.filter(({ y, z }) => y < 11 && z < 1).every(({ x }) => Math.abs(x - Math.round(x / 5) * 5) < 0.2)).toBe(true);
+});
