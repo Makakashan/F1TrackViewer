@@ -126,6 +126,8 @@ interface Storeys {
   stiltsM?: number;
   /** Columns before the glass, this far apart, where it has no stilts. */
   columnsM?: number;
+  /** The only places it has columns, where a road runs under it. */
+  piers?: LonLat[];
   /** Walls between the balconies, this far apart. */
   finsM?: number;
   /** Sides that are a plain wall, by the outline's corner they start from. */
@@ -569,7 +571,7 @@ function inset(ring: Vector2[], by: (side: number) => number): Vector2[] {
   });
 }
 
-function storeys(b: Builder, outline: Vector2[], courts: Vector2[][], base: number, options: Storeys) {
+function storeys(b: Builder, outline: Vector2[], courts: Vector2[][], base: number, options: Omit<Storeys, "piers">, piers?: Vector2[]) {
   const { floors, floorM = 3.3, stiltsM = 0, columnsM = 0, finsM = 0, awnings, blank = [], staggerM = 0 } = options;
   const { color = STEEL, glass = GLASS_PALE, roof = STONE } = options;
   const at = (p: Vector2, y: number): Point => [p.x, base + y, p.y];
@@ -646,6 +648,10 @@ function storeys(b: Builder, outline: Vector2[], courts: Vector2[][], base: numb
   lid(walked.map(({ wall }) => wall), top + BALCONY.overM, UP, roof);
   if (!stiltsM && !columnsM) return;
   if (stiltsM) lid(walked.map(({ ring }) => ring), stiltsM, DOWN, color);
+  if (piers) {
+    for (const foot of piers) b.bar(at(foot, -1), at(foot, stiltsM), COLUMN.halfM * 1.6, color);
+    return;
+  }
   const [everyM, headM] = stiltsM ? [COLUMN.everyM, stiltsM] : [columnsM, top];
   for (const { ring, isBlank, each } of walked) {
     const feet = inset(ring, () => BALCONY.recessM);
@@ -931,7 +937,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     if (landmark.kind === "storeys") {
       const outline = landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z));
       const courts = (landmark.courts ?? []).map((court) => court.map(scene).map(({ x, z }) => new Vector2(x, z)));
-      storeys(b, outline, courts, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark);
+      storeys(b, outline, courts, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark, landmark.piers?.map(scene).map(({ x, z }) => new Vector2(x, z)));
       continue;
     }
     if (landmark.kind === "amphitheatre") {
