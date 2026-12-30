@@ -102,12 +102,16 @@ async function loadPonds(circuitId: string): Promise<GreenWay[]> {
   return polygons.map(({ id, points }) => ({ id, kind: "pond", points }));
 }
 
+/** Under this it is a kiosk or a lorry, and as low as one. */
+const HUT_M2 = 90;
+const HUT_M = 3.4;
+
 /** Those of the houses that lie in the box, with the heights their kind has in this town. */
 function withHeights(houses: BuildingWay[], bbox: RasterBBox, paint: OutskirtsPaint, plane: ScenePlane): BuildingWay[] {
   const isInside = ([lon, lat]: [number, number]) => lon > bbox.minLon && lon < bbox.maxLon && lat > bbox.minLat && lat < bbox.maxLat;
   return houses.filter(({ footprint }) => footprint.every(isInside)).map((house, n) => {
     const area = ringAreaM2(house.footprint.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
-    return { ...house, tags: { height: untaggedHeight(paint, area, n).toFixed(1) } };
+    return { ...house, tags: { height: (area < HUT_M2 ? HUT_M : untaggedHeight(paint, area, n)).toFixed(1) } };
   });
 }
 
