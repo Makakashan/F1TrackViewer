@@ -10,6 +10,8 @@ const [LZW, BIG_TIFF] = [5, 43];
 /** Bytes of a value, by the format's own number for its type. */
 const TYPE_BYTES: Record<number, number> = { 3: 2, 4: 4, 16: 8 };
 const HEAD_BYTES = 1 << 16;
+/** More than any one directory of tags takes. */
+const DIRECTORY_BYTES = 1 << 10;
 
 export interface Cog {
   /** Pixels to a side of the picture, and of the squares it is stored in. */
@@ -73,27 +75,44 @@ export function unpackLzw(packed: Buffer, length: number): Buffer {
   return out;
 }
 
+/**
+ * The floating point predictor: a row's bytes are steps from the one before, and lie sorted by their weight,
+ * the first bytes of all its pixels ahead of all the second ones.
+ */
+export function floatsOf(bytes: Buffer, blockSide: number): Buffer {
+  const rowBytes = blockSide * 4;
+  const out = Buffer.alloc(bytes.length);
+  for (let row = 0; row < bytes.length; row += rowBytes) {
+    for (let i = row + 1; i < row + rowBytes; i++) bytes[i] = (bytes[i] + bytes[i - 1]) & 0xff;
+    for (let i = 0; i < blockSide; i++) for (let k = 0; k < 4; k++) out[row + i * 4 + 3 - k] = bytes[row + k * blockSide + i];
+  }
+  return out;
+}
+
 /** Opens the picture itself, or the overview of it that is `side` pixels wide. */
 export async function openCog(url: string, side?: number): Promise<Cog> {
   const head = await range(url, 0, HEAD_BYTES);
   const isBig = head.readUInt16LE(2) === BIG_TIFF;
   const [counts, entry, word] = isBig ? [8, 20, 8] : [2, 12, 4];
-  const tagsAt = (ifd: number) => {
-    const count = uint(head, ifd, counts);
+  const tagsAt = async (start: number) => {
+    // An overview's own tags may lie past the head, behind the full picture's list of squares.
+    const isIn = start + DIRECTORY_BYTES <= head.length;
+    const [bytes, ifd] = isIn ? [head, start] : [await range(url, start, DIRECTORY_BYTES), 0];
+    const count = uint(bytes, ifd, counts);
     const tags = new Map<number, Tag>();
     for (let i = 0; i < count; i++) {
       const at = ifd + counts + i * entry;
-      const type = head.readUInt16LE(at + 2);
-      const isOne = uint(head, at + 4, word) === 1;
-      tags.set(head.readUInt16LE(at), { type, value: uint(head, at + 4 + word, isOne ? (TYPE_BYTES[type] ?? word) : word) });
+      const type = bytes.readUInt16LE(at + 2);
+      const isOne = uint(bytes, at + 4, word) === 1;
+      tags.set(bytes.readUInt16LE(at), { type, value: uint(bytes, at + 4 + word, isOne ? (TYPE_BYTES[type] ?? word) : word) });
     }
-    return { tags, next: uint(head, ifd + counts + count * entry, word) };
+    return { tags, next: uint(bytes, ifd + counts + count * entry, word) };
   };
-  const first = tagsAt(uint(head, isBig ? 8 : 4, word));
+  const first = await tagsAt(uint(head, isBig ? 8 : 4, word));
   let level = first;
   while (side && level.tags.get(TAG.width)?.value !== side) {
     if (!level.next) throw new Error(`${url}: no ${side} px overview`);
-    level = tagsAt(level.next);
+    level = await tagsAt(level.next);
   }
   const tag = (id: number) => level.tags.get(id)?.value ?? 0;
   const tiepoint = first.tags.get(TAG.tiepoint)!.value;
@@ -120,7 +139,7 @@ export async function openCog(url: string, side?: number): Promise<Cog> {
           if ((i / 2) % blockSide) bytes.writeUInt16LE((bytes.readUInt16LE(i) + bytes.readUInt16LE(i - 2)) & 0xffff, i);
         }
       }
-      return bytes;
+      return tag(TAG.predictor) === 3 ? floatsOf(bytes, blockSide) : bytes;
     },
   };
 }

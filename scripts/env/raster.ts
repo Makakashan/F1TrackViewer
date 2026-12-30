@@ -7,6 +7,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { AHN_PROVIDER } from "./ahn";
+import { BEV_PROVIDER } from "./bev";
 import { HRDEM_PROVIDER } from "./hrdem";
 import { SKADI_PROVIDER } from "./skadi";
 import { USGS_PROVIDER } from "./usgs";
@@ -140,8 +141,8 @@ export const IGN_PROVIDER: ElevationProvider = {
   },
 };
 
-/** Best data first: AHN is half a metre over the Netherlands, HRDEM a metre round Montreal, USGS over the States, IGN 3.9 m over France, Skadi 30 m worldwide. */
-const PROVIDERS: ElevationProvider[] = [AHN_PROVIDER, HRDEM_PROVIDER, USGS_PROVIDER, IGN_PROVIDER, SKADI_PROVIDER];
+/** Best data first: AHN is half a metre over the Netherlands, HRDEM a metre round Montreal, BEV a metre round Spielberg, USGS over the States, IGN 3.9 m over France, Skadi 30 m worldwide. */
+const PROVIDERS: ElevationProvider[] = [AHN_PROVIDER, HRDEM_PROVIDER, BEV_PROVIDER, USGS_PROVIDER, IGN_PROVIDER, SKADI_PROVIDER];
 
 export function providerFor(bbox: RasterBBox): ElevationProvider | null {
   return PROVIDERS.find((p) => p.covers(bbox)) ?? null;
