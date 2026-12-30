@@ -8,7 +8,7 @@ import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
 import { balconyPits, observationTower, sailStand, seatBowl, type SeatTier } from "./austin";
-import { deckBridge, latticeGrove, letteredStand, roofGarden, screenTower, type DeckBridge, type LetteredStand, type RoofGarden } from "./jeddah";
+import { deckBridge, latticeGrove, letteredStand, roofGarden, screenTower, twinLamp, type DeckBridge, type LetteredStand, type RoofGarden } from "./jeddah";
 import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
@@ -62,8 +62,8 @@ export type Landmark = { note?: string } & (
   | { kind: "lattice-tree"; centre: LonLat; radiusM: number; heightM: number }
   /** `halfM` is half the side of the square its feet stand on. */
   | { kind: "radio-mast"; centre: LonLat; heightM: number; halfM: number }
-  /** Floodlights, each with its height and the compass bearing it faces. */
-  | { kind: "light-masts"; at: [lon: number, lat: number, heightM: number, bearingDeg: number][] }
+  /** Floodlights, each with its height and the compass bearing it faces. `twin` ones are a street's: a lamp to each side of an arm. */
+  | { kind: "light-masts"; twin?: true; at: [lon: number, lat: number, heightM: number, bearingDeg: number][] }
   | (Straight & { kind: "roof-garden" } & RoofGarden)
   /** Woven timber on trunks, in pairs that stand `rows` deep. */
   | (Straight & { kind: "lattice-grove"; heightM: number; rows: number[] })
@@ -913,7 +913,8 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
         const base = groundAt(x, z);
         const bearing = (bearingDeg * Math.PI) / 180;
         const [sin, cos] = [Math.sin(bearing), Math.cos(bearing)];
-        lightMast(b, { at: (u, v, y) => [x + cos * u - sin * v, base + y, z + sin * u + cos * v], along: [cos, 0, sin], back: [-sin, 0, cos] }, heightM);
+        const frame: Frame = { at: (u, v, y) => [x + cos * u - sin * v, base + y, z + sin * u + cos * v], along: [cos, 0, sin], back: [-sin, 0, cos] };
+        (landmark.twin ? twinLamp : lightMast)(b, frame, heightM);
       }
       continue;
     }

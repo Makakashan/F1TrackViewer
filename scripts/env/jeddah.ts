@@ -373,3 +373,15 @@ export function screenTower(b: Builder, f: Frame, sides: number, radiusM: number
     b.bar(p(0, 0, FOOT_M), low[i], 0.22, STEEL);
   }
 }
+
+/** A pole with a lamp to each side of its arm, both turned down to the road. It faces against `f.back`. */
+export function twinLamp(b: Builder, f: Frame, height: number) {
+  const front = minus(f.back);
+  b.bar(f.at(0, 0, FOOT_M), f.at(0, 0, height), 0.09, "#9ca1a5");
+  b.bar(f.at(-1.5, 0, height - 0.1), f.at(1.5, 0, height - 0.1), 0.05, "#9ca1a5");
+  for (const u of [-1.5, 1.5]) {
+    const face = [f.at(u - 0.45, -0.35, height - 0.45), f.at(u + 0.45, -0.35, height - 0.45), f.at(u + 0.45, 0, height + 0.05), f.at(u - 0.45, 0, height + 0.05)] as const;
+    b.quad(...face, front, "#fbfaf2");
+    b.quad(...face, f.back, "#7b8085");
+  }
+}
