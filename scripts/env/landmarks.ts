@@ -17,7 +17,7 @@ import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
 import { airDome, amphitheatre, carport, mediaCentre } from "./sakhir";
 import { shed, type Shed } from "./sheds";
-import { beamStand, type BeamStand } from "./spa";
+import { beamStand, tentedPits, type BeamStand } from "./spa";
 import { bigScreen, bull, pleatedStand, ringPits, standingLetters, type BigScreen, type PleatedStand } from "./spielberg";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
@@ -53,6 +53,7 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "wing" })
   | (Straight & { kind: "pleated-stand" } & PleatedStand)
   | (Straight & { kind: "beam-stand" } & BeamStand)
+  | (Straight & { kind: "tented-pits"; teams: [number, number][] })
   | (Straight & { kind: "ring-pits"; teams: [number, number][] })
   /** `headingDeg` is the compass bearing it leaps on. */
   | { kind: "bull"; centre: LonLat; headingDeg: number }
@@ -1058,7 +1059,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "balcony-pits", "long-stand", "roof-garden", "lattice-grove", "lettered-stand", "timber-pits"].includes(landmark.kind);
     const [start, climb] = isLong ? [levels[0] - 0.1, levels[2] - levels[0]] : [base, 0];
     /** The garages' floor is level with the pit lane, which is laid as high as the road. */
-    const floor = ["wing", "pit-building", "terrace-pits", "balcony-pits", "roof-garden", "timber-pits", "ring-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
+    const floor = ["wing", "pit-building", "terrace-pits", "balcony-pits", "roof-garden", "timber-pits", "ring-pits", "tented-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
     const frame: Frame = {
       at: (u, v, y) => {
         const { x, z } = at(u, v);
@@ -1088,6 +1089,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "big-screen") bigScreen(b, frame, landmark);
     else if (landmark.kind === "ring-pits") ringPits(b, frame, landmark.teams);
     else if (landmark.kind === "beam-stand") beamStand(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "tented-pits") tentedPits(b, frame, length, landmark.teams);
     else if (landmark.kind === "pleated-stand") pleatedStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
     else if (landmark.kind === "pit-building") pitBuilding(b, frame, length, depthM, landmark.teams);

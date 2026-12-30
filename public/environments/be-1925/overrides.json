@@ -116,6 +116,7 @@
     "add": []
   },
   "landmarks": [
+    {"kind": "tented-pits", "front": [[5.9664991, 50.4430149], [5.9644246, 50.4453287]], "depthM": 23.0, "teams": [[58.9, 97], [101, 146], [150, 189], [193, 231.5], [235, 273.5]], "note": "The pit building, its terraces and the white tents along its roof"},
     {"kind": "beam-stand", "front": [[5.9728827, 50.4405138], [5.9724243, 50.4416142]], "depthM": 27.0, "baseM": 410.7, "seatsM": [7.2, 17], "roofM": [20.6, 20], "beams": 14, "floors": 2, "note": "The stand of 2022 over Raidillon"},
     {"kind": "beam-stand", "front": [[5.9686515, 50.4444843], [5.9675303, 50.4450817]], "depthM": 28.0, "baseM": 403.4, "seatsM": [7.2, 16.4], "roofM": [20, 19.4], "beams": 11, "floors": 2, "note": "The Endurance stand of 2023"},
     {"kind": "scaffold-stand", "front": [[5.9674062, 50.4452254], [5.9672708, 50.4452984]], "depthM": 13.0, "baseM": 413.5, "firstM": 1.3, "topM": 6.9, "blocks": 1, "seats": ["#d3d6d6", "#bcc0c0"], "cloth": "#a9aba8", "note": "Its open steps, on the rock over the way down from La Source"},

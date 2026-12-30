@@ -11,6 +11,21 @@ function built(landmark: Landmark) {
   expect(positions.every(Number.isFinite)).toBe(true);
   return Array.from({ length: positions.length / 3 }, (_, i) => ({ x: positions[i * 3], y: positions[i * 3 + 1], z: positions[i * 3 + 2] }));
 }
+const reach = (points: { z: number }[]) => Math.min(...points.map(({ z }) => z));
+
+test("the pit building leaves the teams' stretch of its ground floor to the pit lane's garages", () => {
+  const points = built({ kind: "tented-pits", front: [[0, 0], [296, 0]], depthM: 23, teams: [[58.9, 97], [101, 146]] });
+  const doors = points.filter(({ y, z }) => y < 3.95 && z < 2);
+  expect(doors.length).toBeGreaterThan(0);
+  expect(doors.some(({ x }) => (x > 60 && x < 96) || (x > 102 && x < 145))).toBe(false);
+});
+
+test("its middle stands out over the pit lane, above the cars", () => {
+  const points = built({ kind: "tented-pits", front: [[0, 0], [296, 0]], depthM: 23, teams: [] });
+  const middle = points.filter(({ x }) => x > 85 && x < 155);
+  expect(reach(middle.filter(({ y }) => y > 4))).toBeLessThan(-2.5);
+  expect(reach(middle.filter(({ y }) => y < 3.8))).toBeGreaterThanOrEqual(0);
+});
 
 test("the white beams reach out behind the roof they carry", () => {
   const points = built({ kind: "beam-stand", front: [[0, 0], [126, 0]], depthM: 27, baseM: 0, seatsM: [7.2, 17], roofM: [20.6, 20], beams: 14, floors: 2 });

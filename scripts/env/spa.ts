@@ -1,6 +1,7 @@
 /** What stands at Spa-Francorchamps and nowhere else. Where each size is from: docs/spa-sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
+import { podium as podiumSet } from "./podiums";
 
 type Facing = [number, number, number];
 type Span = [number, number];
@@ -23,6 +24,8 @@ const SOFFIT = "#43484c";
 const GLASS = "#2c3841";
 const SEATS = ["#b9bdbf", "#a3a8ab"];
 const STAIR = "#8f9294";
+const TENT = "#eceeef";
+const TENT_SHADE = "#c9cdcf";
 
 export interface BeamStand {
   /** The first row and the last. */
@@ -110,4 +113,93 @@ export function beamStand(b: Builder, f: Frame, length: number, depth: number, {
     b.quad(p(u - 0.25, 0, roofAt(0)), p(u + 0.25, 0, roofAt(0)), p(u + 0.25, 0, roofAt(0) + 0.35), p(u - 0.25, 0, roofAt(0) + 0.35), front, BEAM);
     b.bar(p(u, tail - 0.3, FOOT_M), p(u, tail - 0.3, roofAt(tail)), 0.14, BEAM);
   }
+}
+
+/** Metres from the pit entry's end, and back from the face of the garages. */
+const PITS = {
+  doorM: 3.9,
+  /** Over the doors: the sponsor's band, the sheet of the first floor, and its parapet with the terrace behind. */
+  bandM: [4, 5.1] as Span,
+  floorM: 8.7,
+  parapetM: 9.7,
+  eaveM: 12.2,
+  ridgeM: 15.4,
+  backV: 23,
+  officesV: 13.5,
+  /** This part stands out over the lane, and the one by the entry has offices on its terrace, no tent. */
+  bow: { u: [80, 159] as Span, v: -3 },
+  open: [11, 47] as Span,
+  tents: [47, 285] as Span,
+  cores: [86, 137, 179, 222, 264],
+  podium: [101, 114] as Span,
+};
+
+/** Garages under a storey of grey sheet, a terrace on it for the guests, and white tents all along the terrace. */
+export function tentedPits(b: Builder, f: Frame, length: number, teams: Span[]) {
+  const p = f.at;
+  const front = minus(f.back);
+  const { doorM, bandM, floorM, parapetM, eaveM, ridgeM, backV, officesV, bow, open, tents, cores, podium } = PITS;
+  const face = ([u0, u1]: Span, v: number, [y0, y1]: Span, color: string, side = front) => b.quad(p(u0, v, y0), p(u1, v, y0), p(u1, v, y1), p(u0, v, y1), side, color);
+  const whole: Span = [open[0], length];
+
+  // The ground floor: shutters where no team is, and the rooms behind the garages.
+  b.box(f, whole, [4.5, backV], [FOOT_M, floorM - 0.05], SHEET_SHADE);
+  const ends = [0, ...teams.flat(), length];
+  for (let i = 0; i < ends.length; i += 2) {
+    const gap: Span = [ends[i], ends[i + 1]];
+    if (gap[1] - gap[0] < 0.5) continue;
+    face(gap, 0.4, [FOOT_M, doorM], "#5b2a2c");
+    for (let u = gap[0]; u <= gap[1]; u += 6.38) b.box(f, [u - 0.3, u + 0.3], [0, 0.6], [FOOT_M, doorM], CONCRETE_SHADE);
+  }
+  b.box(f, [0, length], [0, 4.6], [doorM, bandM[0]], SOFFIT);
+
+  // The first floor by its three fronts: glass over the yellow band, sheet over the glass.
+  const fronts: [Span, number][] = [[[open[0], bow.u[0]], 0], [bow.u, bow.v], [[bow.u[1], length], 0]];
+  for (const [[u0, u1], v] of fronts) {
+    b.box(f, [u0, u1], [v, 4.6], [bandM[0], floorM], SHEET);
+    face([u0 + 0.4, u1 - 0.4], v - 0.05, bandM, "#f0a818");
+    for (let u = u0 + 3; u + 5 < u1; u += 8) face([u, u + 5], v - 0.09, [bandM[0] + 0.3, bandM[1] - 0.3], "#c1201f");
+    face([u0 + 2, u1 - 2], v - 0.06, [bandM[1] + 0.3, bandM[1] + 2], GLASS);
+    b.quad(p(u0, v, bandM[0]), p(u1, v, bandM[0]), p(u1, 0.4, bandM[0]), p(u0, 0.4, bandM[0]), DOWN, SOFFIT);
+    b.box(f, [u0, u1], [v, v + 0.15], [floorM, parapetM], SHEET);
+    b.bar(p(u0, v + 0.1, parapetM + 0.25), p(u1, v + 0.1, parapetM + 0.25), 0.05, BEAM);
+  }
+  b.quad(p(open[0], bow.v, floorM), p(length, bow.v, floorM), p(length, backV, floorM), p(open[0], backV, floorM), UP, CONCRETE_SHADE);
+  podiumSet(b, { ...f, at: (u, v, y) => p(podium[0] + u, bow.v + v, y) }, podium[1] - podium[0], backV, "bay");
+
+  // By the pit entry a deck of dark steel, then a storey of offices on the terrace and a sail behind it.
+  b.box(f, [0, open[0]], [1, backV], [FOOT_M, 10.3], "#3c4247", "#4a5056");
+  b.box(f, open, [0.6, officesV], [floorM, 14.2], SHEET, CONCRETE_SHADE);
+  face([open[0] + 1, open[1] - 1], 0.5, [floorM + 1.2, floorM + 3.8], GLASS);
+  const sailV: Span = [officesV + 0.2, backV - 0.5];
+  for (let i = 0; i < 5; i++) {
+    const [u0, u1, u2] = [0, 0.5, 1].map((t) => mix(open[0] + 6, open[1] - 4, (i + t) / 5));
+    for (const [u, w] of [[u0, u1], [u1, u2]]) {
+      const [y0, y1] = [u, w].map((at) => (at === u1 ? 12.6 : 11.2));
+      b.quad(p(u, sailV[0], y0), p(w, sailV[0], y1), p(w, sailV[1], y1), p(u, sailV[1], y0), UP, "#d9bf9b");
+    }
+    b.bar(p(u0, sailV[1], floorM), p(u0, sailV[1], 11.2), 0.07, BEAM);
+  }
+
+  // The tents: their eaves lean out over the guests, their ridge is behind the middle.
+  const cuts: Span[] = [[tents[0], bow.u[0]], bow.u, [bow.u[1], tents[1]]];
+  for (const [i, [u0, u1]] of cuts.entries()) {
+    const lip = i === 1 ? bow.v - 0.2 : -0.4;
+    const ridgeV = mix(lip, backV, 0.55);
+    b.quad(p(u0, lip, eaveM), p(u1, lip, eaveM), p(u1, ridgeV, ridgeM), p(u0, ridgeV, ridgeM), UP, TENT);
+    b.quad(p(u0, ridgeV, ridgeM), p(u1, ridgeV, ridgeM), p(u1, backV + 0.5, eaveM + 0.4), p(u0, backV + 0.5, eaveM + 0.4), UP, TENT);
+    b.quad(p(u0, lip, eaveM - 0.1), p(u1, lip, eaveM - 0.1), p(u1, backV, eaveM + 0.2), p(u0, backV, eaveM + 0.2), DOWN, TENT_SHADE);
+    face([u0, u1], lip, [eaveM - 0.45, eaveM], TENT);
+    face([u0, u1], lip + 5, [floorM, eaveM - 0.05], GLASS);
+    face([u0, u1], backV, [floorM, eaveM + 0.4], TENT_SHADE, f.back);
+    for (const [u, side] of [[u0, minus(f.along)], [u1, f.along]] as const) {
+      b.quad(p(u, lip + 5, floorM), p(u, backV, floorM), p(u, backV, eaveM + 0.4), p(u, lip + 5, eaveM), side, TENT_SHADE);
+      b.quad(p(u, lip, eaveM - 0.45), p(u, backV + 0.5, eaveM), p(u, ridgeV, ridgeM), p(u, lip, eaveM), side, TENT);
+    }
+    for (let k = 0, n = Math.round((u1 - u0) / 6.4); k <= n; k++) b.bar(p(mix(u0 + 0.1, u1 - 0.1, k / n), lip + 0.3, floorM), p(mix(u0 + 0.1, u1 - 0.1, k / n), lip + 0.3, eaveM - 0.4), 0.09, BEAM);
+  }
+  // The stairwells come up through the tents behind.
+  for (const u of cores) b.box(f, [u, u + 4], [8.4, backV + 3], [FOOT_M, ridgeM - 0.4], "#4a5056", "#33383d");
+  // Doors and glass towards the paddock.
+  face([open[0] + 1, length - 1], backV + 0.06, [5.4, 7.4], GLASS, f.back);
 }
