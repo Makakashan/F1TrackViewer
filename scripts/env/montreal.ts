@@ -285,3 +285,40 @@ export function finnedDrum(b: Builder, [x, y, z]: Point, radiusM: number, height
     }
   }
 }
+
+/** Québec's pavilion beside it: gold glass in white frames, leaning in, over an open foot. */
+export function glassHall(b: Builder, f: Frame, length: number, depth: number, { heightM, footM, leanM, glass, frame, panesM }: GlassHall) {
+  const p = f.at;
+  const corner = (u: 0 | 1, v: 0 | 1, up: number): Point => {
+    const inM = (leanM * Math.max(0, up)) / heightM;
+    return p(u ? length - inM : inM, v ? depth - inM : inM, up);
+  };
+  for (const [a, c, side, wide] of [[[0, 0], [1, 0], minus(f.back), length], [[1, 0], [1, 1], f.along, depth], [[1, 1], [0, 1], f.back, length], [[0, 1], [0, 0], minus(f.along), depth]] as [[0 | 1, 0 | 1], [0 | 1, 0 | 1], Facing, number][]) {
+    b.quad(corner(...a, FOOT_M), corner(...c, FOOT_M), corner(...c, footM), corner(...a, footM), side, DARK);
+    b.quad(corner(...a, footM), corner(...c, footM), corner(...c, heightM), corner(...a, heightM), side, glass);
+    const at = (s: number, up: number): Point => {
+      const [q, r] = [corner(...a, up), corner(...c, up)];
+      return [mix(q[0], r[0], s) + side[0] * 0.1, q[1], mix(q[2], r[2], s) + side[2] * 0.1];
+    };
+    const count = Math.round(wide / panesM);
+    for (let i = 0; i <= count; i++) {
+      // The corners are broad white bands.
+      const [half, foot] = i % count ? [0.12, footM] : [1.3, 0];
+      const [s0, s1] = [Math.max(0, i / count - half / wide), Math.min(1, i / count + half / wide)];
+      b.quad(at(s0, foot), at(s1, foot), at(s1, heightM), at(s0, heightM), side, frame);
+    }
+  }
+  b.quad(corner(0, 0, heightM), corner(1, 0, heightM), corner(1, 1, heightM), corner(0, 1, heightM), UP, "#8f918f");
+  b.box(f, [length * 0.2, length * 0.8], [depth * 0.2, depth * 0.8], [heightM, heightM + 3.2], WHITE, "#8f918f");
+}
+
+export interface GlassHall {
+  heightM: number;
+  /** Where the glass starts. */
+  footM: number;
+  /** How far in the top of each wall is. */
+  leanM: number;
+  glass: string;
+  frame: string;
+  panesM: number;
+}
