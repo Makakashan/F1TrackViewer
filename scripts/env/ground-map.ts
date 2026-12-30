@@ -129,6 +129,33 @@ const MIDLANDS: GroundPaint = {
   trees: [],
 };
 
+/** A seafront by the Red Sea: pale paving, watered lawns, sand and dark car parks among white houses. */
+const RED_SEA: GroundPaint = {
+  base: "#CDBD9F",
+  green: "#66733F",
+  paved: "#C4B9A2",
+  concrete: "#D6C9AE",
+  painted: "#7A6BB0",
+  tarmac: "#75716B",
+  asphalt: "#5F5E5B",
+  beyond: {
+    hasShoals: true,
+    trees: "#56633B", scrub: "#8A8461", grass: "#7F8557", bare: "#CDBD9F", built: "#C2B49A", roads: "#75716B",
+    // The circuit is 7 km from the edge of its square.
+    easeM: 60, scene: ["37/Q/ED/2025/11/S2A_37QED_20251108_0_L2A", "37/Q/EE/2025/11/S2A_37QEE_20251108_0_L2A"],
+    houses: {
+      roofs: { small: ["#E6DDCB", "#D3C7B1", "#F0EAE0", "#C9BCA6"], large: ["#DAD5CB", "#BFB9AD", "#ECE8E0"] },
+      walls: ["#EADFCB", "#F3EDE0", "#DFCFB4", "#E4D2BA"],
+      untaggedM: { small: [7, 13], large: [8, 18] },
+      hasGardens: false,
+    },
+  },
+  sky: { light: { haze: "#D9DDDD", zenith: "#6E9FCE" }, dark: { haze: "#1A2538", zenith: "#04070F" } },
+  // By eye beside pictures of the practice that runs by day: high sun and haze over the sea.
+  daylight: { sky: "#E4ECF5", bounce: "#D0C5B1", sun: "#FFF5E2", sea: "#15506B", shoal: "#3D9C94", fill: 1.4, exposure: 1.08 },
+  trees: [PALM_MODEL],
+};
+
 /** Sea dunes at the end of summer: dry grass, dark thorn in the hollows, bare sand where the wind and feet have it. */
 const DUNES: GroundPaint = {
   base: "#A09580",
@@ -182,7 +209,7 @@ const PRAIRIE: GroundPaint = {
 };
 
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "us-2012": PRAIRIE };
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "sa-2021": RED_SEA, "us-2012": PRAIRIE };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 
