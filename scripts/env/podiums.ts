@@ -6,7 +6,7 @@ type Point = [number, number, number];
 type Facing = [number, number, number];
 type Span = [number, number];
 
-export type PodiumStyle = "blade" | "terrace" | "portal" | "royal-box" | "green-box" | "loggia";
+export type PodiumStyle = "blade" | "terrace" | "portal" | "royal-box" | "green-box" | "loggia" | "grove";
 
 const UP: Facing = [0, 1, 0];
 const DOWN: Facing = [0, -1, 0];
@@ -467,11 +467,60 @@ function loggia(b: Builder, f: Frame, length: number) {
   rail(b, f, [0.1, length - 0.1], 0.4, floorM);
 }
 
+/** Jeddah: two decks in the gap between the halves of the pit building, under the woven roof. The three stand on the lower. */
+const GROVE = {
+  /** The decks' floors, each over a parapet. */
+  lowM: 5.2, highM: 9.5,
+  wallV: 4.6,
+  /** The lower one is only as wide as the gap between the teams' garages, and that far along. */
+  stageFrom: 9,
+  towers: { wideM: 2.6, topM: 14 },
+  blue: "#1d43c4", streak: "#6fa3ea", purple: "#5b2bb5",
+};
+
+function grove(b: Builder, f: Frame, length: number) {
+  const { lowM, highM, wallV, stageFrom, towers, blue, streak, purple } = GROVE;
+  const p = f.at;
+  const front = minus(f.back);
+  const [from, to] = [stageFrom + 0.6, length - 0.6];
+  const middle = (from + to) / 2;
+
+  for (const [floorM, color, u0, names] of [[lowM, BLACK, stageFrom, 9], [highM, purple, 0, 11]] as const) {
+    b.box(f, [u0, length], [0, wallV], [floorM - 0.12, floorM], color, FLOOR);
+    face(b, f, [u0, length], -0.05, [floorM - 1, floorM], color);
+    for (let i = 0; i < names; i++) {
+      const u = u0 + ((i + 0.5) / names) * (length - u0);
+      const isRace = color === BLACK && i === 4;
+      face(b, f, [u - (isRace ? 0.9 : 0.6), u + (isRace ? 0.9 : 0.6)], -0.1, isRace ? [floorM - 0.8, floorM - 0.25] : [floorM - 0.62, floorM - 0.36], isRace ? RED : WHITE);
+    }
+    rail(b, f, [u0 + 0.1, length - 0.1], 0.3, floorM);
+  }
+  rail(b, f, [0.1, stageFrom - 0.1], 0.3, lowM);
+
+  // The drivers' wall: pale streaks up a blue ground, a dark door at each end, a red line of light down its sides.
+  const topM = highM - 1.3;
+  face(b, f, [from, to], wallV, [lowM, topM], blue);
+  for (let i = 0; i < 9; i++) {
+    const u = from + ((i + 0.3) / 9) * (to - from);
+    b.quad(p(u, wallV - 0.06, topM - 1), p(u + 0.9, wallV - 0.06, topM - 0.75), p(u + 1.3, wallV - 0.06, topM - 0.2), p(u + 0.7, wallV - 0.06, topM - 0.4), front, streak);
+  }
+  for (const u of [from + 2, to - 3.6]) face(b, f, [u, u + 1.6], wallV - 0.08, [lowM, lowM + 2.1], BLACK);
+  face(b, f, [middle - 2.6, middle - 1], wallV - 0.08, [topM - 1.7, topM - 1.25], RED);
+  face(b, f, [middle - 0.7, middle + 2.6], wallV - 0.08, [topM - 1.7, topM - 1.25], WHITE);
+  for (const u of [from, to]) b.bar(p(u, wallV - 0.15, lowM), p(u, wallV - 0.15, topM), 0.09, "#ff4a3a");
+
+  // The crew's: low between two towers of screens.
+  b.box(f, [from, to], [wallV, wallV + 0.3], [highM, highM + 2.6], purple);
+  for (const u of [from, to - towers.wideM]) b.box(f, [u, u + towers.wideM], [wallV - 0.4, wallV + 0.4], [highM, towers.topM], blue);
+  boxes(b, f, middle, 1.7, lowM, BLACK);
+}
+
 export function podium(b: Builder, f: Frame, length: number, depth: number, style: PodiumStyle) {
   if (style === "blade") blade(b, f, length);
   else if (style === "terrace") terrace(b, f, length);
   else if (style === "portal") portal(b, f, length);
   else if (style === "royal-box") royalBox(b, f, length);
   else if (style === "loggia") loggia(b, f, length);
+  else if (style === "grove") grove(b, f, length);
   else greenBox(b, f, length, depth);
 }

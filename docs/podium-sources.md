@@ -1,6 +1,6 @@
 # Podiums: sources checked for the models
 
-The six podiums of `scripts/env/podiums.ts`, dressed as at the race of 2025. Photographs were looked at and
+The seven podiums of `scripts/env/podiums.ts`, dressed as at the race of 2025. Photographs were looked at and
 measured, never baked. No size is published for any of them: a standing person as 1.75 m gives the scale, so widths
 are good to a tenth and heights over the ground to half a metre.
 
@@ -60,7 +60,16 @@ are good to a tenth and heights over the ground to half a metre.
 - Colours of 2025, a navy wall of screens with slate blocks and red stripes:
   https://austin.culturemap.com/news/entertainment/2025-f1-race-weekend-recap.
 
+## Jeddah: `grove`
+
+- Two decks in the gap between the halves of the pit building, under its woven roof. The three stand on the lower one,
+  some 15 m wide. Partners' names in white on a black parapet below and a purple one above
+  (https://www.racefans.net/2024/03/09/2024-saudi-arabian-grand-prix-in-pictures/).
+- The wall behind the drivers was blue with pale streaks in 2025: Getty's photograph 2211158793 in formula1.com's report.
+
 ## Still approximation
+
+- What hides behind Jeddah's upper deck: only its two towers of screens are on the photographs.
 
 - Austin's board and its frame keep the shape of 2021: no wide picture of 2025 was found.
 
