@@ -373,7 +373,9 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     .map(({ polygon }) => polygon.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
   const canopy = mnh ?? (paint && !paint.trees.length ? await guessCanopy(greenWays, inputs.bbox, plane) : null);
   // A guess knows nothing of what was cleared beside the lap.
-  const cleared = canopy === mnh ? [] : await surveyedRings(circuitId, plane);
+  const cleared = canopy === mnh
+    ? (overrides?.greens?.cleared ?? []).map((ring) => ring.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })))
+    : await surveyedRings(circuitId, plane);
   const marked = (kind: "trees" | "palms") => (paint ? surveyedTrees(kind, circuitId, plane, standOn, (x, z) => corridor.distance(x, z)) : []);
   const [single, palms] = [await marked("trees"), await marked("palms")];
   const found = paint && canopy

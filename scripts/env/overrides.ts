@@ -41,7 +41,11 @@ export interface CityOverrides {
     add?: BuildingFeature[];
   };
   /** Lawns and courts of the map that are not there, by way id. */
-  greens?: { remove: string[] };
+  greens?: {
+    remove: string[];
+    /** Ground cleared since the survey flew: no tree of it is taken here. */
+    cleared?: [number, number][][];
+  };
   terrain?: {
     /** Height of the open water over the sea, where it is a river or a lake: the scene counts its heights from there. */
     waterLevelM?: number;
