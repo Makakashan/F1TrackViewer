@@ -352,6 +352,17 @@ export function applyAlbedo(mesh: Mesh, tone: [number, number, number], chromaKe
   return count;
 }
 
+/**
+ * Two whites of a landmark mean something after dark: pure white gives light, and a hair of yellow is a roof
+ * over the lamps, which goes dark. No shade lies on either, and the viewer knows them by that (`paintLights`).
+ */
+export function keepLights(mesh: Mesh) {
+  for (let i = 0; mesh.colors && mesh.albedo && i < mesh.albedo.length; i += 3) {
+    if (mesh.albedo[i] < 1 || mesh.albedo[i + 1] < 1) continue;
+    for (let k = i; k < i + 3; k++) mesh.colors[k] = mesh.albedo[k];
+  }
+}
+
 /** How much of a merged model's own colour survives. */
 const CHROMA_KEPT = 0.35;
 

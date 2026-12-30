@@ -60,7 +60,8 @@ export const START_FINISH_OVERRIDES: Record<string, number> = {
   "hu-1986": 0,
   "us-1909": 0,
   "tr-2005": 0,
-  "sa-2021": 0,
+  // The race starts 250 m past the line it finishes on.
+  "sa-2021": 0.04034,
   "za-1961": 0,
   "qa-2004": 0,
   "de-1927": 0,

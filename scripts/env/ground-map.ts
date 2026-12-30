@@ -129,6 +129,34 @@ const MIDLANDS: GroundPaint = {
   trees: [],
 };
 
+/** A seafront by the Red Sea: pale paving, watered lawns, sand and dark car parks among white houses. */
+const RED_SEA: GroundPaint = {
+  base: "#CDBD9F",
+  green: "#66733F",
+  paved: "#C4B9A2",
+  concrete: "#D6C9AE",
+  painted: "#7A6BB0",
+  tarmac: "#75716B",
+  asphalt: "#5F5E5B",
+  beyond: {
+    hasShoals: true,
+    trees: "#56633B", scrub: "#8A8461", grass: "#7F8557", bare: "#CDBD9F", built: "#C2B49A", roads: "#75716B",
+    // The circuit is 7 km from the edge of its square.
+    easeM: 60, scene: ["37/Q/ED/2025/11/S2A_37QED_20251108_0_L2A", "37/Q/EE/2025/11/S2A_37QEE_20251108_0_L2A"],
+    houses: {
+      roofs: { small: ["#E6DDCB", "#D3C7B1", "#F0EAE0", "#C9BCA6"], large: ["#DAD5CB", "#BFB9AD", "#ECE8E0"] },
+      walls: ["#EADFCB", "#F3EDE0", "#DFCFB4", "#E4D2BA"],
+      untaggedM: { small: [6, 11], large: [8, 16] },
+      tracedIn: "KingdomofSaudiArabia",
+      hasGardens: false,
+    },
+  },
+  sky: { light: { haze: "#D9DDDD", zenith: "#6E9FCE" }, dark: { haze: "#1A2538", zenith: "#04070F" } },
+  // By eye beside pictures of the practice that runs by day: high sun and haze over the sea.
+  daylight: { sky: "#E4ECF5", bounce: "#D0C5B1", sun: "#FFF5E2", sea: "#15506B", shoal: "#3D9C94", fill: 1.4, exposure: 1.08 },
+  trees: [PALM_MODEL],
+};
+
 /** Sea dunes at the end of summer: dry grass, dark thorn in the hollows, bare sand where the wind and feet have it. */
 const DUNES: GroundPaint = {
   base: "#A09580",
@@ -182,7 +210,7 @@ const PRAIRIE: GroundPaint = {
 };
 
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "us-2012": PRAIRIE };
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "sa-2021": RED_SEA, "us-2012": PRAIRIE };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 
@@ -271,12 +299,13 @@ type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & 
   bays?: BayRow[];
   /** Trees that no height model saw: where each stands, and its crown's radius. */
   trees?: [lon: number, lat: number, crownM: number][];
+  palms?: [lon: number, lat: number, crownM: number][];
   /** Pictures and letters on the run-off, each laid over the ones before it. */
   art: { color: string; rings: Rings }[];
   /** `paint` is the outline of all the art, and cuts it out as sharp as the asphalt. */
   isArtCut?: true;
   /** What the classes of ground have no colour for, in places all one size: their south-west corners. */
-  detail?: { widthM: number; depthM: number; places: [number, number][]; art: { color: string; rings: Rings }[] };
+  detail?: { widthM: number; depthM: number; places: [number, number][]; /** The survey's own `art` lies there too, cut by its `paint`. */ hasArt?: boolean; art: { color: string; rings: Rings }[] };
 };
 
 async function loadSurvey(circuitId: string): Promise<GroundSurvey> {
@@ -293,13 +322,17 @@ export async function surveyedRings(circuitId: string, plane: ScenePlane): Promi
 /** The bays its car parks are marked in. */
 export const surveyedBays = async (circuitId: string): Promise<BayRow[]> => (await loadSurvey(circuitId)).bays ?? [];
 
+/** How tall a surveyed tree is by its crown: a palm is mostly trunk. */
+const HEIGHT_BY_CROWN = { trees: [1.6, 2.2], palms: [3.4, 1.7] };
+
 /** The trees somebody marked one by one, the ones by the lap first. */
-export async function surveyedTrees(circuitId: string, plane: ScenePlane, standOn: (x: number, z: number) => number, lapDistance: (x: number, z: number) => number): Promise<Tree[]> {
-  const { trees = [] } = await loadSurvey(circuitId);
-  return trees
+export async function surveyedTrees(kind: "trees" | "palms", circuitId: string, plane: ScenePlane, standOn: (x: number, z: number) => number, lapDistance: (x: number, z: number) => number): Promise<Tree[]> {
+  const { [kind]: marked = [] } = await loadSurvey(circuitId);
+  const [least, perCrown] = HEIGHT_BY_CROWN[kind];
+  return marked
     .map(([lon, lat, crownM]) => {
       const [x, z] = [plane.x(lon), plane.z(lat)];
-      return { x, z, y: standOn(x, z), heightM: 1.6 + crownM * 2.2, crownM };
+      return { x, z, y: standOn(x, z), heightM: least + crownM * perCrown, crownM };
     })
     .filter(({ y }) => !Number.isNaN(y))
     .sort((a, b) => lapDistance(a.x, a.z) - lapDistance(b.x, b.z));
@@ -383,13 +416,16 @@ export async function bakeGroundMap(
     return { file, minX: x.from, minZ: z.from, widthM: x.pixels * ART_TEXEL_M, depthM: z.pixels * ART_TEXEL_M, isCut: survey.isArtCut };
   };
 
-  const writeDetail = async (file: string, { widthM: across, depthM: down, places, art }: NonNullable<GroundSurvey["detail"]>) => {
+  const writeDetail = async (file: string, { widthM: across, depthM: down, places, hasArt, art }: NonNullable<GroundSurvey["detail"]>) => {
     const corners = places.map((place) => onPlane([place])[0]).map(({ x, z }) => ({ minX: x, minZ: z - down }));
     const [width, height] = [across, down].map((metres) => Math.round(metres / DETAIL_TEXEL_M));
     const drawn = corners.map(({ minX: west, minZ: north }, i) => {
       const at = ({ x, z }: Point) => `${((x - west) / DETAIL_TEXEL_M).toFixed(2)},${((z - north) / DETAIL_TEXEL_M).toFixed(2)}`;
-      const paths = art.map(({ color, rings }) => `<path fill="${color}" fill-rule="evenodd" d="${rings.map((ring) => `M${onPlane(ring).map(at).join("L")}Z`).join("")}"/>`);
-      return `<svg y="${(places.length - 1 - i) * height}" width="${width}" height="${height}">${paths.join("")}</svg>`;
+      const outline = (rings: Rings) => rings.map((ring) => `M${onPlane(ring).map(at).join("L")}Z`).join("");
+      const paths = (all: typeof art) => all.map(({ color, rings }) => `<path fill="${color}" stroke="${color}" fill-rule="evenodd" d="${outline(rings)}"/>`).join("");
+      // Each colour runs a texel past its edge, or the ground shows between two that meet.
+      const under = hasArt ? `<clipPath id="cut${i}"><path clip-rule="evenodd" d="${outline(survey.paint ?? [])}"/></clipPath><g clip-path="url(#cut${i})" stroke-width="2">${paths(survey.art ?? [])}</g>` : "";
+      return `<svg y="${(places.length - 1 - i) * height}" width="${width}" height="${height}">${under}<g stroke-width="0">${paths(art)}</g></svg>`;
     });
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height * places.length}">${drawn.join("")}</svg>`;
     await sharp(Buffer.from(svg), { unlimited: true }).webp({ lossless: true }).toFile(join(outDir, file));

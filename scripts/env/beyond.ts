@@ -59,7 +59,7 @@ export interface BeyondPaint {
   /** Metres past the rim over which the satellite's detail comes in: more where the block is plain. */
   easeM: number;
   /** The Sentinel-2 scene its detail is read from, a clear day picked by hand. */
-  scene: string;
+  scene: string | string[];
   houses: OutskirtsPaint;
   /** The satellite looks to the bed of its sea beside the shore. */
   hasShoals?: true;

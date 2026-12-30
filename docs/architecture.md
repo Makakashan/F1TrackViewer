@@ -302,7 +302,7 @@ has it: 1.2 MB of pictures.
 A mark has no width even there. The survey's `detail` names places, equal rectangles, with their coloured rings;
 `ground-detail.webp` stacks them at 0.14 m a pixel, clear but for the marks, and lies over whatever the ground is.
 Silverstone's two ends of the pit lane and its helipads are marked so. It costs a texture as large as its places, so it
-is for a few of them.
+is for a few of them. With `hasArt` the survey's `art` is drawn there too, as sharp: at five of Jeddah's corners.
 
 The manifest's `ground` says which rectangle of the scene they cover and holds the
 colours, and `city-layer` lays them over the terrain in its own material, which costs no draw
@@ -411,6 +411,7 @@ meshes, 80 triangles a crown for the first 700, 20 for the rest, trunks for the 
 cost 0.05 ms a frame at 1920 by 1014 on an RX 6900 XT. Where there is no surface model, `guessCanopy` makes one up: crowns on what WorldCover calls trees, and on
 the map's woods, rows and single trees, 7 to 16 m tall, nothing on ground the survey traced as cleared. In the
 desert each tree is a dark spot on the picture, so the ground survey's `trees` lists them and nothing is guessed.
+Its `palms` are the same for palms.
 
 Buildings a circuit is recognised by are entries in `landmarks`
 (`scripts/env/landmarks.ts`), and the boxes they replace are listed in `buildings.remove`.
@@ -419,13 +420,18 @@ windows are counts in the entry.
 Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower,
 flats behind balconies, a sea wall, a flat deck, a lane over the lap — set on a front line that faces the track or
 on an outline. They ship as one mesh with a colour at every vertex:
-one draw call, about 40k triangles in Bahrain. A podium is one more kind, a style to a circuit
+one draw call, about 40k triangles in Bahrain. After dark its pure white gives light and
+`#fffffa` is a roof the lamps do not reach (`keepLights`, `paintLights`): the letters on Jeddah's main stand. A podium is one more kind, a style to a circuit
 (`scripts/env/podiums.ts`, `docs/podium-sources.md`). Land newer than the height model is laid by
 `terrain.made`, an outline with spot heights; where its edge has to be straight a deck covers it,
-since the raster is 3.9 m to a cell. Positions are from satellite imagery, shapes
+since the raster is 3.9 m to a cell. With `underLap` it is laid before the road is burned in, as at Jeddah, where the lap
+itself runs over it. Positions are from satellite imagery, shapes
 from photographs, and heights are estimates.
 
 ## Buildings
+
+Where the map has few houses, `beyond.houses.tracedIn` of a circuit's paint names a country of Microsoft's traced
+footprints, and those the map lacks join the town (`scripts/env/traced-houses.ts`): Jeddah's. Under 90 m² one is a hut 3.4 m high.
 
 A circuit with a survey in `scripts/roof-surveys/<circuitId>.json` has a town in its own
 colours (`scripts/env/city-colors.ts`): ten kinds of roof, read off satellite imagery by OSM
