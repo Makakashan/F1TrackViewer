@@ -1,6 +1,6 @@
 # Podiums: sources checked for the models
 
-The five podiums of `scripts/env/podiums.ts`, dressed as at the race of 2025. Photographs were looked at and
+The six podiums of `scripts/env/podiums.ts`, dressed as at the race of 2025. Photographs were looked at and
 measured, never baked. No size is published for any of them: a standing person as 1.75 m gives the scale, so widths
 are good to a tenth and heights over the ground to half a metre.
 
@@ -52,7 +52,17 @@ are good to a tenth and heights over the ground to half a metre.
   stripes, with a red star on its back wall (https://oversteer48.com/?p=23611, the photograph of 2023).
 - Behind it stands the glazed floor of the pit building, on its right race control.
 
+## Austin: `loggia`
+
+- A bay of the pit building's first balcony beside race control, under a board as high as the floor above, with an arched
+  foot (https://texashighways.com/culture/2021-formula-1-aramco-united-states-grand-prix-at-circuit-of-the-americas/, the
+  photograph of 2021).
+- Colours of 2025, a navy wall of screens with slate blocks and red stripes:
+  https://austin.culturemap.com/news/entertainment/2025-f1-race-weekend-recap.
+
 ## Still approximation
+
+- Austin's board and its frame keep the shape of 2021: no wide picture of 2025 was found.
 
 - Zandvoort's set is that of 2023: no wide picture of 2025 was found.
 - Lusail's black portal and its red frame are the set of 2024: no wide picture of 2025 was found. The floor is 4.6 m up,

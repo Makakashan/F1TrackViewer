@@ -6,7 +6,7 @@ type Point = [number, number, number];
 type Facing = [number, number, number];
 type Span = [number, number];
 
-export type PodiumStyle = "blade" | "terrace" | "portal" | "royal-box" | "green-box";
+export type PodiumStyle = "blade" | "terrace" | "portal" | "royal-box" | "green-box" | "loggia";
 
 const UP: Facing = [0, 1, 0];
 const DOWN: Facing = [0, -1, 0];
@@ -419,10 +419,59 @@ function greenBox(b: Builder, f: Frame, length: number, depth: number) {
   rail(b, f, [u0, u1], 0.25, floorM);
 }
 
+const LOGGIA = {
+  floorM: 5.3,
+  depthM: 4.9,
+  /** The wall of screens, between two dark flats. */
+  screen: { u: [3.4, 11.8] as Span, topM: 9.3 },
+  /** The board over it, on the front of the floor above: its foot rises in the middle. */
+  board: { v: 0.5, footM: [9.5, 10.2] as Span, slantM: 2.6, topM: 13.3 },
+  navy: "#17395b",
+  slate: "#46566f",
+  red: "#d5343f",
+};
+
+/** Austin: a bay of the pit building's first balcony, open between two floors of glass. */
+function loggia(b: Builder, f: Frame, length: number) {
+  const p = f.at;
+  const { floorM, depthM, screen, board: over, navy, slate, red } = LOGGIA;
+  const front = minus(f.back);
+  const middle = length / 2;
+
+  b.box(f, [0, length], [0.2, depthM], [floorM - 0.7, floorM], navy, FLOOR);
+  b.quad(p(0, 0.2, floorM - 0.7), p(length, 0.2, floorM - 0.7), p(length, depthM, floorM - 0.7), p(0, depthM, floorM - 0.7), DOWN, BLACK);
+  face(b, f, [0, length], 0.08, [floorM - 0.7, floorM - 0.5], red);
+  face(b, f, [0, length], depthM - 0.15, [floorM, over.footM[1]], "#20252d");
+  screens(b, f, screen.u, depthM - 0.3, [floorM, screen.topM], { wall: navy, band: slate });
+  for (const [from, y] of [[0.62, 6.1], [0.72, 6.55], [0.55, 8.2]]) {
+    const u = screen.u[0] + (screen.u[1] - screen.u[0]) * from;
+    face(b, f, [u, screen.u[1]], depthM - 0.44, [y, y + 0.25], red);
+  }
+
+  const [low, high] = over.footM;
+  const foot: Span[] = [[0, low], [over.slantM, high], [length - over.slantM, high], [length, low]];
+  for (let i = 1; i < foot.length; i++) {
+    const [[u0, y0], [u1, y1]] = [foot[i - 1], foot[i]];
+    b.quad(p(u0, over.v, y0), p(u1, over.v, y1), p(u1, over.v, over.topM), p(u0, over.v, over.topM), front, navy);
+    b.quad(p(u0, over.v - 0.12, y0), p(u1, over.v - 0.12, y1), p(u1, over.v - 0.12, y1 + 0.22), p(u0, over.v - 0.12, y0 + 0.22), front, red);
+    b.quad(p(u0, over.v, y0), p(u1, over.v, y1), p(u1, depthM, y1), p(u0, depthM, y0), DOWN, "#b9b6ae");
+  }
+  for (const [u, side] of [[0, minus(f.along)], [length, f.along]] as const) {
+    b.quad(p(u, over.v, low), p(u, depthM, low), p(u, depthM, over.topM), p(u, over.v, over.topM), side, WHITE);
+  }
+  // The race's name, as far as it can be read from the stand across the road.
+  face(b, f, [middle - 4.6, middle + 4.6], over.v - 0.1, [11.7, 12.4], WHITE);
+  face(b, f, [middle - 3, middle + 3], over.v - 0.1, [10.95, 11.35], WHITE);
+  b.box(f, [middle - 4.2, middle + 4.2], [2.6, depthM - 0.4], [floorM, floorM + 0.3], BLACK, FLOOR);
+  boxes(b, f, middle, 1.6, floorM, navy);
+  rail(b, f, [0.1, length - 0.1], 0.4, floorM);
+}
+
 export function podium(b: Builder, f: Frame, length: number, depth: number, style: PodiumStyle) {
   if (style === "blade") blade(b, f, length);
   else if (style === "terrace") terrace(b, f, length);
   else if (style === "portal") portal(b, f, length);
   else if (style === "royal-box") royalBox(b, f, length);
+  else if (style === "loggia") loggia(b, f, length);
   else greenBox(b, f, length, depth);
 }
