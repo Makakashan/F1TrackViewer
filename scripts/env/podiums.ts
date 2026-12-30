@@ -6,7 +6,7 @@ type Point = [number, number, number];
 type Facing = [number, number, number];
 type Span = [number, number];
 
-export type PodiumStyle = "blade" | "terrace" | "portal" | "royal-box" | "green-box" | "loggia" | "grove";
+export type PodiumStyle = "blade" | "terrace" | "portal" | "royal-box" | "green-box" | "loggia" | "grove" | "shell";
 
 const UP: Facing = [0, 1, 0];
 const DOWN: Facing = [0, -1, 0];
@@ -515,6 +515,66 @@ function grove(b: Builder, f: Frame, length: number) {
   boxes(b, f, middle, 1.7, lowM, BLACK);
 }
 
+/** Montreal: a set on the paddock building's first floor, between two curved flanks under a white shell. */
+const SHELL = {
+  floorM: 4.7,
+  wallV: 3.6,
+  /** The flanks lean in from the foot, and the shell springs from their tops. */
+  flankM: 1.9,
+  topM: 8.1,
+  riseM: 0.55,
+  silver: "#aeb4b8", check: "#c9cdd0", lining: "#5c6165",
+};
+
+function shell(b: Builder, f: Frame, length: number) {
+  const { floorM, wallV, flankM, topM, riseM, silver, check, lining } = SHELL;
+  const p = f.at;
+  const front = minus(f.back);
+  const [from, to] = [flankM, length - flankM];
+  const middle = length / 2;
+
+  b.box(f, [0, length], [-0.4, wallV], [floorM - 0.15, floorM + 0.02], BLACK, FLOOR);
+  face(b, f, [0.4, length - 0.4], -0.45, [floorM - 0.95, floorM], BLACK);
+  for (let i = 0; i < 5; i++) {
+    const u = from + ((i + 0.5) / 5) * (to - from);
+    face(b, f, [u - 0.55, u + 0.55], -0.5, [floorM - 0.62, floorM - 0.32], WHITE);
+  }
+  face(b, f, [from, to], wallV, [floorM, topM - 1.2], BLACK);
+  face(b, f, [from, to], wallV - 0.05, [topM - 1.2, topM + 0.2], check);
+  // The tyre maker's yellow in rows, and the first three's flags over it, dark until the race is over.
+  for (let row = 0; row < 3; row++) {
+    for (let i = 0; i < 6; i++) {
+      const u = from + ((i + (row % 2 ? 0.7 : 0.2)) / 6) * (to - from);
+      if (u + 0.7 < to) face(b, f, [u, u + 0.7], wallV - 0.06, [floorM + 0.6 + row * 0.55, floorM + 0.8 + row * 0.55], "#f2c318");
+    }
+  }
+  for (const at of [-2.5, 0, 2.5]) face(b, f, [middle + at - 0.9, middle + at + 0.9], wallV - 0.1, [topM - 1, topM - 0.05], "#2a2d33");
+  face(b, f, [middle - 1.3, middle + 1.3], wallV - 0.1, [topM - 1.65, topM - 1.28], WHITE);
+
+  for (const [foot, way] of [[0, 1], [length, -1]] as const) {
+    const courses = 5;
+    const edge = (k: number) => foot + way * (0.3 + 1.1 * Math.sin((k / courses) * Math.PI) ** 0.7);
+    for (let k = 0; k < courses; k++) {
+      const [y0, y1] = [k, k + 1].map((i) => floorM + ((topM - floorM) * i) / courses);
+      const [u0, u1] = [edge(k), edge(k + 1)];
+      const inner = foot + way * flankM;
+      b.quad(p(u0, 0.5, y0), p(inner, 1.4, y0), p(inner, 1.4, y1), p(u1, 0.5, y1), front, silver);
+      b.quad(p(inner, 1.4, y0), p(inner, wallV, y0), p(inner, wallV, y1), p(inner, 1.4, y1), way > 0 ? f.along : minus(f.along), silver);
+    }
+    face(b, f, [Math.min(foot + way * 1.1, foot + way * 1.7), Math.max(foot + way * 1.1, foot + way * 1.7)], 0.9, [topM - 0.8, topM - 0.45], RED);
+  }
+  const steps = 10;
+  const arch = (i: number, v: number): Point => p((i / steps) * length, v, topM + riseM * 2 * Math.sin((i / steps) * Math.PI));
+  for (let i = 0; i < steps; i++) {
+    b.quad(arch(i, -0.7), arch(i + 1, -0.7), arch(i + 1, wallV), arch(i, wallV), UP, WHITE);
+    b.quad(arch(i, -0.7), arch(i + 1, -0.7), arch(i + 1, wallV), arch(i, wallV), DOWN, lining);
+    const [a, c] = [arch(i, -0.72), arch(i + 1, -0.72)];
+    b.quad(a, c, [c[0], c[1] + 0.3, c[2]], [a[0], a[1] + 0.3, a[2]], front, WHITE);
+  }
+  boxes(b, f, middle, 1.5, floorM, WHITE);
+  rail(b, f, [0.4, length - 0.4], -0.3, floorM);
+}
+
 export function podium(b: Builder, f: Frame, length: number, depth: number, style: PodiumStyle) {
   if (style === "blade") blade(b, f, length);
   else if (style === "terrace") terrace(b, f, length);
@@ -522,5 +582,6 @@ export function podium(b: Builder, f: Frame, length: number, depth: number, styl
   else if (style === "royal-box") royalBox(b, f, length);
   else if (style === "loggia") loggia(b, f, length);
   else if (style === "grove") grove(b, f, length);
+  else if (style === "shell") shell(b, f, length);
   else greenBox(b, f, length, depth);
 }
