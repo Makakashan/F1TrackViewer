@@ -89,4 +89,15 @@ export const HOARDINGS: Record<string, Hoarding[]> = {
     { atM: 5403, fromM: -10.4, toM: 8.4, color: "#8d9297", banner: { on: "frame", text: "JEDDAH", cloth: "#1c1f22", ink: "#f4f4f2", letterM: 1.2 } },
     { atM: 5830, fromM: -8.4, toM: 8.4, color: "#8d9297", banner: { on: "frame", text: "STC      STC", cloth: "#4a1b8c", ink: "#f4f4f2", letterM: 1.2 } },
   ],
+  // Bars on two feet, and a covered footbridge, on the satellite picture of May 2025. The footbridge carried Las Vegas and the
+  // hairpin Louis Vuitton that June: racefans.net/2025/06/14/2025-canadian-grand-prix-qualifying-day-in-pictures.
+  // What the others say is ours.
+  "ca-1978": [
+    { atM: 480.6, fromM: -8, toM: 8, color: "#5a3fa0", banner: { on: "frame", text: "LAS VEGAS", cloth: "#5a3fa0", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 875, fromM: -8.4, toM: 7, color: "#4c5055", banner: { on: "frame", text: "PIRELLI", cloth: "#f2c318", ink: "#c1201f", letterM: 1.2 } },
+    { atM: 1113, fromM: -8, toM: 7.4, color: "#4c5055", banner: { on: "frame", text: "MONTRÉAL", cloth: "#1f4fa8", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 1512, fromM: -8.6, toM: 6.4, color: "#4c5055", banner: { on: "frame", text: "PIRELLI", cloth: "#f2c318", ink: "#c1201f", letterM: 1.2 } },
+    { atM: 3430, fromM: -7.4, toM: 11, color: "#8d9297", banner: { on: "frame", text: "MONTRÉAL", cloth: "#1f4fa8", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 4076, fromM: -8.4, toM: 22, color: "#c3c6ca", banner: { on: "truss", text: "FORMULA 1", cloth: "#17191d", ink: "#f4f4f2", letterM: 1.2 } },
+  ],
 };
