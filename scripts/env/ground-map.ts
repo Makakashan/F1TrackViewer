@@ -269,8 +269,37 @@ const MURTAL: GroundPaint = {
   spruces: { fromM: 13, toM: 42 },
 };
 
+/** The high Ardennes at the end of July: wet green lawns and pasture, dark spruce up to the fences, pale gravel, white and stone houses under slate. */
+const ARDENNES: GroundPaint = {
+  base: "#6F7A4A",
+  green: "#597A3A",
+  paved: "#A8A198",
+  // The traps' gravel.
+  concrete: "#CDBDA4",
+  painted: "#2F9A75",
+  tarmac: "#86817B",
+  asphalt: "#5F5E5B",
+  beyond: {
+    trees: "#31452A", scrub: "#5A7040", grass: "#6A8544", bare: "#A89A80", built: "#97918A", roads: "#86817B",
+    // The circuit lies where two squares overlap.
+    hasFields: true, easeM: 0, scene: ["31/U/GR/2025/8/S2A_31UGR_20250811_1_L2A", "31/U/GS/2025/8/S2A_31UGS_20250811_1_L2A"],
+    houses: {
+      roofs: { small: ["#4E5054", "#5B5C60", "#45474B", "#6A5F5A"], large: ["#8B8E91", "#6F7275", "#A8AAAB"] },
+      walls: ["#E9E5DB", "#DAD2C2", "#A79C8C", "#8E8375", "#B08A72"],
+      untaggedM: { small: [5, 8.5], large: [6, 11] },
+      hasGardens: true,
+    },
+  },
+  sky: { light: { haze: "#CDD8DF", zenith: "#6B9BCB" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye beside photographs of the 2025 sprint: white clouds, clean light, very dark woods.
+  daylight: { sky: "#E6EDF4", bounce: "#B7BF9A", sun: "#FFF8EC", sea: "#2C4A48", shoal: "#6B7B62", lake: "#2F423C", fill: 1.45, exposure: 1.1 },
+  trees: [],
+  farTreesM: 20,
+  spruces: { fromM: 13, toM: 42 },
+};
+
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = { "at-1969": MURTAL, "bh-2002": DESERT, "ca-1978": RIVER_PARK, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "sa-2021": RED_SEA, "us-2012": PRAIRIE };
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "at-1969": MURTAL, "be-1925": ARDENNES, "bh-2002": DESERT, "ca-1978": RIVER_PARK, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "sa-2021": RED_SEA, "us-2012": PRAIRIE };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 

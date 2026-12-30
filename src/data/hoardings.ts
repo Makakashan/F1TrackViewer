@@ -114,4 +114,14 @@ export const HOARDINGS: Record<string, Hoarding[]> = {
     { atM: 250, fromM: 10.4, toM: 17.6, color: "#17191c", banner: { on: "arm", text: "TAG HEUER", cloth: "#17191c", ink: "#f4f4f2", letterM: 1.3 } },
     { atM: -120.7, fromM: 8.7, toM: 20, color: "#dfe2e5", banner: { on: "frame", text: "MSC CRUISES", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
   ],
+  // Placed and measured on Wallonia's aerial pictures of 2024 and 2025. MSC over the way down to Eau Rouge and DHL before the
+  // last chicane are on photographs of the 2025 race; the other four carry words of ours.
+  "be-1925": [
+    { atM: 841, fromM: -22, toM: 6.6, color: "#dfe2e5", banner: { on: "frame", text: "MSC CRUISES      MSC CRUISES", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 3573.5, fromM: -12.3, toM: 12, color: "#dfe2e5", banner: { on: "frame", text: "BELGIAN GRAND PRIX", cloth: "#a5182c", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 4384, fromM: -12, toM: 21.5, color: "#dfe2e5", banner: { on: "frame", text: "SPA-FRANCORCHAMPS", cloth: "#17191c", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 4813, fromM: -12.2, toM: 16.5, color: "#dfe2e5", banner: { on: "frame", text: "BELGIAN GRAND PRIX", cloth: "#a5182c", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 5774, fromM: -12.2, toM: 9.5, color: "#dfe2e5", banner: { on: "frame", text: "SPA-FRANCORCHAMPS", cloth: "#17191c", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 6540, fromM: -10.4, toM: 8.4, color: "#dfe2e5", banner: { on: "frame", text: "DHL      DHL", cloth: "#f8c811", ink: "#cf1126", letterM: 1.2 } },
+  ],
 };

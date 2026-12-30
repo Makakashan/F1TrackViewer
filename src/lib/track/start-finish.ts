@@ -33,7 +33,8 @@ export const START_FINISH_OVERRIDES: Record<string, number> = {
   "mc-1929": 0.73059,
   "bh-2002": 0.0142,
   "br-1940": 0,
-  "be-1925": 0,
+  // The start line; laps are timed at the chequered one 122 m before it, across the pit lane too.
+  "be-1925": 0.0175,
   "ca-1978": 0,
   // As at Zandvoort: 297 m from the finish line to the start.
   "us-2012": 0.05385,

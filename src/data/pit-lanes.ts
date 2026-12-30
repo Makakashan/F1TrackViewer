@@ -853,4 +853,78 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     grid: { poleSide: -1, boxes: 34, setbackM: 2 },
   },
+  // Measured on Wallonia's aerial pictures of 2024 and 2025 (geoportail.wallonie.be) and its laser scan. Whose garages are
+  // whose, off the FIA's own drawing: fia.com, 2024 Belgian Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing and Red Zones".
+  "be-1925": {
+    lane: [
+      { atM: -25, inner: 12.8, outer: 17.4 },
+      { atM: -20, inner: 12.8, outer: 24.8 },
+      { atM: 272, inner: 12.8, outer: 24.8 },
+      { atM: 280, inner: 12.8, outer: 24.4 },
+      { atM: 290, inner: 12.8, outer: 22.4 },
+      { atM: 300, inner: 12.8, outer: 20.2 },
+      { atM: 305, inner: 12.8, outer: 19.2 },
+    ],
+    roundM: 3,
+    // How far under its place beside the road it lies.
+    fall: [
+      [-26, 0], [100, 0.01], [265, 1.91], [295, 2.35],
+    ],
+    // Off the outside of the way out of the last chicane, then along the back of its painted run-off.
+    entry: {
+      open: true,
+      points: [
+        [-212, 4.2, 0.15], [-207, 5.3, 0.25], [-203, 7, 0.32], [-199, 9.6, 0.36], [-195, 13.2, 0.24], [-191, 17.6, 0.2], [-187, 21.4, 0.2],
+        [-183, 23.7, 0.26], [-178, 24.7, 0.24], [-160, 25.1, 0.26], [-140, 26.2, 0.06], [-120, 27.4], [-100, 27.9, 0.21], [-85, 27.6, 0.58],
+        [-80, 27.3, 0.77], [-66, 24.5, 1.22], [-53, 21.5, 1.45], [-39, 18.2, 1.5], [-25, 15.1, 1.4],
+      ],
+      widthM: 5,
+      mouth: [-214, -188],
+    },
+    // Back inside La Source, and onto the road again on its far side.
+    exit: {
+      open: true,
+      points: [
+        [305, 15.9, -0.06], [312, 15.4, -2.41], [318, 15.3, -2.42], [324, 15.7, -2.47], [329, 17.1, -2.53], [333, 19.3, -2.54], [336, 21.8, -2.52],
+        [339.5, 26.4, -2.61], [449, 21.4, -1.01], [452, 16.3, -0.73], [456.5, 11.4, -0.57], [462, 8, -0.33], [468, 5.9, -0.25], [474, 5.2, -0.18],
+      ],
+      widthM: 5.8,
+    },
+    // Eight doors of the FIA's and the guests' come first, and a stairwell parts every six after them.
+    garages: {
+      offsetM: 24.8,
+      baysPerTeam: 3,
+      rows: [
+        { fromM: 33.9, toM: 72, teams: 2 },
+        { fromM: 76, toM: 121, teams: 2 },
+        { fromM: 125, toM: 164, teams: 2 },
+        { fromM: 168, toM: 206.5, teams: 2 },
+        { fromM: 210, toM: 248.5, teams: 2 },
+      ],
+    },
+    wall: { fromM: -26, toM: 305, clearanceM: 3, color: "#c4c0b8" },
+    islandPaint: "#4a644c",
+    lines: [
+      // Entry: the broken line cars cross and the first safety car line.
+      { points: [[-208, 6.1], [-199, 6.2]], dashM: 1 },
+      { points: [[-198.5, -5.9], [-198.5, 11]] },
+      // Where the speed limit starts and ends.
+      { points: [[-27, 12.9], [-27, 17.4]] },
+      { points: [[281, 12.9], [281, 24]] },
+      { points: [[300, 12.9], [300, 20]] },
+      // Exit: the solid line that keeps the two apart, and the second safety car line.
+      { points: [[456, 8.2], [460, 5.6], [465, 3.6], [470, 2.6], [490, 2.1], [512, 1.5]] },
+      { points: [[512.3, -6.4], [512.3, 6.4]] },
+    ],
+    // Races end where laps are timed, a hundred and twenty-two metres before the line they start on.
+    finish: { atM: 0, fromM: -7.1, toM: 7.1 },
+    gantry: {
+      atM: 144,
+      fromM: -11,
+      toM: 10.4,
+      color: "#dfe2e5",
+      banner: { on: "truss", text: "MOËT & CHANDON BELGIAN GRAND PRIX", cloth: "#a5182c", ink: "#f4f4f2" },
+    },
+    grid: { poleSide: 1, boxes: 30, setbackM: 2 },
+  },
 };
