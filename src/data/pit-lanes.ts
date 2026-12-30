@@ -758,4 +758,98 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     grid: { poleSide: -1, boxes: 24, setbackM: 16.6 },
   },
+  // Measured on the Austrian survey's picture of 2022 (basemap.at) and its laser scan. Whose garages are whose, off the FIA's
+  // own drawing: fia.com, 2024 Austrian Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing and Red Zones".
+  "at-1969": {
+    lane: [
+      { atM: -217, inner: 20.9, outer: 26.4 },
+      { atM: -207, inner: 19.4, outer: 25.2 },
+      { atM: -197, inner: 17.4, outer: 23.5 },
+      { atM: -187, inner: 15.6, outer: 21.2 },
+      { atM: -177, inner: 13.4, outer: 18.9 },
+      { atM: -167, inner: 11.4, outer: 16.9 },
+      { atM: -157, inner: 10.4, outer: 15.7 },
+      { atM: -147, inner: 10.3, outer: 15.3 },
+      { atM: -77, inner: 10.4, outer: 15.3 },
+      { atM: -67, inner: 11.2, outer: 17.2 },
+      { atM: -37, inner: 11.4, outer: 17.2 },
+      { atM: -35, inner: 11.4, outer: 18.6 },
+      { atM: 0, inner: 11.4, outer: 18.6 },
+      { atM: 42, inner: 11.4, outer: 20.4 },
+      { atM: 44, inner: 11.4, outer: 24 },
+      { atM: 238, inner: 11.9, outer: 24 },
+      { atM: 240, inner: 11.8, outer: 17.2 },
+      { atM: 263, inner: 11.2, outer: 16.9 },
+      { atM: 273, inner: 10.8, outer: 16.2 },
+      { atM: 283, inner: 9.9, outer: 14.9 },
+      { atM: 300, inner: 9.3, outer: 14.6 },
+      { atM: 423, inner: 9.3, outer: 14.8 },
+      { atM: 431, inner: 9.2, outer: 16.2 },
+      { atM: 439, inner: 10.8, outer: 21.5 },
+      { atM: 446, inner: 12.4, outer: 24.3 },
+      { atM: 454, inner: 12.8, outer: 24.4 },
+      { atM: 462, inner: 12.8, outer: 24.2 },
+      { atM: 467, inner: 12, outer: 21.6 },
+      { atM: 473, inner: 9.8, outer: 18.4 },
+      { atM: 482, inner: 8, outer: 15.8 },
+      { atM: 493, inner: null, outer: 14.3 },
+      { atM: 503, inner: null, outer: 13.1 },
+      { atM: 523, inner: null, outer: 11.9 },
+      { atM: 543, inner: null, outer: 9.6 },
+      { atM: 566, inner: null, outer: 6.8 },
+      { atM: 570, inner: null, outer: null },
+    ],
+    roundM: 3,
+    // Down behind the pit wall where the straight starts to climb, as much as the garages' floor stays level.
+    fall: [
+      [-219, 0], [-217, 0.7], [-165, 0.32], [-75, 0.33], [-45, 0.57], [-30, 0.6], [0, 0.37], [165, 0.43],
+      [195, 0.74], [240, 1.62], [255, 1.75], [270, 1.49], [300, 0.7], [315, 0.5], [375, 0.41], [420, 0.47],
+      [435, 0.22], [450, 0.63], [465, 1.67], [480, 0.85], [495, 0.47], [510, 0.35], [570, 0.14],
+    ],
+    // Straight on where the lap turns in from the last corner but one, and round inside both.
+    entry: {
+      open: true,
+      points: [
+        [-481, 5, -0.17], [-470, 5.9, -0.25], [-462, 6.8, -0.2], [-454, 8, -0.28], [-447, 9.4, -0.32], [-437.5, 10.5, -0.36],
+        [-427.5, 12.8, -0.49], [-418, 15.7, -0.72], [-408.5, 18.5, -1.18], [-399, 21.3, -1.71], [-389, 24.1, -2.1], [-379.5, 26.9, -2.55],
+        [-370, 29.7, -3], [-360.5, 32.9, -3.48], [-351.5, 37.4, -4.08], [-290, 38.8, -1.48], [-279.5, 34.3, -1.71], [-269, 30.5, -1.63],
+        [-258.5, 27.6, -1.46], [-247.5, 25.9, -1.23], [-236.5, 24.9, -0.95], [-226, 23.9, -0.78], [-217, 23.6, -0.04],
+      ],
+      widthM: 5.4,
+      mouth: [-486, -420],
+    },
+    // Four doors of the FIA's and a way through come first; another way through parts the teams.
+    garages: {
+      offsetM: 23.8,
+      baysPerTeam: 3,
+      rows: [
+        { fromM: 70.7, toM: 151.1, teams: 5 },
+        { fromM: 156.8, toM: 237.2, teams: 5 },
+      ],
+    },
+    wall: { fromM: -157, toM: 431, clearanceM: 2.7, color: "#c4c0b8" },
+    islandPaint: "#8b8c8d",
+    lines: [
+      // Entry: the broken line cars cross, the solid one that keeps the rest out, and the first safety car line.
+      { points: [[-472, 6.1], [-436, 6.1]], dashM: 1 },
+      { points: [[-506, -1.6], [-484, -2], [-465, -1], [-447, 1.4], [-432, 6.1]] },
+      { points: [[-432.3, -6.4], [-432.3, 16.4]] },
+      // Where the speed limit starts and ends.
+      { points: [[-75.6, 10.5], [-75.6, 15.2]] },
+      { points: [[282.4, 10], [282.4, 14.8]] },
+      // Exit: the solid line that keeps the two apart, and the second safety car line.
+      { points: [[493, 7], [503, 6.9], [523, 5.4], [543, 3.6], [566.5, 0.7]] },
+      { points: [[567, -6.6], [567, 5.7]] },
+    ],
+    // Races end where laps are timed, a hundred and twenty metres before the line they start on.
+    finish: { atM: 0, fromM: -6.4, toM: 6.2 },
+    gantry: {
+      atM: 146.7,
+      fromM: -11.6,
+      toM: 9.7,
+      color: "#dfe2e5",
+      banner: { on: "frame", text: "MSC CRUISES    MSC CRUISES    MSC CRUISES", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1 },
+    },
+    grid: { poleSide: -1, boxes: 34, setbackM: 2 },
+  },
 };
