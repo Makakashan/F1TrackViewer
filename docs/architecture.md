@@ -214,7 +214,8 @@ than a filled hole, is drawn as sea: it is the line and the raster disagreeing o
 
 Heights come from the best provider that covers the place (`scripts/env/raster.ts`): AHN over the Netherlands
 (`ahn.ts`), IGN over France, the USGS over the United States (`usgs.ts`), Canada's HRDEM around Montreal (`hrdem.ts`,
-one great GeoTIFF read square by square through `cog.ts`), the BEV's laser scan around Spielberg (`bev.ts`, the same way), a 30 m raster elsewhere. `knowsWater` says how a survey
+one great GeoTIFF read square by square through `cog.ts`), the BEV's laser scan around Spielberg (`bev.ts`, the same way), Wallonia's around Spa (`spw.ts`, whose server gives a province
+only whole: the first bake reads it once, for an hour, and keeps the square it needs), a 30 m raster elsewhere. `knowsWater` says how a survey
 tells water. AHN has it `"as nodata"`: its sea has no height, its lakes lie level at their lowest shore, and nothing flat
 has to be guessed wet. There the mapped coastline is left out, being another day's tide,
 what was measured is held 0.3 m over the sea, and the country past the block takes its shore from the same model, or the
