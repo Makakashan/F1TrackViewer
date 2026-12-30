@@ -47,6 +47,22 @@ describe("the pit lane", () => {
     expect(Math.max(...drops.get(false)!)).toBeCloseTo(0, 3);
   });
 
+  test("paints a sponsor's boxes between their two edges, over the lane", () => {
+    const boxes = { fromM: 40, toM: 145, nearM: 14, farM: 16.4, pitchM: 10.5, colors: ["#00ff00", "#0000ff"] };
+    const painted = buildPitLaneGeometry({ ...pit, boxes }, curve, HALF_WIDTH_M, RAISE_M, TEAMS).surface;
+    const [position, color] = [painted.getAttribute("position"), painted.getAttribute("color")];
+    for (const channel of [1, 2]) {
+      const own = Array.from({ length: position.count }, (_, i) => i).filter((i) => color.array[i * color.itemSize + channel] > 0.99 && color.array[i * color.itemSize] < 0.01);
+      expect(own.length).toBeGreaterThan(0);
+      for (const i of own) {
+        const offset = Math.abs(Math.hypot(position.getX(i), position.getZ(i)) - 860);
+        expect(offset).toBeGreaterThan(14);
+        expect(offset).toBeLessThan(16.5);
+        expect(position.getY(i)).toBeGreaterThan(RAISE_M);
+      }
+    }
+  });
+
   test("puts nothing standing on the road", () => {
     const position = solids.getAttribute("position");
     for (let i = 0; i < position.count; i++) {

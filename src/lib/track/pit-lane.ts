@@ -69,6 +69,8 @@ export interface PitLane {
   lines: { points: LanePoint[]; dashM?: number; color?: string }[];
   /** A woven strip painted along the straight. */
   band?: WovenBand;
+  /** A sponsor's boxes painted in the lane before the garages, end to end, in turns of their colours. */
+  boxes?: { fromM: number; toM: number; nearM: number; farM: number; pitchM: number; colors: string[] };
   /** The chequered line races end on, from one edge to the other, where it is not the start line. */
   finish?: { atM: number; fromM: number; toM: number };
   /** The gantry the start lights hang from: where along the lap, and where its two feet stand. */
@@ -541,6 +543,21 @@ export function buildPitLaneGeometry(
       diamond(m + stepM * 0.83, stepM * 0.17, 1.3, 0.8, 0);
     }
     for (const m of barsM) strip(m - 0.5, m + 0.5, [low, high], [low, high], WHITE, BAND_LIFT_M + PAINT_RAISE_M * 1.5);
+  }
+
+  if (pit.boxes) {
+    const { fromM, toM, nearM, farM, pitchM, colors } = pit.boxes;
+    const paints = colors.map((color) => new THREE.Color(color));
+    const [near, far] = [nearM + LINE_WIDTH_M, farM - LINE_WIDTH_M];
+    // Each in short pieces: a long flat one would sink where the lane bends under it.
+    const count = Math.round((toM - fromM) / pitchM) * 3;
+    for (let i = 0; i < count; i++) {
+      const [m0, m1] = [i, i + 1].map((k) => fromM + (k * (toM - fromM)) / count);
+      const cut = i % 3 === 2 ? LINE_WIDTH_M : 0;
+      strip(m0, m1 - cut, [near, far], [near, far], paints[Math.floor(i / 3) % paints.length], PAINT_RAISE_M);
+      if (cut) strip(m1 - cut, m1, [near, far], [near, far], WHITE, PAINT_RAISE_M);
+      for (const o of [nearM, far]) strip(m0, m1, [o, o + LINE_WIDTH_M], [o, o + LINE_WIDTH_M], WHITE, PAINT_RAISE_M);
+    }
   }
 
   /** A road of its own, by its middle, both edges painted. */
