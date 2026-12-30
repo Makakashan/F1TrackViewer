@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "circuitId": "at-1969",
+  "note": "The Red Bull Ring as raced on 29 June 2025. Sources in docs/spielberg-sources.md.",
+  "terrain": {
+    "isPark": true
+  },
+  "greens": {
+    "remove": ["way/1092021585"]
+  }
+}
