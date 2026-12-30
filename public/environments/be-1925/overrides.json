@@ -112,7 +112,7 @@
     ]
   },
   "buildings": {
-    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/1366085152", "way/1366085153", "way/1366085154", "way/1509741652", "way/1509741664", "way/174882363", "way/175536262", "way/175536264", "way/176136366", "way/77352249", "way/77352259", "way/868882525"],
+    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/1366085152", "way/1366085153", "way/1366085154", "way/1509741652", "way/1509741664", "way/1509741669", "way/1509741670", "way/174882363", "way/175398612", "way/175535503", "way/175536262", "way/175536264", "way/176136366", "way/700261031", "way/77352249", "way/77352259", "way/868882525"],
     "add": []
   },
   "landmarks": [
@@ -173,6 +173,13 @@
     {"kind": "stage-towers", "front": [[5.971571, 50.4407653], [5.9718249, 50.4405228]], "depthM": 5.5, "note": "The black towers by the top of the climb"},
     {"kind": "timbered-house", "front": [[5.9628633, 50.4463609], [5.9629719, 50.4462594]], "depthM": 8.3, "baseM": 426.2, "eaveM": 6.5, "ridgeM": 3.1, "terraceM": 9, "note": "The half-timbered house outside La Source, its terraces to the south"},
     {"kind": "block", "front": [[5.9627646, 50.4463034], [5.9628633, 50.44621]], "depthM": 8.6, "heightM": 6.4, "color": "#dedbd3", "top": "#55595b", "note": "The low part that joins it to the house behind"},
+    {"kind": "shed", "front": [[5.9612593, 50.4295398], [5.961106, 50.4294298]], "depthM": 25.5, "heightM": 8.2, "ridgeM": 0.6, "rooflights": 4, "doors": {"front": 3}, "doorM": [3.6, 4], "color": "#b9bdc0", "roof": "#c3c7ca", "seamsM": 3, "note": "The workshops of the motor-trade school"},
+    {"kind": "shed", "front": [[5.9617318, 50.4295757], [5.9613528, 50.4294556]], "depthM": 22.0, "heightM": 9, "ridgeM": 0.8, "rooflights": 6, "doors": {"front": 4}, "doorM": [3.6, 4], "color": "#b9bdc0", "roof": "#c3c7ca", "seamsM": 3},
+    {"kind": "shed", "front": [[5.9618993, 50.4296847], [5.9616789, 50.4296689]], "depthM": 25.4, "heightM": 7.6, "ridgeM": 0.6, "rooflights": 3, "windows": {"right": 1, "left": 1}, "windowM": [3, 1.4], "bayM": 5, "color": "#b9bdc0", "roof": "#c3c7ca", "seamsM": 3},
+    {"kind": "storeys", "outline": [[5.9610619, 50.4296712], [5.9616349, 50.4298452], [5.9616525, 50.429761], [5.9616172, 50.4297363], [5.9615996, 50.4297498], [5.9612153, 50.4296375]], "floors": 1, "floorM": 5, "color": "#d6d3ca", "glass": "#4a565e", "roof": "#bdb8ab"},
+    {"kind": "storeys", "outline": [[5.9619469, 50.4299317], [5.9623048, 50.4299519], [5.9619698, 50.4297105]], "floors": 3, "floorM": 4.2, "color": "#2a2d2f", "glass": "#39464f", "roof": "#2f2b28", "note": "Its lecture hall, a black wedge"},
+    {"kind": "storeys", "outline": [[5.9614233, 50.4293253], [5.9616172, 50.4294354], [5.9618782, 50.4294556], [5.9618905, 50.4293455], [5.9617583, 50.4293321], [5.9616789, 50.4293119], [5.9616172, 50.4292838], [5.9615467, 50.4292389]], "floors": 3, "floorM": 4.1, "color": "#d9d9d5", "glass": "#36454f", "roof": "#c3c7ca", "note": "Its offices, bent round the forecourt"},
+    {"kind": "shed", "front": [[5.9612206, 50.4292726], [5.96115, 50.4292198]], "depthM": 12.9, "heightM": 4, "doors": {"left": 2}, "color": "#b9bdc0", "roof": "#d5d8d9"},
     {"kind": "storeys", "outline": [[5.9700125, 50.4422996], [5.970052, 50.4423805], [5.9701677, 50.4423715], [5.9702311, 50.4423374], [5.9702114, 50.4422933], [5.9702551, 50.4422682], [5.9702876, 50.4422368], [5.9703045, 50.4422008], [5.9702974, 50.4421622], [5.9702622, 50.4420894], [5.970234, 50.4420544], [5.9701902, 50.4420301], [5.9701352, 50.4420158], [5.970076, 50.4420167], [5.9700534, 50.4419709], [5.9698123, 50.4420194], [5.9698518, 50.442102], [5.969691, 50.4421343], [5.9697798, 50.4423239], [5.9699039, 50.4422987], [5.9699152, 50.4423185]], "floors": 1, "floorM": 4.6, "color": "#8b8478", "glass": "#38434b", "roof": "#44484b", "columnsM": 4, "note": "The rooms by Eau Rouge, a flat roof with a round end"},
     {"kind": "shed", "front": [[5.9697897, 50.4423329], [5.9700168, 50.4423059]], "depthM": 12.0, "heightM": 7, "ridgeM": 4, "hipM": 3, "color": "#8d8676", "roof": "#4a4f55", "windows": {"front": 2, "back": 2, "left": 2, "right": 2}, "windowM": [1.1, 1.4], "bayM": 3, "note": "The old inn against them, slate over stone"}
   ]
