@@ -65,7 +65,8 @@ export const START_FINISH_OVERRIDES: Record<string, number> = {
   "za-1961": 0,
   "qa-2004": 0,
   "de-1927": 0,
-  "at-1969": 0,
+  // The start line; the lap is timed at the thicker one 120 m before it, across the pit lane too.
+  "at-1969": 0.02786,
   "my-1999": 0,
   "cn-2004": 0.9469,
   "gb-1948": 0,
