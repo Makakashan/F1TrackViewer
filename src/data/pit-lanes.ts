@@ -615,4 +615,81 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     grid: { poleSide: 1, boxes: 40, setbackM: 2 },
   },
+  // Measured on satellite pictures of January 2026. Whose garages are whose, off the FIA's own drawing:
+  // fia.com, 2024 Saudi Arabian Grand Prix, Event Notes, "Pit Lane Drawing V2".
+  "sa-2021": {
+    isLeft: true,
+    lane: [
+      { atM: -261, inner: null, outer: null },
+      { atM: -252, inner: null, outer: 8.6 },
+      { atM: -244, inner: null, outer: 9.6 },
+      { atM: -226, inner: null, outer: 10.2 },
+      { atM: -214, inner: null, outer: 10.9 },
+      { atM: -206, inner: 6, outer: 11.6 },
+      { atM: -190, inner: 7.4, outer: 13.1 },
+      { atM: -176, inner: 8.9, outer: 14.4 },
+      { atM: -156, inner: 11.8, outer: 16.6 },
+      { atM: -126, inner: 15.8, outer: 20.8 },
+      { atM: -106, inner: 18.6, outer: 23.6 },
+      { atM: -91, inner: 20.8, outer: 26 },
+      { atM: -81, inner: 21.8, outer: 27.4 },
+      { atM: -71, inner: 21.5, outer: 27.6 },
+      { atM: -64, inner: 20, outer: 26.8 },
+      { atM: -56, inner: 17, outer: 23.8 },
+      { atM: -46, inner: 13, outer: 18.6 },
+      { atM: -36, inner: 11, outer: 15.2 },
+      { atM: -26, inner: 10.3, outer: 14 },
+      { atM: -14, inner: 10.2, outer: 14 },
+      { atM: -10, inner: 10.2, outer: 15.5 },
+      { atM: -2, inner: 10.2, outer: 15.5 },
+      { atM: -1, inner: 10.2, outer: 21 },
+      { atM: 283, inner: 10.2, outer: 21 },
+      { atM: 284, inner: 10.2, outer: 15.6 },
+      { atM: 470, inner: 10, outer: 15.4 },
+    ],
+    roundM: 3,
+    // Round the back of the painted island inside turn 1, and in again before turn 2.
+    exit: {
+      open: true,
+      points: [
+        [470, 12.8], [474, 13.7], [478, 15.2], [482, 17.4], [486, 19.9], [490, 23.1], [494, 26.8], [498, 30.5],
+        [503, 32.9], [508, 31.7], [514, 29.9], [520, 30.1], [526, 32.7], [531, 36.8], [536, 35.8], [540, 29.1],
+        [544, 22.4], [548, 16.8], [552, 12.5], [556, 9.5], [560, 7.4], [565, 5.7], [571, 4.3], [577, 3.3],
+      ],
+      widthM: 5.4,
+    },
+    // Four garages a team. The first five are the FIA's and FOM's; the way through the building parts the teams four and six.
+    garages: {
+      offsetM: 22,
+      apronFromM: -1,
+      rows: [
+        { fromM: 49.8, toM: 137.1, teams: 4 },
+        { fromM: 152.2, toM: 283, teams: 6 },
+      ],
+    },
+    wall: { fromM: -66, toM: 470, clearanceM: 1.2 },
+    islandPaint: "#d8315f",
+    lines: [
+      // Entry: the broken line cars cross, the solid one that keeps the two apart, and the first safety car line.
+      { points: [[-252, 6], [-228, 5.8], [-216, 5.6]], dashM: 1 },
+      { points: [[-290, 1.6], [-256, 2.6], [-216, 5.2], [-206, 5.8]] },
+      { points: [[-216, -5.6], [-216, 10.8]] },
+      // Where the speed limit starts and ends.
+      { points: [[-25, 10.3], [-25, 14]] },
+      { points: [[0, 10.2], [0, 14]] },
+      { points: [[312, 10.2], [312, 15.6]] },
+      // Exit: the second safety car line.
+      { points: [[562.5, -7.6], [562.5, 7.2]] },
+    ],
+    finish: { atM: 0, fromM: -6.8, toM: 6.8 },
+    // 30 m past the start line. Its cloth carries the race of 2025 by its title sponsor.
+    gantry: {
+      atM: 280,
+      fromM: -8.6,
+      toM: 12.8,
+      color: "#c3c6ca",
+      banner: { on: "truss", text: "STC SAUDI ARABIAN GRAND PRIX", cloth: "#4a1b8c", ink: "#f4f4f2" },
+    },
+    grid: { poleSide: 1, boxes: 28, setbackM: 2 },
+  },
 };
