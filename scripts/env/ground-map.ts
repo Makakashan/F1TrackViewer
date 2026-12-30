@@ -155,8 +155,34 @@ const DUNES: GroundPaint = {
   trees: [],
 };
 
+/** The blackland prairie after a dry summer: brown grass, mesquite scrub, pale concrete and tan gravel. */
+const PRAIRIE: GroundPaint = {
+  base: "#8F8064",
+  green: "#747650",
+  paved: "#B0A797",
+  // The traps' gravel, and the soil where nothing grows.
+  concrete: "#BCA584",
+  painted: "#CC4A2E",
+  tarmac: "#8C857A",
+  asphalt: "#5F5E5B",
+  beyond: {
+    trees: "#525A3B", scrub: "#6F6B4B", grass: "#8A7E5E", bare: "#A08B6C", built: "#9C9080", roads: "#8C857A",
+    hasFields: true, easeM: 0, scene: "14/R/PU/2025/10/S2A_14RPU_20251014_0_L2A",
+    houses: {
+      roofs: { small: ["#7B706A", "#8D8178", "#6B6460", "#A39A90"], large: ["#DAD8D2", "#C2C0BA", "#E9E7E1"] },
+      walls: ["#CDBEA6", "#B99C82", "#DCD3C3", "#A98C76"],
+      untaggedM: { small: [3.5, 6.5], large: [6, 11] },
+      hasGardens: false,
+    },
+  },
+  sky: { light: { haze: "#D3DBDF", zenith: "#5F98D0" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye beside photographs of the October races: hard sun in a clear sky.
+  daylight: { sky: "#E4ECF6", bounce: "#CDBFA3", sun: "#FFF5E3", sea: "#3F5A4C", shoal: "#7D8468", lake: "#3B4638", fill: 1.4, exposure: 1.1 },
+  trees: [],
+};
+
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST };
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "us-2012": PRAIRIE };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 
