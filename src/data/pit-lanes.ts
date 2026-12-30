@@ -533,4 +533,86 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     grid: { poleSide: -1, boxes: 26, setbackM: 2.1 },
   },
+  // Metres off the aerial picture of 5 November 2025. The garages are off the FIA's own plan, scaled by its two lines:
+  // fia.com, 2024 United States Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing and Red Zones".
+  "us-2012": {
+    isLeft: true,
+    lane: [
+      { atM: -93, inner: 12.9, outer: 19.8 },
+      { atM: -88, inner: 12.9, outer: 18.4 },
+      { atM: -83, inner: 12.9, outer: 17 },
+      { atM: -75, inner: 12.9, outer: 16.3 },
+      { atM: -24, inner: 12.9, outer: 16.2 },
+      { atM: -23, inner: 12.9, outer: 29.6 },
+      { atM: 358, inner: 12.9, outer: 29.6 },
+      { atM: 359, inner: 12.9, outer: 19.7 },
+      { atM: 375, inner: 12.7, outer: 18.7 },
+      { atM: 390, inner: 12.4, outer: 17.6 },
+      { atM: 400, inner: 12.2, outer: 17 },
+      { atM: 420, inner: 11.4, outer: 15.6 },
+      { atM: 440, inner: 10, outer: 14.2 },
+      { atM: 450, inner: 8.8, outer: 13.5 },
+      { atM: 460, inner: 7.6, outer: 13 },
+      { atM: 465, inner: null, outer: 12.8 },
+      { atM: 480, inner: null, outer: 12.7 },
+      { atM: 562, inner: null, outer: 12.8 },
+      { atM: 570, inner: null, outer: 11.8 },
+      { atM: 577, inner: null, outer: null },
+    ],
+    roundM: 3,
+    // Its road leaves the back of the last corner, falls away inside it and comes out beside the straight.
+    entry: {
+      open: true,
+      mouth: [-228, -200],
+      widthM: 7.4,
+      points: [
+        [-231.6, 9.4, -0.1], [-222.6, 10, -0.2], [-217.1, 11.4, -0.25], [-212.1, 13.4, -0.3], [-206.6, 17.5, -0.28],
+        [-123.6, 38.8, -2.51], [-119.6, 31.9, -2], [-114.6, 25.7, -1.5], [-107.1, 20.1, -1.03], [-100.1, 17.5, -0.6], [-95.6, 16.4, -0.3], [-90.6, 15.8, 0],
+      ],
+    },
+    // Three garages a team, in sixes with the stairs between. The first three and the last are the FIA's and FOM's.
+    garages: {
+      offsetM: 33.4,
+      baysPerTeam: 3,
+      apronFromM: -23,
+      rows: [
+        { fromM: 57.8, toM: 79.2, teams: 1 },
+        { fromM: 89.3, toM: 130.9, teams: 2 },
+        { fromM: 140.3, toM: 182.6, teams: 2 },
+        { fromM: 192, toM: 233.2, teams: 2 },
+        { fromM: 243.7, toM: 284.9, teams: 2 },
+        { fromM: 295.5, toM: 315.8, teams: 1 },
+      ],
+    },
+    wall: { fromM: -93, toM: 425, clearanceM: 2.6 },
+    islandPaint: "#d9653a",
+    lines: [
+      // Entry: the broken line cars cross, the far edge, and the first safety car line.
+      { points: [[-403, 7.1], [-231, 7.1]], dashM: 1 },
+      { points: [[-403, 7.1], [-393, 7.9], [-383, 9.2], [-373, 10.9], [-363, 11.8], [-353, 12], [-231, 12]] },
+      { points: [[-229.5, -7], [-229.5, 12]] },
+      { points: [[-111.5, -7.3], [-111.5, 7.3]] },
+      { points: [[-57.5, -7.3], [-57.5, 7.3]] },
+      // Where the speed limit starts and ends.
+      { points: [[-92.5, 12.9], [-92.5, 19.8]] },
+      { points: [[-47, 12.9], [-47, 16.1]] },
+      { points: [[-23.5, 12.9], [-23.5, 20]] },
+      { points: [[320, 16.4], [369, 16.4]] },
+      { points: [[369, 12.7], [369, 19.1]] },
+      { points: [[389, 12.4], [389, 17.7]] },
+      // Exit: the solid line that keeps the two apart as far as the second safety car line.
+      { points: [[465, 7.3], [480, 6.9], [561, 6.9]] },
+      { points: [[561.3, -7], [561.3, 12.8]] },
+    ],
+    finish: { atM: 0, fromM: -7.4, toM: 7.4 },
+    // 24 m past the start line. The board carries the race of 2025 by its title sponsor.
+    gantry: {
+      atM: 321.4,
+      fromM: -10.4,
+      toM: 14.6,
+      color: "#c3c6ca",
+      banner: { on: "truss", text: "MSC CRUISES UNITED STATES GRAND PRIX", cloth: "#14204a", ink: "#f4f4f2" },
+    },
+    grid: { poleSide: 1, boxes: 40, setbackM: 2 },
+  },
 };
