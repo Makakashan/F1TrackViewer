@@ -190,5 +190,36 @@
     {"kind": "block", "front": [[-97.639055, 30.1314774], [-97.6390436, 30.1314696]], "depthM": 1.4, "heightM": 15.5, "color": "#17191d", "note": "Its numbers are left out: the race has its own tower"},
     {"kind": "block", "front": [[-97.6362145, 30.1363679], [-97.6361781, 30.1363679]], "depthM": 1.6, "heightM": 14, "color": "#17191d"},
     {"kind": "parasols", "at": [[-97.6320649, 30.1355145], [-97.6319766, 30.1354786], [-97.6318831, 30.1354427], [-97.6317896, 30.1354023], [-97.6316961, 30.1353618], [-97.6316131, 30.1353259], [-97.6320285, 30.1354382], [-97.6319247, 30.1353888], [-97.6318208, 30.1353439], [-97.6317169, 30.1352945]], "color": "#8fb1c4"}
-  ]
+  ],
+  "underpasses": [
+    {"note": "The paddock road under the straight, off the laser survey of 2017", "widthM": 10, "depthM": [7.3, 7], "line": [[-97.6394656, 30.1305469], [-97.6388631, 30.1308613], [-97.6383646, 30.1311757], [-97.6381984, 30.1312835], [-97.6380737, 30.1314362], [-97.6380114, 30.131526]], "mouths": [1, 2], "footbridges": [[-97.6389358, 30.1308209]]},
+    {"note": "The road under the back straight, off the same survey", "widthM": 10, "depthM": [7.4, 6.7], "line": [[-97.6341163, 30.1383083], [-97.6340883, 30.1379041], [-97.6339709, 30.137419], [-97.633867, 30.1368261]]}
+  ],
+  "terrain": {
+    "points": [
+      {"lon": -97.6394033, "lat": 30.1305828, "elevation": 159.3, "radiusM": 9},
+      {"lon": -97.6393202, "lat": 30.1306232, "elevation": 159.4, "radiusM": 9},
+      {"lon": -97.6392371, "lat": 30.1306664, "elevation": 159.6, "radiusM": 9},
+      {"lon": -97.639154, "lat": 30.1307086, "elevation": 159.8, "radiusM": 9},
+      {"lon": -97.6390709, "lat": 30.1307535, "elevation": 160, "radiusM": 9},
+      {"lon": -97.6389878, "lat": 30.1307966, "elevation": 160.2, "radiusM": 9},
+      {"lon": -97.6389047, "lat": 30.1308397, "elevation": 160.5, "radiusM": 9},
+      {"lon": -97.6388424, "lat": 30.1308748, "elevation": 160.7, "radiusM": 9},
+      {"lon": -97.6383646, "lat": 30.1311757, "elevation": 160, "radiusM": 9},
+      {"lon": -97.6341121, "lat": 30.1382454, "elevation": 157.8, "radiusM": 9},
+      {"lon": -97.634108, "lat": 30.1381735, "elevation": 158, "radiusM": 9},
+      {"lon": -97.6341038, "lat": 30.1381017, "elevation": 158.5, "radiusM": 9},
+      {"lon": -97.6340986, "lat": 30.1380298, "elevation": 159.5, "radiusM": 9},
+      {"lon": -97.6340935, "lat": 30.137958, "elevation": 160.5, "radiusM": 9},
+      {"lon": -97.6340883, "lat": 30.1378861, "elevation": 160.9, "radiusM": 9},
+      {"lon": -97.633974, "lat": 30.1374369, "elevation": 160, "radiusM": 9},
+      {"lon": -97.6339614, "lat": 30.1373651, "elevation": 160, "radiusM": 9},
+      {"lon": -97.6339489, "lat": 30.1372932, "elevation": 160, "radiusM": 9},
+      {"lon": -97.6339363, "lat": 30.1372213, "elevation": 160, "radiusM": 9},
+      {"lon": -97.6339237, "lat": 30.1371495, "elevation": 160, "radiusM": 9},
+      {"lon": -97.6339111, "lat": 30.1370776, "elevation": 160, "radiusM": 9},
+      {"lon": -97.6338985, "lat": 30.1370057, "elevation": 160, "radiusM": 9},
+      {"lon": -97.6338859, "lat": 30.1369339, "elevation": 160, "radiusM": 9}
+    ]
+  }
 }
