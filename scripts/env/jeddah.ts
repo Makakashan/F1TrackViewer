@@ -225,7 +225,7 @@ const LIT = {
   /** Heights of the roof's front edge and of its back. */
   roof: [15.4, 13.4] as Span,
   truss: 1.5, frameM: 10, blockM: 12, boardM: 1.7,
-  lampM: 1.6, letter: { v: [2.4, 10.6] as Span, wide: 5.2, thick: 0.5 },
+  lampM: 1.6, letter: { v: [2.4, 10.6] as Span, wide: 5.4, thick: 0.78 },
 };
 
 /** One long rake of seats under a white roof with a name on it, dark boards along its edge and lamps on that. */
