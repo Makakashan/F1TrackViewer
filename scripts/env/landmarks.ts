@@ -7,6 +7,7 @@
 import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
+import { balconyPits, observationTower, sailStand, seatBowl, type SeatTier } from "./austin";
 import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
@@ -33,6 +34,11 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "scaffold-stand" } & Scaffold)
   | (Straight & { kind: "folded-stand" })
   | (Straight & { kind: "terrace-pits"; teams: [number, number][] })
+  | (Straight & { kind: "balcony-pits"; teams: [number, number][] })
+  | (Straight & { kind: "sail-stand" })
+  /** The front is where its pipes come down, the stage before it. */
+  | (Straight & { kind: "observation-tower" })
+  | { kind: "seat-bowl"; centre: LonLat; tiers: SeatTier[]; color: string; shade: string }
   | (Straight & { kind: "marquee"; heightM: number; ridgeM?: number; glazed?: boolean; color?: string })
   /** Under a saw-toothed white roof on thin posts. */
   | (Straight & { kind: "canopy-stand" })
@@ -82,7 +88,7 @@ export type Landmark = { note?: string } & (
   /** A deck with an upright edge down to `footM`, or to the sea: what the terrain raster is too coarse for. `topM` may be given corner by corner, where it slopes. One that `hangs` has an underside. */
   | { kind: "slab"; outline: LonLat[]; topM: number | number[]; /** One level, or one to a corner, as the top. */ footM?: number | number[]; hangs?: boolean; color?: string; top?: string }
   /** Sunshades on a terrace. `baseM` is its height over the sea. */
-  | { kind: "parasols"; at: LonLat[]; baseM: number; color?: string }
+  | { kind: "parasols"; at: LonLat[]; baseM?: number; color?: string }
   | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
   /** A retaining wall on arches, walked with the open side on the left. `tops` are the wall's heights over the sea at the line's points. */
   | { kind: "arcade"; line: LonLat[]; tops: number[]; footM: number; everyM: number; archM: number }
@@ -93,6 +99,8 @@ export type Landmark = { note?: string } & (
 );
 
 interface Scaffold {
+  /** Its last row, where that was measured. */
+  topM?: number;
   /** Two shades of its benches. */
   seats?: string[];
   /** Those before the walk across its middle, where they are others. */
@@ -227,7 +235,7 @@ export class Builder {
   }
 
   /** Stretched cloth: a grid of points with smooth light, seen from above and from under. */
-  cloth(rows: Point[][], closed = false) {
+  cloth(rows: Point[][], closed = false, [over, under] = [CREAM, CREAM_UNDER]) {
     const { mesh } = this;
     const [n, m] = [rows.length, rows[0].length];
     const normals = rows.map((row, i) =>
@@ -252,7 +260,7 @@ export class Builder {
           mesh.normals.push(...normals[i][j].map((value) => value * side));
         }),
       );
-      this.paint(side > 0 ? CREAM : CREAM_UNDER);
+      this.paint(side > 0 ? over : under);
       for (let i = 0; i < (closed ? n : n - 1); i++) {
         for (let j = 0; j + 1 < m; j++) {
           const [a, b, c, d] = [base + i * m + j, base + ((i + 1) % n) * m + j, base + ((i + 1) % n) * m + j + 1, base + i * m + j + 1];
@@ -377,10 +385,10 @@ function trussStand(b: Builder, f: Frame, length: number, depth: number) {
 }
 
 /** Open seats on scaffolding, put up for the race. */
-function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { seats = SEATS_BLUE, low, blocks = 1, flags, cloth }: Scaffold) {
+function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { seats = SEATS_BLUE, low, blocks = 1, flags, cloth, topM }: Scaffold) {
   const p = f.at;
   const rows = Math.max(3, Math.round(depth / 0.9));
-  const top = 1.4 + depth * 0.45;
+  const top = topM ?? 1.4 + depth * 0.45;
   const walk = Math.round(rows * 0.42);
   const colors: string[] = Array.from({ length: rows }, (_, row) => (low && row < walk ? low : seats)[row % 2]);
   rake(b, f, length, 0, depth, 1.4, top, rows, colors, cloth);
@@ -917,7 +925,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       continue;
     }
     if (landmark.kind === "parasols") {
-      for (const { x, z } of landmark.at.map(scene)) parasol(b, x, z, landmark.baseM, landmark.color ?? STEEL);
+      for (const { x, z } of landmark.at.map(scene)) parasol(b, x, z, landmark.baseM ?? groundAt(x, z), landmark.color ?? STEEL);
       continue;
     }
     if (landmark.kind === "storeys") {
@@ -929,6 +937,11 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     if (landmark.kind === "amphitheatre") {
       const { x, z } = scene(landmark.centre);
       amphitheatre(b, [x, groundAt(x, z), z], landmark.radiiM, landmark.bearings, landmark.heightM);
+      continue;
+    }
+    if (landmark.kind === "seat-bowl") {
+      const { x, z } = scene(landmark.centre);
+      seatBowl(b, x, z, landmark.tiers, landmark.color, landmark.shade);
       continue;
     }
     if (landmark.kind === "air-dome") {
@@ -962,10 +975,10 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     const levels = [0, 0.5, 1].map((s) => Math.min(...[0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z))));
     const base = Math.min(...levels) - 0.1;
     // These are too long to be level: their floor runs with the ground from end to end.
-    const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "long-stand"].includes(landmark.kind);
+    const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "balcony-pits", "long-stand"].includes(landmark.kind);
     const [start, climb] = isLong ? [levels[0] - 0.1, levels[2] - levels[0]] : [base, 0];
     /** The garages' floor is level with the pit lane, which is laid as high as the road. */
-    const floor = ["wing", "pit-building", "terrace-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
+    const floor = ["wing", "pit-building", "terrace-pits", "balcony-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
     const frame: Frame = {
       at: (u, v, y) => {
         const { x, z } = at(u, v);
@@ -979,6 +992,9 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "scaffold-stand") scaffoldStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "folded-stand") foldedStand(b, frame, length);
     else if (landmark.kind === "terrace-pits") terracePits(b, frame, landmark.teams);
+    else if (landmark.kind === "balcony-pits") balconyPits(b, frame, length, landmark.teams);
+    else if (landmark.kind === "sail-stand") sailStand(b, frame, length);
+    else if (landmark.kind === "observation-tower") observationTower(b, frame);
     else if (landmark.kind === "marquee") marquee(b, frame, length, depthM, landmark);
     else if (landmark.kind === "canopy-stand") canopyStand(b, frame, length, depthM);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);

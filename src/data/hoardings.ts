@@ -68,4 +68,16 @@ export const HOARDINGS: Record<string, Hoarding[]> = {
     { atM: 1929, fromM: -12, toM: 18.5, color: "#dfe2e4", banner: { on: "frame", text: "DUTCH GRAND PRIX", cloth: "#e5622a", ink: "#f4f4f2", letterM: 1.4 } },
     { atM: 2832, fromM: -15, toM: 15.5, color: "#dfe2e4", banner: { on: "frame", text: "DUTCH GRAND PRIX", cloth: "#16264a", ink: "#f4f4f2", letterM: 1.4 } },
   ],
+  // Masts with an arm over the road and footbridges, on the aerial picture of November 2025. The race's title sponsor is a
+  // fact; which of them carries its name and which the circuit's is ours. The bridges' stairs and ramps are left out.
+  "us-2012": [
+    { atM: 761, fromM: -22, toM: 7.6, color: "#8d9297", banner: { on: "arm", text: "MSC CRUISES", cloth: "#14204a", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: 1137, fromM: -46, toM: 27, color: "#c9c5bb", banner: { on: "footbridge", text: "CIRCUIT OF THE AMERICAS", cloth: "#17191d", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: 1582, fromM: -7.6, toM: 20, color: "#8d9297", banner: { on: "arm", text: "AUSTIN", cloth: "#b3202c", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: 2166, fromM: -21, toM: 27, color: "#4c5055", banner: { on: "footbridge", text: "UNITED STATES GRAND PRIX", cloth: "#14204a", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: 2410, fromM: -16, toM: 11, color: "#8d9297", banner: { on: "arm", text: "MSC CRUISES", cloth: "#14204a", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: 3376, fromM: -9, toM: 18, color: "#8d9297", banner: { on: "arm", text: "AUSTIN", cloth: "#b3202c", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: 4498, fromM: -36, toM: 30, color: "#c9c5bb", banner: { on: "footbridge", text: "CIRCUIT OF THE AMERICAS", cloth: "#17191d", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: 5234, fromM: -7.6, toM: 29, color: "#8d9297", banner: { on: "arm", text: "MSC CRUISES", cloth: "#14204a", ink: "#f4f4f2", letterM: 1.3 } },
+  ],
 };

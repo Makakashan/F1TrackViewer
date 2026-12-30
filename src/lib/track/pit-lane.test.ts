@@ -54,6 +54,22 @@ describe("the pit lane", () => {
     expect(Math.sign(outward)).toBe(radius > 860 ? -1 : 1);
   });
 
+  test("lies the other way round where the pits are on the left", () => {
+    const mirrored = buildPitLaneGeometry({ ...pit, isLeft: true }, curve, HALF_WIDTH_M, RAISE_M, TEAMS);
+    const reach = (geometry: THREE.BufferGeometry) => {
+      const position = geometry.getAttribute("position");
+      return Math.hypot(position.getX(0), position.getZ(0)) - 860;
+    };
+    expect(reach(mirrored.boards)).toBeCloseTo(-reach(boards), 1);
+    const normal = mirrored.surface.getAttribute("normal");
+    for (let i = 0; i < normal.count; i++) expect(normal.getY(i)).toBeGreaterThan(0.9);
+    // A name still reads from the side its board faces.
+    const [position, facing, uv] = ["position", "normal", "uv"].map((name) => mirrored.boards.getAttribute(name));
+    const read = new THREE.Vector3(position.getX(2) - position.getX(0), 0, position.getZ(2) - position.getZ(0));
+    const right = new THREE.Vector3(0, 1, 0).cross(new THREE.Vector3(facing.getX(0), 0, facing.getZ(0)));
+    expect(read.dot(right) * (uv.getX(2) - uv.getX(0))).toBeGreaterThan(0);
+  });
+
   test("opens at both ends and is walled off between them", () => {
     const at = (m: number) => ((m / lapLengthM) % 1 + 1) % 1;
     expect(opensToPitLane(pit, at(-340), lapLengthM)).toBe(true);

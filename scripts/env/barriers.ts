@@ -208,7 +208,7 @@ export function surveyBarriers(
       const lift = TRACK_SURFACE_RAISE * Math.min(1, Math.max(0, (far - distance) / (far - near)));
       const [a, b] = [lap[index], lap[(index + 1) % lap.length]];
       const right = (b[0] - a[0]) * (point[1] - a[1]) - (b[1] - a[1]) * (point[0] - a[0]) > 0;
-      const bank = right ? groundAt(a[0], a[1]) + TRACK_SURFACE_RAISE - belowLane(pit, alongM[index], alongM[alongM.length - 1], distance) : -Infinity;
+      const bank = right === !pit?.isLeft ? groundAt(a[0], a[1]) + TRACK_SURFACE_RAISE - belowLane(pit, alongM[index], alongM[alongM.length - 1], distance) : -Infinity;
       run.push([point[0], Math.max(y + lift, bank), point[1]].map((v) => Number(v.toFixed(2))) as [number, number, number]);
       covered.add(Math.floor(alongM[index] / COVERAGE_BIN_M) * 2 + Number(right));
     }

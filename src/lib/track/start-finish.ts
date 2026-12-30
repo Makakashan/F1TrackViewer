@@ -35,7 +35,8 @@ export const START_FINISH_OVERRIDES: Record<string, number> = {
   "br-1940": 0,
   "be-1925": 0,
   "ca-1978": 0,
-  "us-2012": 0,
+  // As at Zandvoort: 297 m from the finish line to the start.
+  "us-2012": 0.05385,
   "fr-1969": 0,
   "us-2023": 0,
   "us-2022": 0,

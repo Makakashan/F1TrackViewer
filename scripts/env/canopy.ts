@@ -8,6 +8,7 @@ import { Vector3 } from "three";
 
 import { PIT_LANES } from "../../src/data/pit-lanes";
 import { buildTrackCurve, computeBounds } from "../../src/lib/geo-utils";
+import { pitSide } from "../../src/lib/track/pit-lane";
 import { TREE_STRIDE } from "../../src/lib/env/trees";
 import { COVER, landCoverAt } from "./land-cover";
 import type { GreenWay, StreetWay } from "./overpass";
@@ -51,7 +52,7 @@ export function pitGround(circuitId: string, coords: [number, number][]): Point[
   const at = (atM: number, offset: number): Point => {
     const s = (((atM / lapM) % 1) + 1) % 1;
     const [point, along] = [curve.getPointAt(s), curve.getTangentAt(s)];
-    const side = new Vector3().crossVectors(along, new Vector3(0, 1, 0)).normalize();
+    const side = new Vector3().crossVectors(along, new Vector3(0, 1, 0)).normalize().multiplyScalar(pitSide(pit));
     return { x: point.x + side.x * offset, z: point.z + side.z * offset };
   };
   const far = [...(pit.entry?.points ?? []), ...pit.lane.map(({ atM, outer }): [number, number] => [atM, outer ?? 0])].sort(([a], [b]) => a - b);

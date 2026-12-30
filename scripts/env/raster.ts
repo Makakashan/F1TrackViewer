@@ -8,6 +8,7 @@ import { join } from "node:path";
 
 import { AHN_PROVIDER } from "./ahn";
 import { SKADI_PROVIDER } from "./skadi";
+import { USGS_PROVIDER } from "./usgs";
 
 // types
 export interface RasterBBox {
@@ -138,8 +139,8 @@ export const IGN_PROVIDER: ElevationProvider = {
   },
 };
 
-/** Best data first: AHN is half a metre over the Netherlands, IGN 3.9 m over France, Skadi 30 m worldwide. */
-const PROVIDERS: ElevationProvider[] = [AHN_PROVIDER, IGN_PROVIDER, SKADI_PROVIDER];
+/** Best data first: AHN is half a metre over the Netherlands, USGS a metre over the States, IGN 3.9 m over France, Skadi 30 m worldwide. */
+const PROVIDERS: ElevationProvider[] = [AHN_PROVIDER, USGS_PROVIDER, IGN_PROVIDER, SKADI_PROVIDER];
 
 export function providerFor(bbox: RasterBBox): ElevationProvider | null {
   return PROVIDERS.find((p) => p.covers(bbox)) ?? null;
