@@ -585,7 +585,7 @@ export const PIT_LANES: Record<string, PitLane> = {
       ],
     },
     wall: { fromM: -93, toM: 425, clearanceM: 2.6 },
-    islandPaint: "#d9653a",
+    islandPaint: "#ce5549",
     lines: [
       // Entry: the broken line cars cross, the far edge, and the first safety car line.
       { points: [[-403, 7.1], [-231, 7.1]], dashM: 1 },

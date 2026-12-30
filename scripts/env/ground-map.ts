@@ -162,7 +162,7 @@ const PRAIRIE: GroundPaint = {
   paved: "#B0A797",
   // The traps' gravel, and the soil where nothing grows.
   concrete: "#BCA584",
-  painted: "#CC4A2E",
+  painted: "#C43C3A",
   tarmac: "#8C857A",
   asphalt: "#5F5E5B",
   beyond: {
