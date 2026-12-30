@@ -25,7 +25,10 @@ async function tile(bbox: RasterBBox, width: number, height: number): Promise<Fl
     format: "bsq",
     f: "image",
   });
-  const res = await fetch(`${SERVICE}?${params}`, { headers: { "User-Agent": "circuit-bake/1.0" } });
+  const ask = () => fetch(`${SERVICE}?${params}`, { headers: { "User-Agent": "circuit-bake/1.0" } });
+  let res = await ask();
+  // Its gateway gives up on a slow answer, which is ready a moment later.
+  if (res.status > 500) res = await ask();
   if (!res.ok) throw new Error(`usgs: HTTP ${res.status}`);
   const bytes = await res.arrayBuffer();
   // The heights, and behind them a bit a cell saying which are there.
