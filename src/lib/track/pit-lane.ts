@@ -44,8 +44,12 @@ export interface PitLane {
    * and has no walls of its own.
    */
   entry?: { points: LanePoint[]; widthM: number; mouth: [number, number]; open?: true };
-  /** A road of its own back to the lap, where the way out leaves the straight again to pass inside a corner. */
+  /**
+   * A road of its own back to the lap, where the way out leaves the straight again to pass inside a corner.
+   * An `open` one has no wall, and the ground between it and the corner is the survey's.
+   */
   exit?: {
+    open?: true;
     points: [number, number][];
     widthM: number;
     /** Bare concrete behind that corner's kerb: along the lap, and its share of the way to the road at its widest. */
@@ -634,7 +638,7 @@ export function buildPitLaneGeometry(
     if (!pit.entry.open) box(from, WALL_THICKNESS_M, start.road + WALL_CLEARANCE_M, across, -SKIRT_M, WALL_HEIGHT_M, WALL);
   }
   if (pit.exit) {
-    const left = road(pit.exit, YELLOW, ASPHALT, [1], () => true);
+    const left = road(pit.exit, pit.exit.open ? WHITE : YELLOW, ASPHALT, pit.exit.open ? [] : [1], () => true);
     // What lies between the corner's kerb and that road is paved too, bare concrete first.
     const { points, island } = pit.exit;
     const [first, last] = [points[0][0], points[points.length - 1][0]];
@@ -645,7 +649,7 @@ export function buildPitLaneGeometry(
       const middle = near.clone().lerp(far, (island?.reach ?? 0) * Math.sqrt(Math.sin(Math.PI * along)));
       return { near, middle, far };
     });
-    for (let i = 0; i + 1 < slices.length; i++) {
+    for (let i = 0; !pit.exit.open && i + 1 < slices.length; i++) {
       const [a, b] = [slices[i], slices[i + 1]];
       surface.quad([a.near, b.near, b.middle, a.middle], BARE_CONCRETE, up);
       surface.quad([a.middle, b.middle, b.far, a.far], ASPHALT, up);
