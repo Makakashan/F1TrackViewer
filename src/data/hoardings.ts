@@ -111,6 +111,7 @@ export const HOARDINGS: Record<string, Hoarding[]> = {
     { atM: 2492, fromM: -14, toM: 11, color: "#dfe2e5", banner: { on: "arm", text: "PIRELLI    PIRELLI", cloth: "#f2c318", ink: "#c1201f", letterM: 1.2 } },
     { atM: 3479, fromM: -18, toM: 12.5, color: "#dfe2e5", banner: { on: "frame", text: "SPIELBERG      SPIELBERG", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
     { atM: 3800, fromM: -8, toM: 16.5, color: "#dfe2e5", banner: { on: "arm", text: "AUSTRIAN GRAND PRIX", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 250, fromM: 10.4, toM: 17.6, color: "#17191c", banner: { on: "arm", text: "TAG HEUER", cloth: "#17191c", ink: "#f4f4f2", letterM: 1.3 } },
     { atM: -120.7, fromM: 8.7, toM: 20, color: "#dfe2e5", banner: { on: "frame", text: "MSC CRUISES", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
   ],
 };
