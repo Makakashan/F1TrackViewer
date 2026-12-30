@@ -413,7 +413,8 @@ ribbon, paint and rubber run on through it; paving, bank and catch fence do not.
 
 Trees a survey saw are `trees.bin`: `scripts/env/canopy.ts` takes the surface model's height over
 ground, leaves out roofs, roads, water, jetties, the pits and what is planted by hand, and stands a
-tree on each crown that is left, the tallest first, a crown apart and thinner past 450 m from the lap.
+tree on each crown that is left, the tallest first, a crown apart and thinner past 450 m from the lap (`farTreesM` in
+`ground-map.ts` thins a circuit of woods further).
 Five numbers a tree, the nearest to the lap first; `lib/env/trees.ts` draws them as three instanced
 meshes, 80 triangles a crown for the first 700, 20 for the rest, trunks for the first 3000. Monaco's
 cost 0.05 ms a frame at 1920 by 1014 on an RX 6900 XT. Where there is no surface model, `guessCanopy` makes one up: crowns on what WorldCover calls trees, and on

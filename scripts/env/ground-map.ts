@@ -43,6 +43,8 @@ interface GroundPaint {
   daylight: Daylight;
   /** What stands for the trees on its map; where there are none, they are found with the woods. */
   trees: string[];
+  /** How far apart the trees of its far woods stand, where they are by the hectare and all surveyed. */
+  farTreesM?: number;
 }
 
 /** Matched by eye to the satellite picture, under the light painted ground gets. */
@@ -233,6 +235,7 @@ const RIVER_PARK: GroundPaint = {
   // By eye beside photographs of the 2025 race: June sun and small clouds over a dark river.
   daylight: { sky: "#E5EDF5", bounce: "#BFC0A2", sun: "#FFF7E9", sea: "#1E3A3C", shoal: "#5B6B55", lake: "#2C3F3A", fill: 1.45, exposure: 1.1 },
   trees: [],
+  farTreesM: 17,
 };
 
 /** Circuits whose ground is painted. The rest keep the plain one. */

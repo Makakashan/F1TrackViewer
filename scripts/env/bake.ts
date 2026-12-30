@@ -380,7 +380,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     ? await findTrees(
         canopy, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac, ...cleared], streetWays,
         occupied([landmarks, props.models]), standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
-        canopy === mnh ? undefined : GUESS_SPACING_M,
+        canopy === mnh ? paint.farTreesM : GUESS_SPACING_M,
       )
     : [];
   const trees = [...single, ...found];
