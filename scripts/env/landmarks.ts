@@ -61,7 +61,7 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "lattice-roof"; heightM: number; pairs: number })
   | { kind: "lattice-tree"; centre: LonLat; radiusM: number; heightM: number }
   /** `halfM` is half the side of the square its feet stand on. */
-  | { kind: "radio-mast"; centre: LonLat; heightM: number; halfM: number }
+  | { kind: "radio-mast"; centre: LonLat; heightM: number; halfM: number; /** Painted for aircraft, in seven bands. */ bands?: [string, string] }
   /** Floodlights, each with its height and the compass bearing it faces. `twin` ones are a street's: a lamp to each side of an arm. */
   | { kind: "light-masts"; twin?: true; at: [lon: number, lat: number, heightM: number, bearingDeg: number][] }
   | (Straight & { kind: "roof-garden" } & RoofGarden)
@@ -904,7 +904,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       const { x, z } = scene(landmark.centre);
       const base = groundAt(x, z);
       const frame: Frame = { at: (u, v, y) => [x + u, base + y, z + v], along: [1, 0, 0], back: [0, 0, 1] };
-      if (landmark.kind === "radio-mast") radioMast(b, frame, landmark.heightM, landmark.halfM);
+      if (landmark.kind === "radio-mast") radioMast(b, frame, landmark.heightM, landmark.halfM, landmark.bands);
       else latticeTree(b, frame, landmark.radiusM, landmark.heightM);
       continue;
     }
