@@ -38,12 +38,16 @@ What the scene stands on, what was verified against reality, and what is still a
 - The casino, which was France's and Québec's pavilions at Expo 67, and the dome of the United States: the laser survey, and
   https://commons.wikimedia.org/wiki/File:Casino_de_Montréal_en_2026.jpg,
   https://commons.wikimedia.org/wiki/File:Casino_de_Montréal,_pavillon_du_Québec.jpg.
+- Canada's pavilion of Expo 67 beside turn 6, whose roof stands on upside-down pyramids: photographs of October 2026 at
+  https://imtl.org/montreal/building/Canada_Pavilion_Expo_1967.php; its outline and its heights are the laser survey's.
+- The park's other houses: outlines from OpenStreetMap, heights from the laser survey, colours from the picture of May 2025.
 - Bridges Jacques-Cartier, Victoria and de la Concorde, the towers of the lift span at the lock and the red and white pylon:
   their decks and their tops are the laser survey's.
 - The podium: [podium-sources.md](podium-sources.md).
 
 ## Still approximation
 
+- Canada's pavilion: bays of six metres, off the photographs.
 - One level for all the water. The river is really about three metres lower than the rowing basin.
 - Heights of the stands, by their depth: they went up after the laser survey.
 - Tents and stands stand as on the satellite picture. What went up in the last three weeks is on the photographs alone.

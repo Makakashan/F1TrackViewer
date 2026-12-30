@@ -359,3 +359,71 @@ export function suites(b: Builder, f: Frame, length: number, depth: number, { de
     b.quad(p(u, depth * 0.4, FOOT_M), p(u, depth, FOOT_M), p(u, depth, heightM), p(u, depth * 0.4, heightM), side, WHITE);
   }
 }
+
+export interface PyramidRoof {
+  /** Bays along the front and into the depth. */
+  bays: [number, number];
+  heightM: number;
+  /** On the roof: a pyramid, and a white screen on its edge toward the front, `at` metres along and in. */
+  screen?: { at: Span; halfM: number; topM: number };
+}
+
+/** A flat white roof on columns that open into upside-down pyramids, glass between the columns. */
+export function pyramidRoof(b: Builder, f: Frame, length: number, depth: number, { bays: [along, deep], heightM, screen }: PyramidRoof) {
+  const p = f.at;
+  const [du, dv] = [length / along, depth / deep];
+  const soffit = heightM - 1.05;
+  const capital = soffit - 2.1;
+  b.box(f, [0, length], [0, depth], [soffit, heightM], "#eceded", "#f1f2f0");
+
+  for (let i = 0; i < along; i++) {
+    for (let k = 0; k < deep; k++) {
+      // Only the outer row stands clear of the glass.
+      if (i > 0 && i < along - 1 && k > 0 && k < deep - 1) continue;
+      const [u, v] = [(i + 0.5) * du, (k + 0.5) * dv];
+      const rim: Span[] = [[i * du, k * dv], [(i + 1) * du, k * dv], [(i + 1) * du, (k + 1) * dv], [i * du, (k + 1) * dv]];
+      const facing = [minus(f.back), f.along, f.back, minus(f.along)];
+      rim.forEach(([u0, v0], side) => {
+        const [u1, v1] = rim[(side + 1) % 4];
+        b.quad(p(u0, v0, soffit), p(u1, v1, soffit), p(u, v, capital), p(u, v, capital), facing[side], "#f3edda");
+      });
+    }
+  }
+
+  const glaze = (from: Span, to: Span, count: number, side: Facing) => {
+    const at = (t: number, y: number, proud = 0): Point => {
+      const [x, h, z] = p(mix(from[0], to[0], t), mix(from[1], to[1], t), y);
+      return [x + side[0] * proud, h, z + side[2] * proud];
+    };
+    const halfM = 0.07 / Math.hypot(to[0] - from[0], to[1] - from[1]);
+    const strip = (t: number, top: number, wide: number) =>
+      b.quad(at(t - halfM * wide, FOOT_M, 0.05), at(t + halfM * wide, FOOT_M, 0.05), at(t + halfM * wide, top, 0.05), at(t - halfM * wide, top, 0.05), side, "#55534f");
+    for (let i = 0; i < count; i++) {
+      const [t0, t1] = [i / count, (i + 1) / count];
+      b.quad(at(t0, FOOT_M), at(t1, FOOT_M), at(t1, capital), at(t0, capital), side, "#5d6f76");
+      b.quad(at(t0, capital), at(t1, capital), at((t0 + t1) / 2, soffit), at((t0 + t1) / 2, soffit), side, "#5d6f76");
+      for (const k of [1, 2]) strip(mix(t0, t1, k / 3), mix(capital, soffit, 2 / 3), 1);
+    }
+    for (let i = 0; i <= count; i++) strip(i / count, capital, 2.2);
+    b.quad(at(0, 2.3, 0.04), at(1, 2.3, 0.04), at(1, 2.45, 0.04), at(0, 2.45, 0.04), side, "#55534f");
+  };
+  const [u0, u1, v0, v1] = [du / 2, length - du / 2, dv / 2, depth - dv / 2];
+  glaze([u0, v0], [u1, v0], along - 1, minus(f.back));
+  glaze([u0, v1], [u1, v1], along - 1, f.back);
+  glaze([u0, v0], [u0, v1], deep - 1, minus(f.along));
+  glaze([u1, v0], [u1, v1], deep - 1, f.along);
+
+  if (!screen) return;
+  const { at: [u, v], halfM, topM } = screen;
+  const eaves = heightM + 2.6;
+  b.box(f, [u - halfM - 3, u + halfM + 3], [v - halfM - 2, v + halfM + 3], [heightM, eaves], "#e4e5e3", "#eeefed");
+  const [a, z, front, back] = [u - halfM, u + halfM, v - halfM, v + halfM];
+  const tip = p(u, v, mix(eaves, topM, 0.5));
+  b.quad(p(a, front, eaves), p(z, front, eaves), p(z, front, topM), p(a, front, topM), minus(f.back), "#dcdedf");
+  b.quad(p(a, front, topM), p(z, front, topM), tip, tip, UP, "#f1f2f0");
+  b.quad(p(a, front, eaves), p(a, front, topM), tip, tip, minus(f.along), "#e4e5e3");
+  b.quad(p(z, front, eaves), p(z, front, topM), tip, tip, f.along, "#e4e5e3");
+  b.quad(p(a, front, eaves), p(a, back, eaves), tip, tip, minus(f.along), "#e4e5e3");
+  b.quad(p(z, front, eaves), p(z, back, eaves), tip, tip, f.along, "#e4e5e3");
+  b.quad(p(a, back, eaves), p(z, back, eaves), tip, tip, f.back, "#e4e5e3");
+}
