@@ -47,6 +47,7 @@ import {
   emptyOverrideStats,
   loadOverrides,
   pointInPolygon,
+  withGroundUnderLap,
   type CityOverrides,
   type OverrideStats,
 } from "./overrides";
@@ -187,11 +188,12 @@ export interface CircuitGround {
 }
 
 export function buildCircuitGround(inputs: BakeInputs): CircuitGround {
-  const { circuitId, coords, bbox, dtm, structures, overrides } = inputs;
+  const { circuitId, coords, bbox, structures, overrides } = inputs;
   const plane = scenePlaneFor(coords);
+  const overrideStats = emptyOverrideStats();
+  const dtm = withGroundUnderLap(inputs.dtm, overrides, plane, overrideStats);
   // The surveyed lines, indexed on the raster so the burn can stop at them.
   const lines = buildBreaklines(dtm.header, inputs.breaklineWays, inputs.shoreWays);
-  const overrideStats = emptyOverrideStats();
 
   const found = buildTunnelMask(coords, structures, plane, {
     ignoreWays: overrides?.tunnels?.ignoreWays,

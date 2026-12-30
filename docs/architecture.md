@@ -423,7 +423,8 @@ on an outline. They ship as one mesh with a colour at every vertex:
 one draw call, about 40k triangles in Bahrain. A podium is one more kind, a style to a circuit
 (`scripts/env/podiums.ts`, `docs/podium-sources.md`). Land newer than the height model is laid by
 `terrain.made`, an outline with spot heights; where its edge has to be straight a deck covers it,
-since the raster is 3.9 m to a cell. Positions are from satellite imagery, shapes
+since the raster is 3.9 m to a cell. With `underLap` it is laid before the road is burned in, as at Jeddah, where the lap
+itself runs over it. Positions are from satellite imagery, shapes
 from photographs, and heights are estimates.
 
 ## Buildings
