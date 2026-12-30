@@ -73,7 +73,7 @@
     ]
   },
   "buildings": {
-    "remove": ["way/115814115", "way/1203890666", "way/1243714702", "way/1244170828", "way/1244212436", "way/1254104362", "way/1254104363", "way/1266911675", "way/26288030", "way/26698931", "way/42229671", "way/439917766", "way/46866695", "way/46866699", "way/697858334"],
+    "remove": ["way/1074327625", "way/115814115", "way/1203890666", "way/1243714702", "way/1244170828", "way/1244212436", "way/1245018630", "way/1254104362", "way/1254104363", "way/1266911675", "way/143891408", "way/26288030", "way/26698931", "way/42229671", "way/433148456", "way/433148457", "way/433151283", "way/433151288", "way/439917766", "way/440023378", "way/46866695", "way/46866696", "way/46866698", "way/46866699", "way/46866700", "way/643008817", "way/643008820", "way/643008821", "way/645815489", "way/697858334"],
     "add": [
       {"id": "drawn/1", "kind": "building", "height": 7, "footprint": [[-73.5295975, 45.5038824], [-73.5295078, 45.504071], [-73.5286106, 45.5040531], [-73.528649, 45.5033254], [-73.5295591, 45.5033434], [-73.5296232, 45.503541], [-73.5295975, 45.5038824]]},
       {"id": "drawn/2", "kind": "building", "height": 7, "footprint": [[-73.5280594, 45.5160545], [-73.5277518, 45.5160545], [-73.527739, 45.5157491], [-73.5278671, 45.5156682], [-73.5280466, 45.5156682], [-73.5280594, 45.5160545]]}
@@ -169,6 +169,19 @@
     {"kind": "block", "front": [[-73.5274365, 45.5138321], [-73.5273237, 45.5138321]], "depthM": 1.2, "heightM": 5.6, "baseM": 12.7, "color": "#1b1d22", "top": "#1b1d22"},
     {"kind": "block", "front": [[-73.5274416, 45.5138321], [-73.5273186, 45.5138321]], "depthM": 1.2, "heightM": 1.8, "baseM": 18.3, "color": "#23272e", "top": "#23272e"},
     {"kind": "block", "front": [[-73.5273942, 45.5138321], [-73.527366, 45.5138321]], "depthM": 1.2, "heightM": 6, "baseM": 20.1, "color": "#2a2d31", "top": "#2a2d31"},
+    {"kind": "shed", "front": [[-73.5274053, 45.5122931], [-73.5274316, 45.5119227]], "depthM": 24.8, "heightM": 6, "color": "#e3dfd5", "roof": "#5d5854", "windows": {"front": 1, "back": 1}, "windowM": [2.2, 2.6], "bayM": 5, "note": "Tunisia's pavilion of Expo 67"},
+    {"kind": "shed", "front": [[-73.5234462, 45.4999319], [-73.5232954, 45.4999556]], "depthM": 12.0, "heightM": 3, "ridgeM": 4.4, "hipM": 5.6, "color": "#a58a6c", "roof": "#a9a598", "note": "A shelter in the woods"},
+    {"kind": "shed", "front": [[-73.5234455, 45.4980471], [-73.5238961, 45.4978758]], "depthM": 17.3, "heightM": 5, "ridgeM": 4.2, "hipM": 7, "color": "#8a7560", "roof": "#8f8b80", "windows": {"front": 1, "back": 1}, "windowM": [3, 2.4], "bayM": 4.4, "note": "The chalet at the beach"},
+    {"kind": "shed", "front": [[-73.5264438, 45.5007477], [-73.526525, 45.5010955]], "depthM": 20.3, "heightM": 5, "ridgeM": 5, "ridges": 2, "hipM": 6, "color": "#a18c74", "roof": "#8c847d", "windows": {"front": 1, "back": 1}, "windowM": [2.6, 2.2], "bayM": 4.4, "note": "The boathouse"},
+    {"kind": "shed", "front": [[-73.5285117, 45.5052141], [-73.5285048, 45.5053894]], "depthM": 12.7, "heightM": 4, "ridgeM": 4.4, "hipM": 5, "color": "#e6e2d8", "roof": "#a8a39a", "windows": {"front": 2, "back": 2}, "windowM": [1.3, 1.2], "bayM": 3, "note": "Jamaica's pavilion of Expo 67"},
+    {"kind": "shed", "front": [[-73.5269891, 45.5157501], [-73.5268892, 45.5154537]], "depthM": 16.7, "heightM": 7, "ridgeM": 0.6, "color": "#b9b5ab", "roof": "#9b9a96", "seamsM": 4, "windows": {"front": 2, "back": 2}, "windowM": [3, 1.4], "bayM": 4, "note": "The hall of 1976"},
+    {"kind": "shed", "front": [[-73.5278954, 45.5041159], [-73.5274972, 45.5041095]], "depthM": 14.5, "heightM": 3.4, "ridgeM": 2, "ridges": 3, "color": "#a9c0bd", "roof": "#b4c6c4", "seamsM": 3, "note": "The gardens' greenhouse"},
+    {"kind": "shed", "front": [[-73.5272381, 45.51687], [-73.52696, 45.515956]], "depthM": 32.6, "heightM": 4.6, "color": "#b7b0a3", "roof": "#6b625c", "windows": {"front": 1, "back": 1}, "windowM": [4, 1.8], "bayM": 5.6, "note": "The athletes' quarters of 1976"},
+    {"kind": "shed", "front": [[-73.5255404, 45.5111754], [-73.5256121, 45.511401]], "depthM": 7.7, "heightM": 9, "color": "#d9d7d0", "roof": "#b3a18d", "windows": {"front": 2, "back": 2}, "windowM": [2.6, 1.5], "bayM": 4, "note": "The tower over the bridge at the back straight"},
+    {"kind": "turret", "centre": [-73.5270409, 45.515893], "radiusM": 4.4, "footM": 2.4, "capM": 16.8, "topM": 18.4, "color": "#c4beb2", "cap": "#a8504a", "note": "The tower on the finish line of the rowing course"},
+    {"kind": "shed", "front": [[-73.5332403, 45.5071392], [-73.533342, 45.5072778]], "depthM": 16.0, "heightM": 5.5, "ridgeM": 3.4, "color": "#d9d7d2", "roof": "#b9bab8"},
+    {"kind": "shed", "front": [[-73.5332951, 45.5070368], [-73.5331247, 45.5068036]], "depthM": 22.7, "heightM": 5.5, "ridgeM": 3.4, "color": "#d9d7d2", "roof": "#b9bab8"},
+    {"kind": "shed", "front": [[-73.5333842, 45.5073873], [-73.5335563, 45.5076164]], "depthM": 20.5, "heightM": 5.5, "ridgeM": 3.4, "color": "#d9d7d2", "roof": "#b9bab8"},
     {"kind": "scaffold-stand", "front": [[-73.5266751, 45.515273], [-73.5262265, 45.5135302]], "depthM": 21.9, "topM": 8.4, "blocks": 9, "seats": ["#b9b4a8", "#aaa598"], "cloth": "#8f8b82", "note": "The concrete stand of 1976 over the rowing basin"},
     {"kind": "block", "front": [[-73.5269315, 45.5146352], [-73.5270853, 45.515237]], "depthM": 20.6, "heightM": 5, "baseM": 9.600000000000001, "color": "#c9c6be", "top": "#dcd9d1", "note": "The halls on its crest"},
     {"kind": "block", "front": [[-73.5271494, 45.5151562], [-73.5271109, 45.5150753]], "depthM": 8, "heightM": 9, "color": "#c9c6be"},
