@@ -1,0 +1,183 @@
+{
+ "version": 1,
+ "circuitId": "at-1969",
+ "kerbs": "surveyed",
+ "kerbBlockM": 1,
+ "kerbPaint": {
+  "blocks": [
+   "#eceae6",
+   "#c3282c"
+  ],
+  "wedgeM": 9,
+  "sill": {
+   "stripes": [
+    {
+     "widthM": 0.7,
+     "color": "#eceae6"
+    },
+    {
+     "widthM": 0.12,
+     "color": "#6cc4ea"
+    }
+   ],
+   "plus": [
+    [
+     2816,
+     2918
+    ],
+    [
+     3117,
+     3252
+    ]
+   ],
+   "minus": [
+    [
+     466,
+     544
+    ],
+    [
+     1400,
+     1498
+    ],
+    [
+     2217,
+     2329
+    ],
+    [
+     3262,
+     3394
+    ],
+    [
+     3822,
+     3958
+    ],
+    [
+     4011,
+     4112
+    ]
+   ]
+  }
+ },
+ "points": [
+  {
+   "id": "k1",
+   "s": 0.08033,
+   "lengthM": 188,
+   "kerbMinusM": 1.35
+  },
+  {
+   "id": "k2",
+   "s": 0.10529,
+   "lengthM": 25,
+   "kerbPlusM": 1.0
+  },
+  {
+   "id": "k3",
+   "s": 0.11725,
+   "lengthM": 66,
+   "kerbMinusM": 1.7
+  },
+  {
+   "id": "k4",
+   "s": 0.29753,
+   "lengthM": 171,
+   "kerbMinusM": 1.4
+  },
+  {
+   "id": "k5",
+   "s": 0.3233,
+   "lengthM": 33,
+   "kerbPlusM": 1.1
+  },
+  {
+   "id": "k6",
+   "s": 0.33641,
+   "lengthM": 86,
+   "kerbMinusM": 1.7
+  },
+  {
+   "id": "k7",
+   "s": 0.48152,
+   "lengthM": 178,
+   "kerbMinusM": 1.35
+  },
+  {
+   "id": "k8",
+   "s": 0.5124,
+   "lengthM": 44,
+   "kerbPlusM": 1.2
+  },
+  {
+   "id": "k9",
+   "s": 0.52772,
+   "lengthM": 100,
+   "kerbMinusM": 1.7
+  },
+  {
+   "id": "k10",
+   "s": 0.60213,
+   "lengthM": 97,
+   "kerbPlusM": 1.35
+  },
+  {
+   "id": "k11",
+   "s": 0.6394,
+   "lengthM": 104,
+   "kerbMinusM": 1.2
+  },
+  {
+   "id": "k12",
+   "s": 0.66563,
+   "lengthM": 90,
+   "kerbPlusM": 1.7
+  },
+  {
+   "id": "k13",
+   "s": 0.71044,
+   "lengthM": 84,
+   "kerbMinusM": 1.2
+  },
+  {
+   "id": "k14",
+   "s": 0.73934,
+   "lengthM": 123,
+   "kerbPlusM": 1.7
+  },
+  {
+   "id": "k15",
+   "s": 0.77266,
+   "lengthM": 120,
+   "kerbMinusM": 1.7
+  },
+  {
+   "id": "k16",
+   "s": 0.84951,
+   "lengthM": 124,
+   "kerbMinusM": 1.35
+  },
+  {
+   "id": "k17",
+   "s": 0.87725,
+   "lengthM": 75,
+   "kerbPlusM": 1.2
+  },
+  {
+   "id": "k18",
+   "s": 0.90314,
+   "lengthM": 124,
+   "kerbMinusM": 1.7
+  },
+  {
+   "id": "k19",
+   "s": 0.92392,
+   "lengthM": 55,
+   "kerbPlusM": 1.2
+  },
+  {
+   "id": "k20",
+   "s": 0.94296,
+   "lengthM": 89,
+   "kerbMinusM": 1.7
+  }
+ ]
+}
