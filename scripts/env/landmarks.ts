@@ -93,6 +93,8 @@ export type Landmark = { note?: string } & (
 );
 
 interface Scaffold {
+  /** Its last row, where that was measured. */
+  topM?: number;
   /** Two shades of its benches. */
   seats?: string[];
   /** Those before the walk across its middle, where they are others. */
@@ -377,10 +379,10 @@ function trussStand(b: Builder, f: Frame, length: number, depth: number) {
 }
 
 /** Open seats on scaffolding, put up for the race. */
-function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { seats = SEATS_BLUE, low, blocks = 1, flags, cloth }: Scaffold) {
+function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { seats = SEATS_BLUE, low, blocks = 1, flags, cloth, topM }: Scaffold) {
   const p = f.at;
   const rows = Math.max(3, Math.round(depth / 0.9));
-  const top = 1.4 + depth * 0.45;
+  const top = topM ?? 1.4 + depth * 0.45;
   const walk = Math.round(rows * 0.42);
   const colors: string[] = Array.from({ length: rows }, (_, row) => (low && row < walk ? low : seats)[row % 2]);
   rake(b, f, length, 0, depth, 1.4, top, rows, colors, cloth);
