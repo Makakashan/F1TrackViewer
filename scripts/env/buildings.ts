@@ -154,7 +154,7 @@ const TERRACE_ROUNDS = 4;
 /** Below this a half is a sliver, not a terrace. */
 const TERRACE_MIN_M2 = 4;
 
-function ringAreaM2(ring: { x: number; z: number }[]): number {
+export function ringAreaM2(ring: { x: number; z: number }[]): number {
   let twice = 0;
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i];

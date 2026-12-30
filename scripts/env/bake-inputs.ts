@@ -26,8 +26,9 @@ import {
   type SurfaceWay,
 } from "./overpass";
 import { BARRIER_REACH_M } from "./barriers";
+import { ringAreaM2 } from "./buildings";
 import { beyondBox } from "./beyond";
-import { HOUSES_M } from "./outskirts";
+import { HOUSES_M, untaggedHeight, type OutskirtsPaint } from "./outskirts";
 import { groundPaintFor } from "./ground-map";
 import type { TrackCamber } from "@/lib/track/track-camber";
 import { loadLapCamber } from "./lap-camber";
@@ -49,6 +50,7 @@ import {
   type CityOverrides,
   type OverrideStats,
 } from "./overrides";
+import { fetchTracedHouses, unmapped } from "./traced-houses";
 import { buildTunnelMask, type TunnelMask } from "./tunnels";
 import { DEFAULT_PADDING_M, circuitBBox, loadCircuitCoords } from "./circuit";
 import { type VaultedRuns, vaultedRuns } from "./gallery";
@@ -100,6 +102,15 @@ async function loadPonds(circuitId: string): Promise<GreenWay[]> {
   return polygons.map(({ id, points }) => ({ id, kind: "pond", points }));
 }
 
+/** Those of the houses that lie in the box, with the heights their kind has in this town. */
+function withHeights(houses: BuildingWay[], bbox: RasterBBox, paint: OutskirtsPaint, plane: ScenePlane): BuildingWay[] {
+  const isInside = ([lon, lat]: [number, number]) => lon > bbox.minLon && lon < bbox.maxLon && lat > bbox.minLat && lat < bbox.maxLat;
+  return houses.filter(({ footprint }) => footprint.every(isInside)).map((house, n) => {
+    const area = ringAreaM2(house.footprint.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
+    return { ...house, tags: { height: untaggedHeight(paint, area, n).toFixed(1) } };
+  });
+}
+
 /** The reads, all of them, in one place. */
 export async function loadBakeInputs(circuitId: string, refresh = false): Promise<BakeInputs> {
   const coords = await loadCircuitCoords(circuitId);
@@ -115,6 +126,10 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     : null;
 
   const paint = groundPaintFor(circuitId);
+  const countryBox = circuitBBox(coords, DEFAULT_PADDING_M + HOUSES_M);
+  const mapped = paint ? await fetchBuildingWays(`${circuitId}-country`, countryBox, refresh) : [];
+  const { tracedIn } = paint?.beyond.houses ?? {};
+  const traced = tracedIn ? unmapped(await fetchTracedHouses(circuitId, tracedIn, countryBox, refresh), mapped) : [];
 
   return {
     circuitId,
@@ -126,13 +141,13 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     structures: await fetchStructureWays(circuitId, bbox, refresh),
     // Where the heights know the sea, the mapped line is only another day's tide.
     shoreWays: (await fetchShoreWays(circuitId, bbox, refresh)).filter(({ kind }) => !provider?.knowsWater || kind !== "coastline"),
-    buildingWays: await fetchBuildingWays(circuitId, bbox, refresh),
+    buildingWays: [...(await fetchBuildingWays(circuitId, bbox, refresh)), ...(paint ? withHeights(traced, bbox, paint.beyond.houses, scenePlaneFor(coords)) : [])],
     greenWays: [...(await fetchGreenWays(circuitId, bbox, refresh)), ...(paint?.beyond.hasFields ? await loadPonds(circuitId) : [])],
     breaklineWays: await fetchBreaklineWays(circuitId, bbox, refresh),
     streetWays: await fetchStreetWays(circuitId, bbox, refresh),
     surfaceWays: paint ? await fetchSurfaceWays(circuitId, bbox, refresh) : [],
     countryWays: paint ? await fetchCountryWays(circuitId, beyondBox(scenePlaneFor(coords)), refresh) : [],
-    countryHouses: paint ? await fetchBuildingWays(`${circuitId}-country`, circuitBBox(coords, DEFAULT_PADDING_M + HOUSES_M), refresh) : [],
+    countryHouses: [...mapped, ...traced],
     barrierWays: await fetchBarrierWays(circuitId, circuitBBox(coords, BARRIER_REACH_M), refresh),
     overrides: await loadOverrides(circuitId),
     // Kit house packs, switched off: a stretched model reads as a different city. The

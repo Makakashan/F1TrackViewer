@@ -146,7 +146,8 @@ const RED_SEA: GroundPaint = {
     houses: {
       roofs: { small: ["#E6DDCB", "#D3C7B1", "#F0EAE0", "#C9BCA6"], large: ["#DAD5CB", "#BFB9AD", "#ECE8E0"] },
       walls: ["#EADFCB", "#F3EDE0", "#DFCFB4", "#E4D2BA"],
-      untaggedM: { small: [7, 13], large: [8, 18] },
+      untaggedM: { small: [6, 11], large: [8, 16] },
+      tracedIn: "KingdomofSaudiArabia",
       hasGardens: false,
     },
   },
