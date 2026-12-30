@@ -22,3 +22,16 @@ test("the box on the stand's roof lies over its own stretch of it and nowhere el
 test("a stand without one is only its roof", () => {
   expect(top(built({ kind: "pleated-stand", front: [[0, 0], [60, 0]], depthM: 26, baseM: 0, seatsM: [3, 10], eaveM: 14 }))).toBeLessThan(18);
 });
+
+test("the pit building leaves the teams' stretch of its ground floor to the pit lane's garages", () => {
+  const points = built({ kind: "ring-pits", front: [[0, 0], [291, 0]], depthM: 23.6, teams: [[95, 175], [181, 261]] });
+  const doors = points.filter(({ x, y, z }) => y < 4 && z > 1 && z < 2.5 && x > 68);
+  expect(doors.length).toBeGreaterThan(0);
+  expect(doors.some(({ x }) => (x > 96 && x < 174) || (x > 182 && x < 260))).toBe(false);
+});
+
+test("race control leans out over the lane as it rises", () => {
+  const tower = built({ kind: "ring-pits", front: [[0, 0], [291, 0]], depthM: 23.6, teams: [] }).filter(({ x }) => Math.abs(x - 17) < 1e-6);
+  const reach = (of: typeof tower) => Math.min(...of.map(({ z }) => z));
+  expect(reach(tower.filter(({ y }) => y > 13))).toBeLessThan(reach(tower.filter(({ y }) => y < 4)) - 5);
+});

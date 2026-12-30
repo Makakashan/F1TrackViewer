@@ -158,6 +158,129 @@ function wingBox(b: Builder, f: Frame, [from, to]: Span) {
   letters(b, (s, y) => on(mix(from, to, 0.235) - s, footM + 4.9 + y, 0.16), front);
 }
 
+/** Metres from the pit entry's end, and back from the edge of the roof. */
+const PITS = {
+  garagesV: 1.3,
+  backV: 23.6,
+  doorM: 4.1,
+  /** Each floor's parapet leans out: its foot, its head, and how far back each of them is. */
+  first: { y: [4.3, 5.9] as Span, v: [1.2, 0.1] as Span },
+  second: { y: [8.9, 11.4] as Span, v: [1.1, -0.4] as Span },
+  terraceM: 10.3,
+  /** Race control at one end, the garages under the terrace, and those under the long tent. */
+  porch: [0, 17] as Span,
+  tower: { u: [17, 67] as Span, topM: [14.1, 11.8] as Span, browV: [-3, 4] as Span, footV: 4.5, backV: 15.4 },
+  main: [67, 212] as Span,
+  annex: { u: [212, 291] as Span, floorM: 5, hallV: 2.4, eaveM: 9.6, ridgeM: 1.3 },
+  tents: [[133, 155], [169, 191]] as Span[],
+  cores: [[70, 76], [98, 104], [127, 133], [155, 167], [191, 197]] as Span[],
+  podium: [95, 108] as Span,
+  bayM: 5.74,
+};
+
+/** Garages in grey concrete under balconies that lean out over the lane, a terrace on the roof, and race control's silver prow. */
+export function ringPits(b: Builder, f: Frame, teams: Span[]) {
+  const p = f.at;
+  const front = minus(f.back);
+  const { garagesV, backV, doorM, first, second, terraceM, porch, tower, main, annex, tents, cores, podium, bayM } = PITS;
+  const wall = ([u0, u1]: Span, [v0, v1]: Span, [y0, y1]: Span, side: Facing, color: string) =>
+    b.quad(p(u0, v0, y0), p(u1, v0, y0), p(u1, v1, y1), p(u0, v1, y1), side, color);
+  const posts = ([u0, u1]: Span, everyM: number, [v0, v1]: Span, [y0, y1]: Span, half: number, color: string) => {
+    for (let i = 0, n = Math.round((u1 - u0) / everyM); i <= n; i++) b.bar(p(mix(u0, u1, i / n), v0, y0), p(mix(u0, u1, i / n), v1, y1), half, color);
+  };
+
+  // The ground floor: shutters where no team is, and the room behind the garages.
+  const whole: Span = [main[0], annex.u[1]];
+  b.box(f, whole, [garagesV + 4, backV], [FOOT_M, first.y[0]], CONCRETE);
+  const ends = [whole[0], ...teams.flat(), whole[1]];
+  for (let i = 0; i < ends.length; i += 2) {
+    const gap: Span = [ends[i], ends[i + 1]];
+    if (gap[1] - gap[0] < 0.5) continue;
+    wall(gap, [garagesV + 0.4, garagesV + 0.4], [FOOT_M, doorM], front, "#9a9fa3");
+    posts(gap, bayM, [garagesV, garagesV], [FOOT_M, doorM], 0.45, CONCRETE);
+  }
+  b.box(f, whole, [garagesV, garagesV + 4], [doorM, first.y[0]], CONCRETE);
+
+  // The first balcony all along, in the parcel service's yellow where a floor stands over it.
+  const fascia = ([u0, u1]: Span, { y, v }: typeof first, color: string) => {
+    wall([u0, u1], v, y, front, color);
+    b.quad(p(u0, v[0], y[0]), p(u1, v[0], y[0]), p(u1, garagesV + 1, y[0]), p(u0, garagesV + 1, y[0]), DOWN, SOFFIT);
+    for (const [u, side] of [[u0, minus(f.along)], [u1, f.along]] as const) b.quad(p(u, v[0], y[0]), p(u, garagesV + 1, y[0]), p(u, garagesV + 1, y[1]), p(u, v[1], y[1]), side, SOFFIT);
+  };
+  fascia(main, first, "#e9b51f");
+  for (let u = main[0] + 9; u < main[1] - 8; u += 24) wall([u, u + 7], [first.v[0] - 0.42, first.v[1] - 0.02 + 0.2], [first.y[0] + 0.4, first.y[1] - 0.4], front, "#c81e2b");
+  fascia(annex.u, first, GLASS);
+  // Dark glass between the balconies, leaning as they do, and the terrace's parapet.
+  wall(main, [1.9, 1.3], [first.y[1] - 0.6, second.y[0]], front, "#20262c");
+  posts(main, 4.8, [1.2, 0.8], [first.y[1], second.y[0]], 0.1, MULLION);
+  fascia(main, second, "#3d4650");
+  wall([main[0], main[1]], [second.v[1] - 0.05, second.v[1] - 0.05], [second.y[1], second.y[1] + 0.12], front, SILVER);
+
+  // The upper floors end by the exit in a wall cut aslant.
+  const cut = (v: number) => mix(main[1], main[1] - 9, (v - second.v[1]) / (backV - second.v[1]));
+  b.quad(p(main[0], garagesV + 0.5, terraceM), p(cut(0), garagesV + 0.5, terraceM), p(cut(backV), backV, terraceM), p(main[0], backV, terraceM), UP, "#b7b3aa");
+  b.quad(p(cut(0), second.v[1], annex.floorM), p(cut(backV), backV, annex.floorM), p(cut(backV), backV, second.y[1]), p(cut(0), second.v[1], second.y[1]), f.along, SILVER);
+  wall([main[0], cut(backV)], [backV, backV], [FOOT_M, terraceM + 1], f.back, "#a9adb0");
+  for (const y of [5.4, 8.4]) wall([main[0] + 2, cut(backV) - 2], [backV + 0.12, backV + 0.12], [y, y + 1.6], f.back, GLASS);
+  for (const [u0, u1] of cores) b.box(f, [u0, u1], [u1 - u0 > 8 ? 7 : 13, backV - 0.4], [terraceM, terraceM + 3.3], "#33383d", "#454b51");
+  for (const span of tents) tent(b, f, span, [1.4, backV - 0.6], [terraceM, terraceM + 3], 1.3, 4);
+
+  // The long white tent on the first floor's deck, dark glass under it.
+  b.quad(p(annex.u[0] - 9, garagesV, annex.floorM), p(annex.u[1], garagesV, annex.floorM), p(annex.u[1], backV, annex.floorM), p(annex.u[0] - 9, backV, annex.floorM), UP, "#b7b3aa");
+  tent(b, f, [annex.u[0] + 1, annex.u[1] - 0.5], [annex.hallV, backV], [annex.floorM, annex.eaveM], annex.ridgeM, 16, GLASS);
+  wall([annex.u[1] - 27, annex.u[1]], [backV + 0.1, backV + 0.1], [FOOT_M, annex.eaveM + 0.4], f.back, SILVER_SHADE);
+
+  // The podium stands out from the first balcony before the green of its wall.
+  b.box(f, podium, [-1.6, 1.4], [first.y[0] - 0.3, first.y[0] + 0.9], "#23272d", "#3a3f45");
+  wall([podium[0] + 1, podium[1] - 1], [1, 1], [first.y[0] + 0.9, second.y[0] - 0.2], front, "#1f2a4a");
+  for (const [k, y] of [[0.36, 0.9], [0.5, 1.2], [0.64, 0.7]]) b.box(f, [mix(...podium, k) - 0.9, mix(...podium, k) + 0.9], [-0.9, 0.3], [first.y[0] + 0.9, first.y[0] + 0.9 + y], "#e4e6e8");
+
+  // Race control: a low porch, and a prow of silver sheet that leans out over the lane as it rises.
+  b.box(f, porch, [3, 22.6], [FOOT_M, 5.6], SILVER_SHADE, "#a9aeb2");
+  wall([1, porch[1] - 1], [2.88, 2.88], [1, 4.4], front, GLASS);
+  const [from, to] = tower.u;
+  const top = (u: number) => mix(...tower.topM, (u - from) / (to - from));
+  const brow = (u: number) => mix(...tower.browV, (u - from) / (to - from));
+  const share = (u: number, y: number) => (y - 4.4) / (top(u) - 4.4);
+  const lean = (u: number, y: number) => mix(tower.footV, brow(u), Math.max(0, share(u, y)));
+  const face = (u0: number, u1: number, y0: (u: number) => number, y1: (u: number) => number, color: string, proud = 0) =>
+    b.quad(p(u0, lean(u0, y0(u0)) - proud, y0(u0)), p(u1, lean(u1, y0(u1)) - proud, y0(u1)), p(u1, lean(u1, y1(u1)) - proud, y1(u1)), p(u0, lean(u0, y1(u0)) - proud, y1(u0)), front, color);
+  face(from, to, () => FOOT_M, () => 4.4, CONCRETE);
+  face(from, to, () => 4.4, top, SILVER);
+  face(from + 1.5, to - 3, () => 5.2, (u) => top(u) - 3.4, GLASS, 0.14);
+  for (let i = 1; i < 12; i++) {
+    const u = mix(from + 1.5, to - 3, i / 12);
+    b.bar(p(u, lean(u, 5.2) - 0.2, 5.2), p(u + 1.2, lean(u + 1.2, top(u) - 3.4) - 0.2, top(u) - 3.4), 0.07, MULLION);
+  }
+  b.quad(p(from, brow(from), top(from)), p(to, brow(to), top(to)), p(to, tower.backV, top(to)), p(from, tower.backV, top(from)), UP, SILVER_SHADE);
+  b.quad(p(from, tower.backV, 10.6), p(to, tower.backV, 10.6), p(to, tower.backV, top(to)), p(from, tower.backV, top(from)), f.back, GLASS);
+  b.quad(p(from, tower.backV, 10.6), p(to, tower.backV, 10.6), p(to, backV, 10.6), p(from, backV, 10.6), UP, "#b7b3aa");
+  wall([from, to], [backV, backV], [FOOT_M, 11.4], f.back, SILVER_SHADE);
+  for (const y of [2, 5.4, 8.4]) wall([from + 2, to - 2], [backV + 0.12, backV + 0.12], [y, y + 1.6], f.back, GLASS);
+  for (const [u, side] of [[from, minus(f.along)], [to, f.along]] as const) {
+    b.quad(p(u, tower.footV, FOOT_M), p(u, backV, FOOT_M), p(u, backV, 4.4), p(u, tower.footV, 4.4), side, SILVER);
+    b.quad(p(u, tower.footV, 4.4), p(u, tower.backV, 4.4), p(u, tower.backV, top(u)), p(u, brow(u), top(u)), side, SILVER);
+    b.quad(p(u, tower.backV, 4.4), p(u, backV, 4.4), p(u, backV, 11.4), p(u, tower.backV, 11.4), side, SILVER);
+  }
+}
+
+/** A white roof of barrel bays over walls of one colour, on a deck. */
+function tent(b: Builder, f: Frame, [u0, u1]: Span, [v0, v1]: Span, [y0, y1]: Span, riseM: number, bays: number, walls = "#dfe2e4") {
+  const p = f.at;
+  b.quad(p(u0, v0, y0), p(u1, v0, y0), p(u1, v0, y1), p(u0, v0, y1), minus(f.back), walls);
+  b.quad(p(u0, v1, y0), p(u1, v1, y0), p(u1, v1, y1), p(u0, v1, y1), f.back, walls);
+  for (const [u, side] of [[u0, minus(f.along)], [u1, f.along]] as const) b.quad(p(u, v0, y0), p(u, v1, y0), p(u, v1, y1), p(u, v0, y1), side, walls);
+  const arch = [0, 0.7, 1, 0.7, 0].map((rise, i) => [i / 4, y1 + rise * riseM]);
+  for (let bay = 0; bay < bays; bay++) {
+    for (let i = 0; i < 4; i++) {
+      const [[s0, h0], [s1, h1]] = [arch[i], arch[i + 1]];
+      const [a, c] = [mix(u0, u1, (bay + s0) / bays), mix(u0, u1, (bay + s1) / bays)];
+      b.quad(p(a, v0 - 0.6, h0), p(c, v0 - 0.6, h1), p(c, v1 + 0.6, h1), p(a, v1 + 0.6, h0), UP, i % 3 ? "#eef0f1" : "#d3d7da");
+      for (const [v, side] of [[v0 - 0.6, minus(f.back)], [v1 + 0.6, f.back]] as const) b.quad(p(a, v, y1), p(c, v, y1), p(c, v, h1), p(a, v, h0), side, "#eef0f1");
+    }
+  }
+}
+
 /** Strokes of "Ring", in metres to the right and up, as the sign on the wing has them. */
 const RING: Span[][] = [
   [[0, 0], [0, 3], [2.2, 3], [2.4, 1.7], [0.3, 1.5], [2.4, 0]],

@@ -148,6 +148,7 @@
     {"kind": "pleated-stand", "front": [[14.7661943, 47.225513], [14.7661547, 47.2256926]], "depthM": 26.5, "flare": [0.063, 0.059], "baseM": 724.6, "seatsM": [2.4, 10.4], "eaveM": 13.8},
     {"kind": "pleated-stand", "front": [[14.7661547, 47.2256926], [14.7660753, 47.2258903]], "depthM": 26.5, "flare": [0.059, 0.078], "baseM": 725.1, "seatsM": [2.6, 10.6], "eaveM": 13.3},
     {"kind": "pleated-stand", "front": [[14.7660753, 47.2258903], [14.7659562, 47.2260699]], "depthM": 26.5, "flare": [0.078, 0.038], "baseM": 725.4, "seatsM": [2.5, 10.5], "eaveM": 13.0},
-    {"kind": "pleated-stand", "front": [[14.7659562, 47.2260699], [14.7657975, 47.2262675]], "depthM": 26.5, "flare": [0.038, 0.0], "baseM": 725.6, "seatsM": [2.4, 10.4], "eaveM": 12.8}
+    {"kind": "pleated-stand", "front": [[14.7659562, 47.2260699], [14.7657975, 47.2262675]], "depthM": 26.5, "flare": [0.038, 0.0], "baseM": 725.6, "seatsM": [2.4, 10.4], "eaveM": 12.8},
+    {"kind": "ring-pits", "front": [[14.7669546, 47.220558], [14.7632409, 47.2198709]], "depthM": 23.6, "teams": [[94.7, 175.1], [180.8, 261.2]], "note": "The pit building of 2011, its tents and its first-floor hall as race week has them"}
   ]
 }
