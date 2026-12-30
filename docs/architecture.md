@@ -411,6 +411,7 @@ meshes, 80 triangles a crown for the first 700, 20 for the rest, trunks for the 
 cost 0.05 ms a frame at 1920 by 1014 on an RX 6900 XT. Where there is no surface model, `guessCanopy` makes one up: crowns on what WorldCover calls trees, and on
 the map's woods, rows and single trees, 7 to 16 m tall, nothing on ground the survey traced as cleared. In the
 desert each tree is a dark spot on the picture, so the ground survey's `trees` lists them and nothing is guessed.
+Its `palms` are the same for palms.
 
 Buildings a circuit is recognised by are entries in `landmarks`
 (`scripts/env/landmarks.ts`), and the boxes they replace are listed in `buildings.remove`.
@@ -426,6 +427,9 @@ since the raster is 3.9 m to a cell. Positions are from satellite imagery, shape
 from photographs, and heights are estimates.
 
 ## Buildings
+
+Where the map has few houses, `beyond.houses.tracedIn` of a circuit's paint names a country of Microsoft's traced
+footprints, and those the map lacks join the town (`scripts/env/traced-houses.ts`): Jeddah's. Under 90 m² one is a hut 3.4 m high.
 
 A circuit with a survey in `scripts/roof-surveys/<circuitId>.json` has a town in its own
 colours (`scripts/env/city-colors.ts`): ten kinds of roof, read off satellite imagery by OSM
