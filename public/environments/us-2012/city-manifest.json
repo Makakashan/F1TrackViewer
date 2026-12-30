@@ -24,7 +24,7 @@
     },
     "city": {
       "file": "city.glb",
-      "bytes": 1159620,
+      "bytes": 1159628,
       "triangles": 160674,
       "drawCalls": 3,
       "radiusM": 600,
@@ -3206,7 +3206,7 @@
       {
         "file": "ground-fine.webp",
         "colors": [
-          "#CC4A2E",
+          "#C43C3A",
           "#8C857A",
           "#5F5E5B"
         ]

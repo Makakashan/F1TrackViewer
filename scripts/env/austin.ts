@@ -23,6 +23,8 @@ const RAIL = "#a9b6bb";
 const RED = "#c8202f";
 const CONCRETE = "#bdb8ae";
 const SOFFIT = "#b9b6ae";
+/** From above and from under: daylight comes through it, and the tan ground would turn a warmer grey yellow. */
+const CLOTH: [string, string] = [WHITE, "#dbe3ee"];
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 /** 0 at the ends of each of `count` spans, 1 in the middle. */
@@ -195,7 +197,7 @@ export function sailStand(b: Builder, f: Frame, length: number) {
     return p(u, mix(lip, roof.tailV, t), heightAt(t) - roof.sagM * sag * (1 - t));
   };
   const [n, m] = [bays * 8, 8];
-  b.cloth(Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => roofAt((i / n) * length, j / m))));
+  b.cloth(Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => roofAt((i / n) * length, j / m))), false, CLOTH);
   for (let i = 0; i <= bays; i++) {
     const u = Math.min(length - 0.15, Math.max(0.15, i * bay));
     const [tip, root] = [p(u, roof.lipV, roof.y[0][1] - 0.35), p(u, 15.5, 20.6)];

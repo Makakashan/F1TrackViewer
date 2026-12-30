@@ -235,7 +235,7 @@ export class Builder {
   }
 
   /** Stretched cloth: a grid of points with smooth light, seen from above and from under. */
-  cloth(rows: Point[][], closed = false) {
+  cloth(rows: Point[][], closed = false, [over, under] = [CREAM, CREAM_UNDER]) {
     const { mesh } = this;
     const [n, m] = [rows.length, rows[0].length];
     const normals = rows.map((row, i) =>
@@ -260,7 +260,7 @@ export class Builder {
           mesh.normals.push(...normals[i][j].map((value) => value * side));
         }),
       );
-      this.paint(side > 0 ? CREAM : CREAM_UNDER);
+      this.paint(side > 0 ? over : under);
       for (let i = 0; i < (closed ? n : n - 1); i++) {
         for (let j = 0; j + 1 < m; j++) {
           const [a, b, c, d] = [base + i * m + j, base + ((i + 1) % n) * m + j, base + ((i + 1) % n) * m + j + 1, base + i * m + j + 1];
