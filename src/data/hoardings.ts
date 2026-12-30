@@ -100,4 +100,18 @@ export const HOARDINGS: Record<string, Hoarding[]> = {
     { atM: 3430, fromM: -7.4, toM: 11, color: "#8d9297", banner: { on: "frame", text: "MONTRÉAL", cloth: "#1f4fa8", ink: "#f4f4f2", letterM: 1.2 } },
     { atM: 4076, fromM: -8.4, toM: 22, color: "#c3c6ca", banner: { on: "truss", text: "FORMULA 1", cloth: "#17191d", ink: "#f4f4f2", letterM: 1.2 } },
   ],
+  // Placed and measured on the Austrian survey's picture of 2022, where the parts of the fourth lie on the grass beside its place.
+  // The two in yellow are on a photograph of the 2025 practice; which of the others carries MSC and which the circuit's name is ours.
+  "at-1969": [
+    { atM: 788, fromM: -11.4, toM: 19.5, color: "#dfe2e5", banner: { on: "frame", text: "MSC CRUISES      MSC CRUISES", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 1123, fromM: -20.7, toM: 9, color: "#dfe2e5", banner: { on: "arm", text: "SPIELBERG", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 1542, fromM: -13, toM: 12.3, color: "#dfe2e5", banner: { on: "frame", text: "MSC CRUISES    MSC CRUISES", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 1862, fromM: -12, toM: 12, color: "#dfe2e5", banner: { on: "frame", text: "PIRELLI    PIRELLI    PIRELLI", cloth: "#f2c318", ink: "#c1201f", letterM: 1.2 } },
+    { atM: 2098.5, fromM: -12.5, toM: 12.8, color: "#dfe2e5", banner: { on: "frame", text: "PIRELLI    PIRELLI    PIRELLI", cloth: "#f2c318", ink: "#c1201f", letterM: 1.2 } },
+    { atM: 2492, fromM: -14, toM: 11, color: "#dfe2e5", banner: { on: "arm", text: "PIRELLI    PIRELLI", cloth: "#f2c318", ink: "#c1201f", letterM: 1.2 } },
+    { atM: 3479, fromM: -18, toM: 12.5, color: "#dfe2e5", banner: { on: "frame", text: "SPIELBERG      SPIELBERG", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 3800, fromM: -8, toM: 16.5, color: "#dfe2e5", banner: { on: "arm", text: "AUSTRIAN GRAND PRIX", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 250, fromM: 10.4, toM: 17.6, color: "#17191c", banner: { on: "arm", text: "TAG HEUER", cloth: "#17191c", ink: "#f4f4f2", letterM: 1.3 } },
+    { atM: -120.7, fromM: 8.7, toM: 20, color: "#dfe2e5", banner: { on: "frame", text: "MSC CRUISES", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1.2 } },
+  ],
 };

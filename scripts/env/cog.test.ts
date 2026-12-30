@@ -1,6 +1,7 @@
 import { describe, expect, it } from "bun:test";
 
-import { unpackLzw } from "./cog";
+import { toEuropeEqualArea } from "./bev";
+import { floatsOf, unpackLzw } from "./cog";
 import { toAtlasLambert } from "./hrdem";
 
 describe("the height archive's own formats", () => {
@@ -15,5 +16,20 @@ describe("the height archive's own formats", () => {
     const [x, y] = toAtlasLambert(-73.5259445, 45.505679);
     expect(x).toBeCloseTo(1671228.1928, 3);
     expect(y).toBeCloseTo(-106482.46, 3);
+  });
+
+  it("puts Spielberg where PROJ does", () => {
+    const [x, y] = toEuropeEqualArea(14.7623585, 47.222836);
+    expect(x).toBeCloseTo(4681693.7277, 3);
+    expect(y).toBeCloseTo(2690402.5788, 3);
+  });
+
+  it("puts a row of floats back together from its sorted steps", () => {
+    const row = Buffer.alloc(8);
+    [680.25, 681.5].forEach((value, i) => row.writeFloatBE(value, i * 4));
+    const sorted = [0, 1, 2, 3].flatMap((k) => [row[k], row[4 + k]]);
+    const steps = Buffer.from(sorted.map((byte, i) => (i ? byte - sorted[i - 1] : byte) & 0xff));
+    const back = floatsOf(steps, 2);
+    expect([back.readFloatLE(0), back.readFloatLE(4)]).toEqual([680.25, 681.5]);
   });
 });

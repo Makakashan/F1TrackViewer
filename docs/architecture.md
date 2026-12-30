@@ -58,7 +58,8 @@ its values over a stretch and fades back to the automatic ones over 15 m
 (`lib/track/track-overrides`). They ship in every build. With
 `"kerbs": "surveyed"` the points name every kerb there is, and corners get none of their own.
 `kerbPaint` gives them other colours than red and white: Silverstone's are white and near black, end in
-long white wedges and are red only at some apexes. Its `bands` colour given stretches of a kerb, as Zandvoort's flags are.
+long white wedges and are red only at some apexes. Its `bands` colour given stretches of a kerb, as Zandvoort's flags are,
+and its `sill` lays stripes between the road and the blocks: Spielberg's broad white line with a blue one in it.
 
 They are made with the track editor, a local tool: `/admin` → Track editor under
 `bun run dev`, which opens race view with `edit=1`. Save writes the JSON and its
@@ -97,8 +98,9 @@ its banks are meshes of the ground's own material, the building's face stands at
 (`garages.offsetM` as a list), and the way in has no walls (`entry.open`). Austin's is on the left of the lap (`isLeft`):
 its offsets are positive toward the pits all the same, and only the gantry's feet are counted to the right. The same entry holds the start zone: the chequered finish line, the gantry's
 two feet and what its banner is on (`truss-gantry.ts`, `footbridge.ts`), the arm the start lights
-hang from where they have one, and how many boxes the grid has and which side pole is on. The barrier leaves the
-road's pit side alone along the lane, and the edge line opens where it joins. The race does
+hang from where they have one, and how many boxes the grid has and which side pole is on. `fall` lets
+the lane down where the ground past the pit wall drops away, `boxes` paints a sponsor's boxes before the garages.
+The barrier leaves the road's pit side alone along the lane, and the edge line opens where it joins. The race does
 not use the lane yet.
 
 ## Barriers
@@ -134,7 +136,8 @@ tyre walls are not mapped at all: they were read off satellite imagery unrolled 
 their depth in rows, and drawn into `barriers.add`. Silverstone's rails and tyre walls are painted red
 and white; the same picture says where, and `color` in `barriers.add` carries it. A painted line
 takes the place of the bare one mapped under it, fence and all: two walls on one line flicker. With `second`
-too, a tyre wall is painted in blocks of the two, as Lusail's are. Where `barriers.add` draws every line of a
+too, a tyre wall is painted in blocks of the two, as Lusail's are, each `blockM` long.
+Where `barriers.add` draws every line of a
 circuit, `barriers.isWhole` keeps the mapped ones out: Silverstone's.
 
 ## Terrain
@@ -211,7 +214,7 @@ than a filled hole, is drawn as sea: it is the line and the raster disagreeing o
 
 Heights come from the best provider that covers the place (`scripts/env/raster.ts`): AHN over the Netherlands
 (`ahn.ts`), IGN over France, the USGS over the United States (`usgs.ts`), Canada's HRDEM around Montreal (`hrdem.ts`,
-one great GeoTIFF read square by square through `cog.ts`), a 30 m raster elsewhere. `knowsWater` says how a survey
+one great GeoTIFF read square by square through `cog.ts`), the BEV's laser scan around Spielberg (`bev.ts`, the same way), a 30 m raster elsewhere. `knowsWater` says how a survey
 tells water. AHN has it `"as nodata"`: its sea has no height, its lakes lie level at their lowest shore, and nothing flat
 has to be guessed wet. There the mapped coastline is left out, being another day's tide,
 what was measured is held 0.3 m over the sea, and the country past the block takes its shore from the same model, or the
@@ -315,7 +318,7 @@ is for a few of them. With `hasArt` the survey's `art` is drawn there too, as sh
 The manifest's `ground` says which rectangle of the scene they cover and holds the
 colours, and `city-layer` lays them over the terrain in its own material, which costs no draw
 call. The same list swaps the kit's trees for palms and leaves out the park lids, which the
-picture already has. Paving OSM lacks goes in `overrides.json` as masks of kind `paved`,
+picture already has. Its `spruces` make every tree past a height one of those: `spruces.bin`, a mesh of their own. Paving OSM lacks goes in `overrides.json` as masks of kind `paved`,
 and pale ground no garden may be guessed on as `bare`; within 7 m of a coastline nothing is green either. The
 map view draws asphalt, kerbs, walls and the pit lane there instead of the red ribbon, lit as the
 ground is and in the run-off's own colour, so the two read as one surface; the sectors' colours lie on the road alone.
@@ -446,7 +449,8 @@ A circuit with a survey in `scripts/roof-surveys/<circuitId>.json` has a town in
 colours (`scripts/env/city-colors.ts`): ten kinds of roof, read off satellite imagery by OSM
 id, and walls that go with them. The roofs are what the picture shows; the walls are a palette,
 since nothing seen from above says what colour a facade is. A survey may name that palette
-(`walls`): Saint-Lambert is brick. The colour is baked into the
+(`walls`): Saint-Lambert is brick. Where a laser scan saw the roofs it gives `gables` too, the bearing of a house's ridge,
+its eaves, its rise and whether its ends slope, and the house gets that roof (`scripts/env/gables.ts`): Spielberg's farms. The colour is baked into the
 vertices over the occlusion, so it costs nothing to draw.
 
 The same circuits have windows. `scripts/env/facades.ts` gives every wall a kind (shutters,

@@ -17,6 +17,7 @@ import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
 import { airDome, amphitheatre, carport, mediaCentre } from "./sakhir";
 import { shed, type Shed } from "./sheds";
+import { bigScreen, bull, pleatedStand, ringPits, standingLetters, type BigScreen, type PleatedStand } from "./spielberg";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
 
@@ -49,6 +50,12 @@ export type Landmark = { note?: string } & (
   /** A stretched roof with nothing under it but what else stands there. */
   | (Straight & { kind: "sails"; heightM: number; masts: number })
   | (Straight & { kind: "wing" })
+  | (Straight & { kind: "pleated-stand" } & PleatedStand)
+  | (Straight & { kind: "ring-pits"; teams: [number, number][] })
+  /** `headingDeg` is the compass bearing it leaps on. */
+  | { kind: "bull"; centre: LonLat; headingDeg: number }
+  | (Straight & { kind: "letters"; text: string; color: string })
+  | (Straight & { kind: "big-screen" } & BigScreen)
   | (Straight & { kind: "skybridge"; deckM: number; legs: number[] })
   | (Straight & { kind: "lodge" })
   /** A lane over the lap, foot to foot; its girders lie between `spanM` along it. */
@@ -120,8 +127,12 @@ export type Landmark = { note?: string } & (
 interface Scaffold {
   /** Its last row, where that was measured. */
   topM?: number;
+  /** Its first row, on poles where that is high. */
+  firstM?: number;
   /** Two shades of its benches. */
   seats?: string[];
+  /** Those of some of its blocks, by number from the front's start, where they are others. */
+  others?: { seats: string[]; blocks: number[] };
   /** Those before the walk across its middle, where they are others. */
   low?: string[];
   /** Blocks between white stairs, each with a way in from below. */
@@ -312,7 +323,7 @@ const grid = (n: number, m: number, at: (s: number, t: number) => Point) =>
   Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => at(i / n, j / m)));
 
 /** The seats, their end walls, and the wall under the first row. */
-function rake(b: Builder, f: Frame, length: number, v0: number, v1: number, y0: number, y1: number, rows: number, colors: string[], wall = STONE) {
+function rake(b: Builder, f: Frame, length: number, v0: number, v1: number, y0: number, y1: number, rows: number, colors: string[], wall = STONE, [starts, ends] = [true, true]) {
   const p = f.at;
   b.quad(p(0, v0, 0), p(length, v0, 0), p(length, v0, y0), p(0, v0, y0), minus(f.back), wall);
   for (let row = 0; row < rows; row++) {
@@ -321,8 +332,8 @@ function rake(b: Builder, f: Frame, length: number, v0: number, v1: number, y0: 
     const color = colors[row % colors.length];
     b.quad(p(0, va, ya), p(length, va, ya), p(length, va, yb), p(0, va, yb), minus(f.back), color);
     b.quad(p(0, va, yb), p(length, va, yb), p(length, vb, yb), p(0, vb, yb), UP, color);
-    b.quad(p(0, va, 0), p(0, vb, 0), p(0, vb, yb), p(0, va, yb), minus(f.along), wall);
-    b.quad(p(length, va, 0), p(length, vb, 0), p(length, vb, yb), p(length, va, yb), f.along, wall);
+    if (starts) b.quad(p(0, va, 0), p(0, vb, 0), p(0, vb, yb), p(0, va, yb), minus(f.along), wall);
+    if (ends) b.quad(p(length, va, 0), p(length, vb, 0), p(length, vb, yb), p(length, va, yb), f.along, wall);
   }
 }
 
@@ -406,13 +417,18 @@ function trussStand(b: Builder, f: Frame, length: number, depth: number) {
 }
 
 /** Open seats on scaffolding, put up for the race. */
-function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { seats = SEATS_BLUE, low, blocks = 1, flags, cloth, topM }: Scaffold) {
+function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { seats = SEATS_BLUE, others, low, blocks = 1, flags, cloth, topM, firstM = 1.4 }: Scaffold) {
   const p = f.at;
   const rows = Math.max(3, Math.round(depth / 0.9));
-  const top = topM ?? 1.4 + depth * 0.45;
+  const top = topM ?? firstM + depth * 0.45;
   const walk = Math.round(rows * 0.42);
-  const colors: string[] = Array.from({ length: rows }, (_, row) => (low && row < walk ? low : seats)[row % 2]);
-  rake(b, f, length, 0, depth, 1.4, top, rows, colors, cloth);
+  const isOther = (block: number) => !!others?.blocks.includes(block);
+  for (let from = 0, to = 1; from < blocks; from = to++) {
+    while (to < blocks && isOther(to) === isOther(from)) to++;
+    const [u0, u1] = [from, to].map((block) => (block / blocks) * length);
+    const colors: string[] = Array.from({ length: rows }, (_, row) => (isOther(from) ? others!.seats : low && row < walk ? low : seats)[row % 2]);
+    rake(b, { ...f, at: (u, v, y) => p(u0 + u, v, y) }, u1 - u0, 0, depth, firstM, top, rows, colors, cloth, [from === 0, to === blocks]);
+  }
   // A cloth all over the back, and the rail of the last row above it.
   b.quad(p(0, depth, 0), p(length, depth, 0), p(length, depth, top + 1.1), p(0, depth, top + 1.1), f.back, cloth ? SCAFFOLD : STEEL);
   b.quad(p(0, depth - 0.05, top), p(length, depth - 0.05, top), p(length, depth - 0.05, top + 1.1), p(0, depth - 0.05, top + 1.1), minus(f.back), STEEL);
@@ -425,7 +441,7 @@ function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { se
 
   const rowM = depth / rows;
   /** Over the edges of the steps, so nothing of them comes through. */
-  const over = (v: number) => 1.4 + ((v + rowM) / depth) * (top - 1.4) + 0.06;
+  const over = (v: number) => firstM + ((v + rowM) / depth) * (top - firstM) + 0.06;
   for (let block = 1; block < blocks; block++) {
     const u = (block / blocks) * length;
     b.quad(p(u - 0.7, 0, over(0)), p(u + 0.7, 0, over(0)), p(u + 0.7, depth - rowM, over(depth - rowM)), p(u - 0.7, depth - rowM, over(depth - rowM)), UP, STEEL);
@@ -929,6 +945,14 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       }
       continue;
     }
+    if (landmark.kind === "bull") {
+      const { x, z } = scene(landmark.centre);
+      const base = groundAt(x, z);
+      const heading = (landmark.headingDeg * Math.PI) / 180;
+      const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+      bull(b, { at: (u, v, y) => [x + sin * u + cos * v, base + y, z - cos * u + sin * v], along: [sin, 0, -cos], back: [cos, 0, sin] });
+      continue;
+    }
     if (landmark.kind === "deck-bridge") {
       const line = landmark.line.map(scene);
       const ground = line.map(({ x, z }) => groundAt(x, z));
@@ -1032,7 +1056,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "balcony-pits", "long-stand", "roof-garden", "lattice-grove", "lettered-stand", "timber-pits"].includes(landmark.kind);
     const [start, climb] = isLong ? [levels[0] - 0.1, levels[2] - levels[0]] : [base, 0];
     /** The garages' floor is level with the pit lane, which is laid as high as the road. */
-    const floor = ["wing", "pit-building", "terrace-pits", "balcony-pits", "roof-garden", "timber-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
+    const floor = ["wing", "pit-building", "terrace-pits", "balcony-pits", "roof-garden", "timber-pits", "ring-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
     const frame: Frame = {
       at: (u, v, y) => {
         const { x, z } = at(u, v);
@@ -1058,6 +1082,10 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "suites") suites(b, frame, length, depthM, landmark);
     else if (landmark.kind === "pyramid-roof") pyramidRoof(b, frame, length, depthM, landmark);
     else if (landmark.kind === "timber-pits") timberPits(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "letters") standingLetters(b, frame, length, landmark.text, landmark.color);
+    else if (landmark.kind === "big-screen") bigScreen(b, frame, landmark);
+    else if (landmark.kind === "ring-pits") ringPits(b, frame, landmark.teams);
+    else if (landmark.kind === "pleated-stand") pleatedStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
     else if (landmark.kind === "pit-building") pitBuilding(b, frame, length, depthM, landmark.teams);
     else if (landmark.kind === "long-stand") longStand(b, frame, length, depthM, landmark.ramps);

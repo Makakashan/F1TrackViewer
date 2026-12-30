@@ -73,7 +73,17 @@ are good to a tenth and heights over the ground to half a metre.
   a white shell over it, guests on the floor above on either side
   (https://commons.wikimedia.org/wiki/Category:2019_Canadian_Grand_Prix, the photograph of the podium).
 
+## Spielberg: `bay`
+
+- A bay of the first balcony, pushed out over the garages on a grey slab with the partners' names. The winner stands on a
+  high step, the other two on the floor before it, geraniums along the rail
+  (https://commons.wikimedia.org/wiki/File:FIA_F1_Austria_2022_Podium_Race_(1).jpg).
+- The wall was navy in 2025 with the series' mark in red: the photograph of the winner in
+  https://www.silverstone.co.uk/index.php/news/f1-2025-austrian-grand-prix-results-norris-primed-silverstone-after-resisting-piastri-pressure.
+
 ## Still approximation
+
+- Spielberg's place along the building is that of 2022, by the numbers over the garages under it.
 
 - Montreal's set is that of 2019: no wide picture of 2025 was found. That it stands at the pits' exit is by the FIA's
   "collection point" of 2024.

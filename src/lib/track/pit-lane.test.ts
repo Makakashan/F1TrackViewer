@@ -34,6 +34,35 @@ describe("the pit lane", () => {
     }
   });
 
+  test("lies as far under the road as it is told to, past the pit wall and nowhere else", () => {
+    const sunk = buildPitLaneGeometry({ ...pit, fall: [[-1000, 1.5], [1000, 1.5]] }, curve, HALF_WIDTH_M, RAISE_M, TEAMS).surface.getAttribute("position");
+    const level = surface.getAttribute("position");
+    const drops = new Map<boolean, number[]>([[true, []], [false, []]]);
+    for (let i = 0; i < sunk.count; i++) {
+      const offset = Math.abs(Math.hypot(sunk.getX(i), sunk.getZ(i)) - 860) - HALF_WIDTH_M;
+      if (offset > 1.9) drops.get(true)!.push(level.getY(i) - sunk.getY(i));
+      if (offset < 0.7) drops.get(false)!.push(level.getY(i) - sunk.getY(i));
+    }
+    expect(Math.min(...drops.get(true)!)).toBeCloseTo(1.5, 3);
+    expect(Math.max(...drops.get(false)!)).toBeCloseTo(0, 3);
+  });
+
+  test("paints a sponsor's boxes between their two edges, over the lane", () => {
+    const boxes = { fromM: 40, toM: 145, nearM: 14, farM: 16.4, pitchM: 10.5, colors: ["#00ff00", "#0000ff"] };
+    const painted = buildPitLaneGeometry({ ...pit, boxes }, curve, HALF_WIDTH_M, RAISE_M, TEAMS).surface;
+    const [position, color] = [painted.getAttribute("position"), painted.getAttribute("color")];
+    for (const channel of [1, 2]) {
+      const own = Array.from({ length: position.count }, (_, i) => i).filter((i) => color.array[i * color.itemSize + channel] > 0.99 && color.array[i * color.itemSize] < 0.01);
+      expect(own.length).toBeGreaterThan(0);
+      for (const i of own) {
+        const offset = Math.abs(Math.hypot(position.getX(i), position.getZ(i)) - 860);
+        expect(offset).toBeGreaterThan(14);
+        expect(offset).toBeLessThan(16.5);
+        expect(position.getY(i)).toBeGreaterThan(RAISE_M);
+      }
+    }
+  });
+
   test("puts nothing standing on the road", () => {
     const position = solids.getAttribute("position");
     for (let i = 0; i < position.count; i++) {

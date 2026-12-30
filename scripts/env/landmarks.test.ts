@@ -233,3 +233,12 @@ test("a shed keeps its eaves, ridges and doors where they are asked for", () => 
   // Before the front are the doors, each a face and an upper edge, and the eave over them.
   expect(points.filter(([, y, z]) => z < 0 && z > -0.2 && y < GROUND + 5).length).toBe(4 * (6 + 3));
 });
+
+test("a scaffold stand starts as high as it is told to, and seats some of its blocks in other colours", () => {
+  const stand = { kind: "scaffold-stand", front: [[0, 0], [40, 0]], depthM: 10, firstM: 5, topM: 9, blocks: 4, seats: ["#0000ff", "#0000ff"] } as const;
+  const colours = (landmark: object) => {
+    const albedo = buildLandmarks([landmark as Landmark], plane, () => 0).albedo!;
+    return new Set(Array.from({ length: albedo.length / 3 }, (_, i) => albedo.slice(i * 3, i * 3 + 3).join()));
+  };
+  expect(colours({ ...stand, others: { seats: ["#ff0000", "#ff0000"], blocks: [1] } }).size).toBe(colours(stand).size + 1);
+});

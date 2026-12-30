@@ -6,7 +6,7 @@ type Point = [number, number, number];
 type Facing = [number, number, number];
 type Span = [number, number];
 
-export type PodiumStyle = "blade" | "terrace" | "portal" | "royal-box" | "green-box" | "loggia" | "grove" | "shell";
+export type PodiumStyle = "blade" | "terrace" | "portal" | "royal-box" | "green-box" | "loggia" | "grove" | "shell" | "bay";
 
 const UP: Facing = [0, 1, 0];
 const DOWN: Facing = [0, -1, 0];
@@ -575,6 +575,56 @@ function shell(b: Builder, f: Frame, length: number) {
   rail(b, f, [0.4, length - 0.4], -0.3, floorM);
 }
 
+/** Spielberg: a bay of the pit building's first balcony that stands out over the garages, before a wall of screens. */
+const BAY = {
+  floorM: 4.9,
+  footM: 4.35,
+  edgeV: -1.5,
+  wallV: 0.7,
+  screen: { u: [1, 10.2] as Span, topM: 8.8 },
+  /** The winner stands on a step of its own, over the other two. */
+  step: { halfM: 2.9, topM: 6.1, v: -0.1 },
+  navy: "#233f69", grey: "#54575d", red: "#e2263c", flowers: "#c22a35", leaves: "#3f6b35",
+};
+
+function bay(b: Builder, f: Frame, length: number) {
+  const { floorM, footM, edgeV, wallV, screen, step, navy, grey, red, flowers, leaves } = BAY;
+  const [from, to] = screen.u;
+  const middle = (from + to) / 2;
+
+  b.box(f, [0, length], [edgeV, 2.2], [footM, floorM], grey, FLOOR);
+  b.quad(f.at(0, edgeV, footM), f.at(length, edgeV, footM), f.at(length, 2.2, footM), f.at(0, 2.2, footM), DOWN, BLACK);
+  for (let i = 0; i < 7; i++) {
+    const u = ((i + 0.5) / 7) * length;
+    face(b, f, [u - 0.5, u + 0.5], edgeV - 0.05, [footM + 0.18, footM + 0.38], i === 3 ? RED : WHITE);
+  }
+
+  b.box(f, [from, to], [wallV, wallV + 0.15], [floorM, screen.topM], navy);
+  // The mark of the series: two bars bent forward and the stroke of its figure. The crowd's right is where `u` falls.
+  const stroke = (marks: [number, number][]) => {
+    const at = ([right, up]: [number, number]) => f.at(middle + 2.6 - right, wallV - 0.06, 7.1 + up);
+    const [a, c, d, e] = marks.map(at);
+    b.quad(a, c, d, e, minus(f.back), red);
+  };
+  stroke([[0, 0], [0.62, 0], [1.32, 0.95], [1.05, 1.4]]);
+  stroke([[1.05, 1.4], [1.32, 0.95], [3.8, 0.95], [4.12, 1.4]]);
+  stroke([[1, 0], [1.6, 0], [1.94, 0.45], [1.34, 0.45]]);
+  stroke([[1.34, 0.45], [1.62, 0.8], [3.68, 0.8], [3.42, 0.45]]);
+  stroke([[3.35, 0], [4.05, 0], [5.15, 1.4], [4.45, 1.4]]);
+  for (let i = 0; i < 4; i++) face(b, f, [to + i * 0.2, to + i * 0.2 + 0.1], wallV, [floorM, screen.topM], red);
+
+  b.box(f, [middle - step.halfM, middle + step.halfM], [step.v, wallV], [floorM, step.topM], grey, FLOOR);
+  for (const [at, v, y] of [[0, step.v + 0.05, step.topM], [2.6, edgeV + 0.35, floorM], [-2.6, edgeV + 0.35, floorM]]) {
+    b.box(f, [middle + at - 0.8, middle + at + 0.8], [v, v + 0.7], [y, y + 0.25], BLACK, FLOOR);
+    face(b, f, [middle + at - 0.45, middle + at + 0.45], v - 0.04, [y + 0.07, y + 0.18], WHITE);
+  }
+  for (const u of [0.3, length - 2.7]) {
+    b.box(f, [u, u + 2.4], [edgeV + 0.02, edgeV + 0.3], [floorM, floorM + 0.3], leaves);
+    b.box(f, [u, u + 2.4], [edgeV - 0.02, edgeV + 0.34], [floorM + 0.3, floorM + 0.5], flowers);
+  }
+  rail(b, f, [0.1, length - 0.1], edgeV + 0.1, floorM);
+}
+
 export function podium(b: Builder, f: Frame, length: number, depth: number, style: PodiumStyle) {
   if (style === "blade") blade(b, f, length);
   else if (style === "terrace") terrace(b, f, length);
@@ -583,5 +633,6 @@ export function podium(b: Builder, f: Frame, length: number, depth: number, styl
   else if (style === "loggia") loggia(b, f, length);
   else if (style === "grove") grove(b, f, length);
   else if (style === "shell") shell(b, f, length);
+  else if (style === "bay") bay(b, f, length);
   else greenBox(b, f, length, depth);
 }

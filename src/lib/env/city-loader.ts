@@ -92,6 +92,8 @@ export interface GroundMap {
   /** Int16, five to a tree, the ones by the lap first; see `buildTrees`. */
   trees?: string;
   palms?: string;
+  /** Where these are, the woods past the block are spruce too. */
+  spruces?: string;
   /** By day and after sunset. */
   sky: Record<"light" | "dark", Sky>;
   daylight: Daylight;

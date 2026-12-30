@@ -15,6 +15,8 @@ export interface PitLane {
   isLeft?: true;
   /** Both edges, with their corners rounded. `null` is the road's own edge: the lane is part of it. */
   lane: { atM: number; inner: number | null; outer: number | null }[];
+  /** How far under its place beside the road the lane lies, `[atM, dropM]`, where the ground past the pit wall falls away. */
+  fall?: [number, number][];
   /** How far either way its edges are averaged, where they are measured closely enough to need little of it. */
   roundM?: number;
   /**
@@ -67,6 +69,8 @@ export interface PitLane {
   lines: { points: LanePoint[]; dashM?: number; color?: string }[];
   /** A woven strip painted along the straight. */
   band?: WovenBand;
+  /** A sponsor's boxes painted in the lane before the garages, end to end, in turns of their colours. */
+  boxes?: { fromM: number; toM: number; nearM: number; farM: number; pitchM: number; colors: string[] };
   /** The chequered line races end on, from one edge to the other, where it is not the start line. */
   finish?: { atM: number; fromM: number; toM: number };
   /** The gantry the start lights hang from: where along the lap, and where its two feet stand. */
@@ -112,6 +116,8 @@ const CROSSFALL = 0.02;
 /** The fast lane may be this wide at most (FIA F1 Sporting Regulations, pit lane article). */
 const FAST_LANE_M = 3.5;
 const SKIRT_M = 1.4;
+/** From the front of the pit wall back, the ground is down where the lane is. */
+const FALL_WIDTH_M = 1;
 
 /** Between the road's edge and the pit wall. */
 const WALL_CLEARANCE_M = 0.8;
@@ -208,6 +214,13 @@ class Surface {
     geometry.computeBoundingSphere();
     return geometry;
   }
+}
+
+function fallAt(fall: [number, number][], atM: number): number {
+  const next = fall.findIndex(([m]) => m >= atM);
+  if (next < 1) return fall[next < 0 ? fall.length - 1 : 0][1];
+  const [[m0, d0], [m1, d1]] = [fall[next - 1], fall[next]];
+  return THREE.MathUtils.mapLinear(atM, m0, m1, d0, d1);
 }
 
 /** Which side of the lap the pits are on. */
@@ -309,10 +322,12 @@ export function buildPitLaneGeometry(
   };
   // A lane past open grass lies as low as the road.
   const crossfall = pit.grassIsland ? 0 : CROSSFALL;
+  const clearanceM = pit.wall.clearanceM ?? WALL_CLEARANCE_M;
   /** A point on the lane, or `lift` over it. */
   const at = (atM: number, offset: number, lift = 0) => {
     const { p, side, road } = frame(atM);
-    const y = p.y + raise + Math.max(0, offset - road) * crossfall + lift;
+    const drop = pit.fall ? fallAt(pit.fall, atM) * THREE.MathUtils.clamp((offset - road - clearanceM) / FALL_WIDTH_M, 0, 1) : 0;
+    const y = p.y + raise + Math.max(0, offset - road) * crossfall - drop + lift;
     return new THREE.Vector3(p.x + side.x * offset, y, p.z + side.z * offset);
   };
 
@@ -321,7 +336,6 @@ export function buildPitLaneGeometry(
   const { garages } = pit;
   const islandPaint = pit.islandPaint && new THREE.Color(pit.islandPaint);
   const wallColor = pit.wall.color ? new THREE.Color(pit.wall.color) : WALL;
-  const clearanceM = pit.wall.clearanceM ?? WALL_CLEARANCE_M;
   const paving = pit.paving ? new THREE.Color(pit.paving) : ASPHALT;
   /** The building's face against where it is by the first garage. */
   const faceAt = (atM: number) => {
@@ -529,6 +543,21 @@ export function buildPitLaneGeometry(
       diamond(m + stepM * 0.83, stepM * 0.17, 1.3, 0.8, 0);
     }
     for (const m of barsM) strip(m - 0.5, m + 0.5, [low, high], [low, high], WHITE, BAND_LIFT_M + PAINT_RAISE_M * 1.5);
+  }
+
+  if (pit.boxes) {
+    const { fromM, toM, nearM, farM, pitchM, colors } = pit.boxes;
+    const paints = colors.map((color) => new THREE.Color(color));
+    const [near, far] = [nearM + LINE_WIDTH_M, farM - LINE_WIDTH_M];
+    // Each in short pieces: a long flat one would sink where the lane bends under it.
+    const count = Math.round((toM - fromM) / pitchM) * 3;
+    for (let i = 0; i < count; i++) {
+      const [m0, m1] = [i, i + 1].map((k) => fromM + (k * (toM - fromM)) / count);
+      const cut = i % 3 === 2 ? LINE_WIDTH_M : 0;
+      strip(m0, m1 - cut, [near, far], [near, far], paints[Math.floor(i / 3) % paints.length], PAINT_RAISE_M);
+      if (cut) strip(m1 - cut, m1, [near, far], [near, far], WHITE, PAINT_RAISE_M);
+      for (const o of [nearM, far]) strip(m0, m1, [o, o + LINE_WIDTH_M], [o, o + LINE_WIDTH_M], WHITE, PAINT_RAISE_M);
+    }
   }
 
   /** A road of its own, by its middle, both edges painted. */
