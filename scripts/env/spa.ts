@@ -257,3 +257,33 @@ export function openTent(b: Builder, f: Frame, length: number, depth: number, ea
     for (const v of [-0.6, depth + 0.4]) b.bar(p((i / n) * length, v, FOOT_M), p((i / n) * length, v, eaveM - 0.2), 0.13, BEAM);
   }
 }
+
+/** The tower at the end of the old pits: a dark neck, a cabin glazed all round that widens upwards, and a brown sheet roof with a deck sunk in it. */
+export function raceTower(b: Builder, f: Frame, radius: number, heightM: number) {
+  const sides = 16;
+  const p = (k: number, r: number, y: number) => f.at(Math.cos((k / sides) * Math.PI * 2) * r, Math.sin((k / sides) * Math.PI * 2) * r, y);
+  const [cabinM, roofM, deckM] = [heightM - 8, heightM - 2.6, heightM - 0.9];
+  const rings: [r: number, y: number, color: string][] = [
+    [radius * 0.55, FOOT_M, "#3d4246"],
+    [radius * 0.55, cabinM, "#7a5b49"],
+    [radius * 0.8, cabinM, "#7a5b49"],
+    [radius * 0.84, cabinM + 1.5, GLASS],
+    [radius * 0.95, roofM, "#8b6a58"],
+    [radius * 1.02, roofM, "#8b6a58"],
+    [radius * 0.72, heightM, "#5f4a3f"],
+    [radius * 0.72, deckM, "#6b6e70"],
+    [0, deckM, ""],
+  ];
+  for (let k = 0; k < sides; k++) {
+    const [mid, centre] = [p(k + 0.5, 1, 0), p(k, 0, 0)];
+    const out: Facing = [mid[0] - centre[0], 0, mid[2] - centre[2]];
+    for (let i = 0; i + 1 < rings.length; i++) {
+      const [[r0, y0, color], [r1, y1]] = [rings[i], rings[i + 1]];
+      // Out of a wall, up off a roof or a deck, down off the cabin's floor.
+      const [rise, run] = [y1 - y0, r1 - r0];
+      const toward: Facing = [out[0] * rise, -run, out[2] * rise];
+      b.quad(p(k, r0, y0), p(k + 1, r0, y0), p(k + 1, r1, y1), p(k, r1, y1), toward, color);
+    }
+    if (k % 2 === 0) b.bar(p(k, radius * 0.85, cabinM + 1.5), p(k, radius * 0.96, roofM), 0.09, "#c9c4bb");
+  }
+}

@@ -40,3 +40,10 @@ test("a tent over a stand is open towards the road", () => {
   // In front of the seats there are only its posts.
   expect(points.filter(({ y, z }) => y < 11 && z < 1).every(({ x }) => Math.abs(x - Math.round(x / 5) * 5) < 0.2)).toBe(true);
 });
+
+test("the timekeepers' tower is widest under its roof", () => {
+  const points = built({ kind: "race-tower", centre: [0, 0], radiusM: 7, heightM: 21 });
+  const widest = points.reduce((a, c) => (Math.hypot(c.x, c.z) > Math.hypot(a.x, a.z) ? c : a));
+  expect(widest.y).toBeCloseTo(18.4, 1);
+  expect(Math.max(...points.map(({ y }) => y))).toBeCloseTo(21, 1);
+});

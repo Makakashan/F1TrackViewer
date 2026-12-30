@@ -17,7 +17,7 @@ import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
 import { airDome, amphitheatre, carport, mediaCentre } from "./sakhir";
 import { shed, type Shed } from "./sheds";
-import { beamStand, openTent, redStand, tentedPits, type BeamStand } from "./spa";
+import { beamStand, openTent, raceTower, redStand, tentedPits, type BeamStand } from "./spa";
 import { bigScreen, bull, pleatedStand, ringPits, standingLetters, type BigScreen, type PleatedStand } from "./spielberg";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
@@ -122,6 +122,7 @@ export type Landmark = { note?: string } & (
   /** Sunshades on a terrace. `baseM` is its height over the sea. */
   | { kind: "parasols"; at: LonLat[]; baseM?: number; color?: string }
   | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
+  | { kind: "race-tower"; centre: LonLat; radiusM: number; heightM: number }
   /** A retaining wall on arches, walked with the open side on the left. `tops` are the wall's heights over the sea at the line's points. */
   | { kind: "arcade"; line: LonLat[]; tops: number[]; footM: number; everyM: number; archM: number }
   /** A roof swept up from a square with its corners cut to a lantern. Heights over the sea. */
@@ -932,11 +933,12 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       );
       continue;
     }
-    if (landmark.kind === "lattice-tree" || landmark.kind === "radio-mast") {
+    if (landmark.kind === "lattice-tree" || landmark.kind === "radio-mast" || landmark.kind === "race-tower") {
       const { x, z } = scene(landmark.centre);
       const base = groundAt(x, z);
       const frame: Frame = { at: (u, v, y) => [x + u, base + y, z + v], along: [1, 0, 0], back: [0, 0, 1] };
       if (landmark.kind === "radio-mast") radioMast(b, frame, landmark.heightM, landmark.halfM, landmark.bands);
+      else if (landmark.kind === "race-tower") raceTower(b, frame, landmark.radiusM, landmark.heightM);
       else latticeTree(b, frame, landmark.radiusM, landmark.heightM);
       continue;
     }
