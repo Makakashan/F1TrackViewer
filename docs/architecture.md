@@ -234,7 +234,8 @@ and where two legs of the lap run within reach of each other the lower road keep
 verge between them, so the step is a wall past its kerb rather than a slope across it.
 The ground keeps the burned road as it is (`roadLevel`): neither the belts' filter nor the
 town's street levels (`streets.ts`, silent within 8 m of the centreline, and never carried
-across water: the harbour's streets are not the level of the mole beyond it) move it. Under
+across water: the harbour's streets are not the level of the mole beyond it) move it. A park has no town:
+`terrain.isPark` in `overrides.json` leaves the levels out, and its mounds stay. Under
 the ribbon itself a node is held at the road's level even where the field was not burned
 that wide; outside a tunnel only, or the hill over it would be cut down to it. A
 cutting's bank left there came up through the tarmac by the tunnel's mouth. Where

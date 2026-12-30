@@ -826,9 +826,10 @@ async function audit(circuitId: string): Promise<Check[]> {
     return Number.isNaN(surveyed) ? rasterShore.at(plane.lon(x), plane.lat(z)) : surveyed;
   };
   const streetWays = await fetchStreetWays(circuitId, field.bbox);
+  const isPark = overrides?.terrain?.isPark;
   const streets = buildStreetGround(
-    streetWays,
-    coords,
+    isPark ? [] : streetWays,
+    isPark ? [] : coords,
     field,
     plane,
     breaklines,

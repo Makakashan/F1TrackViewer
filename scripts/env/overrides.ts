@@ -45,6 +45,8 @@ export interface CityOverrides {
   terrain?: {
     /** Height of the open water over the sea, where it is a river or a lake: the scene counts its heights from there. */
     waterLevelM?: number;
+    /** No town: the mounds and hollows between its streets are the real ones, and stay. */
+    isPark?: true;
     /** Pulls the ground to `elevation` within `radiusM`, easing out to the edge. */
     points?: { lon: number; lat: number; elevation: number; radiusM: number }[];
     /** Land won from the sea after the raster was flown: its outline, and heights between which the ground eases. */

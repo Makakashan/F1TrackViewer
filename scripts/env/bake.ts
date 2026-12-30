@@ -173,9 +173,10 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     return Number.isNaN(surveyed) ? shoreDistance.at(plane.lon(x), plane.lat(z)) : surveyed;
   };
   // The town's own levels, from the street network the audit reads too.
+  const isPark = overrides?.terrain?.isPark;
   const streets = buildStreetGround(
-    streetWays,
-    coords,
+    isPark ? [] : streetWays,
+    isPark ? [] : coords,
     field,
     plane,
     breaklines,
