@@ -45,6 +45,8 @@ interface GroundPaint {
   trees: string[];
   /** How far apart the trees of its far woods stand, where they are by the hectare and all surveyed. */
   farTreesM?: number;
+  /** A mountain wood: a tree this tall is a spruce, and none is taller than the other. */
+  spruces?: { fromM: number; toM: number };
 }
 
 /** Matched by eye to the satellite picture, under the light painted ground gets. */

@@ -18,8 +18,8 @@ const reach = CELL * (SIDE - 1);
 const forest = (tall = 10) =>
   ({ header: { bbox: { minLon: 0, maxLon: reach, minLat: -reach, maxLat: 0 }, width: SIDE, height: SIDE }, data: new Float32Array(SIDE * SIDE).fill(tall) }) as unknown as Raster;
 
-const find = (over: Partial<{ mnh: Raster; roofs: { x: number; z: number }[][]; streets: StreetWay[]; isTaken: (x: number, z: number) => boolean; ground: (x: number, z: number) => number }> = {}) =>
-  findTrees(over.mnh ?? forest(), plane, over.roofs ?? [], over.streets ?? [], over.isTaken ?? (() => false), over.ground ?? (() => 3), (x) => x, 10);
+const find = (over: Partial<{ mnh: Raster; roofs: { x: number; z: number }[][]; streets: StreetWay[]; isTaken: (x: number, z: number) => boolean; ground: (x: number, z: number) => number; spruces: { fromM: number; toM: number } }> = {}) =>
+  findTrees(over.mnh ?? forest(), plane, over.roofs ?? [], over.streets ?? [], over.isTaken ?? (() => false), over.ground ?? (() => 3), (x) => x, 10, undefined, over.spruces);
 
 test("a wood is trees a crown apart, clear of the lap, nearest first", async () => {
   const trees = await find();
@@ -55,6 +55,12 @@ test("a roof, a road, a stand and a mast over the water are not trees", async ()
 test("hedges and cranes are left out", async () => {
   expect(await find({ mnh: forest(1.5) })).toEqual([]);
   expect(await find({ mnh: forest(60) })).toEqual([]);
+});
+
+test("where spruces grow, a tree of 35 metres is one, and slim", async () => {
+  const spruces = await find({ mnh: forest(35), spruces: { fromM: 13, toM: 42 } });
+  expect(spruces.length).toBeGreaterThan(100);
+  for (const { crownM, heightM } of spruces) expect(crownM / heightM).toBeLessThan(0.2);
 });
 
 test("grass grows under a wood and not under a tree in a street", async () => {

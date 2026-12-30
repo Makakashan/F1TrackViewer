@@ -382,10 +382,11 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     ? await findTrees(
         canopy, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac, ...cleared], streetWays,
         occupied([landmarks, props.models]), standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
-        canopy === mnh ? paint.farTreesM : GUESS_SPACING_M,
+        canopy === mnh ? paint.farTreesM : GUESS_SPACING_M, paint.spruces,
       )
     : [];
-  const trees = [...single, ...found];
+  const spruces = found.filter(({ heightM }) => heightM >= (paint?.spruces?.fromM ?? Infinity));
+  const trees = [...single, ...found.filter((tree) => !spruces.includes(tree))];
   const bays = paint ? buildBays(await surveyedBays(circuitId), plane, standOn) : createMesh();
   const groundMap = paint
     ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, inputs.coords, {
@@ -400,7 +401,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     : undefined;
   const lamps = lampHeads(overrides?.landmarks ?? [], plane, standOn);
   if (groundMap && lamps.length) groundMap.lamps = lamps;
-  for (const [kind, all] of [["trees", trees], ["palms", palms]] as const) {
+  for (const [kind, all] of [["trees", trees], ["palms", palms], ["spruces", spruces]] as const) {
     if (!groundMap || !all.length) continue;
     groundMap[kind] = `${kind}.bin`;
     await writeFile(join(outDir, groundMap[kind]), new Uint8Array(packTrees(all).buffer));

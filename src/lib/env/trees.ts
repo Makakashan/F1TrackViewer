@@ -46,6 +46,37 @@ function painted(indexed: THREE.BufferGeometry, color: THREE.Color): THREE.Buffe
   return post;
 }
 
+/** So many spruces by the lap have their boughs in tiers; past them one is a cone. */
+const TIERED_SPRUCES = 1500;
+const SPRUCE_GREENS = ["#3D4F33", "#465A39", "#35462E", "#4C6040", "#405535"].map((color) => new THREE.Color(color));
+
+/** Cones one over another, each dark underneath where the next one shades it: `sides` triangles a tier. */
+function spruceCrown(tiers: number, sides: number): THREE.BufferGeometry {
+  const points: number[] = [];
+  const colors: number[] = [];
+  const foot = 0.1;
+  for (let tier = 0; tier < tiers; tier++) {
+    const from = foot + ((1 - foot) * tier) / (tiers + 0.35);
+    const to = tier === tiers - 1 ? 1 : from + ((1 - foot) / tiers) * 1.45;
+    const radius = 1 - 0.82 * (tier / tiers);
+    const rim = (i: number) => {
+      const angle = ((i + tier / 2) / sides) * 2 * Math.PI;
+      // Every other bough hangs lower and further out, or the tier is a parasol.
+      const out = radius * (tiers > 1 && i % 2 ? 0.8 : 1);
+      return [Math.cos(angle) * out, from + (out < radius ? 0.03 : 0), Math.sin(angle) * out];
+    };
+    for (let i = 0; i < sides; i++) {
+      points.push(...rim((i + 1) % sides), ...rim(i), 0, to, 0);
+      for (const shade of [0.62, 0.62, 1]) colors.push(shade, shade, shade);
+    }
+  }
+  const crown = new THREE.BufferGeometry();
+  crown.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
+  crown.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+  crown.computeVertexNormals();
+  return crown;
+}
+
 /** So many palms by the lap have all their fronds; the rest make do with a few. */
 const FULL_PALMS = 900;
 /** Shares of the palm's height and of its crown's radius. */
@@ -117,6 +148,17 @@ export function buildTrees(trees: Int16Array, areFar = false): THREE.InstancedMe
     { geometry: crown(true), from: 0, to: leafy, colors: GREENS, material: material() },
     { geometry: crown(false), from: leafy, to: total, colors: GREENS, material: material() },
     { geometry: trunk(), from: 0, to: trunks, material: material() },
+  ]);
+}
+
+export function buildSpruces(spruces: Int16Array, areFar = false): THREE.InstancedMesh[] {
+  const total = spruces.length / TREE_STRIDE;
+  const tiered = areFar ? 0 : Math.min(TIERED_SPRUCES, total);
+  const material = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  return plant(spruces, [
+    { geometry: spruceCrown(4, 8), from: 0, to: tiered, colors: SPRUCE_GREENS, material: material() },
+    { geometry: spruceCrown(1, 6), from: tiered, to: total, colors: SPRUCE_GREENS, material: material() },
+    { geometry: trunk(), from: 0, to: tiered, material: material() },
   ]);
 }
 
