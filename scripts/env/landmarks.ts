@@ -17,7 +17,7 @@ import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
 import { airDome, amphitheatre, carport, mediaCentre } from "./sakhir";
 import { shed, type Shed } from "./sheds";
-import { pleatedStand, ringPits, type PleatedStand } from "./spielberg";
+import { bull, pleatedStand, ringPits, type PleatedStand } from "./spielberg";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
 
@@ -52,6 +52,8 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "wing" })
   | (Straight & { kind: "pleated-stand" } & PleatedStand)
   | (Straight & { kind: "ring-pits"; teams: [number, number][] })
+  /** `headingDeg` is the compass bearing it leaps on. */
+  | { kind: "bull"; centre: LonLat; headingDeg: number }
   | (Straight & { kind: "skybridge"; deckM: number; legs: number[] })
   | (Straight & { kind: "lodge" })
   /** A lane over the lap, foot to foot; its girders lie between `spanM` along it. */
@@ -939,6 +941,14 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
         const frame: Frame = { at: (u, v, y) => [x + cos * u - sin * v, base + y, z + sin * u + cos * v], along: [cos, 0, sin], back: [-sin, 0, cos] };
         (landmark.twin ? twinLamp : lightMast)(b, frame, heightM);
       }
+      continue;
+    }
+    if (landmark.kind === "bull") {
+      const { x, z } = scene(landmark.centre);
+      const base = groundAt(x, z);
+      const heading = (landmark.headingDeg * Math.PI) / 180;
+      const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+      bull(b, { at: (u, v, y) => [x + sin * u + cos * v, base + y, z - cos * u + sin * v], along: [sin, 0, -cos], back: [cos, 0, sin] });
       continue;
     }
     if (landmark.kind === "deck-bridge") {

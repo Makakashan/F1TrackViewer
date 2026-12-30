@@ -35,3 +35,11 @@ test("race control leans out over the lane as it rises", () => {
   const reach = (of: typeof tower) => Math.min(...of.map(({ z }) => z));
   expect(reach(tower.filter(({ y }) => y > 13))).toBeLessThan(reach(tower.filter(({ y }) => y < 4)) - 5);
 });
+
+test("the bull is inside its arch, on the bearing it is given", () => {
+  const points = built({ kind: "bull", centre: [0, 0], headingDeg: 90 });
+  expect(top(points)).toBeGreaterThan(15);
+  // Nothing of it but the horns reaches further ahead than the muzzle, and the arch spans it from side to side.
+  expect(Math.max(...points.map(({ x }) => x))).toBeLessThan(10.5);
+  expect(Math.max(...points.map(({ z }) => z)) - Math.min(...points.map(({ z }) => z))).toBeGreaterThan(25);
+});

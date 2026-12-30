@@ -281,6 +281,54 @@ function tent(b: Builder, f: Frame, [u0, u1]: Span, [v0, v1]: Span, [y0, y1]: Sp
   }
 }
 
+/** Spine of the bull from rump to muzzle: forward of its middle, up, half as wide and half as high as it is there. */
+const SPINE = [
+  [-7.6, 8.6, 0.5, 0.6], [-6.8, 8.8, 1.5, 1.9], [-4.6, 9, 1.9, 2.3], [-1.6, 9, 1.8, 2.3], [1.2, 9.4, 2.1, 2.7],
+  [3.4, 9.6, 1.9, 2.5], [5.2, 8.8, 1.3, 1.8], [6.8, 7.8, 0.9, 1.3], [8, 6.9, 0.5, 0.7],
+];
+const RUST = ["#5a3226", "#43241b"] as [string, string];
+const ARCH = { feet: [[-0.9, 12.2], [1.3, -13.6]] as [Span, Span], leanM: -5, topM: 17.6, half: [1.15, 0.55] as Span };
+
+/** A bull of rusted plates that leaps out through a steel arch: it faces along the frame, and stands on its hind legs. */
+export function bull(b: Builder, f: Frame) {
+  const p = f.at;
+  const ring = (n: number, at: (cos: number, sin: number) => Point) => Array.from({ length: n + 1 }, (_, i) => at(Math.cos((i / n) * 2 * Math.PI), Math.sin((i / n) * 2 * Math.PI)));
+  const tube = (line: Point[], radii: number[], colors: [string, string] = RUST) =>
+    b.cloth(line.map(([u, v, y], i) => {
+      const [from, to] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]];
+      const long = Math.hypot(to[0] - from[0], to[2] - from[2]) || 1;
+      const [du, dy] = [(to[0] - from[0]) / long, (to[2] - from[2]) / long];
+      return ring(6, (cos, sin) => p(u - dy * sin * radii[i], v + cos * radii[i], y + du * sin * radii[i]));
+    }), false, colors);
+
+  b.cloth(SPINE.map(([u, y, wide, high]) => ring(10, (cos, sin) => p(u, cos * wide, y + sin * high))), false, RUST);
+  for (const side of [-1, 1]) {
+    tube([[-5.6, side * 1.1, 8], [-4.4, side * 1.3, 5], [-6.2, side * 1.3, 3], [-6, side * 1.3, 0.4], [-5.4, side * 1.3, -1]], [1.7, 1.1, 0.6, 0.5, 0.7]);
+    tube([[2.8, side * 1.2, 7.8], [4.8, side * 1.3, 5.8], [3.2, side * 1.3, 4.4], [2.4, side * 1.3, 4.6]], [1.2, 0.7, 0.45, 0.4]);
+    tube([[7, side * 0.8, 8.8], [7.4, side * 3, 9], [8.9, side * 3.6, 8.8], [9.8, side * 3.4, 9.3]], [0.36, 0.32, 0.2, 0.05], ["#d9b24a", "#b48b2c"]);
+  }
+  tube([[-7.6, 0, 9], [-8.6, 0, 7], [-8.4, 0.3, 4.4]], [0.25, 0.18, 0.3]);
+
+  const { feet: [a, c], leanM, topM, half: [wide, thick] } = ARCH;
+  const steps = 18;
+  const middle = (t: number): Point => [mix(a[0], c[0], t) + leanM * 4 * t * (1 - t), mix(a[1], c[1], t), topM * (1 - Math.abs(2 * t - 1) ** 2.1) - 0.6];
+  for (let i = 0; i < steps; i++) {
+    const [[u0, v0, y0], [u1, v1, y1]] = [middle(i / steps), middle((i + 1) / steps)];
+    const long = Math.hypot(v1 - v0, y1 - y0);
+    // Square across: its broad faces look out and in, the narrow ones along the leap.
+    const [nv, ny] = [(y1 - y0) / long, -(v1 - v0) / long];
+    const corner = (u: number, v: number, y: number, s: number, l: number) => p(u + s * wide, v + nv * l * thick, y + ny * l * thick);
+    for (const l of [-1, 1]) {
+      const toward = [0, 1, 2].map((k) => f.back[k] * nv * l + UP[k] * ny * l) as Facing;
+      b.quad(corner(u0, v0, y0, -1, l), corner(u0, v0, y0, 1, l), corner(u1, v1, y1, 1, l), corner(u1, v1, y1, -1, l), toward, "#8b8a86");
+    }
+    for (const s of [-1, 1]) {
+      const toward = f.along.map((k) => k * s) as Facing;
+      b.quad(corner(u0, v0, y0, s, -1), corner(u0, v0, y0, s, 1), corner(u1, v1, y1, s, 1), corner(u1, v1, y1, s, -1), toward, "#77766f");
+    }
+  }
+}
+
 /** Strokes of "Ring", in metres to the right and up, as the sign on the wing has them. */
 const RING: Span[][] = [
   [[0, 0], [0, 3], [2.2, 3], [2.4, 1.7], [0.3, 1.5], [2.4, 0]],
