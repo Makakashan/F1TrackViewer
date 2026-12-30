@@ -240,6 +240,10 @@
     {"kind": "marquee", "front": [[5.9684442, 50.4435213], [5.9686744, 50.4433737]], "depthM": 11.4, "heightM": 2.6, "ridgeM": 1.4},
     {"kind": "marquee", "front": [[5.9707882, 50.443666], [5.9712834, 50.444045]], "depthM": 35.6, "heightM": 4.6, "ridgeM": 1.4},
     {"kind": "marquee", "front": [[5.9710748, 50.4449512], [5.9706881, 50.4450934]], "depthM": 12.2, "heightM": 3.6, "ridgeM": 1.4},
-    {"kind": "block", "front": [[5.9712974, 50.4433929], [5.9708334, 50.4432492]], "depthM": 12.8, "heightM": 9, "color": "#8f2a24", "top": "#1d1f22", "note": "The stage by the rally cars' loop"}
+    {"kind": "block", "front": [[5.9712974, 50.4433929], [5.9708334, 50.4432492]], "depthM": 12.8, "heightM": 9, "color": "#8f2a24", "top": "#1d1f22", "note": "The stage by the rally cars' loop"},
+    {"kind": "big-screen", "front": [[5.9649363, 50.4450448], [5.9648233, 50.4450817]], "depthM": 1.4, "widthM": 9, "heightM": 5, "footM": 16, "note": "Big screens for the stands"},
+    {"kind": "big-screen", "front": [[5.9641364, 50.445872], [5.9642633, 50.4458738]], "depthM": 1.4, "widthM": 9, "heightM": 5, "footM": 4},
+    {"kind": "big-screen", "front": [[5.9736603, 50.4302842], [5.9735392, 50.4303084]], "depthM": 1.4, "widthM": 9, "heightM": 5, "footM": 4},
+    {"kind": "big-screen", "front": [[5.9712362, 50.4419131], [5.9712878, 50.4418492]], "depthM": 1.4, "widthM": 8, "heightM": 4.6, "footM": 4}
   ]
 }
