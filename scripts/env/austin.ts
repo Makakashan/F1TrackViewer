@@ -15,16 +15,117 @@ const FOOT_M = -2;
 
 const WHITE = "#eeefed";
 const CREAM = "#e9e4d6";
+const STEEL = "#c3c8cc";
+const BENCH = ["#b3b7bc", "#a3a8ae"];
+const SHADE = "#34373d";
 const GLASS = "#2c353d";
 const RAIL = "#a9b6bb";
+const RED = "#c8202f";
 const CONCRETE = "#bdb8ae";
 const SOFFIT = "#b9b6ae";
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+/** 0 at the ends of each of `count` spans, 1 in the middle. */
+const span = (t: number, count: number) => Math.abs(Math.sin(Math.PI * t * count));
 
 /** Seen from both sides: rails, cloth, sheets of glass. */
 function sheet(b: Builder, corners: [Point, Point, Point, Point], toward: Facing, color: string) {
   for (const side of [toward, minus(toward)]) b.quad(...corners, side, color);
+}
+
+const SAILS = {
+  bays: 10,
+  /** Benches before the road: how far back, how high, how many. The upper ones hang over a walk. */
+  low: { v: [-9.4, -2] as Span, y: [1.8, 4.2] as Span, rows: 9 },
+  high: { v: [1.2, 17] as Span, y: [6.6, 14.2] as Span, rows: 20 },
+  suites: { floorM: 15.4, ceilingM: 18.6, frontV: 13.6, wallV: 16.4 },
+  backV: 27,
+  /** The cloth: its edge at the masts, how far back it is cut between them, and its height front to back. */
+  roof: { lipV: -2.2, cutM: 5.4, tailV: 27.5, y: [[0, 23.4], [0.65, 21.1], [1, 22.7]] as Span[], sagM: 0.9 },
+};
+
+/** The main grandstand: benches to the wall, seats over a walk, suites, and a roof of ten sails. */
+export function sailStand(b: Builder, f: Frame, length: number) {
+  const p = f.at;
+  const front = minus(f.back);
+  const { bays, low, high, suites, backV, roof } = SAILS;
+  const bay = length / bays;
+
+  const rows = ({ v, y, rows: count }: typeof low, isHung: boolean) => {
+    for (let row = 0; row < count; row++) {
+      const [va, vb] = [row, row + 1].map((i) => mix(...v, i / count));
+      const [ya, yb] = [row, row + 1].map((i) => mix(...y, i / count));
+      const color = BENCH[row % 2];
+      b.quad(p(0, va, ya), p(length, va, ya), p(length, va, yb), p(0, va, yb), front, color);
+      b.quad(p(0, va, yb), p(length, va, yb), p(length, vb, yb), p(0, vb, yb), UP, color);
+      for (const [u, side] of [[0, minus(f.along)], [length, f.along]] as const) {
+        const foot = isHung ? ya - 0.8 : FOOT_M;
+        b.quad(p(u, va, foot), p(u, vb, foot), p(u, vb, yb), p(u, va, yb), side, STEEL);
+      }
+    }
+    for (let i = 0; i <= bays * 2; i++) {
+      const u = Math.min(length - 0.7, Math.max(0.7, (i * bay) / 2));
+      const step = (y[1] - y[0]) / count + 0.06;
+      b.quad(p(u - 0.7, v[0], y[0] + step), p(u + 0.7, v[0], y[0] + step), p(u + 0.7, v[1], y[1] + step), p(u - 0.7, v[1], y[1] + step), UP, CONCRETE);
+    }
+  };
+  b.quad(p(0, low.v[0], FOOT_M), p(length, low.v[0], FOOT_M), p(length, low.v[0], low.y[0]), p(0, low.v[0], low.y[0]), front, CONCRETE);
+  rows(low, false);
+  b.box(f, [0, length], [low.v[1], 8], [low.y[1] - 0.4, low.y[1]], CONCRETE);
+  b.quad(p(0, 7.9, low.y[1]), p(length, 7.9, low.y[1]), p(length, 7.9, 9), p(0, 7.9, 9), front, SHADE);
+
+  rows(high, true);
+  const [hv, hy] = [high.v, high.y];
+  b.quad(p(0, hv[0], hy[0] - 0.8), p(length, hv[0], hy[0] - 0.8), p(length, hv[1], hy[1] - 0.8), p(0, hv[1], hy[1] - 0.8), DOWN, SHADE);
+  b.quad(p(0, hv[0], hy[0] - 0.9), p(length, hv[0], hy[0] - 0.9), p(length, hv[0], hy[0] + 0.1), p(0, hv[0], hy[0] + 0.1), front, STEEL);
+  sheet(b, [p(0, hv[0], hy[0]), p(length, hv[0], hy[0]), p(length, hv[0], hy[0] + 1.1), p(0, hv[0], hy[0] + 1.1)], front, RAIL);
+  for (let i = 0; i <= bays * 2; i++) {
+    const u = Math.min(length - 0.4, (i * bay) / 2);
+    b.box(f, [u, u + 0.4], [2.4, 2.8], [low.y[1], hy[0]], STEEL);
+  }
+  b.quad(p(0, hv[1], hy[1]), p(length, hv[1], hy[1]), p(length, hv[1], suites.floorM), p(0, hv[1], suites.floorM), front, RED);
+
+  const { floorM, ceilingM, frontV, wallV } = suites;
+  b.box(f, [3, length - 3], [frontV, hv[1]], [floorM - 0.5, floorM], WHITE, CONCRETE);
+  b.quad(p(3, frontV, floorM - 0.5), p(length - 3, frontV, floorM - 0.5), p(length - 3, hv[1], floorM - 0.5), p(3, hv[1], floorM - 0.5), DOWN, SOFFIT);
+  sheet(b, [p(3, frontV, floorM), p(length - 3, frontV, floorM), p(length - 3, frontV, floorM + 1.1), p(3, frontV, floorM + 1.1)], front, RAIL);
+  b.quad(p(0, wallV, floorM), p(length, wallV, floorM), p(length, wallV, ceilingM), p(0, wallV, ceilingM), front, GLASS);
+  for (let u = 3; u < length; u += 4.6) b.bar(p(u, wallV - 0.1, floorM), p(u, wallV - 0.1, ceilingM), 0.12, CREAM);
+  // Over the windows the wall leans out to the sails.
+  sheet(b, [p(0, wallV, ceilingM), p(length, wallV, ceilingM), p(length, 12.2, 21), p(0, 12.2, 21)], front, CREAM);
+
+  const heightAt = (t: number) => {
+    const next = Math.max(1, roof.y.findIndex(([at]) => at >= t));
+    const [[t0, y0], [t1, y1]] = [roof.y[next - 1], roof.y[next]];
+    return mix(y0, y1, (t - t0) / (t1 - t0));
+  };
+  const roofAt = (u: number, t: number): Point => {
+    const sag = span(u / length, bays);
+    const lip = roof.lipV + roof.cutM * sag ** 0.8;
+    return p(u, mix(lip, roof.tailV, t), heightAt(t) - roof.sagM * sag * (1 - t));
+  };
+  const [n, m] = [bays * 8, 8];
+  b.cloth(Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => roofAt((i / n) * length, j / m))));
+  for (let i = 0; i <= bays; i++) {
+    const u = Math.min(length - 0.15, Math.max(0.15, i * bay));
+    const [tip, root] = [p(u, roof.lipV, roof.y[0][1] - 0.35), p(u, 15.5, 20.6)];
+    b.bar(tip, root, 0.18, WHITE);
+    b.bar(p(u, 6.6, 22), p(u, 15.8, 18.4), 0.16, WHITE);
+    b.bar(p(u, 6.6, 22), p(u, 6.6, 20.6), 0.1, WHITE);
+    b.bar(p(u, 6.6, 20.6), p(u, 15.8, 18.4), 0.1, WHITE);
+  }
+
+  // The stairs and rooms behind, closed at both ends by a tall clad wall.
+  b.box(f, [0, length], [hv[1], backV], [FOOT_M, 20.4], CREAM, STEEL);
+  for (const y of [5, 9.4, 13.8, 17.6]) b.quad(p(4, backV + 0.12, y), p(length - 4, backV + 0.12, y), p(length - 4, backV + 0.12, y + 2.1), p(4, backV + 0.12, y + 2.1), f.back, GLASS);
+  for (const [u, side] of [[-0.6, minus(f.along)], [length + 0.6, f.along]] as const) {
+    b.box(f, [u - 0.6, u + 0.6], [15.2, backV + 0.8], [FOOT_M, 23], WHITE);
+    b.quad(p(u, 4, 8), p(u, 15.2, 13.4), p(u, 15.2, 21.4), p(u, 9, 21.6), side, STEEL);
+    b.quad(p(u, 4, 8), p(u, 15.2, 13.4), p(u, 15.2, 21.4), p(u, 9, 21.6), minus(side), STEEL);
+  }
+  // Red stairs down to the plaza between two white halls.
+  for (const [from, to] of [[0, 0.42], [0.87, 1]]) b.box(f, [from * length, to * length], [backV, 38], [FOOT_M, 4], WHITE);
+  for (let step = 0; step < 8; step++) b.box(f, [length * 0.44, length * 0.85], [backV + step * 1.3, backV + (step + 1) * 1.3], [FOOT_M, 4 - step * 0.5], "#a8433c");
 }
 
 const PITS = {

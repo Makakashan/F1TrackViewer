@@ -16,6 +16,13 @@ function built(landmark: Landmark) {
   return { x: axis(0), y: axis(1), z: axis(2) };
 }
 
+test("the main stand's sails end over its first rows, not over the road", () => {
+  const { y, z } = built({ kind: "sail-stand", front: [[0, 0], [144, 0]], depthM: 38 });
+  const overhead = z.filter((_, i) => y[i] > GROUND + 18);
+  expect(Math.min(...overhead)).toBeGreaterThan(-3);
+  expect(Math.max(...y) - GROUND).toBeCloseTo(23.4, 0);
+});
+
 test("the pit building leaves the teams' garages to the pit lane", () => {
   const { x, y, z } = built({ kind: "balcony-pits", front: [[0, 0], [360, 0]], depthM: 27.5, teams: [[50, 90], [120, 160]] });
   const inTheWay = x.filter((u, i) => u > 51 && u < 89 && z[i] > 0 && z[i] < 3 && y[i] > GROUND + 1 && y[i] < GROUND + 4.5);

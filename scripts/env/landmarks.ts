@@ -7,7 +7,7 @@
 import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
-import { balconyPits } from "./austin";
+import { balconyPits, sailStand } from "./austin";
 import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
@@ -35,6 +35,7 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "folded-stand" })
   | (Straight & { kind: "terrace-pits"; teams: [number, number][] })
   | (Straight & { kind: "balcony-pits"; teams: [number, number][] })
+  | (Straight & { kind: "sail-stand" })
   | (Straight & { kind: "marquee"; heightM: number; ridgeM?: number; glazed?: boolean; color?: string })
   /** Under a saw-toothed white roof on thin posts. */
   | (Straight & { kind: "canopy-stand" })
@@ -984,6 +985,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "folded-stand") foldedStand(b, frame, length);
     else if (landmark.kind === "terrace-pits") terracePits(b, frame, landmark.teams);
     else if (landmark.kind === "balcony-pits") balconyPits(b, frame, length, landmark.teams);
+    else if (landmark.kind === "sail-stand") sailStand(b, frame, length);
     else if (landmark.kind === "marquee") marquee(b, frame, length, depthM, landmark);
     else if (landmark.kind === "canopy-stand") canopyStand(b, frame, length, depthM);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
