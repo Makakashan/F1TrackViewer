@@ -8,7 +8,7 @@ import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
 import { balconyPits, observationTower, sailStand, seatBowl, type SeatTier } from "./austin";
-import { latticeGrove, letteredStand, roofGarden, type LetteredStand, type RoofGarden } from "./jeddah";
+import { deckBridge, latticeGrove, letteredStand, roofGarden, type DeckBridge, type LetteredStand, type RoofGarden } from "./jeddah";
 import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
@@ -68,6 +68,8 @@ export type Landmark = { note?: string } & (
   /** Woven timber on trunks, in pairs that stand `rows` deep. */
   | (Straight & { kind: "lattice-grove"; heightM: number; rows: number[] })
   | (Straight & { kind: "lettered-stand" } & LetteredStand)
+  /** `topsM` are over the ground at the line's first point; `legs` number points of the line. */
+  | { kind: "deck-bridge"; line: LonLat[]; topsM: number[]; widthM: number; style: DeckBridge["style"]; color?: string; legs: number[] }
   /** Low walls and terraces, as high over the ground as they are. */
   | { kind: "plinths"; outlines: LonLat[][]; heightM: number; color?: string }
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
@@ -912,6 +914,12 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
         const [sin, cos] = [Math.sin(bearing), Math.cos(bearing)];
         lightMast(b, { at: (u, v, y) => [x + cos * u - sin * v, base + y, z + sin * u + cos * v], along: [cos, 0, sin], back: [-sin, 0, cos] }, heightM);
       }
+      continue;
+    }
+    if (landmark.kind === "deck-bridge") {
+      const line = landmark.line.map(scene);
+      const ground = line.map(({ x, z }) => groundAt(x, z));
+      deckBridge(b, { ...landmark, line, topsM: landmark.topsM.map((top) => ground[0] + top), legs: landmark.legs.map((at) => ({ at, groundM: ground[at] })) });
       continue;
     }
     if (landmark.kind === "plinths") {

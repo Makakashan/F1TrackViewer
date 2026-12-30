@@ -296,3 +296,59 @@ export function letteredStand(b: Builder, f: Frame, length: number, depth: numbe
     }
   }
 }
+
+export interface DeckBridge {
+  /** Along its middle, in the scene. */
+  line: { x: number; z: number }[];
+  widthM: number;
+  /** Height of the walk over the sea, at each point of the line. */
+  topsM: number[];
+  /** Over the walk: a closed white tube, an open steel truss, or a road between parapets. */
+  style: "tube" | "truss" | "road";
+  color?: string;
+  /** Points of the line it stands on legs under, and the ground there. */
+  legs: { at: number; groundM: number }[];
+}
+
+/** A walk or a road carried over the lap on legs, whichever way it bends. */
+export function deckBridge(b: Builder, { line, widthM, topsM, style, legs, color }: DeckBridge) {
+  const half = widthM / 2;
+  const across = line.map((_, i) => {
+    const [a, c] = [line[Math.max(0, i - 1)], line[Math.min(line.length - 1, i + 1)]];
+    const run = Math.hypot(c.x - a.x, c.z - a.z);
+    return { x: -(c.z - a.z) / run, z: (c.x - a.x) / run };
+  });
+  const at = (i: number, side: number, y: number): Point => [line[i].x + across[i].x * side * half, topsM[i] + y, line[i].z + across[i].z * side * half];
+  const thick = style === "road" ? 1.3 : 0.6;
+  const skin = color ?? { tube: "#f1f1ee", truss: "#a9adb0", road: CONCRETE }[style];
+  const deck = style === "road" ? "#8a8f94" : CONCRETE;
+  const tallM = { tube: 3.4, truss: 3.2, road: 1.1 }[style];
+  for (let i = 0; i + 1 < line.length; i++) {
+    b.quad(at(i, -1, 0), at(i + 1, -1, 0), at(i + 1, 1, 0), at(i, 1, 0), UP, deck);
+    b.quad(at(i, -1, -thick), at(i + 1, -1, -thick), at(i + 1, 1, -thick), at(i, 1, -thick), DOWN, "#6f7276");
+    for (const side of [-1, 1]) {
+      const out: Facing = [across[i].x * side, 0, across[i].z * side];
+      b.quad(at(i, side, -thick), at(i + 1, side, -thick), at(i + 1, side, 0), at(i, side, 0), out, skin);
+      if (style === "road") sheet(b, [at(i, side, 0), at(i + 1, side, 0), at(i + 1, side, tallM), at(i, side, tallM)], out, skin);
+      if (style === "tube") {
+        b.quad(at(i, side, 0), at(i + 1, side, 0), at(i + 1, side, 0.9), at(i, side, 0.9), out, skin);
+        b.quad(at(i, side, 0.9), at(i + 1, side, 0.9), at(i + 1, side, tallM - 0.4), at(i, side, tallM - 0.4), out, GLASS);
+        b.quad(at(i, side, tallM - 0.4), at(i + 1, side, tallM - 0.4), at(i + 1, side, tallM), at(i, side, tallM), out, skin);
+      }
+      if (style === "truss") {
+        for (const y of [0.1, tallM]) b.bar(at(i, side, y), at(i + 1, side, y), 0.16, skin);
+        b.bar(at(i, side, 0), at(i, side, tallM), 0.12, skin);
+        b.bar(at(i, side, i % 2 ? tallM : 0), at(i + 1, side, i % 2 ? 0 : tallM), 0.12, skin);
+      }
+    }
+    if (style === "tube") b.quad(at(i, -1, tallM), at(i + 1, -1, tallM), at(i + 1, 1, tallM), at(i, 1, tallM), UP, skin);
+    if (style === "truss") {
+      b.bar(at(i, -1, tallM), at(i, 1, tallM), 0.12, skin);
+      b.bar(at(i, i % 2 ? -1 : 1, tallM), at(i + 1, i % 2 ? 1 : -1, tallM), 0.1, skin);
+    }
+  }
+  for (const { at: i, groundM } of legs) {
+    const foot = groundM - topsM[i] + FOOT_M;
+    for (const side of style === "road" ? [0] : [-0.8, 0.8]) b.bar(at(i, side, foot), at(i, side, -thick), style === "road" ? 0.9 : 0.32, skin);
+  }
+}

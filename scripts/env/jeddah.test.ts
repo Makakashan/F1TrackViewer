@@ -27,3 +27,9 @@ test("the woven roof stands on trunks clear of the road before it", () => {
   expect(Math.min(...points.filter(({ y }) => y < 9).map(({ z }) => z))).toBeGreaterThan(11);
   expect(Math.max(...points.map(({ y }) => y))).toBeCloseTo(18.5, 0);
 });
+
+test("a bridge over the lap leaves the cars their height", () => {
+  const points = built({ kind: "deck-bridge", line: [[0, 0], [20, 0], [40, 0]], topsM: [7.5, 7.5, 7.5], widthM: 5, style: "tube", legs: [0, 2] });
+  const overRoad = points.filter(({ x }) => x > 6 && x < 34);
+  expect(Math.min(...overRoad.map(({ y }) => y))).toBeGreaterThan(5);
+});
