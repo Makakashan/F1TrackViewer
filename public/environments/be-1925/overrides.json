@@ -1,6 +1,16 @@
 {
   "schemaVersion": 1,
   "circuitId": "be-1925",
+  "note": "Spa-Francorchamps as raced on 27 July 2025. Sources in docs/spa-sources.md.",
+  "terrain": {
+    "isPark": true
+  },
+  "greens": {
+    "remove": [],
+    "cleared": [
+      [[5.9718882, 50.4417698], [5.9720908, 50.4412713], [5.97227, 50.4407743], [5.9727126, 50.4403225], [5.9732428, 50.4397922], [5.9733854, 50.4398503], [5.9729468, 50.4405236], [5.9727204, 50.4409235], [5.9726919, 50.4413223], [5.9724424, 50.4419266]]
+    ]
+  },
   "barriers": {
     "isWhole": true,
     "add": [
