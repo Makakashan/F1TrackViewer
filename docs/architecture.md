@@ -210,10 +210,17 @@ held under the same ceiling (`Ground.ceilingAt`). A scrap of land the sea rings,
 than a filled hole, is drawn as sea: it is the line and the raster disagreeing off a quay.
 
 Heights come from the best provider that covers the place (`scripts/env/raster.ts`): AHN over the Netherlands
-(`ahn.ts`), IGN over France, the USGS over the United States (`usgs.ts`), a 30 m raster elsewhere. AHN `knowsWater`: its sea has no height, its lakes lie level at their
-lowest shore, and nothing flat has to be guessed wet. There the mapped coastline is left out, being another day's tide,
+(`ahn.ts`), IGN over France, the USGS over the United States (`usgs.ts`), Canada's HRDEM around Montreal (`hrdem.ts`,
+one great GeoTIFF read square by square through `cog.ts`), a 30 m raster elsewhere. `knowsWater` says how a survey
+tells water. AHN has it `"as nodata"`: its sea has no height, its lakes lie level at their lowest shore, and nothing flat
+has to be guessed wet. There the mapped coastline is left out, being another day's tide,
 what was measured is held 0.3 m over the sea, and the country past the block takes its shore from the same model, or the
-beach would step at the rim.
+beach would step at the rim. HRDEM has it `"as ground"`: a river is one more slope, so the water is given by hand.
+
+Water that is not the sea's. The scene has one sheet of open water, at zero. `terrain.waterLevelM` in a circuit's
+overrides says how high it really lies, and every height is counted from it; `masks` of the kind `water` are where it
+lies and the `quay` splines its shore. The map's own areas of water are then left out of the shore, which they would
+cut a second time, and the ones the sheet covers out of the ponds (`greens.remove`).
 
 A 30 m raster is metres off along a flat road, and the cars' own positions are not. Where
 `scripts/lap-heights/<circuitId>.json` holds the lap's heights off race telemetry, `lap-heights.ts` smooths
@@ -227,7 +234,8 @@ and where two legs of the lap run within reach of each other the lower road keep
 verge between them, so the step is a wall past its kerb rather than a slope across it.
 The ground keeps the burned road as it is (`roadLevel`): neither the belts' filter nor the
 town's street levels (`streets.ts`, silent within 8 m of the centreline, and never carried
-across water: the harbour's streets are not the level of the mole beyond it) move it. Under
+across water: the harbour's streets are not the level of the mole beyond it) move it. A park has no town:
+`terrain.isPark` in `overrides.json` leaves the levels out, and its mounds stay. Under
 the ribbon itself a node is held at the road's level even where the field was not burned
 that wide; outside a tunnel only, or the hill over it would be cut down to it. A
 cutting's bank left there came up through the tarmac by the tunnel's mouth. Where
@@ -405,7 +413,8 @@ ribbon, paint and rubber run on through it; paving, bank and catch fence do not.
 
 Trees a survey saw are `trees.bin`: `scripts/env/canopy.ts` takes the surface model's height over
 ground, leaves out roofs, roads, water, jetties, the pits and what is planted by hand, and stands a
-tree on each crown that is left, the tallest first, a crown apart and thinner past 450 m from the lap.
+tree on each crown that is left, the tallest first, a crown apart and thinner past 450 m from the lap (`farTreesM` in
+`ground-map.ts` thins a circuit of woods further).
 Five numbers a tree, the nearest to the lap first; `lib/env/trees.ts` draws them as three instanced
 meshes, 80 triangles a crown for the first 700, 20 for the rest, trunks for the first 3000. Monaco's
 cost 0.05 ms a frame at 1920 by 1014 on an RX 6900 XT. Where there is no surface model, `guessCanopy` makes one up: crowns on what WorldCover calls trees, and on
@@ -436,7 +445,8 @@ footprints, and those the map lacks join the town (`scripts/env/traced-houses.ts
 A circuit with a survey in `scripts/roof-surveys/<circuitId>.json` has a town in its own
 colours (`scripts/env/city-colors.ts`): ten kinds of roof, read off satellite imagery by OSM
 id, and walls that go with them. The roofs are what the picture shows; the walls are a palette,
-since nothing seen from above says what colour a facade is. The colour is baked into the
+since nothing seen from above says what colour a facade is. A survey may name that palette
+(`walls`): Saint-Lambert is brick. The colour is baked into the
 vertices over the occlusion, so it costs nothing to draw.
 
 The same circuits have windows. `scripts/env/facades.ts` gives every wall a kind (shutters,

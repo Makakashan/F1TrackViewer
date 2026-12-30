@@ -72,8 +72,8 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 
 - **31 circuits** on a relief globe, with a searchable grid of outlines and a preview card — no runtime map APIs
 - **Real elevation**, sector splits from session telemetry, and real per-point width where it is measured
-- **Seven circuits rebuilt as they really are** — Monaco, Bahrain, Silverstone, Lusail, Zandvoort, Austin and Jeddah: the
-  road's own edges, kerbs and run-offs, barriers, buildings, and the country round them out to the horizon
+- **Eight circuits rebuilt as they really are** — Monaco, Bahrain, Silverstone, Lusail, Zandvoort, Austin, Jeddah and
+  Montreal: the road's own edges, kerbs and run-offs, barriers, buildings, and the country round them out to the horizon
 - **Pit lanes** with garages and pit wall stands in team colours, a painted grid, a start gantry and a podium
 - **Race mode** (beta): kerbs, painted grid, start lights and twenty cars on a deterministic simulation
 - **A timing tower** with the running order, gaps, laps and fastest lap; 1x to 16x, or straight to the flag
@@ -82,7 +82,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 
 ## Status
 
-Monaco, Bahrain, Silverstone, Lusail, Zandvoort, Austin and Jeddah are rebuilt in full. The other circuits have real
+Monaco, Bahrain, Silverstone, Lusail, Zandvoort, Austin, Jeddah and Montreal are rebuilt in full. The other circuits have real
 elevation and a simpler environment, and are being brought up to the same level one by one. Race
 mode works but is still in beta.
 
@@ -190,6 +190,8 @@ the audits before it lands. Issues and pull requests should be written by a pers
 | [IGN Géoplateforme](https://geoservices.ign.fr/) | Terrain and building heights for the baked cities | Licence Ouverte 2.0 |
 | [AHN](https://www.ahn.nl/) | Ground, banking and building heights in the Netherlands | CC0 |
 | [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program) | Ground and lap heights in the United States | Public domain |
+| [HRDEM](https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b), Natural Resources Canada | Ground, lap and building heights in Montreal | [OGL Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) |
+| [Surfaces minérales et végétales](https://donnees.montreal.ca/dataset/surfaces-minerales-vegetales), Ville de Montréal | Montreal's lawns, paving and water | CC BY 4.0 |
 | [Luchtfoto, Beeldmateriaal Nederland](https://www.pdok.nl/introductie/-/article/pdok-luchtfoto-rgb-open-) | Zandvoort's lap, ground and roof colours, traced off it | CC-BY 4.0 |
 | [BGT](https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-) | Zandvoort's roads and paths | CC0 |
 | [Open-Meteo](https://open-meteo.com/en/docs#elevation-api) | Elevation data | CC-BY 4.0 |

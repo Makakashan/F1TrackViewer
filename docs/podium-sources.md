@@ -67,7 +67,16 @@ are good to a tenth and heights over the ground to half a metre.
   (https://www.racefans.net/2024/03/09/2024-saudi-arabian-grand-prix-in-pictures/).
 - The wall behind the drivers was blue with pale streaks in 2025: Getty's photograph 2211158793 in formula1.com's report.
 
+## Montreal: `shell`
+
+- A set on the first floor of the paddock building: a black wall with rows of yellow boards between two curved silver flanks,
+  a white shell over it, guests on the floor above on either side
+  (https://commons.wikimedia.org/wiki/Category:2019_Canadian_Grand_Prix, the photograph of the podium).
+
 ## Still approximation
+
+- Montreal's set is that of 2019: no wide picture of 2025 was found. That it stands at the pits' exit is by the FIA's
+  "collection point" of 2024.
 
 - What hides behind Jeddah's upper deck: only its two towers of screens are on the photographs.
 

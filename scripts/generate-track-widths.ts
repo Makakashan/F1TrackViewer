@@ -26,7 +26,6 @@ const CIRCUIT_TO_TUMFTM: Record<string, string> = {
   "be-1925": "Spa", // Spa-Francorchamps
   "bh-2002": "Sakhir", // Bahrain
   "br-1940": "SaoPaulo", // Interlagos
-  "ca-1978": "Montreal", // Gilles Villeneuve
   "cn-2004": "Shanghai",
   "de-1927": "Nuerburgring", // Nürburgring
   "de-1932": "Hockenheim",
@@ -40,7 +39,7 @@ const CIRCUIT_TO_TUMFTM: Record<string, string> = {
 };
 
 /** Circuits measured by hand: the widths lie beside the centreline they were read along. */
-const SURVEYED = ["mc-1929", "gb-1948", "qa-2004", "nl-1948", "us-2012", "sa-2021"];
+const SURVEYED = ["mc-1929", "gb-1948", "qa-2004", "nl-1948", "us-2012", "sa-2021", "ca-1978"];
 const FIXES_DIR = join(process.cwd(), "scripts", "centreline-fixes");
 
 const args = process.argv.slice(2);

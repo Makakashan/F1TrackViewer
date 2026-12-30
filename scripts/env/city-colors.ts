@@ -56,14 +56,15 @@ export async function loadCityColors(circuitId: string): Promise<((id: string) =
   const [text, walls] = await Promise.all([survey("roof"), survey("facade")]);
   if (!text) return null;
   const seen: Record<string, { kind: FacadeKind; wall: string }> = walls ? JSON.parse(walls).walls : {};
-  const { roofs } = JSON.parse(text) as { roofs: Record<RoofKind, string[]> };
+  // `walls` are of a town that is not of render and stone: brick, where the houses are brick.
+  const { roofs, walls: ownWalls } = JSON.parse(text) as { roofs: Record<RoofKind, string[]>; walls?: string[] };
   const kinds = new Map(
     Object.entries(roofs).flatMap(([kind, ids]) => ids.map((id) => [id, kind as RoofKind] as const)),
   );
   return (id) => {
     const kind = kinds.get(id) ?? "stone";
     const isTiled = kind === "tile" || kind === "paleTile";
-    const washes = isTiled ? WALLS.tiled : WALLS.flat;
+    const washes = ownWalls ?? (isTiled ? WALLS.tiled : WALLS.flat);
     return {
       isTiled,
       facade: seen[id]?.kind,

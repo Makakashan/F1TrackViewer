@@ -18,4 +18,9 @@ describe("the surveyed shore", () => {
       expect(coast.signedDistance(-10, 0)).toBeGreaterThan(0);
     }
   });
+
+  test("a pontoon moored by the bank is not a shore", () => {
+    const ring: [number, number][] = [[-8, -2], [-8, 2], [8, 2], [8, -2], [-8, -2]];
+    expect(buildCoastline([{ id: "pontoon", points: ring, kind: "quay" }], field, PLANE).stats.segments).toBe(0);
+  });
 });

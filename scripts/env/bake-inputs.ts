@@ -46,6 +46,7 @@ import {
   applyTerrainOverrides,
   emptyOverrideStats,
   loadOverrides,
+  overWater,
   pointInPolygon,
   withGroundUnderLap,
   type CityOverrides,
@@ -120,7 +121,8 @@ function withHeights(houses: BuildingWay[], bbox: RasterBBox, paint: OutskirtsPa
 export async function loadBakeInputs(circuitId: string, refresh = false): Promise<BakeInputs> {
   const coords = await loadCircuitCoords(circuitId);
   const bbox = circuitBBox(coords);
-  const raster = await fetchElevationRaster({ kind: "dtm", bbox, refresh });
+  const overrides = await loadOverrides(circuitId);
+  const raster = overWater(await fetchElevationRaster({ kind: "dtm", bbox, refresh }), overrides?.terrain?.waterLevelM);
   const lapHeights = await loadLapHeights(circuitId);
   const dtm = lapHeights ? settleOnLap(raster, coords, scenePlaneFor(coords), lapHeights) : raster;
   // Use a surface model only if the raster came back with data; providers claim boxes
@@ -144,8 +146,11 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     camber: await loadLapCamber(circuitId),
     mnh: surface && surface.header.validCount > 0 ? surface : null,
     structures: await fetchStructureWays(circuitId, bbox, refresh),
-    // Where the heights know the sea, the mapped line is only another day's tide.
-    shoreWays: (await fetchShoreWays(circuitId, bbox, refresh)).filter(({ kind }) => !provider?.knowsWater || kind !== "coastline"),
+    // Where the heights know the sea, the mapped line is only another day's tide; where the open water is drawn by hand,
+    // the map's areas of it would cut the same shore twice.
+    shoreWays: (await fetchShoreWays(circuitId, bbox, refresh)).filter(
+      ({ kind }) => !(provider?.knowsWater && kind === "coastline") && !(overrides?.terrain?.waterLevelM && kind === "water"),
+    ),
     buildingWays: [...(await fetchBuildingWays(circuitId, bbox, refresh)), ...(paint ? withHeights(traced, bbox, paint.beyond.houses, scenePlaneFor(coords)) : [])],
     greenWays: [...(await fetchGreenWays(circuitId, bbox, refresh)), ...(paint?.beyond.hasFields ? await loadPonds(circuitId) : [])],
     breaklineWays: await fetchBreaklineWays(circuitId, bbox, refresh),
@@ -154,7 +159,7 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     countryWays: paint ? await fetchCountryWays(circuitId, beyondBox(scenePlaneFor(coords)), refresh) : [],
     countryHouses: [...mapped, ...traced],
     barrierWays: await fetchBarrierWays(circuitId, circuitBBox(coords, BARRIER_REACH_M), refresh),
-    overrides: await loadOverrides(circuitId),
+    overrides,
     // Kit house packs, switched off: a stretched model reads as a different city. The
     // list is the switch.
     kitHouses: await loadKitHouses(REPO_ROOT, []),

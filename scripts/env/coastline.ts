@@ -21,6 +21,8 @@ const MIN_ORIENTATION_VOTES = 2;
 const MIN_ORIENTATION_AGREEMENT = 0.75;
 /** Smaller water is a pool or fountain, not sea. */
 const MIN_BASIN_M2 = 2_000;
+/** A closed quay smaller than this floats; Monaco's moles are twice as large. */
+const PONTOON_M2 = 600;
 /** How far each side a segment looks for the raster's edge. */
 const AGREEMENT_STEPS_M = [3, 6, 10, 15];
 /**
@@ -258,6 +260,13 @@ export function buildCoastline(
       }
       stats.oriented++;
       pushSegments(segments, corners, points, ring.outwardSign, field, plane, stats);
+      continue;
+    }
+
+    // A pontoon is moored in the water: its edge is no shore, and turned the bank beside it into a slot.
+    const pontoon = way.kind === "quay" ? ringOrientation(points) : null;
+    if (pontoon && pontoon.areaM2 < PONTOON_M2) {
+      stats.unoriented++;
       continue;
     }
 

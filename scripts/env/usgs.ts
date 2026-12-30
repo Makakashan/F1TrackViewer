@@ -56,7 +56,7 @@ export const USGS_PROVIDER: ElevationProvider = {
   id: "usgs-3dep",
   // A metre is there, but the ground is meshed at four.
   nativeCellM: 2,
-  knowsWater: true,
+  knowsWater: "as nodata",
   maxPixels: 4000,
   minRequestIntervalMs: 500,
   layerFor: (kind) => (kind === "dtm" ? "3DEPElevation" : null),

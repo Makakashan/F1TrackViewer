@@ -692,4 +692,70 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     grid: { poleSide: 1, boxes: 28, setbackM: 2 },
   },
+  // Measured on Montréal's aerial picture and a satellite one of May 2025. Whose garages are whose, off the FIA's own drawing:
+  // fia.com, 2024 Canadian Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing and Red Zones".
+  "ca-1978": {
+    isLeft: true,
+    lane: [
+      { atM: -304, inner: 11.6, outer: 19 },
+      { atM: -299, inner: 10.6, outer: 20 },
+      { atM: -292, inner: 10.4, outer: 20.8 },
+      { atM: 6, inner: 10.4, outer: 20.8 },
+      { atM: 12, inner: 10.4, outer: 18.4 },
+      { atM: 40, inner: 10.2, outer: 17 },
+      { atM: 80, inner: 9.8, outer: 16.6 },
+    ],
+    roundM: 3,
+    // Straight on where the lap turns into the last chicane, then in between the paddock and the pit wall.
+    entry: {
+      open: true,
+      points: [
+        [-464.2, 0.7, 0.09], [-455.8, 1.3, 0.11], [-449.4, 5, 0.12], [-445.8, 11.4, 0.12], [-443.6, 18.8, 0.08], [-442.3, 26.5, 0.02],
+        [-394.8, 34.1, 0.17], [-386.9, 33.9, 0.14], [-377.6, 33.8, 0.2], [-368.4, 33.6, 0.14], [-360.1, 33.4, 0.2], [-352.4, 33, 0.17],
+        [-342.6, 32.1, 0.16], [-334.8, 29.7, 0.09], [-327.3, 26.1, 0], [-319.3, 21.5, 0], [-311.9, 17, 0], [-304, 14.2, 0],
+      ],
+      widthM: 6,
+      mouth: [-470, -438],
+    },
+    // Behind the grass inside turn 1, and in again on the way through turn 2.
+    exit: {
+      open: true,
+      points: [
+        [80, 13.2, 0.18], [93.3, 13.7, 0.27], [101.7, 14.5, 0.32], [110.1, 15.5, 0.36], [118.7, 16.7, 0.39], [127.1, 18, 0.37],
+        [135.6, 19.7, 0.35], [144.2, 21.6, 0.34], [151.3, 24.1, 0.31], [160.6, 26.9, 0.29], [168.9, 29.6, 0.26], [176.9, 32.4, 0.25],
+        [186.8, 35.1, 0.22], [193.9, 37.6, 0.21], [201.9, 40.3, 0.18], [209.9, 43, 0.21], [218.9, 45.7, 0.2], [293.4, 46.7, 0.05],
+        [298, 39.3, 0.07], [302.7, 31.9, 0.09], [307.2, 24.5, 0.11], [311.5, 17.4, 0.11], [316, 10.6, 0.12], [321.2, 4.9, 0.15],
+        [328.3, 1, 0.12], [336.9, 0.4, 0.1],
+      ],
+      widthM: 7,
+    },
+    // Forty-three doors: the FIA's and the guests' first, a way through after the thirteenth of the teams'.
+    garages: {
+      offsetM: 21.2,
+      rows: [
+        { fromM: -240.1, toM: -153.1, teams: 4 },
+        { fromM: -146.4, toM: -12.4, teams: 6 },
+      ],
+    },
+    wall: { fromM: -325, toM: 80, clearanceM: 1 },
+    islandPaint: "#8f8a82",
+    lines: [
+      // Where the speed limit starts and ends.
+      { points: [[-304, 11.6], [-304, 19]] },
+      { points: [[9, 10.4], [9, 19.4]] },
+      // Exit: the broken line first, the solid one that keeps the two apart, and the second safety car line.
+      { points: [[84, 7.4], [142, 7.6]], dashM: 1 },
+      { points: [[322, 7], [334, 3.4], [345, 0.6], [352, -2.6]] },
+    ],
+    // On the start line; the lights hang from the steel truss just past it.
+    finish: { atM: 0, fromM: -6.9, toM: 6.4 },
+    gantry: {
+      atM: 9.1,
+      fromM: -8.4,
+      toM: 9.6,
+      color: "#c3c6ca",
+      banner: { on: "truss", text: "PIRELLI GRAND PRIX DU CANADA", cloth: "#f2c318", ink: "#c1201f" },
+    },
+    grid: { poleSide: -1, boxes: 24, setbackM: 16.6 },
+  },
 };

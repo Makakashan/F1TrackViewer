@@ -84,7 +84,8 @@ export function buildStreetMouths(
       const [ux, uz] = [dx / length, dz / length];
       let hill = 0;
       for (let along = 2; along <= HILL_WITHIN_M; along += 2) {
-        hill = Math.max(hill, heightAt(x + ux * along, z + uz * along) - survey);
+        const rise = heightAt(x + ux * along, z + uz * along) - survey;
+        if (rise > hill) hill = rise;
       }
       if (hill < HILL_M) continue;
       done.add(end.join());

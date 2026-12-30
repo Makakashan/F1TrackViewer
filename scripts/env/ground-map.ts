@@ -43,6 +43,8 @@ interface GroundPaint {
   daylight: Daylight;
   /** What stands for the trees on its map; where there are none, they are found with the woods. */
   trees: string[];
+  /** How far apart the trees of its far woods stand, where they are by the hectare and all surveyed. */
+  farTreesM?: number;
 }
 
 /** Matched by eye to the satellite picture, under the light painted ground gets. */
@@ -209,8 +211,36 @@ const PRAIRIE: GroundPaint = {
   trees: [],
 };
 
+/** A park on islands of the St Lawrence in June: deep green maples, mown lawns, grey stone dust, brick suburbs over the water. */
+const RIVER_PARK: GroundPaint = {
+  base: "#77794F",
+  green: "#5F7A3A",
+  paved: "#A8A39A",
+  // Stone dust and the traps' gravel.
+  concrete: "#B9AF9C",
+  painted: "#2F6F4E",
+  tarmac: "#8A8680",
+  asphalt: "#5F5E5B",
+  beyond: {
+    trees: "#3F5A2C", scrub: "#66764A", grass: "#718448", bare: "#B5A88F", built: "#A19A90", roads: "#8A8680",
+    hasFields: true, easeM: 0, scene: "18/T/XR/2026/6/S2B_18TXR_20260603_0_L2A",
+    houses: {
+      roofs: { small: ["#5B5654", "#6E6661", "#7D6A5E", "#8B8680"], large: ["#CFCDC8", "#A6A5A2", "#E4E2DC", "#7F7E7C"] },
+      walls: ["#9C6A55", "#B08870", "#C9BBA8", "#D9D2C6"],
+      towers: ["#8C949B", "#B9B6AF", "#6E7880", "#C7BEAF", "#9AA3A8"],
+      untaggedM: { small: [5, 8.5], large: [6, 12] },
+      hasGardens: true,
+    },
+  },
+  sky: { light: { haze: "#CBD8E1", zenith: "#5C93CC" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye beside photographs of the 2025 race: June sun and small clouds over a dark river.
+  daylight: { sky: "#E5EDF5", bounce: "#BFC0A2", sun: "#FFF7E9", sea: "#1E3A3C", shoal: "#5B6B55", lake: "#2C3F3A", fill: 1.45, exposure: 1.1 },
+  trees: [],
+  farTreesM: 17,
+};
+
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "sa-2021": RED_SEA, "us-2012": PRAIRIE };
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "ca-1978": RIVER_PARK, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "sa-2021": RED_SEA, "us-2012": PRAIRIE };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 

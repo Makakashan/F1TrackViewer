@@ -173,9 +173,10 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     return Number.isNaN(surveyed) ? shoreDistance.at(plane.lon(x), plane.lat(z)) : surveyed;
   };
   // The town's own levels, from the street network the audit reads too.
+  const isPark = overrides?.terrain?.isPark;
   const streets = buildStreetGround(
-    streetWays,
-    coords,
+    isPark ? [] : streetWays,
+    isPark ? [] : coords,
     field,
     plane,
     breaklines,
@@ -372,14 +373,16 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     .map(({ polygon }) => polygon.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
   const canopy = mnh ?? (paint && !paint.trees.length ? await guessCanopy(greenWays, inputs.bbox, plane) : null);
   // A guess knows nothing of what was cleared beside the lap.
-  const cleared = canopy === mnh ? [] : await surveyedRings(circuitId, plane);
+  const cleared = canopy === mnh
+    ? (overrides?.greens?.cleared ?? []).map((ring) => ring.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })))
+    : await surveyedRings(circuitId, plane);
   const marked = (kind: "trees" | "palms") => (paint ? surveyedTrees(kind, circuitId, plane, standOn, (x, z) => corridor.distance(x, z)) : []);
   const [single, palms] = [await marked("trees"), await marked("palms")];
   const found = paint && canopy
     ? await findTrees(
         canopy, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac, ...cleared], streetWays,
         occupied([landmarks, props.models]), standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
-        canopy === mnh ? undefined : GUESS_SPACING_M,
+        canopy === mnh ? paint.farTreesM : GUESS_SPACING_M,
       )
     : [];
   const trees = [...single, ...found];
@@ -403,7 +406,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     await writeFile(join(outDir, groundMap[kind]), new Uint8Array(packTrees(all).buffer));
   }
   if (paint && groundMap && !options.blockOnly) {
-    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0);
+    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0, overrides?.terrain?.waterLevelM);
   }
 
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {
