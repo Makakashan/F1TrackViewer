@@ -71,7 +71,7 @@ export type Landmark = { note?: string } & (
   /** `topsM` are over the ground at the line's first point; `legs` number points of the line. */
   | { kind: "deck-bridge"; line: LonLat[]; topsM: number[]; widthM: number; style: DeckBridge["style"]; color?: string; legs: number[] }
   | { kind: "screen-tower"; centre: LonLat; sides: number; radiusM: number; heightM: number; bearingDeg: number }
-  | { kind: "pole"; centre: LonLat; heightM: number; radiusM: number }
+  | { kind: "pole"; centre: LonLat; heightM: number; radiusM: number; color?: string }
   /** Low walls and terraces, as high over the ground as they are. */
   | { kind: "plinths"; outlines: LonLat[][]; heightM: number; color?: string }
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
@@ -931,7 +931,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       const turn = landmark.kind === "pole" ? 0 : (landmark.bearingDeg * Math.PI) / 180;
       const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
       const frame: Frame = { at: (u, v, y) => [x + cos * u - sin * v, base + y, z + sin * u + cos * v], along: [cos, 0, sin], back: [-sin, 0, cos] };
-      if (landmark.kind === "pole") pole(b, frame, landmark.heightM, landmark.radiusM);
+      if (landmark.kind === "pole") pole(b, frame, landmark.heightM, landmark.radiusM, landmark.color);
       else screenTower(b, frame, landmark.sides, landmark.radiusM, landmark.heightM);
       continue;
     }

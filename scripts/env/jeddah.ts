@@ -393,6 +393,6 @@ export function twinLamp(b: Builder, f: Frame, height: number) {
 }
 
 /** A flagpole: thirds of it, each thinner than the one below. */
-export function pole(b: Builder, f: Frame, height: number, radiusM: number) {
-  for (let i = 0; i < 3; i++) b.bar(f.at(0, 0, i ? (height * i) / 3 : FOOT_M), f.at(0, 0, (height * (i + 1)) / 3), radiusM * (1 - i * 0.28), "#e6e7e5");
+export function pole(b: Builder, f: Frame, height: number, radiusM: number, color = "#e6e7e5") {
+  for (let i = 0; i < 3; i++) b.bar(f.at(0, 0, i ? (height * i) / 3 : FOOT_M), f.at(0, 0, (height * (i + 1)) / 3), radiusM * (1 - i * 0.28), color);
 }
