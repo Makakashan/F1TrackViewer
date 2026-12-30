@@ -41,6 +41,13 @@ test("a tent over a stand is open towards the road", () => {
   expect(points.filter(({ y, z }) => y < 11 && z < 1).every(({ x }) => Math.abs(x - Math.round(x / 5) * 5) < 0.2)).toBe(true);
 });
 
+test("the half-timbered house keeps its ridge inside its walls and its terraces past the far gable", () => {
+  const points = built({ kind: "timbered-house", front: [[0, 0], [13, 0]], depthM: 8, baseM: 0, eaveM: 6.5, ridgeM: 3, terraceM: 9 });
+  const ridge = points.filter(({ y, x }) => y > 9.4 && y < 9.6 && x < 9);
+  expect(ridge.every(({ z }) => Math.abs(z - 4) < 0.6)).toBe(true);
+  expect(Math.max(...points.map(({ x }) => x))).toBeCloseTo(22, 0);
+});
+
 test("the timekeepers' tower is widest under its roof", () => {
   const points = built({ kind: "race-tower", centre: [0, 0], radiusM: 7, heightM: 21 });
   const widest = points.reduce((a, c) => (Math.hypot(c.x, c.z) > Math.hypot(a.x, a.z) ? c : a));

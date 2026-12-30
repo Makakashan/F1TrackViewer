@@ -285,6 +285,75 @@ export function stageTowers(b: Builder, f: Frame, length: number, depth: number)
   }
 }
 
+const TILE = "#a4583d";
+const PLASTER = "#e9e7e1";
+const TIMBER = "#4a2f29";
+
+export interface TimberedHouse {
+  eaveM: number;
+  /** Over the eaves. */
+  ridgeM: number;
+  terraceM: number;
+}
+
+/** A half-timbered house on a storey of stone under a tiled gable roof; its terraces run on past the far gable under two peaked cloths. */
+export function timberedHouse(b: Builder, f: Frame, length: number, depth: number, { eaveM, ridgeM, terraceM }: TimberedHouse) {
+  const p = f.at;
+  const [stoneM, over, peak, middle] = [eaveM * 0.48, 0.5, eaveM + ridgeM, depth / 2];
+  const drop = (over / middle) * ridgeM;
+  b.box(f, [0, length], [0, depth], [FOOT_M, stoneM], "#77756f");
+  b.box(f, [0, length], [0, depth], [stoneM, eaveM], PLASTER);
+  for (const [v0, y0, v1, y1] of [[-over, eaveM - drop, middle, peak], [middle, peak, depth + over, eaveM - drop]]) {
+    b.quad(p(-over, v0, y0), p(length + over, v0, y0), p(length + over, v1, y1), p(-over, v1, y1), UP, TILE);
+    b.quad(p(-over, v0, y0 - 0.15), p(length + over, v0, y0 - 0.15), p(length + over, v1, y1 - 0.15), p(-over, v1, y1 - 0.15), DOWN, TIMBER);
+    for (const [u, side] of [[-over, minus(f.along)], [length + over, f.along]] as const) b.quad(p(u, v0, y0 - 0.25), p(u, v1, y1 - 0.25), p(u, v1, y1), p(u, v0, y0), side, PLASTER);
+  }
+
+  // The long walls: a rail over the stone and one under the eaves, and tall windows between dark frames.
+  const wall = (v: number, side: Facing, y: Span, u: Span, color: string) => b.quad(p(u[0], v, y[0]), p(u[1], v, y[0]), p(u[1], v, y[1]), p(u[0], v, y[1]), side, color);
+  for (const [v, side, out] of [[0, minus(f.back), -1], [depth, f.back, 1]] as const) {
+    for (const y of [stoneM + 0.1, eaveM - 0.9]) wall(v + out * 0.04, side, [y, y + 0.16], [0, length], TIMBER);
+    for (let i = 0; i < 5; i++) {
+      const u = ((i + 0.5) / 5) * length;
+      wall(v + out * 0.05, side, [stoneM + 0.5, eaveM - 0.6], [u - 0.75, u + 0.75], TIMBER);
+      wall(v + out * 0.08, side, [stoneM + 0.7, eaveM - 0.85], [u - 0.58, u + 0.58], GLASS);
+      wall(v + out * 0.05, side, [0.9, stoneM - 0.5], [u - 0.7, u + 0.7], GLASS);
+    }
+  }
+  // The gables: posts and rails over the plaster, two windows and one under the ridge.
+  for (const [u, side, out] of [[0, minus(f.along), -1], [length, f.along, 1]] as const) {
+    const gable = (v: Span, y: Span, color: string, off = 0.05) => b.quad(p(u + out * off, v[0], y[0]), p(u + out * off, v[1], y[0]), p(u + out * off, v[1], y[1]), p(u + out * off, v[0], y[1]), side, color);
+    b.quad(p(u, 0, eaveM), p(u, depth, eaveM), p(u, middle, peak), p(u, middle, peak), side, PLASTER);
+    for (const y of [stoneM + 0.1, eaveM - 0.1, eaveM + ridgeM * 0.48]) {
+      const inset = Math.max(0, (y - eaveM) / ridgeM) * middle + 0.1;
+      gable([inset, depth - inset], [y, y + 0.16], TIMBER);
+    }
+    for (const t of [0.02, 0.36, 0.64, 0.98]) {
+      const v = t * depth;
+      gable([v - 0.08, v + 0.08], [stoneM, eaveM + (1 - Math.abs(v - middle) / middle) * ridgeM - 0.2], TIMBER);
+    }
+    for (const t of [0.24, 0.76]) {
+      gable([t * depth - 0.6, t * depth + 0.6], [stoneM + 0.5, eaveM - 0.7], TIMBER, 0.07);
+      gable([t * depth - 0.45, t * depth + 0.45], [stoneM + 0.65, eaveM - 0.85], GLASS, 0.09);
+    }
+    gable([middle - 0.45, middle + 0.45], [eaveM + ridgeM * 0.5, eaveM + ridgeM * 0.78], GLASS, 0.07);
+  }
+  b.box(f, [length * 0.7, length * 0.7 + 1], [middle - 0.5, middle + 0.5], [peak - 0.5, peak + 0.9], "#6b5a52");
+
+  // The cloths: one over the lower terrace in front, one over the upper one behind it.
+  b.box(f, [length + 0.1, length + terraceM], [depth, depth * 2], [FOOT_M, stoneM + 0.6], "#77756f", "#55595b");
+  for (const [u0, u1, v0, v1, floor] of [[length + 0.6, length + terraceM, 0.5, depth - 0.5, 0], [length + 0.6, length + terraceM, depth + 0.4, depth * 2 - 0.4, stoneM + 0.6]]) {
+    const corners = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]] as const;
+    const top = p((u0 + u1) / 2, (v0 + v1) / 2, floor + 4.1);
+    corners.forEach(([u, v], i) => {
+      const [w, x] = corners[(i + 1) % 4];
+      b.flat([p(u, v, floor + 2.5), p(w, x, floor + 2.5), top], UP, i % 2 ? "#b9a58d" : "#cbb79d");
+      b.flat([p(u, v, floor + 2.45), p(w, x, floor + 2.45), top], DOWN, "#8f7f6c");
+      b.bar(p(u, v, floor), p(u, v, floor + 2.6), 0.06, TIMBER);
+    });
+  }
+}
+
 /** The tower at the end of the old pits: a dark neck, a cabin glazed all round that widens upwards, and a brown sheet roof with a deck sunk in it. */
 export function raceTower(b: Builder, f: Frame, radius: number, heightM: number) {
   const sides = 16;
