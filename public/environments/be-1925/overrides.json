@@ -112,7 +112,7 @@
     ]
   },
   "buildings": {
-    "remove": ["way/1134053908", "way/1353159436", "way/1353159437"],
+    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/174882363"],
     "add": []
   },
   "landmarks": [
@@ -126,6 +126,7 @@
     {"kind": "scaffold-stand", "front": [[5.9668646, 50.4455174], [5.9667059, 50.445587]], "depthM": 13.0, "baseM": 417.2, "firstM": 0.9, "topM": 6.5, "blocks": 1, "seats": ["#d3d6d6", "#bcc0c0"], "cloth": "#a9aba8"},
     {"kind": "scaffold-stand", "front": [[5.9667059, 50.445587], [5.9665472, 50.4456566]], "depthM": 13.0, "baseM": 417.6, "firstM": 0.9, "topM": 6.5, "blocks": 1, "seats": ["#d3d6d6", "#bcc0c0"], "cloth": "#a9aba8"},
     {"kind": "scaffold-stand", "front": [[5.9665472, 50.4456566], [5.9663886, 50.4457262]], "depthM": 13.0, "baseM": 417.5, "firstM": 1.2, "topM": 6.8, "blocks": 1, "seats": ["#d3d6d6", "#bcc0c0"], "cloth": "#a9aba8"},
-    {"kind": "scaffold-stand", "front": [[5.9663886, 50.4457262], [5.9662299, 50.4457959]], "depthM": 13.0, "baseM": 418.1, "firstM": 0.9, "topM": 6.5, "blocks": 1, "seats": ["#d3d6d6", "#bcc0c0"], "cloth": "#a9aba8"}
+    {"kind": "scaffold-stand", "front": [[5.9663886, 50.4457262], [5.9662299, 50.4457959]], "depthM": 13.0, "baseM": 418.1, "firstM": 0.9, "topM": 6.5, "blocks": 1, "seats": ["#d3d6d6", "#bcc0c0"], "cloth": "#a9aba8"},
+    {"kind": "red-stand", "front": [[5.9650212, 50.4437881], [5.9656502, 50.4430964]], "depthM": 21.5, "baseM": 416.2, "seatsM": [4.6, 14], "eaveM": 15.6, "note": "The old main stand"}
   ]
 }

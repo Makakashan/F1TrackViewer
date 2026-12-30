@@ -203,3 +203,41 @@ export function tentedPits(b: Builder, f: Frame, length: number, teams: Span[]) 
   // Doors and glass towards the paddock.
   face([open[0] + 1, length - 1], backV + 0.06, [5.4, 7.4], GLASS, f.back);
 }
+
+const RED = "#b4423c";
+const RED_STEEL = "#8d3b38";
+
+/** The old main stand: dark seats behind grey boards, and a red roof on raking red poles. */
+export function redStand(b: Builder, f: Frame, length: number, depth: number, [firstM, lastM]: Span, eaveM: number) {
+  const p = f.at;
+  const front = minus(f.back);
+  const seatsV: Span = [1.5, depth - 1.5];
+  const rows = Math.round((seatsV[1] - seatsV[0]) / 0.95);
+  b.quad(p(0, 0, FOOT_M), p(length, 0, FOOT_M), p(length, 0, firstM + 1), p(0, 0, firstM + 1), front, CONCRETE_SHADE);
+  for (let row = 0; row < rows; row++) {
+    const [v0, v1] = [row, row + 1].map((i) => mix(...seatsV, i / rows));
+    const [y0, y1] = [row, row + 1].map((i) => mix(firstM, lastM, i / rows));
+    const color = ["#5a5d60", "#4a4d50"][row % 2];
+    b.quad(p(0, v0, y0), p(length, v0, y0), p(length, v0, y1), p(0, v0, y1), front, color);
+    b.quad(p(0, v0, y1), p(length, v0, y1), p(length, v1, y1), p(0, v1, y1), UP, color);
+  }
+  b.quad(p(0, 0, firstM), p(length, 0, firstM), p(length, seatsV[0], firstM), p(0, seatsV[0], firstM), UP, CONCRETE_SHADE);
+  b.quad(p(0, depth, FOOT_M), p(length, depth, FOOT_M), p(length, depth, eaveM), p(0, depth, eaveM), f.back, RED_STEEL);
+  b.quad(p(0, seatsV[1], lastM), p(length, seatsV[1], lastM), p(length, seatsV[1], eaveM), p(0, seatsV[1], eaveM), front, SOFFIT);
+  for (const [u, side] of [[0, minus(f.along)], [length, f.along]] as const) b.quad(p(u, 0, FOOT_M), p(u, depth, FOOT_M), p(u, depth, lastM), p(u, seatsV[0], firstM), side, CONCRETE_SHADE);
+
+  // Highest over the walk, and down to a lip in front.
+  const line: Span[] = [[-2.2, eaveM + 0.4], [depth * 0.3, eaveM + 2.6], [depth + 0.6, eaveM + 0.9]];
+  for (let k = 0; k < 2; k++) {
+    const [[v0, y0], [v1, y1]] = [line[k], line[k + 1]];
+    b.quad(p(-0.6, v0, y0), p(length + 0.6, v0, y0), p(length + 0.6, v1, y1), p(-0.6, v1, y1), UP, RED);
+    b.quad(p(-0.6, v0, y0 - 0.4), p(length + 0.6, v0, y0 - 0.4), p(length + 0.6, v1, y1 - 0.4), p(-0.6, v1, y1 - 0.4), DOWN, "#5e2f2d");
+    for (const [u, side] of [[-0.6, minus(f.along)], [length + 0.6, f.along]] as const) b.quad(p(u, v0, y0 - 0.4), p(u, v1, y1 - 0.4), p(u, v1, y1), p(u, v0, y0), side, RED_STEEL);
+  }
+  b.quad(p(-0.6, line[0][0], line[0][1] - 0.4), p(length + 0.6, line[0][0], line[0][1] - 0.4), p(length + 0.6, ...line[0]), p(-0.6, ...line[0]), front, RED_STEEL);
+  for (let i = 0, n = Math.round(length / 9); i <= n; i++) {
+    const u = mix(0.4, length - 0.4, i / n);
+    b.bar(p(u, 3.4, firstM), p(u, 1.2, eaveM + 1.4), 0.17, RED_STEEL);
+    b.bar(p(u, 1.2, eaveM + 1.2), p(u, depth * 0.55, eaveM + 0.4), 0.1, RED_STEEL);
+  }
+}
