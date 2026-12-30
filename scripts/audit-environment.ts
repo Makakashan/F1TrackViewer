@@ -850,9 +850,9 @@ async function audit(circuitId: string): Promise<Check[]> {
     terrainLand,
   );
   const blocks = buildBeltBlocks(field, plane, corridor, terrainLand);
-  // What the bake keeps creased: benches, and the core's cell round a surveyed wall, on every belt.
+  // What the bake keeps creased: benches, the core's cell round a surveyed wall, on every belt, and the brink of the water.
   const kept = (x: number, z: number) =>
-    !Number.isNaN(benchLevelAt(benches, x, z)) || atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core);
+    !Number.isNaN(benchLevelAt(benches, x, z)) || atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core) || Math.abs(terrainLand(x, z)) < BELT_CELL_M.core;
 
   // The ribbon the viewer draws, and the edge the core belt was meshed to.
   const hidden = (x: number, z: number) => vaults.under(plane.lon(x), plane.lat(z));
