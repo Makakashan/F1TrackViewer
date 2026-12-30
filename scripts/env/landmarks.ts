@@ -27,6 +27,8 @@ interface Straight {
   depthM: number;
   /** How far its back reaches past each end of the front, by the metre of depth: it closes the wedge between two that meet at an angle. */
   flare?: [number, number];
+  /** Height over the sea of what it stands on, where that is a deck over water and not the ground. */
+  baseM?: number;
 }
 
 export type Landmark = { note?: string } & (
@@ -1004,7 +1006,12 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       return { x: from.x + ux * u - uz * v, z: from.z + uz * u + ux * v };
     };
     // Stands on the lowest ground under it, and a little in it.
-    const levels = [0, 0.5, 1].map((s) => Math.min(...[0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z))));
+    const levels = [0, 0.5, 1].map((s) => {
+      if (landmark.baseM !== undefined) return landmark.baseM + 0.1;
+      // Its back may reach over the water, where there is no ground.
+      const [front, back] = [0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z));
+      return Number.isNaN(back) ? front : Math.min(front, back);
+    });
     const base = Math.min(...levels) - 0.1;
     // These are too long to be level: their floor runs with the ground from end to end.
     const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "balcony-pits", "long-stand", "roof-garden", "lattice-grove", "lettered-stand"].includes(landmark.kind);
