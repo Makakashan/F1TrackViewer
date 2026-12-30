@@ -112,7 +112,7 @@
     ]
   },
   "buildings": {
-    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/1366085152", "way/1366085153", "way/1366085154", "way/1509741664", "way/174882363", "way/175536262", "way/175536264", "way/77352249", "way/77352259", "way/868882525"],
+    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/1366085152", "way/1366085153", "way/1366085154", "way/1509741652", "way/1509741664", "way/174882363", "way/175536262", "way/175536264", "way/176136366", "way/77352249", "way/77352259", "way/868882525"],
     "add": []
   },
   "landmarks": [
@@ -172,6 +172,8 @@
     {"kind": "race-tower", "centre": [5.968306, 50.4437836], "radiusM": 7, "heightM": 21.5, "note": "The timekeepers' tower at the end of the old pits"},
     {"kind": "stage-towers", "front": [[5.971571, 50.4407653], [5.9718249, 50.4405228]], "depthM": 5.5, "note": "The black towers by the top of the climb"},
     {"kind": "timbered-house", "front": [[5.9628633, 50.4463609], [5.9629719, 50.4462594]], "depthM": 8.3, "baseM": 426.2, "eaveM": 6.5, "ridgeM": 3.1, "terraceM": 9, "note": "The half-timbered house outside La Source, its terraces to the south"},
-    {"kind": "block", "front": [[5.9627646, 50.4463034], [5.9628633, 50.44621]], "depthM": 8.6, "heightM": 6.4, "color": "#dedbd3", "top": "#55595b", "note": "The low part that joins it to the house behind"}
+    {"kind": "block", "front": [[5.9627646, 50.4463034], [5.9628633, 50.44621]], "depthM": 8.6, "heightM": 6.4, "color": "#dedbd3", "top": "#55595b", "note": "The low part that joins it to the house behind"},
+    {"kind": "storeys", "outline": [[5.9700125, 50.4422996], [5.970052, 50.4423805], [5.9701677, 50.4423715], [5.9702311, 50.4423374], [5.9702114, 50.4422933], [5.9702551, 50.4422682], [5.9702876, 50.4422368], [5.9703045, 50.4422008], [5.9702974, 50.4421622], [5.9702622, 50.4420894], [5.970234, 50.4420544], [5.9701902, 50.4420301], [5.9701352, 50.4420158], [5.970076, 50.4420167], [5.9700534, 50.4419709], [5.9698123, 50.4420194], [5.9698518, 50.442102], [5.969691, 50.4421343], [5.9697798, 50.4423239], [5.9699039, 50.4422987], [5.9699152, 50.4423185]], "floors": 1, "floorM": 4.6, "color": "#8b8478", "glass": "#38434b", "roof": "#44484b", "columnsM": 4, "note": "The rooms by Eau Rouge, a flat roof with a round end"},
+    {"kind": "shed", "front": [[5.9697897, 50.4423329], [5.9700168, 50.4423059]], "depthM": 12.0, "heightM": 7, "ridgeM": 4, "hipM": 3, "color": "#8d8676", "roof": "#4a4f55", "windows": {"front": 2, "back": 2, "left": 2, "right": 2}, "windowM": [1.1, 1.4], "bayM": 3, "note": "The old inn against them, slate over stone"}
   ]
 }
