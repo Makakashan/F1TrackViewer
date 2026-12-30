@@ -31,6 +31,8 @@ What the scene stands on, what was verified against reality, and what is still a
   https://fia.com/sites/default/files/pdf_saudi_media_kit-2025-english.pdf).
 - The main stand with the country's name in lights on its roof, the bridges of rooms, the gantries and the screens:
   the aerials in https://www.racefans.net/2023/03/19/2023-saudi-arabian-grand-prix-in-pictures/.
+- The two long tents and the ring of gilded pipes behind the pits: the aerials of the race of 2024
+  (https://www.racefans.net/2024/03/09/2024-saudi-arabian-grand-prix-in-pictures/). None of 2025 was found.
 - The podium: [podium-sources.md](podium-sources.md).
 - The Headquarters tower, 235.9 m (https://www.skyscrapercenter.com/building/rembrandt-tower/11874), and Golden Tower,
   205 m (https://www.skyscrapercenter.com/building/golden-tower/14867,
