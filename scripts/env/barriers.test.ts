@@ -46,12 +46,12 @@ describe("surveyBarriers", () => {
     expect(survey([way("guardrail", ring(280)), way("concrete", steps)])).toHaveLength(3);
   });
 
-  test("a tyre wall of two colours is cut into even blocks, however often its line turns", () => {
-    const add = [{ kind: "tyres", rows: 4, color: "#6e2230", second: "#eceeef", points: ring(320) }];
+  test.each([[undefined, 3, 3.5], [5, 4.75, 5.25]])("a tyre wall of two colours is cut into even blocks, however often its line turns: %p m", (blockM, from, to) => {
+    const add = [{ kind: "tyres", rows: 4, color: "#6e2230", second: "#eceeef", blockM, points: ring(320) }];
     const [wall] = surveyBarriers([way("guardrail", ring(280))], { barriers: { add } } as unknown as CityOverrides, LAP, scenePlaneFor(LAP), { buried: () => false }, () => 0)!;
     const blocks = wall.points.slice(1).map(([x, , z], i) => Math.hypot(x - wall.points[i][0], z - wall.points[i][2]));
-    expect(Math.min(...blocks)).toBeGreaterThan(3);
-    expect(Math.max(...blocks)).toBeLessThan(3.5);
+    expect(Math.min(...blocks)).toBeGreaterThan(from);
+    expect(Math.max(...blocks)).toBeLessThan(to);
   });
 
   test("a patchy map is no survey", () => {

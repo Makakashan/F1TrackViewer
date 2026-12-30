@@ -13,7 +13,7 @@ export const BARRIER_REACH_M = 90;
 /** Closer than this it would stand on the road. */
 const ROAD_CLEARANCE_M = 6;
 const STEP_M = 6;
-/** One block of a tyre wall painted in two colours. */
+/** One block of a tyre wall painted in two colours, unless it says otherwise. */
 const BLOCK_M = 3.25;
 /** A side is surveyed where a line stands beside this much of the lap; less is a patchy map. */
 const MIN_COVERAGE = 0.5;
@@ -152,11 +152,11 @@ export function surveyBarriers(
     wallsOf(line.points.map(toScene)).map((points) => ({ ...line, points })),
   );
   const drawn = added.map((line) => {
-    const { kind, rows, color, second, points } = line;
+    const { kind, rows, color, second, blockM, points } = line;
     const along = resample(points);
     const fenced = color && along.filter((point) => fences.some((other) => runsAlong(point, other))).length;
     const fence = line.fence || (fenced && fenced >= along.length * FENCED_SHARE);
-    return { kind, ...(fence && { fence: true }), ...(rows && { rows }), ...(color && { color }), ...(second && { second }), points };
+    return { kind, ...(fence && { fence: true }), ...(rows && { rows }), ...(color && { color }), ...(second && { second }), ...(blockM && { blockM }), points };
   });
   // The paint was read off the barrier the map has bare: one of the two stands, and carries the fence.
   const painted = drawn.filter(({ color }) => color);
@@ -216,7 +216,7 @@ export function surveyBarriers(
   };
 
   const stand = (line: (typeof drawn)[number], reachM: number) => {
-    for (const piece of without(line.points, inPlaceOf(line))) keep(line, line.second ? evenly(piece, BLOCK_M) : resample(piece), reachM);
+    for (const piece of without(line.points, inPlaceOf(line))) keep(line, line.second ? evenly(piece, line.blockM ?? BLOCK_M) : resample(piece), reachM);
   };
   // What is drawn by hand is the circuit's, however deep the run-off before it.
   for (const line of drawn) stand(line, Infinity);
