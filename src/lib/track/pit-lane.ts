@@ -50,7 +50,7 @@ export interface PitLane {
    */
   exit?: {
     open?: true;
-    points: [number, number][];
+    points: LanePoint[];
     widthM: number;
     /** Bare concrete behind that corner's kerb: along the lap, and its share of the way to the road at its widest. */
     island?: { fromM: number; toM: number; reach: number };
