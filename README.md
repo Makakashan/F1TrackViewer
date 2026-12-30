@@ -190,6 +190,7 @@ the audits before it lands. Issues and pull requests should be written by a pers
 | [IGN Géoplateforme](https://geoservices.ign.fr/) | Terrain and building heights for the baked cities | Licence Ouverte 2.0 |
 | [AHN](https://www.ahn.nl/) | Ground, banking and building heights in the Netherlands | CC0 |
 | [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program) | Ground and lap heights in the United States | Public domain |
+| [HRDEM](https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b), Natural Resources Canada | Ground, lap and building heights in Montreal | [OGL Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) |
 | [Luchtfoto, Beeldmateriaal Nederland](https://www.pdok.nl/introductie/-/article/pdok-luchtfoto-rgb-open-) | Zandvoort's lap, ground and roof colours, traced off it | CC-BY 4.0 |
 | [BGT](https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-) | Zandvoort's roads and paths | CC0 |
 | [Open-Meteo](https://open-meteo.com/en/docs#elevation-api) | Elevation data | CC-BY 4.0 |

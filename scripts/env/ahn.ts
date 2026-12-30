@@ -123,7 +123,7 @@ export const AHN_PROVIDER: ElevationProvider = {
   id: "ahn",
   // Half a metre is there, but the ground is meshed at four.
   nativeCellM: 2,
-  knowsWater: true,
+  knowsWater: "as nodata",
   maxPixels: 5000,
   minRequestIntervalMs: 0,
   layerFor: (kind) => (kind === "dsm" ? null : kind),

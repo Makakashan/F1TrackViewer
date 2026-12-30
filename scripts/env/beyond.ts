@@ -79,7 +79,7 @@ export const beyondBox = (plane: ScenePlane): RasterBBox => ({
 async function coverSampler(plane: ScenePlane): Promise<(x: number, z: number) => Promise<number>> {
   const mapped = (x: number, z: number) => landCoverAt(plane.lon(x), plane.lat(z));
   const bbox = beyondBox(plane);
-  if (!providerFor(bbox)?.knowsWater) return mapped;
+  if (providerFor(bbox)?.knowsWater !== "as nodata") return mapped;
   const heights = await fetchElevationRaster({ kind: "dtm", bbox, width: TIDE.px, height: TIDE.px, supersample: 1, flatWater: false });
   const isTide = (x: number, z: number) => Number.isNaN(sampleRaster(heights, plane.lon(x), plane.lat(z)));
   const round = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)].map((share) => share * TIDE.beachM));
