@@ -227,6 +227,7 @@ const RIVER_PARK: GroundPaint = {
     houses: {
       roofs: { small: ["#5B5654", "#6E6661", "#7D6A5E", "#8B8680"], large: ["#CFCDC8", "#A6A5A2", "#E4E2DC", "#7F7E7C"] },
       walls: ["#9C6A55", "#B08870", "#C9BBA8", "#D9D2C6"],
+      towers: ["#8C949B", "#B9B6AF", "#6E7880", "#C7BEAF", "#9AA3A8"],
       untaggedM: { small: [5, 8.5], large: [6, 12] },
       hasGardens: true,
     },
