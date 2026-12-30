@@ -80,4 +80,13 @@ export const HOARDINGS: Record<string, Hoarding[]> = {
     { atM: 4498, fromM: -36, toM: 30, color: "#c9c5bb", banner: { on: "footbridge", text: "CIRCUIT OF THE AMERICAS", cloth: "#17191d", ink: "#f4f4f2", letterM: 1.3 } },
     { atM: 5234, fromM: -7.6, toM: 29, color: "#8d9297", banner: { on: "arm", text: "MSC CRUISES", cloth: "#14204a", ink: "#f4f4f2", letterM: 1.3 } },
   ],
+  // Bars on two feet, on the satellite picture of January 2026. The one opposite the pits carried crypto.com in 2023:
+  // racefans.net/2023/03/19/2023-saudi-arabian-grand-prix-in-pictures. What the others say is ours.
+  "sa-2021": [
+    { atM: 3405, fromM: -8.9, toM: 8.4, color: "#8d9297", banner: { on: "frame", text: "STC      STC", cloth: "#4a1b8c", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 4004, fromM: -11.8, toM: 8.4, color: "#8d9297", banner: { on: "frame", text: "JEDDAH", cloth: "#1c1f22", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 4774, fromM: -8.4, toM: 8.4, color: "#8d9297", banner: { on: "frame", text: "CRYPTO.COM", cloth: "#17305f", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 5403, fromM: -10.4, toM: 8.4, color: "#8d9297", banner: { on: "frame", text: "JEDDAH", cloth: "#1c1f22", ink: "#f4f4f2", letterM: 1.2 } },
+    { atM: 5830, fromM: -8.4, toM: 8.4, color: "#8d9297", banner: { on: "frame", text: "STC      STC", cloth: "#4a1b8c", ink: "#f4f4f2", letterM: 1.2 } },
+  ],
 };
