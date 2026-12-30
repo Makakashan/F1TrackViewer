@@ -17,7 +17,7 @@ import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
 import { airDome, amphitheatre, carport, mediaCentre } from "./sakhir";
 import { shed, type Shed } from "./sheds";
-import { beamStand, openTent, raceTower, redStand, tentedPits, type BeamStand } from "./spa";
+import { beamStand, openTent, raceTower, redStand, stageTowers, tentedPits, type BeamStand } from "./spa";
 import { bigScreen, bull, pleatedStand, ringPits, standingLetters, type BigScreen, type PleatedStand } from "./spielberg";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
@@ -57,6 +57,7 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "tented-pits"; teams: [number, number][] })
   /** Only a roof, over what else stands there. */
   | (Straight & { kind: "open-tent"; heightM: number; ridgeM: number })
+  | (Straight & { kind: "stage-towers" })
   | (Straight & { kind: "ring-pits"; teams: [number, number][] })
   /** `headingDeg` is the compass bearing it leaps on. */
   | { kind: "bull"; centre: LonLat; headingDeg: number }
@@ -1097,6 +1098,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "red-stand") redStand(b, frame, length, depthM, landmark.seatsM, landmark.eaveM);
     else if (landmark.kind === "tented-pits") tentedPits(b, frame, length, landmark.teams);
     else if (landmark.kind === "open-tent") openTent(b, frame, length, depthM, landmark.heightM, landmark.ridgeM);
+    else if (landmark.kind === "stage-towers") stageTowers(b, frame, length, depthM);
     else if (landmark.kind === "pleated-stand") pleatedStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
     else if (landmark.kind === "pit-building") pitBuilding(b, frame, length, depthM, landmark.teams);

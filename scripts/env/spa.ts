@@ -258,6 +258,33 @@ export function openTent(b: Builder, f: Frame, length: number, depth: number, ea
   }
 }
 
+/** Two towers of black cloth on scaffolding with a bow of sheet between their feet, by the top of the climb. */
+export function stageTowers(b: Builder, f: Frame, length: number, depth: number) {
+  const p = f.at;
+  const [footM, neckM, topM, wide] = [6.4, 8.6, 17, 7];
+  const cloth = "#1b1d20";
+  for (const from of [0, length - wide]) {
+    const [u0, u1, n0, n1] = [from, from + wide, from + 1, from + wide - 1];
+    b.box(f, [u0, u1], [0, depth], [FOOT_M, footM], cloth);
+    for (const [v, w, side] of [[0, 0.8, minus(f.back)], [depth, depth - 0.8, f.back]] as const) b.quad(p(u0, v, footM), p(u1, v, footM), p(n1, w, neckM), p(n0, w, neckM), side, cloth);
+    for (const [u, n, side] of [[u0, n0, minus(f.along)], [u1, n1, f.along]] as const) b.quad(p(u, 0, footM), p(u, depth, footM), p(n, depth - 0.8, neckM), p(n, 0.8, neckM), side, cloth);
+    b.box(f, [n0, n1], [0.8, depth - 0.8], [neckM, topM], "#24272b");
+    for (const u of [n0, n1]) for (const v of [0.8, depth - 0.8]) b.bar(p(u, v, neckM), p(u, v, topM + 1), 0.08, STEEL);
+    for (const [v, side] of [[-0.05, minus(f.back)], [depth + 0.05, f.back]] as const) {
+      const ring = Array.from({ length: 13 }, (_, i) => p(from + wide / 2 + 1.5 * Math.cos((i / 6) * Math.PI), v, 4.2 + 2 * Math.sin((i / 6) * Math.PI)));
+      for (let i = 1; i + 1 < ring.length - 1; i++) b.quad(ring[0], ring[i], ring[i + 1], ring[i + 1], side, "#e9eaeb");
+      b.quad(p(from + 1, v, 0.9), p(from + wide - 1, v, 0.9), p(from + wide - 1, v, 1.4), p(from + 1, v, 1.4), side, "#e9eaeb");
+    }
+  }
+  const [a, c] = [wide, length - wide];
+  const bow = Array.from({ length: 9 }, (_, i) => [mix(a, c, i / 8), 1 + 4 * Math.sin((i / 8) * Math.PI)] as const);
+  for (let i = 0; i < 8; i++) {
+    const [[u0, y0], [u1, y1]] = [bow[i], bow[i + 1]];
+    b.quad(p(u0, 0.5, y0), p(u1, 0.5, y1), p(u1, depth - 0.5, y1), p(u0, depth - 0.5, y0), UP, "#8f969a");
+    b.quad(p(u0, 0.5, y0 - 0.1), p(u1, 0.5, y1 - 0.1), p(u1, depth - 0.5, y1 - 0.1), p(u0, depth - 0.5, y0 - 0.1), DOWN, SHEET_SHADE);
+  }
+}
+
 /** The tower at the end of the old pits: a dark neck, a cabin glazed all round that widens upwards, and a brown sheet roof with a deck sunk in it. */
 export function raceTower(b: Builder, f: Frame, radius: number, heightM: number) {
   const sides = 16;

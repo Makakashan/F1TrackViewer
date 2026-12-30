@@ -169,6 +169,7 @@
     {"kind": "storeys", "outline": [[5.9676219, 50.4442957], [5.9680027, 50.4439813], [5.9678576, 50.4439099], [5.9674768, 50.4442244]], "floors": 2, "floorM": 3.4, "color": "#7b7f80", "glass": "#2c3841", "roof": "#4c5258", "columnsM": 4.8},
     {"kind": "marquee", "front": [[5.9670719, 50.4447718], [5.9675373, 50.4444214]], "depthM": 13.4, "heightM": 7.2, "ridgeM": 3.6, "color": "#6f777d", "note": "The grey vault beside them"},
     {"kind": "storeys", "outline": [[5.9668744, 50.4448706], [5.9670155, 50.4448886], [5.9670719, 50.4447987], [5.9669309, 50.4447628]], "floors": 4, "floorM": 3.5, "color": "#8a6f55", "glass": "#2c3841", "roof": "#7a5f48", "note": "The tower at their exit"},
-    {"kind": "race-tower", "centre": [5.968306, 50.4437836], "radiusM": 7, "heightM": 21.5, "note": "The timekeepers' tower at the end of the old pits"}
+    {"kind": "race-tower", "centre": [5.968306, 50.4437836], "radiusM": 7, "heightM": 21.5, "note": "The timekeepers' tower at the end of the old pits"},
+    {"kind": "stage-towers", "front": [[5.971571, 50.4407653], [5.9718249, 50.4405228]], "depthM": 5.5, "note": "The black towers by the top of the climb"}
   ]
 }
