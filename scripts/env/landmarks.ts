@@ -69,7 +69,7 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "lattice-grove"; heightM: number; rows: number[] })
   | (Straight & { kind: "lettered-stand" } & LetteredStand)
   /** `topsM` are over the ground at the line's first point; `legs` number points of the line. */
-  | { kind: "deck-bridge"; line: LonLat[]; topsM: number[]; widthM: number; style: DeckBridge["style"]; color?: string; legs: number[] }
+  | { kind: "deck-bridge"; line: LonLat[]; topsM: number[]; widthM: number; style: DeckBridge["style"]; color?: string; crownsM?: number[]; legs: number[] }
   | { kind: "screen-tower"; centre: LonLat; sides: number; radiusM: number; heightM: number; bearingDeg: number }
   | { kind: "pole"; centre: LonLat; heightM: number; radiusM: number; color?: string }
   /** Low walls and terraces, as high over the ground as they are. */
