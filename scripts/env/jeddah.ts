@@ -15,6 +15,10 @@ const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 const FOOT_M = -2;
 
 const WHITE = "#eceae5";
+/** Pure white gives light after dark (`keepLights`). */
+const LIGHT = "#ffffff";
+/** White by day, dark over the lamps. */
+const OVER_LAMPS = "#fffffa";
 const SOFFIT = "#3a3b40";
 const GLASS = "#39434c";
 const MULLION = "#8d9296";
@@ -98,6 +102,8 @@ export function roofGarden(b: Builder, f: Frame, length: number, depth: number, 
     b.quad(p(u0, v0, under), p(u1, v0, under), p(u1, v0, top + 0.25), p(u0, v0, top + 0.25), front, WHITE);
     b.quad(p(u0, v1, under), p(u1, v1, under), p(u1, v1, top + 0.25), p(u0, v1, top + 0.25), f.back, WHITE);
     for (const [u, side] of [[u0, minus(f.along)], [u1, f.along]] as const) b.quad(p(u, v0, under), p(u, v1, under), p(u, v1, top + 0.25), p(u, v0, top + 0.25), side, WHITE);
+    // A line of light along the foot of each edge.
+    for (const [v, side] of [[v0 - 0.03, front], [v1 + 0.03, f.back]] as const) b.quad(p(u0, v, under), p(u1, v, under), p(u1, v, under + 0.14), p(u0, v, under + 0.14), side, LIGHT);
     for (const [r0, r1] of u1 - u0 < length ? [[u0, u1]] : halves) sheet(b, [p(r0, v0 + 0.1, top + 0.25), p(r1, v0 + 0.1, top + 0.25), p(r1, v0 + 0.1, top + 1.15), p(r0, v0 + 0.1, top + 1.15)], front, RAIL);
   };
   floorsM.forEach((_, floor) => {
@@ -253,7 +259,7 @@ export function letteredStand(b: Builder, f: Frame, length: number, depth: numbe
   const cover = (from: number, to: number, v0: number) => {
     const [y0, y1] = [roofAt(v0), roofAt(depth + 0.6)];
     const corners = (drop: number) => [p(from, v0, y0 - drop), p(to, v0, y0 - drop), p(to, depth + 0.6, y1 - drop), p(from, depth + 0.6, y1 - drop)] as [Point, Point, Point, Point];
-    b.quad(...corners(0), UP, "#f2f2f0");
+    b.quad(...corners(0), UP, OVER_LAMPS);
     b.quad(...corners(0.4), DOWN, "#4a4c55");
     b.quad(p(from, depth + 0.6, y1 - 0.4), p(to, depth + 0.6, y1 - 0.4), p(to, depth + 0.6, y1), p(from, depth + 0.6, y1), f.back, WHITE);
     for (const [u, side] of [[from, minus(f.along)], [to, f.along]] as const) b.quad(p(u, v0, y0 - 0.4), p(u, depth + 0.6, y1 - 0.4), p(u, depth + 0.6, y1), p(u, v0, y0), side, WHITE);
@@ -268,7 +274,7 @@ export function letteredStand(b: Builder, f: Frame, length: number, depth: numbe
       for (const at of [u, u + frameM / 2]) {
         if (at > to) continue;
         b.bar(p(at, v0 + 0.4, y0 - 0.3), p(at, v0 - 0.2, y0 + lampM), 0.07, STEEL);
-        b.quad(p(at - 0.6, v0 - 0.4, y0 + lampM - 0.2), p(at + 0.6, v0 - 0.4, y0 + lampM - 0.2), p(at + 0.6, v0 - 0.1, y0 + lampM + 0.35), p(at - 0.6, v0 - 0.1, y0 + lampM + 0.35), front, "#fbfaf2");
+        b.quad(p(at - 0.6, v0 - 0.4, y0 + lampM - 0.2), p(at + 0.6, v0 - 0.4, y0 + lampM - 0.2), p(at + 0.6, v0 - 0.1, y0 + lampM + 0.35), p(at - 0.6, v0 - 0.1, y0 + lampM + 0.35), front, LIGHT);
         b.quad(p(at - 0.6, v0 - 0.4, y0 + lampM - 0.2), p(at + 0.6, v0 - 0.4, y0 + lampM - 0.2), p(at + 0.6, v0 - 0.1, y0 + lampM + 0.35), p(at - 0.6, v0 - 0.1, y0 + lampM + 0.35), f.back, STEEL);
       }
     }
@@ -292,7 +298,7 @@ export function letteredStand(b: Builder, f: Frame, length: number, depth: numbe
         const v = q.v + dv * along + du * across;
         return p(q.u + du * along - dv * across, v, roofAt(v) + 0.12);
       };
-      b.quad(corner(a, -1, -1), corner(c, 1, -1), corner(c, 1, 1), corner(a, -1, 1), UP, "#c3c7cb");
+      b.quad(corner(a, -1, -1), corner(c, 1, -1), corner(c, 1, 1), corner(a, -1, 1), UP, LIGHT);
     }
   }
 }
@@ -381,7 +387,7 @@ export function twinLamp(b: Builder, f: Frame, height: number) {
   b.bar(f.at(-1.5, 0, height - 0.1), f.at(1.5, 0, height - 0.1), 0.05, "#9ca1a5");
   for (const u of [-1.5, 1.5]) {
     const face = [f.at(u - 0.45, -0.35, height - 0.45), f.at(u + 0.45, -0.35, height - 0.45), f.at(u + 0.45, 0, height + 0.05), f.at(u - 0.45, 0, height + 0.05)] as const;
-    b.quad(...face, front, "#fbfaf2");
+    b.quad(...face, front, LIGHT);
     b.quad(...face, f.back, "#7b8085");
   }
 }
