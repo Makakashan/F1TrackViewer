@@ -38,11 +38,13 @@ export function toUtm(lon: number, lat: number, zone: number): [number, number] 
 }
 
 /**
- * One scene round a point, `reachM` each way, as a sampler of its colour in sRGB, 0 to 255.
- * `scene` is its folder in the archive: `39/R/VJ/2025/2/S2B_39RVJ_20250202_0_L2A`.
+ * A scene round a point, `reachM` each way, as a sampler of its colour in sRGB, 0 to 255.
+ * `scene` is its folder in the archive: `39/R/VJ/2025/2/S2B_39RVJ_20250202_0_L2A`. Of several,
+ * from one pass over one zone, the next fills what lies past the edge of those before it.
  */
-export async function loadSatellite(scene: string, lon: number, lat: number, reachM: number) {
-  const zone = Number.parseInt(scene, 10);
+export async function loadSatellite(scene: string | string[], lon: number, lat: number, reachM: number) {
+  const scenes = [scene].flat();
+  const zone = Number.parseInt(scenes[0], 10);
   const [east, north] = toUtm(lon, lat, zone);
   // A margin for the zone's grid being turned a little against true north.
   const half = Math.ceil((reachM * 1.05) / PIXEL_M);
@@ -50,35 +52,42 @@ export async function loadSatellite(scene: string, lon: number, lat: number, rea
   const left = Math.round(east / PIXEL_M) - half;
   const top = Math.round(north / PIXEL_M) + half;
 
+  const read = async (name: string, band: string) => {
+    const path = join(CACHE_DIR, `${name.split("/").pop()}-${band}-${left}-${top}-${side}.bin`);
+    const cached = await readFile(path).catch(() => null);
+    if (cached) return cached;
+    const cog = await openCog(`${BASE}/${name}/${band}.tif`);
+    const [fromCol, fromRow] = [left - cog.corner[0] / PIXEL_M, cog.corner[1] / PIXEL_M - top].map(Math.round);
+    const across = Math.ceil(cog.side / cog.blockSide);
+    const span = (from: number) => {
+      const first = Math.floor(Math.max(0, from) / cog.blockSide);
+      const last = Math.floor(Math.min(cog.side - 1, from + side - 1) / cog.blockSide);
+      return Array.from({ length: last - first + 1 }, (_, i) => first + i);
+    };
+    const pixels = Buffer.alloc(side * side * 2);
+    const cells = span(fromRow).flatMap((r) => span(fromCol).map((c) => [r, c]));
+    await Promise.all(
+      cells.map(async ([r, c]) => {
+        const block = await cog.block(r * across + c);
+        for (let row = 0; row < cog.blockSide; row++) {
+          const y = r * cog.blockSide + row - fromRow;
+          if (y < 0 || y >= side) continue;
+          const x = c * cog.blockSide - fromCol;
+          const [a, b] = [Math.max(0, x), Math.min(side, x + cog.blockSide)];
+          block.copy(pixels, (y * side + a) * 2, (row * cog.blockSide + a - x) * 2, (row * cog.blockSide + b - x) * 2);
+        }
+      }),
+    );
+    await mkdir(CACHE_DIR, { recursive: true });
+    await writeFile(path, pixels);
+    return pixels;
+  };
   const bands = await Promise.all(
     BANDS.map(async (band) => {
-      const path = join(CACHE_DIR, `${scene.split("/").pop()}-${band}-${left}-${top}-${side}.bin`);
-      const cached = await readFile(path).catch(() => null);
-      if (cached) return cached;
-      const cog = await openCog(`${BASE}/${scene}/${band}.tif`);
-      const [fromCol, fromRow] = [left - cog.corner[0] / PIXEL_M, cog.corner[1] / PIXEL_M - top].map(Math.round);
-      const across = Math.ceil(cog.side / cog.blockSide);
-      const span = (from: number) => {
-        const first = Math.floor(Math.max(0, from) / cog.blockSide);
-        const last = Math.floor(Math.min(cog.side - 1, from + side - 1) / cog.blockSide);
-        return Array.from({ length: last - first + 1 }, (_, i) => first + i);
-      };
-      const pixels = Buffer.alloc(side * side * 2);
-      const cells = span(fromRow).flatMap((r) => span(fromCol).map((c) => [r, c]));
-      await Promise.all(
-        cells.map(async ([r, c]) => {
-          const block = await cog.block(r * across + c);
-          for (let row = 0; row < cog.blockSide; row++) {
-            const y = r * cog.blockSide + row - fromRow;
-            if (y < 0 || y >= side) continue;
-            const x = c * cog.blockSide - fromCol;
-            const [a, b] = [Math.max(0, x), Math.min(side, x + cog.blockSide)];
-            block.copy(pixels, (y * side + a) * 2, (row * cog.blockSide + a - x) * 2, (row * cog.blockSide + b - x) * 2);
-          }
-        }),
-      );
-      await mkdir(CACHE_DIR, { recursive: true });
-      await writeFile(path, pixels);
+      const [pixels, ...others] = await Promise.all(scenes.map((name) => read(name, band)));
+      for (const other of others) {
+        for (let at = 0; at < pixels.length; at += 2) if (!pixels.readUInt16LE(at)) other.copy(pixels, at, at, at + 2);
+      }
       return pixels;
     }),
   );
