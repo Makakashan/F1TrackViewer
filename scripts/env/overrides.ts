@@ -43,6 +43,8 @@ export interface CityOverrides {
   /** Lawns and courts of the map that are not there, by way id. */
   greens?: { remove: string[] };
   terrain?: {
+    /** Height of the open water over the sea, where it is a river or a lake: the scene counts its heights from there. */
+    waterLevelM?: number;
     /** Pulls the ground to `elevation` within `radiusM`, easing out to the edge. */
     points?: { lon: number; lat: number; elevation: number; radiusM: number }[];
     /** Land won from the sea after the raster was flown: its outline, and heights between which the ground eases. */
@@ -162,6 +164,15 @@ function layMadeGround({ bbox, width, height, data }: Grid, { polygon, spots }: 
       data[row * width + col] = sum / total;
     }
   }
+}
+
+/** Dry land stays this far over the sheet of water. */
+const DRY_M = 0.3;
+
+/** Heights counted from the water; what lies lower than that somewhere else is held just clear of it. */
+export function overWater(dtm: Raster, waterLevelM = 0): Raster {
+  if (!waterLevelM) return dtm;
+  return { ...dtm, data: dtm.data.map((height) => (Number.isNaN(height) ? height : Math.max(DRY_M, height - waterLevelM))) };
 }
 
 /** The raster with the made ground that lies under the lap, so the road is burned into it. */

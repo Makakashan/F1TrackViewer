@@ -217,6 +217,11 @@ has to be guessed wet. There the mapped coastline is left out, being another day
 what was measured is held 0.3 m over the sea, and the country past the block takes its shore from the same model, or the
 beach would step at the rim. HRDEM has it `"as ground"`: a river is one more slope, so the water is given by hand.
 
+Water that is not the sea's. The scene has one sheet of open water, at zero. `terrain.waterLevelM` in a circuit's
+overrides says how high it really lies, and every height is counted from it; `masks` of the kind `water` are where it
+lies and the `quay` splines its shore. The map's own areas of water are then left out of the shore, which they would
+cut a second time, and the ones the sheet covers out of the ponds (`greens.remove`).
+
 A 30 m raster is metres off along a flat road, and the cars' own positions are not. Where
 `scripts/lap-heights/<circuitId>.json` holds the lap's heights off race telemetry, `lap-heights.ts` smooths
 the raster to what it really knows, brings the ground beside the road to the lap and lets go of it
