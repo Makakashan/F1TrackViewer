@@ -7,6 +7,7 @@
 import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
+import { balconyPits } from "./austin";
 import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
@@ -33,6 +34,7 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "scaffold-stand" } & Scaffold)
   | (Straight & { kind: "folded-stand" })
   | (Straight & { kind: "terrace-pits"; teams: [number, number][] })
+  | (Straight & { kind: "balcony-pits"; teams: [number, number][] })
   | (Straight & { kind: "marquee"; heightM: number; ridgeM?: number; glazed?: boolean; color?: string })
   /** Under a saw-toothed white roof on thin posts. */
   | (Straight & { kind: "canopy-stand" })
@@ -964,10 +966,10 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     const levels = [0, 0.5, 1].map((s) => Math.min(...[0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z))));
     const base = Math.min(...levels) - 0.1;
     // These are too long to be level: their floor runs with the ground from end to end.
-    const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "long-stand"].includes(landmark.kind);
+    const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "balcony-pits", "long-stand"].includes(landmark.kind);
     const [start, climb] = isLong ? [levels[0] - 0.1, levels[2] - levels[0]] : [base, 0];
     /** The garages' floor is level with the pit lane, which is laid as high as the road. */
-    const floor = ["wing", "pit-building", "terrace-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
+    const floor = ["wing", "pit-building", "terrace-pits", "balcony-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
     const frame: Frame = {
       at: (u, v, y) => {
         const { x, z } = at(u, v);
@@ -981,6 +983,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "scaffold-stand") scaffoldStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "folded-stand") foldedStand(b, frame, length);
     else if (landmark.kind === "terrace-pits") terracePits(b, frame, landmark.teams);
+    else if (landmark.kind === "balcony-pits") balconyPits(b, frame, length, landmark.teams);
     else if (landmark.kind === "marquee") marquee(b, frame, length, depthM, landmark);
     else if (landmark.kind === "canopy-stand") canopyStand(b, frame, length, depthM);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
