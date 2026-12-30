@@ -352,3 +352,24 @@ export function deckBridge(b: Builder, { line, widthM, topsM, style, legs, color
     for (const side of style === "road" ? [0] : [-0.8, 0.8]) b.bar(at(i, side, foot), at(i, side, -thick), style === "road" ? 0.9 : 0.32, skin);
   }
 }
+
+/** Screens round a mast, three or four of them, over the crowd. */
+export function screenTower(b: Builder, f: Frame, sides: number, radiusM: number, heightM: number) {
+  const p = f.at;
+  const ring = (r: number, y: number) => Array.from({ length: sides }, (_, i) => {
+    const turn = ((i + 0.5) / sides) * 2 * Math.PI;
+    return p(Math.sin(turn) * r, Math.cos(turn) * r, y);
+  });
+  const tall = radiusM * 0.95;
+  const [low, high] = [ring(radiusM, heightM - tall), ring(radiusM, heightM)];
+  const middle = p(0, 0, 0);
+  for (let i = 0; i < sides; i++) {
+    const j = (i + 1) % sides;
+    const out: Facing = [(low[i][0] + low[j][0]) / 2 - middle[0], 0, (low[i][2] + low[j][2]) / 2 - middle[2]];
+    b.quad(low[i], low[j], high[j], high[i], out, "#20222a");
+    b.quad(low[i], low[j], high[j], high[i], minus(out), STEEL);
+    for (const edge of [low, high]) b.bar(edge[i], edge[j], 0.3, WHITE);
+    b.bar(low[i], high[i], 0.3, WHITE);
+    b.bar(p(0, 0, FOOT_M), low[i], 0.22, STEEL);
+  }
+}
