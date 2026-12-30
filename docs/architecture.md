@@ -445,7 +445,8 @@ footprints, and those the map lacks join the town (`scripts/env/traced-houses.ts
 A circuit with a survey in `scripts/roof-surveys/<circuitId>.json` has a town in its own
 colours (`scripts/env/city-colors.ts`): ten kinds of roof, read off satellite imagery by OSM
 id, and walls that go with them. The roofs are what the picture shows; the walls are a palette,
-since nothing seen from above says what colour a facade is. The colour is baked into the
+since nothing seen from above says what colour a facade is. A survey may name that palette
+(`walls`): Saint-Lambert is brick. The colour is baked into the
 vertices over the occlusion, so it costs nothing to draw.
 
 The same circuits have windows. `scripts/env/facades.ts` gives every wall a kind (shutters,
