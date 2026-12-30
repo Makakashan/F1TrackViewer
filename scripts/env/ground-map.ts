@@ -241,8 +241,36 @@ const RIVER_PARK: GroundPaint = {
   farTreesM: 17,
 };
 
+/** A sunny shelf over the upper Mur at the end of June: spruce woods, hay meadows cut and uncut, pale gravel, white houses under red and grey tiles. */
+const MURTAL: GroundPaint = {
+  base: "#7E8754",
+  green: "#6B8246",
+  paved: "#A9A59C",
+  // The traps' gravel.
+  concrete: "#C3BBAB",
+  painted: "#33356B",
+  tarmac: "#8B8782",
+  asphalt: "#5F5E5B",
+  beyond: {
+    trees: "#36492C", scrub: "#5F7646", grass: "#74854B", bare: "#B1A386", built: "#9F988D", roads: "#8B8782",
+    hasFields: true, easeM: 0, scene: "33/T/VN/2025/6/S2C_33TVN_20250618_0_L2A",
+    houses: {
+      roofs: { small: ["#8C5346", "#7A4C40", "#5F5C5B", "#9A6350", "#6E6762"], large: ["#A3A5A6", "#87898A", "#8C5346", "#C4C2BC"] },
+      walls: ["#EDE8DC", "#E6D9BC", "#F2EFE8", "#D8C7A8", "#8A6A4E"],
+      untaggedM: { small: [5, 8.5], large: [6, 11] },
+      hasGardens: true,
+    },
+  },
+  sky: { light: { haze: "#CCD9E2", zenith: "#5B94CF" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye beside photographs of the 2025 race: high sun, small clouds, dark blue woods.
+  daylight: { sky: "#E5EDF6", bounce: "#BFC3A0", sun: "#FFF7EA", sea: "#2C4A48", shoal: "#6B7B62", lake: "#2F4540", fill: 1.45, exposure: 1.1 },
+  trees: [],
+  farTreesM: 17,
+  spruces: { fromM: 13, toM: 42 },
+};
+
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "ca-1978": RIVER_PARK, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "sa-2021": RED_SEA, "us-2012": PRAIRIE };
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "at-1969": MURTAL, "bh-2002": DESERT, "ca-1978": RIVER_PARK, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "sa-2021": RED_SEA, "us-2012": PRAIRIE };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 
