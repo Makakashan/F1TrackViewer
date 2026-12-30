@@ -139,6 +139,18 @@
     {"kind": "scaffold-stand", "front": [[5.964364, 50.4464651], [5.9639408, 50.4465981]], "depthM": 24.0, "baseM": 421.8, "firstM": 3.1, "topM": 13.6, "blocks": 4, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321"},
     {"kind": "scaffold-stand", "front": [[5.9635177, 50.4467526], [5.9633062, 50.4467723]], "depthM": 14.0, "baseM": 425.7, "firstM": 1.4, "topM": 7.4, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321"},
     {"kind": "scaffold-stand", "front": [[5.9720717, 50.4419475], [5.97198, 50.4422655]], "depthM": 24.0, "baseM": 401.1, "firstM": 1.7, "topM": 9.7, "blocks": 4, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321", "note": "The Gold stands at the foot of the climb"},
-    {"kind": "scaffold-stand", "front": [[5.9722057, 50.4423104], [5.9717826, 50.4424002]], "depthM": 13.0, "baseM": 398.1, "firstM": 4.0, "topM": 9.5, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321"}
+    {"kind": "scaffold-stand", "front": [[5.9722057, 50.4423104], [5.9717826, 50.4424002]], "depthM": 13.0, "baseM": 398.1, "firstM": 4.0, "topM": 9.5, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#e3b321"},
+    {"kind": "scaffold-stand", "front": [[5.9704667, 50.4428898], [5.9702241, 50.4430786]], "depthM": 10.5, "baseM": 390.2, "firstM": 1.3, "topM": 5.7, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c", "note": "The long low stand on the way down to Eau Rouge"},
+    {"kind": "scaffold-stand", "front": [[5.9702241, 50.4430786], [5.9699815, 50.4432674]], "depthM": 10.5, "baseM": 390.8, "firstM": 1.8, "topM": 6.2, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9699815, 50.4432674], [5.9697389, 50.4434562]], "depthM": 10.5, "baseM": 391.7, "firstM": 2.0, "topM": 6.4, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9697389, 50.4434562], [5.9694963, 50.443645]], "depthM": 10.5, "baseM": 392.4, "firstM": 2.8, "topM": 7.2, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9694963, 50.443645], [5.9692538, 50.4438338]], "depthM": 10.5, "baseM": 394.0, "firstM": 2.6, "topM": 7.0, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9692538, 50.4438338], [5.9690112, 50.4440226]], "depthM": 10.5, "baseM": 396.1, "firstM": 2.8, "topM": 7.2, "blocks": 3, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9734228, 50.4305174], [5.9734581, 50.4303395]], "depthM": 9.6, "baseM": 427.9, "firstM": 1.7, "topM": 6.7, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c", "note": "The blue stands before Pouhon"},
+    {"kind": "scaffold-stand", "front": [[5.9734637, 50.4303377], [5.9735131, 50.4301653]], "depthM": 16.3, "baseM": 429.1, "firstM": 1.6, "topM": 9.8, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9735145, 50.4301626], [5.9735597, 50.4299883]], "depthM": 16.3, "baseM": 430.1, "firstM": 1.6, "topM": 9.8, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9735625, 50.4299856], [5.9736118, 50.4298131]], "depthM": 16.3, "baseM": 431.2, "firstM": 1.6, "topM": 9.8, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9736118, 50.4298104], [5.9736541, 50.4296388]], "depthM": 16.3, "baseM": 432.1, "firstM": 1.6, "topM": 9.8, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9736556, 50.429637], [5.9736979, 50.4294619]], "depthM": 16.3, "baseM": 433.2, "firstM": 1.6, "topM": 9.8, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"}
   ]
 }
