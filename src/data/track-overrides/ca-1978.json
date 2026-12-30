@@ -1,0 +1,127 @@
+{
+ "version": 1,
+ "circuitId": "ca-1978",
+ "kerbs": "surveyed",
+ "kerbBlockM": 1.5,
+ "kerbPaint": {
+  "blocks": [
+   "#e9e6e2",
+   "#bf372d"
+  ],
+  "wedgeM": 4,
+  "bands": {
+   "plus": [
+    [
+     3905,
+     3926,
+     "#dd6a2c"
+    ]
+   ],
+   "minus": [
+    [
+     3930,
+     3959,
+     "#dd6a2c"
+    ]
+   ]
+  }
+ },
+ "points": [
+  {
+   "id": "k1",
+   "s": 0.06059,
+   "lengthM": 41,
+   "kerbMinusM": 1.1
+  },
+  {
+   "id": "k2",
+   "s": 0.08075,
+   "lengthM": 91,
+   "kerbPlusM": 1.2
+  },
+  {
+   "id": "k3",
+   "s": 0.10297,
+   "lengthM": 57,
+   "kerbMinusM": 1.0
+  },
+  {
+   "id": "k4",
+   "s": 0.16872,
+   "lengthM": 37,
+   "kerbPlusM": 1.0
+  },
+  {
+   "id": "k5",
+   "s": 0.18086,
+   "lengthM": 43,
+   "kerbMinusM": 1.0
+  },
+  {
+   "id": "k6",
+   "s": 0.19002,
+   "lengthM": 93,
+   "kerbPlusM": 0.9
+  },
+  {
+   "id": "k7",
+   "s": 0.29104,
+   "lengthM": 57,
+   "kerbMinusM": 1.1
+  },
+  {
+   "id": "k8",
+   "s": 0.30318,
+   "lengthM": 41,
+   "kerbPlusM": 1.0
+  },
+  {
+   "id": "k9",
+   "s": 0.32735,
+   "lengthM": 48,
+   "kerbMinusM": 1.1
+  },
+  {
+   "id": "k10",
+   "s": 0.46388,
+   "lengthM": 28,
+   "kerbPlusM": 1.0
+  },
+  {
+   "id": "k11",
+   "s": 0.47591,
+   "lengthM": 53,
+   "kerbMinusM": 1.1
+  },
+  {
+   "id": "k12",
+   "s": 0.62034,
+   "lengthM": 58,
+   "kerbPlusM": 1.0
+  },
+  {
+   "id": "k13",
+   "s": 0.6444,
+   "lengthM": 60,
+   "kerbMinusM": 1.1
+  },
+  {
+   "id": "k14",
+   "s": 0.89696,
+   "lengthM": 21,
+   "kerbPlusM": 1.3
+  },
+  {
+   "id": "k15",
+   "s": 0.9036,
+   "lengthM": 29,
+   "kerbMinusM": 1.3
+  },
+  {
+   "id": "k16",
+   "s": 0.9186,
+   "lengthM": 46,
+   "kerbPlusM": 1.1
+  }
+ ]
+}
