@@ -94,7 +94,7 @@ export function timberPits(b: Builder, f: Frame, length: number, depth: number, 
   // The ground floor: white, its doors shut where no team is.
   const body: Span = [annexM, cornerFrom];
   wall(body, 2.6, [FOOT_M, doorM + 0.4], front, DARK);
-  b.box(f, body, [0, 2.6], [doorM + 0.3, first], WHITE);
+  b.box(f, body, [0, 2.6], [doorM + 0.3, first - slabM], WHITE);
   const ends = [annexM, ...teams.flat(), cornerFrom];
   for (let i = 0; i < ends.length; i += 2) {
     const span: Span = [ends[i], ends[i + 1]];
@@ -337,9 +337,10 @@ export function suites(b: Builder, f: Frame, length: number, depth: number, { de
   const front = minus(f.back);
   const top = heightM + ridgeM;
   const bays = Math.max(1, Math.round(length / 5));
+  const deckTo = depth - 0.3;
   for (const y of decksM) {
-    b.box(f, [0, length], [0, depth], [y - 0.4, y], DARK, "#8d8f8e");
-    b.quad(p(0, 0, y - 0.4), p(length, 0, y - 0.4), p(length, depth, y - 0.4), p(0, depth, y - 0.4), DOWN, DARK);
+    b.box(f, [0.1, length - 0.1], [0, deckTo], [y - 0.4, y], DARK, "#8d8f8e");
+    b.quad(p(0, 0, y - 0.4), p(length, 0, y - 0.4), p(length, deckTo, y - 0.4), p(0, deckTo, y - 0.4), DOWN, DARK);
     for (const side of [front, f.back]) b.quad(p(0, 0.1, y), p(length, 0.1, y), p(length, 0.1, y + 1.05), p(0, 0.1, y + 1.05), side, "#54585c");
     b.quad(p(0, depth * 0.62, y), p(length, depth * 0.62, y), p(length, depth * 0.62, y + 2.6), p(0, depth * 0.62, y + 2.6), front, "#4a4d50");
   }
