@@ -10,7 +10,7 @@ import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
 import { balconyPits, observationTower, sailStand, seatBowl, type SeatTier } from "./austin";
 import { deckBridge, latticeGrove, letteredStand, pole, roofGarden, screenTower, twinLamp, type DeckBridge, type LetteredStand, type RoofGarden } from "./jeddah";
 import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
-import { biosphere, finnedDrum, glassHall, timberPits, type GlassHall, type TimberPits } from "./montreal";
+import { biosphere, finnedDrum, glassHall, suites, timberPits, type GlassHall, type Suites, type TimberPits } from "./montreal";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import { toLinear } from "./props";
@@ -57,6 +57,7 @@ export type Landmark = { note?: string } & (
   | { kind: "biosphere"; centre: LonLat; radiusM: number; topM: number }
   | { kind: "finned-drum"; centre: LonLat; radiusM: number; heightM: number }
   | (Straight & { kind: "glass-hall" } & GlassHall)
+  | (Straight & { kind: "suites" } & Suites)
   /** `teams` are the stretches where the pit lane draws the garages itself. */
   | (Straight & { kind: "pit-building"; teams: [number, number][] })
   /** `ramps` are how far along it one winds up behind, and the way round it goes. */
@@ -1053,6 +1054,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "lattice-grove") latticeGrove(b, frame, length, depthM, landmark.heightM, landmark.rows);
     else if (landmark.kind === "lettered-stand") letteredStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "glass-hall") glassHall(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "suites") suites(b, frame, length, depthM, landmark);
     else if (landmark.kind === "timber-pits") timberPits(b, frame, length, depthM, landmark);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
     else if (landmark.kind === "pit-building") pitBuilding(b, frame, length, depthM, landmark.teams);

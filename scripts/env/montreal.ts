@@ -322,3 +322,39 @@ export interface GlassHall {
   frame: string;
   panesM: number;
 }
+
+export interface Suites {
+  /** Its decks over the ground, the lowest first. */
+  decksM: number[];
+  /** To the eaves, and what the ridge adds. */
+  heightM: number;
+  ridgeM: number;
+}
+
+/** Decks on scaffolding, open to the road, under one white tent. */
+export function suites(b: Builder, f: Frame, length: number, depth: number, { decksM, heightM, ridgeM }: Suites) {
+  const p = f.at;
+  const front = minus(f.back);
+  const top = heightM + ridgeM;
+  const bays = Math.max(1, Math.round(length / 5));
+  for (const y of decksM) {
+    b.box(f, [0, length], [0, depth], [y - 0.4, y], DARK, "#8d8f8e");
+    b.quad(p(0, 0, y - 0.4), p(length, 0, y - 0.4), p(length, depth, y - 0.4), p(0, depth, y - 0.4), DOWN, DARK);
+    for (const side of [front, f.back]) b.quad(p(0, 0.1, y), p(length, 0.1, y), p(length, 0.1, y + 1.05), p(0, 0.1, y + 1.05), side, "#54585c");
+    b.quad(p(0, depth * 0.62, y), p(length, depth * 0.62, y), p(length, depth * 0.62, y + 2.6), p(0, depth * 0.62, y + 2.6), front, "#4a4d50");
+  }
+  b.quad(p(0, 0.6, FOOT_M), p(length, 0.6, FOOT_M), p(length, 0.6, decksM[0]), p(0, 0.6, decksM[0]), front, "#3a3d40");
+  b.quad(p(0, depth, FOOT_M), p(length, depth, FOOT_M), p(length, depth, heightM), p(0, depth, heightM), f.back, WHITE);
+  for (let i = 0; i <= bays; i++) {
+    const u = (i / bays) * length;
+    b.bar(p(u, 0.05, 0), p(u, 0.05, heightM), 0.09, STEEL);
+  }
+  for (const [v0, v1, y0, y1] of [[-0.6, depth / 2, heightM, top], [depth / 2, depth + 0.4, top, heightM]]) {
+    b.quad(p(-0.3, v0, y0), p(length + 0.3, v0, y0), p(length + 0.3, v1, y1), p(-0.3, v1, y1), UP, SKIN);
+    b.quad(p(-0.3, v0, y0 - 0.1), p(length + 0.3, v0, y0 - 0.1), p(length + 0.3, v1, y1 - 0.1), p(-0.3, v1, y1 - 0.1), DOWN, "#c9c9c4");
+  }
+  for (const [u, side] of [[0, minus(f.along)], [length, f.along]] as const) {
+    b.quad(p(u, 0, heightM), p(u, depth, heightM), p(u, depth / 2, top), p(u, depth / 2, top), side, WHITE);
+    b.quad(p(u, depth * 0.4, FOOT_M), p(u, depth, FOOT_M), p(u, depth, heightM), p(u, depth * 0.4, heightM), side, WHITE);
+  }
+}
