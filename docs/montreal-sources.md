@@ -40,6 +40,8 @@ What the scene stands on, what was verified against reality, and what is still a
   https://commons.wikimedia.org/wiki/File:Casino_de_Montréal,_pavillon_du_Québec.jpg.
 - Canada's pavilion of Expo 67 beside turn 6, whose roof stands on upside-down pyramids: photographs of October 2026 at
   https://imtl.org/montreal/building/Canada_Pavilion_Expo_1967.php; its outline and its heights are the laser survey's.
+- The town across the seaway: OpenStreetMap's houses, each roof's kind read off Esri World Imagery, walls in the brick and
+  render of Saint-Lambert.
 - The park's other houses: outlines from OpenStreetMap, heights from the laser survey, colours from the picture of May 2025.
 - Bridges Jacques-Cartier, Victoria and de la Concorde, the towers of the lift span at the lock and the red and white pylon:
   their decks and their tops are the laser survey's.
