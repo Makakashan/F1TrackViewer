@@ -72,8 +72,8 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 
 - **31 circuits** on a relief globe, with a searchable grid of outlines and a preview card — no runtime map APIs
 - **Real elevation**, sector splits from session telemetry, and real per-point width where it is measured
-- **Six circuits rebuilt as they really are** — Monaco, Bahrain, Silverstone, Lusail, Zandvoort and Austin: the road's
-  own edges, kerbs and run-offs, barriers, buildings, and the country round them out to the horizon
+- **Seven circuits rebuilt as they really are** — Monaco, Bahrain, Silverstone, Lusail, Zandvoort, Austin and Jeddah: the
+  road's own edges, kerbs and run-offs, barriers, buildings, and the country round them out to the horizon
 - **Pit lanes** with garages and pit wall stands in team colours, a painted grid, a start gantry and a podium
 - **Race mode** (beta): kerbs, painted grid, start lights and twenty cars on a deterministic simulation
 - **A timing tower** with the running order, gaps, laps and fastest lap; 1x to 16x, or straight to the flag
@@ -82,7 +82,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 
 ## Status
 
-Monaco, Bahrain, Silverstone, Lusail, Zandvoort and Austin are rebuilt in full. The other circuits have real
+Monaco, Bahrain, Silverstone, Lusail, Zandvoort, Austin and Jeddah are rebuilt in full. The other circuits have real
 elevation and a simpler environment, and are being brought up to the same level one by one. Race
 mode works but is still in beta.
 
@@ -196,6 +196,7 @@ the audits before it lands. Issues and pull requests should be written by a pers
 | [OpenTopoData](https://opentopodata.org/) | Elevation fallback | CC-BY 4.0 |
 | [TUMFTM/racetrack-database](https://github.com/TUMFTM/racetrack-database) | Real per-point track width | LGPL-3.0 |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Buildings, coast, roads and landuse | ODbL |
+| [Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) | Houses round Jeddah, where the map has few. © Microsoft | ODbL |
 | [ESA WorldCover 2021](https://esa-worldcover.org/) | Woods, towns and coast round a painted circuit. © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium | CC-BY 4.0 |
 | [Copernicus Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/) | Fields, roofs and bare ground round a painted circuit. Contains modified Copernicus Sentinel data (2023, 2025, 2026) | [Free, full and open](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice) |
 | [NASA Visible Earth](https://visibleearth.nasa.gov/collection/1484/blue) | Globe colour (Blue Marble), elevation and land mask (GEBCO) | Public domain |
