@@ -213,3 +213,75 @@ function mastOfLamps(b: Builder, f: Frame, u: number, v: number, roofM: number) 
     b.box(f, [at - 0.6, at + 0.6], [v - 1.6, v + 0.2], [roofM + 3, roofM + 3.15], STEEL);
   }
 }
+
+const GEODESIC = { splits: 8, strutM: 0.42, color: "#8b9699", /** The dome is cut this far down, as a share of its radius. */ cut: -0.62 };
+
+/** Fuller's dome for Expo 67: bare steel triangles, with the museum's floors on legs inside. */
+export function biosphere(b: Builder, [x, y, z]: Point, radiusM: number, topM: number) {
+  const { splits, strutM, color, cut } = GEODESIC;
+  const middle = y + topM - radiusM;
+  const golden = (1 + Math.sqrt(5)) / 2;
+  const corners: Point[] = [[-1, golden, 0], [1, golden, 0], [-1, -golden, 0], [1, -golden, 0], [0, -1, golden], [0, 1, golden], [0, -1, -golden], [0, 1, -golden], [golden, 0, -1], [golden, 0, 1], [-golden, 0, -1], [-golden, 0, 1]];
+  const faces = [[0, 11, 5], [0, 5, 1], [0, 1, 7], [0, 7, 10], [0, 10, 11], [1, 5, 9], [5, 11, 4], [11, 10, 2], [10, 7, 6], [7, 1, 8], [3, 9, 4], [3, 4, 2], [3, 2, 6], [3, 6, 8], [3, 8, 9], [4, 9, 5], [2, 4, 11], [6, 2, 10], [8, 6, 7], [9, 8, 1]];
+  const node = ([a, c, d]: number[], i: number, k: number): Point => {
+    const at = [0, 1, 2].map((n) => (corners[a][n] * (splits - i - k) + corners[c][n] * i + corners[d][n] * k) / splits);
+    const length = Math.hypot(...at);
+    return at.map((value) => value / length) as Point;
+  };
+  const drawn = new Set<string>();
+  const strut = (p: Point, q: Point) => {
+    const key = [p, q].map((n) => n.map((value) => Math.round(value * 1e3)).join()).sort().join("|");
+    if (drawn.has(key) || p[1] < cut || q[1] < cut) return;
+    drawn.add(key);
+    // Flat, and square to the way out: a tube this thin shows no sides.
+    const [d, out] = [[0, 1, 2].map((n) => q[n] - p[n]), [0, 1, 2].map((n) => p[n] + q[n])];
+    const across = [d[1] * out[2] - d[2] * out[1], d[2] * out[0] - d[0] * out[2], d[0] * out[1] - d[1] * out[0]];
+    const half = strutM / 2 / Math.hypot(...across);
+    const at = (n: Point, side: number): Point => [x + n[0] * radiusM + across[0] * half * side, middle + n[1] * radiusM + across[1] * half * side, z + n[2] * radiusM + across[2] * half * side];
+    for (const side of [1, -1]) b.quad(at(p, -1), at(q, -1), at(q, 1), at(p, 1), out.map((value) => value * side) as Facing, color);
+  };
+  for (const face of faces) {
+    for (let i = 0; i < splits; i++) {
+      for (let k = 0; i + k < splits; k++) {
+        const [p, q, r] = [node(face, i, k), node(face, i + 1, k), node(face, i, k + 1)];
+        strut(p, q);
+        strut(q, r);
+        strut(r, p);
+      }
+    }
+  }
+  const f: Frame = { at: (u, v, up) => [x + u, y + up, z + v], along: [1, 0, 0], back: [0, 0, 1] };
+  for (const [u, v, low, high, half] of [[-6, 4, 8, 12, 16], [4, -4, 14, 18, 14], [-2, 2, 20, 25, 11]]) b.box(f, [u - half, u + half], [v - half * 0.8, v + half * 0.8], [low, high], GLASS, PAVING);
+  for (const [u, v] of [[-14, 10], [-14, -8], [8, 10], [12, -8], [0, 0]]) b.bar(f.at(u, v, FOOT_M), f.at(u, v, 21), 0.8, WHITE);
+}
+
+/** France's pavilion of Expo 67, now the casino: round floors behind upright fins that spread at the foot and at the crown. */
+export function finnedDrum(b: Builder, [x, y, z]: Point, radiusM: number, heightM: number) {
+  const fins = 84;
+  const at = (turn: number, r: number, up: number): Point => [x + Math.sin(turn * 2 * Math.PI) * r, y + up, z - Math.cos(turn * 2 * Math.PI) * r];
+  const facing = (turn: number, side = 1): Facing => [Math.sin(turn * 2 * Math.PI) * side, 0, -Math.cos(turn * 2 * Math.PI) * side];
+  const sides = 36;
+  const core = radiusM * 0.72;
+  for (let i = 0; i < sides; i++) {
+    const [t0, t1] = [i / sides, (i + 1) / sides];
+    for (const [r, low, high, color] of [[core, FOOT_M, heightM * 0.86, "#76888e"], [core * 0.8, heightM * 0.86, heightM, WHITE]] as const) {
+      b.quad(at(t0, r, low), at(t1, r, low), at(t1, r, high), at(t0, r, high), facing((t0 + t1) / 2), color);
+      b.flat([at(t0, r, high), at(t1, r, high), at(0, 0, high)], UP, PAVING);
+    }
+    // White floors that show between the fins.
+    for (const up of [0.16, 0.3, 0.44]) {
+      const r = radiusM * 0.84;
+      b.quad(at(t0, r, heightM * up), at(t1, r, heightM * up), at(t1, r, heightM * up + 0.9), at(t0, r, heightM * up + 0.9), facing((t0 + t1) / 2), WHITE);
+      b.quad(at(t0, r, heightM * up + 0.9), at(t1, r, heightM * up + 0.9), at(t1, core, heightM * up + 0.9), at(t0, core, heightM * up + 0.9), UP, WHITE);
+    }
+  }
+  for (let i = 0; i < fins; i++) {
+    const turn = i / fins;
+    const edge = [[1, 0.06], [0.87, 0.36], [0.86, 0.62], [0.96, 0.92]].map(([r, up]) => [r * radiusM, up * heightM]);
+    for (let k = 1; k < edge.length; k++) {
+      const [[r0, y0], [r1, y1]] = [edge[k - 1], edge[k]];
+      const deep = [k - 1, k].map((at) => [3.2, 1.8, 1.6, 2.6][at]);
+      for (const side of [1, -1]) b.quad(at(turn, r0 - deep[0], y0), at(turn, r0, y0), at(turn, r1, y1), at(turn, r1 - deep[1], y1), facing(turn + 0.25, side), "#dfe2e2");
+    }
+  }
+}

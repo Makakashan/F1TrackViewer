@@ -10,7 +10,7 @@ import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
 import { balconyPits, observationTower, sailStand, seatBowl, type SeatTier } from "./austin";
 import { deckBridge, latticeGrove, letteredStand, pole, roofGarden, screenTower, twinLamp, type DeckBridge, type LetteredStand, type RoofGarden } from "./jeddah";
 import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
-import { timberPits, type TimberPits } from "./montreal";
+import { biosphere, finnedDrum, timberPits, type TimberPits } from "./montreal";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import { toLinear } from "./props";
@@ -53,6 +53,9 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "lodge" })
   /** A lane over the lap, foot to foot; its girders lie between `spanM` along it. */
   | (Straight & { kind: "road-bridge"; spanM: [number, number]; hoarding?: string })
+  /** `topM` is over the ground; the ball goes on under it. */
+  | { kind: "biosphere"; centre: LonLat; radiusM: number; topM: number }
+  | { kind: "finned-drum"; centre: LonLat; radiusM: number; heightM: number }
   /** `teams` are the stretches where the pit lane draws the garages itself. */
   | (Straight & { kind: "pit-building"; teams: [number, number][] })
   /** `ramps` are how far along it one winds up behind, and the way round it goes. */
@@ -978,6 +981,13 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     if (landmark.kind === "seat-bowl") {
       const { x, z } = scene(landmark.centre);
       seatBowl(b, x, z, landmark.tiers, landmark.color, landmark.shade);
+      continue;
+    }
+    if (landmark.kind === "biosphere" || landmark.kind === "finned-drum") {
+      const { x, z } = scene(landmark.centre);
+      const foot: Point = [x, groundAt(x, z), z];
+      if (landmark.kind === "biosphere") biosphere(b, foot, landmark.radiusM, landmark.topM);
+      else finnedDrum(b, foot, landmark.radiusM, landmark.heightM);
       continue;
     }
     if (landmark.kind === "air-dome") {
