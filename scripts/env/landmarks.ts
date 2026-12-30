@@ -8,7 +8,7 @@ import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
 import { balconyPits, observationTower, sailStand, seatBowl, type SeatTier } from "./austin";
-import { latticeGrove, roofGarden, type RoofGarden } from "./jeddah";
+import { latticeGrove, letteredStand, roofGarden, type LetteredStand, type RoofGarden } from "./jeddah";
 import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
@@ -67,6 +67,7 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "roof-garden" } & RoofGarden)
   /** Woven timber on trunks, in pairs that stand `rows` deep. */
   | (Straight & { kind: "lattice-grove"; heightM: number; rows: number[] })
+  | (Straight & { kind: "lettered-stand" } & LetteredStand)
   /** Low walls and terraces, as high over the ground as they are. */
   | { kind: "plinths"; outlines: LonLat[][]; heightM: number; color?: string }
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
@@ -985,7 +986,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     const levels = [0, 0.5, 1].map((s) => Math.min(...[0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z))));
     const base = Math.min(...levels) - 0.1;
     // These are too long to be level: their floor runs with the ground from end to end.
-    const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "balcony-pits", "long-stand", "roof-garden", "lattice-grove"].includes(landmark.kind);
+    const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "balcony-pits", "long-stand", "roof-garden", "lattice-grove", "lettered-stand"].includes(landmark.kind);
     const [start, climb] = isLong ? [levels[0] - 0.1, levels[2] - levels[0]] : [base, 0];
     /** The garages' floor is level with the pit lane, which is laid as high as the road. */
     const floor = ["wing", "pit-building", "terrace-pits", "balcony-pits", "roof-garden", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
@@ -1009,6 +1010,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "canopy-stand") canopyStand(b, frame, length, depthM);
     else if (landmark.kind === "roof-garden") roofGarden(b, frame, length, depthM, landmark);
     else if (landmark.kind === "lattice-grove") latticeGrove(b, frame, length, depthM, landmark.heightM, landmark.rows);
+    else if (landmark.kind === "lettered-stand") letteredStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
     else if (landmark.kind === "pit-building") pitBuilding(b, frame, length, depthM, landmark.teams);
     else if (landmark.kind === "long-stand") longStand(b, frame, length, depthM, landmark.ramps);

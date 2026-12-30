@@ -24,6 +24,7 @@ const TIMBER = "#b9a184";
 const TIMBER_DARK = "#a48c70";
 const STEEL = "#4d5055";
 const GREENS = ["#74834f", "#869463", "#5e6d42"];
+const CONCRETE = "#bdb8ae";
 
 /** Seen from both sides: rails, cloth, sheets of glass. */
 function sheet(b: Builder, corners: [Point, Point, Point, Point], toward: Facing, color: string) {
@@ -191,5 +192,107 @@ export function latticeGrove(b: Builder, f: Frame, length: number, depth: number
       for (let i = 1; i < line.length; i++) b.bar(line[i - 1], line[i], 0.17, "#ddd3c2");
     }
     b.box(f, [u - 0.5, u + 0.5], [v - 0.5, v + 0.5], [FOOT_M, height * 0.4], GREENS[2]);
+  }
+}
+
+/** Strokes of the letters on the roof, in a box one wide and one high, its foot at zero. */
+const LETTERS: Record<string, [number, number, number, number][]> = {
+  S: [[1, 1, 0, 1], [0, 1, 0, 0.5], [0, 0.5, 1, 0.5], [1, 0.5, 1, 0], [1, 0, 0, 0]],
+  A: [[0, 0, 0.35, 1], [0.35, 1, 1, 1], [1, 1, 1, 0], [0.2, 0.42, 1, 0.42]],
+  U: [[0, 1, 0, 0], [0, 0, 1, 0], [1, 0, 1, 1]],
+  D: [[0, 0, 0, 1], [0, 1, 0.75, 1], [0.75, 1, 1, 0.7], [1, 0.7, 1, 0.3], [1, 0.3, 0.75, 0], [0.75, 0, 0, 0]],
+  I: [[0.5, 0, 0.5, 1]],
+  R: [[0, 0, 0, 1], [0, 1, 1, 1], [1, 1, 1, 0.5], [1, 0.5, 0, 0.5], [0.45, 0.5, 1, 0]],
+  B: [[0, 0, 0, 1], [0, 1, 0.9, 1], [0.9, 1, 0.9, 0.5], [0, 0.5, 1, 0.5], [1, 0.5, 1, 0], [1, 0, 0, 0]],
+};
+
+export interface LetteredStand {
+  /** How far back the roof starts, and where along the front it starts further forward. */
+  roofV: number;
+  forward?: { at: Span; roofV: number };
+  /** Letters on the roof, read from the front with their feet to it: each with its middle along the front. */
+  letters: [string, number][];
+}
+
+const LIT = {
+  wallM: 2.6, backM: 11.2, rows: 17, seats: ["#7d8087", "#6b6e75"],
+  /** Heights of the roof's front edge and of its back. */
+  roof: [15.4, 13.4] as Span,
+  truss: 1.5, frameM: 10, blockM: 12, boardM: 1.7,
+  lampM: 1.6, letter: { v: [2.4, 10.6] as Span, wide: 5.2, thick: 0.5 },
+};
+
+/** One long rake of seats under a white roof with a name on it, dark boards along its edge and lamps on that. */
+export function letteredStand(b: Builder, f: Frame, length: number, depth: number, { roofV, forward, letters }: LetteredStand) {
+  const p = f.at;
+  const front = minus(f.back);
+  const { wallM, backM, rows, seats, roof, truss, frameM, blockM, boardM, lampM, letter } = LIT;
+  const seatsTo = depth - 2.5;
+
+  b.quad(p(0, 0, FOOT_M), p(length, 0, FOOT_M), p(length, 0, wallM + 0.9), p(0, 0, wallM + 0.9), front, CONCRETE);
+  b.box(f, [0, length], [0, 0.3], [wallM, wallM + 0.9], CONCRETE);
+  for (let row = 0; row < rows; row++) {
+    const [v0, v1] = [row, row + 1].map((i) => mix(1.6, seatsTo, i / rows));
+    const [y0, y1] = [row, row + 1].map((i) => mix(wallM, backM, i / rows));
+    const color = seats[row % 2];
+    b.quad(p(0, v0, y0), p(length, v0, y0), p(length, v0, y1), p(0, v0, y1), front, color);
+    b.quad(p(0, v0, y1), p(length, v0, y1), p(length, v1, y1), p(0, v1, y1), UP, color);
+    for (const [u, side] of [[0, minus(f.along)], [length, f.along]] as const) b.quad(p(u, v0, FOOT_M), p(u, v1, FOOT_M), p(u, v1, y1), p(u, v0, y1), side, CONCRETE);
+  }
+  const blocks = Math.round(length / blockM);
+  for (let i = 0; i <= blocks; i++) {
+    const u = Math.min(length - 0.7, Math.max(0.7, (i / blocks) * length));
+    const step = (backM - wallM) / rows + 0.06;
+    b.quad(p(u - 0.6, 1.6, wallM + step), p(u + 0.6, 1.6, wallM + step), p(u + 0.6, seatsTo, backM + step), p(u - 0.6, seatsTo, backM + step), UP, CONCRETE);
+  }
+  b.box(f, [0, length], [seatsTo, depth - 0.1], [FOOT_M, backM + 0.4], "#8f9297", CONCRETE);
+  b.quad(p(0, depth - 0.2, backM), p(length, depth - 0.2, backM), p(length, depth - 0.2, roof[1]), p(0, depth - 0.2, roof[1]), front, "#2f3036");
+  b.quad(p(0, depth, FOOT_M), p(length, depth, FOOT_M), p(length, depth, roof[1]), p(0, depth, roof[1]), f.back, "#a3a5a8");
+
+  const roofAt = (v: number) => mix(roof[0], roof[1], (v - roofV) / (depth - roofV));
+  const cover = (from: number, to: number, v0: number) => {
+    const [y0, y1] = [roofAt(v0), roofAt(depth + 0.6)];
+    const corners = (drop: number) => [p(from, v0, y0 - drop), p(to, v0, y0 - drop), p(to, depth + 0.6, y1 - drop), p(from, depth + 0.6, y1 - drop)] as [Point, Point, Point, Point];
+    b.quad(...corners(0), UP, "#f2f2f0");
+    b.quad(...corners(0.4), DOWN, "#4a4c55");
+    b.quad(p(from, depth + 0.6, y1 - 0.4), p(to, depth + 0.6, y1 - 0.4), p(to, depth + 0.6, y1), p(from, depth + 0.6, y1), f.back, WHITE);
+    for (const [u, side] of [[from, minus(f.along)], [to, f.along]] as const) b.quad(p(u, v0, y0 - 0.4), p(u, depth + 0.6, y1 - 0.4), p(u, depth + 0.6, y1), p(u, v0, y0), side, WHITE);
+    b.box(f, [from, to], [v0 - 0.15, v0], [y0 - boardM, y0 + 0.1], "#26272d");
+    const frames = Math.max(1, Math.round((to - from) / frameM));
+    for (let i = 0; i <= frames; i++) {
+      const u = Math.min(to - 0.3, Math.max(from + 0.3, mix(from, to, i / frames)));
+      b.bar(p(u, depth, FOOT_M), p(u, depth, y1 - 0.4), 0.2, WHITE);
+      b.bar(p(u, v0 + 0.4, y0 - 0.5), p(u, depth, y1 - truss - 0.6), 0.13, STEEL);
+      b.bar(p(u, depth, backM), p(u, mix(v0, depth, 0.45), roofAt(mix(v0, depth, 0.45)) - 0.5), 0.13, STEEL);
+      // The lamps over the straight stand on the roof's edge, two to a frame.
+      for (const at of [u, u + frameM / 2]) {
+        if (at > to) continue;
+        b.bar(p(at, v0 + 0.4, y0 - 0.3), p(at, v0 - 0.2, y0 + lampM), 0.07, STEEL);
+        b.quad(p(at - 0.6, v0 - 0.4, y0 + lampM - 0.2), p(at + 0.6, v0 - 0.4, y0 + lampM - 0.2), p(at + 0.6, v0 - 0.1, y0 + lampM + 0.35), p(at - 0.6, v0 - 0.1, y0 + lampM + 0.35), front, "#fbfaf2");
+        b.quad(p(at - 0.6, v0 - 0.4, y0 + lampM - 0.2), p(at + 0.6, v0 - 0.4, y0 + lampM - 0.2), p(at + 0.6, v0 - 0.1, y0 + lampM + 0.35), p(at - 0.6, v0 - 0.1, y0 + lampM + 0.35), f.back, STEEL);
+      }
+    }
+  };
+  const [f0, f1] = forward?.at ?? [length, length];
+  cover(0, f0, roofV);
+  if (forward) {
+    cover(f0, f1, forward.roofV);
+    cover(f1, length, roofV);
+  }
+
+  // Whoever reads it looks from the road, whose right hand is the stand's near end.
+  const { v: [foot, head], wide, thick } = letter;
+  for (const [sign, middle] of letters) {
+    const on = (x: number, y: number) => ({ u: middle - (x - 0.5) * wide, v: roofV + mix(foot, head, y) });
+    for (const [x0, y0, x1, y1] of LETTERS[sign]) {
+      const [a, c] = [on(x0, y0), on(x1, y1)];
+      const run = Math.hypot(c.u - a.u, c.v - a.v);
+      const [du, dv] = [((c.u - a.u) / run) * thick, ((c.v - a.v) / run) * thick];
+      const corner = (q: { u: number; v: number }, along: number, across: number) => {
+        const v = q.v + dv * along + du * across;
+        return p(q.u + du * along - dv * across, v, roofAt(v) + 0.12);
+      };
+      b.quad(corner(a, -1, -1), corner(c, 1, -1), corner(c, 1, 1), corner(a, -1, 1), UP, "#c3c7cb");
+    }
   }
 }
