@@ -20,6 +20,7 @@ import { createMesh, isEmpty, triangleCount, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import {
   applyAlbedo,
+  keepLights,
   applyAmbientOcclusion,
   buildGroundShade,
   clearShade,
@@ -321,6 +322,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   if (groundPaintFor(circuitId)) applyAlbedo(props.models, [1, 1, 1], 1);
   else applyAlbedo(props.models, MODEL_TONE);
   applyAlbedo(landmarks, [1, 1, 1], 1);
+  keepLights(landmarks);
   // The walls' own bands, over the occlusion that shares the array.
   for (const belt of BELT_ORDER) applyAlbedo(buildings.meshes[belt], [1, 1, 1], 1);
   // One reading of how steep the ground is, for every belt alike: the drawn

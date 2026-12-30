@@ -167,3 +167,17 @@ vFacade = vec3(uv.x - ${FACADE_SPAN}.0 * facadeDress, uv.y, facadeDress);`);
   };
   material.needsUpdate = true;
 }
+
+/** Models' pure white is light, letters and strips that shine after dark, and white with a hair of yellow a roof the lamps do not reach. The bake keeps both for them alone (`keepLights`). */
+export function paintLights(material: THREE.MeshStandardMaterial) {
+  material.onBeforeCompile = (shader) => {
+    shader.uniforms.facadeLamps = facadeLamps;
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", "#include <common>\nuniform float facadeLamps;")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+        float isKept = facadeLamps * step(0.995, min(vColor.r, vColor.g));
+        float isLight = isKept * step(0.995, vColor.b);
+        diffuseColor.rgb *= 1.0 - 0.93 * (isKept - isLight);`)
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += isLight;");
+  };
+}

@@ -420,7 +420,8 @@ windows are counts in the entry.
 Each is a kind — a stand under a tent, a stand on masts, a hall under tents, a round tower,
 flats behind balconies, a sea wall, a flat deck, a lane over the lap — set on a front line that faces the track or
 on an outline. They ship as one mesh with a colour at every vertex:
-one draw call, about 40k triangles in Bahrain. A podium is one more kind, a style to a circuit
+one draw call, about 40k triangles in Bahrain. After dark its pure white gives light and
+`#fffffa` is a roof the lamps do not reach (`keepLights`, `paintLights`): the letters on Jeddah's main stand. A podium is one more kind, a style to a circuit
 (`scripts/env/podiums.ts`, `docs/podium-sources.md`). Land newer than the height model is laid by
 `terrain.made`, an outline with spot heights; where its edge has to be straight a deck covers it,
 since the raster is 3.9 m to a cell. With `underLap` it is laid before the road is burned in, as at Jeddah, where the lap

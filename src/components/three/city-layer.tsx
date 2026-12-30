@@ -10,7 +10,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 
 import { BAKED_MESH_COLORS, WATER_ROUGHNESS, type BakedMeshKind } from "@/lib/env/diorama-palette";
 import { paintBays } from "@/lib/env/bay-paint";
-import { paintFacades } from "@/lib/env/facade-paint";
+import { paintFacades, paintLights } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts } from "@/lib/env/outskirts";
@@ -311,6 +311,7 @@ export default function CityLayer({
         }
         group.traverse((node) => {
           if (node instanceof THREE.Mesh && node.name === "building" && node.geometry.hasAttribute("uv")) paintFacades(node.material);
+          if (node instanceof THREE.Mesh && node.name.startsWith("model") && node.geometry.hasAttribute("color")) paintLights(node.material);
           if (node instanceof THREE.Mesh && node.name === "bays") paintBays(node.material);
         });
         paintForTheme(group, themeRef.current, map?.daylight);
