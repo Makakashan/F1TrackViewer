@@ -112,7 +112,7 @@
     ]
   },
   "buildings": {
-    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/1366085152", "way/1366085153", "way/1366085154", "way/174882363", "way/175536262", "way/175536264"],
+    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/1366085152", "way/1366085153", "way/1366085154", "way/174882363", "way/175536262", "way/175536264", "way/868882525"],
     "add": []
   },
   "landmarks": [
@@ -151,6 +151,11 @@
     {"kind": "scaffold-stand", "front": [[5.9735145, 50.4301626], [5.9735597, 50.4299883]], "depthM": 16.3, "baseM": 430.1, "firstM": 1.6, "topM": 9.8, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
     {"kind": "scaffold-stand", "front": [[5.9735625, 50.4299856], [5.9736118, 50.4298131]], "depthM": 16.3, "baseM": 431.2, "firstM": 1.6, "topM": 9.8, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
     {"kind": "scaffold-stand", "front": [[5.9736118, 50.4298104], [5.9736541, 50.4296388]], "depthM": 16.3, "baseM": 432.1, "firstM": 1.6, "topM": 9.8, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
-    {"kind": "scaffold-stand", "front": [[5.9736556, 50.429637], [5.9736979, 50.4294619]], "depthM": 16.3, "baseM": 433.2, "firstM": 1.6, "topM": 9.8, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"}
+    {"kind": "scaffold-stand", "front": [[5.9736556, 50.429637], [5.9736979, 50.4294619]], "depthM": 16.3, "baseM": 433.2, "firstM": 1.6, "topM": 9.8, "blocks": 2, "seats": ["#2f5fb0", "#2a539b"], "cloth": "#22262c"},
+    {"kind": "shed", "front": [[5.9705894, 50.4447386], [5.9697812, 50.4440298]], "depthM": 11.5, "heightM": 15, "color": "#a9adaf", "roof": "#e8eaea", "windows": {"front": 1, "back": 3}, "windowM": [3, 1.6], "bayM": 5, "note": "The hall over the rally cars' loop"},
+    {"kind": "scaffold-stand", "front": [[5.9723608, 50.4444349], [5.971753, 50.44469]], "depthM": 14.0, "baseM": 394.2, "firstM": 1.7, "topM": 9.2, "blocks": 4, "seats": ["#dfe2e1", "#9ba19f"], "cloth": "#22262c", "note": "The stands round the rally cars' loop"},
+    {"kind": "scaffold-stand", "front": [[5.971753, 50.44469], [5.9710478, 50.4447502]], "depthM": 14.0, "baseM": 395.5, "firstM": 1.5, "topM": 9.0, "blocks": 4, "seats": ["#dfe2e1", "#9ba19f"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9710478, 50.4447502], [5.9707248, 50.4446146]], "depthM": 14.0, "baseM": 395.8, "firstM": 1.3, "topM": 8.8, "blocks": 2, "seats": ["#dfe2e1", "#9ba19f"], "cloth": "#22262c"},
+    {"kind": "scaffold-stand", "front": [[5.9707248, 50.4446146], [5.9699984, 50.443878]], "depthM": 17.0, "baseM": 393.5, "firstM": 2.8, "topM": 10.3, "blocks": 7, "seats": ["#dfe2e1", "#9ba19f"], "cloth": "#22262c"}
   ]
 }
