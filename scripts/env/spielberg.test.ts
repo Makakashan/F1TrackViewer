@@ -43,3 +43,15 @@ test("the bull is inside its arch, on the bearing it is given", () => {
   expect(Math.max(...points.map(({ x }) => x))).toBeLessThan(10.5);
   expect(Math.max(...points.map(({ z }) => z)) - Math.min(...points.map(({ z }) => z))).toBeGreaterThan(25);
 });
+
+test("letters on the grass read from left to right to whoever faces them", () => {
+  // Walked with the letters on the right: whoever faces them has the front's end on the left.
+  const front: [[number, number], [number, number]] = [[0, 0], [20, 0]];
+  const one = built({ kind: "letters", front, depthM: 0.3, text: "I ", color: "#ffffff" });
+  expect(Math.min(...one.map(({ x }) => x))).toBeGreaterThan(10);
+});
+
+test("a big screen hangs clear of the ground on its poles", () => {
+  const points = built({ kind: "big-screen", front: [[0, 0], [10, 0]], depthM: 1.4, widthM: 10, heightM: 6, footM: 5 });
+  expect(top(points)).toBeCloseTo(10.9, 1);
+});

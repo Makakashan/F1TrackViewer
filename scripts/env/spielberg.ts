@@ -329,6 +329,52 @@ export function bull(b: Builder, f: Frame) {
   }
 }
 
+/** Strokes of capitals in a box one wide and one high. */
+const CAPITALS: Record<string, Span[][]> = {
+  "#": [[[0.3, 0], [0.4, 1]], [[0.65, 0], [0.75, 1]], [[0, 0.32], [1, 0.32]], [[0, 0.68], [1, 0.68]]],
+  A: [[[0, 0], [0.5, 1], [1, 0]], [[0.22, 0.36], [0.78, 0.36]]],
+  U: [[[0, 1], [0, 0.15], [0.2, 0], [0.8, 0], [1, 0.15], [1, 1]]],
+  S: [[[1, 1], [0.1, 1], [0, 0.6], [1, 0.42], [0.9, 0], [0, 0]]],
+  T: [[[0, 1], [1, 1]], [[0.5, 1], [0.5, 0]]],
+  R: [[[0, 0], [0, 1], [0.9, 1], [1, 0.55], [0, 0.48]], [[0.5, 0.48], [1, 0]]],
+  I: [[[0.5, 0], [0.5, 1]]],
+  N: [[[0, 0], [0, 1], [1, 0], [1, 1]]],
+  G: [[[1, 0.95], [0.1, 1], [0, 0.1], [0.9, 0], [1, 0.45], [0.55, 0.45]]],
+  P: [[[0, 0], [0, 1], [0.95, 1], [0.95, 0.45], [0, 0.45]]],
+};
+
+/** Letters that stand on the grass, read from the front from its end to its start. */
+export function standingLetters(b: Builder, f: Frame, length: number, text: string, color: string) {
+  const pitch = length / text.length;
+  const [wide, high] = [pitch * 0.72, pitch * 1.25];
+  for (const [i, letter] of [...text].entries()) {
+    for (const line of CAPITALS[letter] ?? []) {
+      for (let k = 1; k < line.length; k++) {
+        const [from, to] = [line[k - 1], line[k]].map(([x, y]) => f.at(length - i * pitch - x * wide, 0, 0.3 + y * high));
+        b.bar(from, to, high * 0.075, color);
+      }
+    }
+  }
+}
+
+/** A wall of lamps on a scaffold, dark behind. */
+export function bigScreen(b: Builder, f: Frame, { widthM, heightM, footM }: BigScreen) {
+  const p = f.at;
+  b.box(f, [0, widthM], [0, 1], [footM, footM + heightM], "#17191d");
+  b.quad(p(0.3, -0.1, footM + 0.3), p(widthM - 0.3, -0.1, footM + 0.3), p(widthM - 0.3, -0.1, footM + heightM - 0.3), p(0.3, -0.1, footM + heightM - 0.3), minus(f.back), "#3a4c66");
+  for (const u of [0.4, widthM / 2, widthM - 0.4]) {
+    for (const v of [0.2, 0.9]) b.bar(p(u, v, FOOT_M), p(u, v, footM), 0.12, SILVER_SHADE);
+    b.bar(p(u, 4, FOOT_M), p(u, 1, footM + heightM * 0.7), 0.12, SILVER_SHADE);
+  }
+}
+
+export interface BigScreen {
+  widthM: number;
+  heightM: number;
+  /** How high its lower edge hangs. */
+  footM: number;
+}
+
 /** Strokes of "Ring", in metres to the right and up, as the sign on the wing has them. */
 const RING: Span[][] = [
   [[0, 0], [0, 3], [2.2, 3], [2.4, 1.7], [0.3, 1.5], [2.4, 0]],

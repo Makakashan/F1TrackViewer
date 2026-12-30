@@ -150,6 +150,12 @@
     {"kind": "pleated-stand", "front": [[14.7660753, 47.2258903], [14.7659562, 47.2260699]], "depthM": 26.5, "flare": [0.078, 0.038], "baseM": 725.4, "seatsM": [2.5, 10.5], "eaveM": 13.0},
     {"kind": "pleated-stand", "front": [[14.7659562, 47.2260699], [14.7657975, 47.2262675]], "depthM": 26.5, "flare": [0.038, 0.0], "baseM": 725.6, "seatsM": [2.4, 10.4], "eaveM": 12.8},
     {"kind": "ring-pits", "front": [[14.7669546, 47.220558], [14.7632409, 47.2198709]], "depthM": 23.6, "teams": [[94.7, 175.1], [180.8, 261.2]], "note": "The pit building of 2011, its tents and its first-floor hall as race week has them"},
-    {"kind": "bull", "centre": [14.7610755, 47.2232447], "headingDeg": 210.7, "note": "The bull that leaps through its arch"}
+    {"kind": "bull", "centre": [14.7610755, 47.2232447], "headingDeg": 210.7, "note": "The bull that leaps through its arch"},
+    {"kind": "letters", "front": [[14.7598507, 47.2194709], [14.7597329, 47.2193326]], "depthM": 0.3, "text": "#AUSTRIANGP", "color": "#f4f4f2", "note": "On the bank before turn 1, turned to the cars"},
+    {"kind": "big-screen", "front": [[14.7625628, 47.2197993], [14.7625245, 47.21989]], "depthM": 1.4, "widthM": 10.5, "heightM": 6, "footM": 5, "note": "Big screens for the stands"},
+    {"kind": "big-screen", "front": [[14.7554413, 47.2265638], [14.7553485, 47.2265983]], "depthM": 1.4, "widthM": 8, "heightM": 4.6, "footM": 5.5},
+    {"kind": "big-screen", "front": [[14.7637767, 47.2252098], [14.763815, 47.2251332]], "depthM": 1.4, "widthM": 9, "heightM": 5, "footM": 4},
+    {"kind": "big-screen", "front": [[14.7597057, 47.2231456], [14.7597205, 47.2230654]], "depthM": 1.4, "widthM": 9, "heightM": 5, "footM": 4},
+    {"kind": "big-screen", "front": [[14.7698044, 47.2219768], [14.7697679, 47.2218998]], "depthM": 1.4, "widthM": 9, "heightM": 5, "footM": 4}
   ]
 }

@@ -17,7 +17,7 @@ import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
 import { airDome, amphitheatre, carport, mediaCentre } from "./sakhir";
 import { shed, type Shed } from "./sheds";
-import { bull, pleatedStand, ringPits, type PleatedStand } from "./spielberg";
+import { bigScreen, bull, pleatedStand, ringPits, standingLetters, type BigScreen, type PleatedStand } from "./spielberg";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
 
@@ -54,6 +54,8 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "ring-pits"; teams: [number, number][] })
   /** `headingDeg` is the compass bearing it leaps on. */
   | { kind: "bull"; centre: LonLat; headingDeg: number }
+  | (Straight & { kind: "letters"; text: string; color: string })
+  | (Straight & { kind: "big-screen" } & BigScreen)
   | (Straight & { kind: "skybridge"; deckM: number; legs: number[] })
   | (Straight & { kind: "lodge" })
   /** A lane over the lap, foot to foot; its girders lie between `spanM` along it. */
@@ -1080,6 +1082,8 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "suites") suites(b, frame, length, depthM, landmark);
     else if (landmark.kind === "pyramid-roof") pyramidRoof(b, frame, length, depthM, landmark);
     else if (landmark.kind === "timber-pits") timberPits(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "letters") standingLetters(b, frame, length, landmark.text, landmark.color);
+    else if (landmark.kind === "big-screen") bigScreen(b, frame, landmark);
     else if (landmark.kind === "ring-pits") ringPits(b, frame, landmark.teams);
     else if (landmark.kind === "pleated-stand") pleatedStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
