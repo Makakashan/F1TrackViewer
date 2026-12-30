@@ -371,7 +371,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const canopy = mnh ?? (paint && !paint.trees.length ? await guessCanopy(greenWays, inputs.bbox, plane) : null);
   // A guess knows nothing of what was cleared beside the lap.
   const cleared = canopy === mnh ? [] : await surveyedRings(circuitId, plane);
-  const single = paint ? await surveyedTrees(circuitId, plane, standOn, (x, z) => corridor.distance(x, z)) : [];
+  const marked = (kind: "trees" | "palms") => (paint ? surveyedTrees(kind, circuitId, plane, standOn, (x, z) => corridor.distance(x, z)) : []);
+  const [single, palms] = [await marked("trees"), await marked("palms")];
   const found = paint && canopy
     ? await findTrees(
         canopy, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac, ...cleared], streetWays,
@@ -394,9 +395,10 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     : undefined;
   const lamps = lampHeads(overrides?.landmarks ?? [], plane, standOn);
   if (groundMap && lamps.length) groundMap.lamps = lamps;
-  if (groundMap && trees.length) {
-    groundMap.trees = "trees.bin";
-    await writeFile(join(outDir, groundMap.trees), new Uint8Array(packTrees(trees).buffer));
+  for (const [kind, all] of [["trees", trees], ["palms", palms]] as const) {
+    if (!groundMap || !all.length) continue;
+    groundMap[kind] = `${kind}.bin`;
+    await writeFile(join(outDir, groundMap[kind]), new Uint8Array(packTrees(all).buffer));
   }
   if (paint && groundMap && !options.blockOnly) {
     groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0);

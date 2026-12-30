@@ -298,6 +298,7 @@ type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & 
   bays?: BayRow[];
   /** Trees that no height model saw: where each stands, and its crown's radius. */
   trees?: [lon: number, lat: number, crownM: number][];
+  palms?: [lon: number, lat: number, crownM: number][];
   /** Pictures and letters on the run-off, each laid over the ones before it. */
   art: { color: string; rings: Rings }[];
   /** `paint` is the outline of all the art, and cuts it out as sharp as the asphalt. */
@@ -320,13 +321,17 @@ export async function surveyedRings(circuitId: string, plane: ScenePlane): Promi
 /** The bays its car parks are marked in. */
 export const surveyedBays = async (circuitId: string): Promise<BayRow[]> => (await loadSurvey(circuitId)).bays ?? [];
 
+/** How tall a surveyed tree is by its crown: a palm is mostly trunk. */
+const HEIGHT_BY_CROWN = { trees: [1.6, 2.2], palms: [3.4, 1.7] };
+
 /** The trees somebody marked one by one, the ones by the lap first. */
-export async function surveyedTrees(circuitId: string, plane: ScenePlane, standOn: (x: number, z: number) => number, lapDistance: (x: number, z: number) => number): Promise<Tree[]> {
-  const { trees = [] } = await loadSurvey(circuitId);
-  return trees
+export async function surveyedTrees(kind: "trees" | "palms", circuitId: string, plane: ScenePlane, standOn: (x: number, z: number) => number, lapDistance: (x: number, z: number) => number): Promise<Tree[]> {
+  const { [kind]: marked = [] } = await loadSurvey(circuitId);
+  const [least, perCrown] = HEIGHT_BY_CROWN[kind];
+  return marked
     .map(([lon, lat, crownM]) => {
       const [x, z] = [plane.x(lon), plane.z(lat)];
-      return { x, z, y: standOn(x, z), heightM: 1.6 + crownM * 2.2, crownM };
+      return { x, z, y: standOn(x, z), heightM: least + crownM * perCrown, crownM };
     })
     .filter(({ y }) => !Number.isNaN(y))
     .sort((a, b) => lapDistance(a.x, a.z) - lapDistance(b.x, b.z));

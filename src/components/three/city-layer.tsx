@@ -14,7 +14,7 @@ import { paintFacades } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts } from "@/lib/env/outskirts";
-import { buildTrees, standTrees } from "@/lib/env/trees";
+import { buildPalms, buildTrees, standTrees } from "@/lib/env/trees";
 import { paintSea, setSeaSky } from "@/lib/env/water";
 import {
   beyondUrls,
@@ -275,6 +275,7 @@ export default function CityLayer({
         orNothing("ground map", map && loadGround(circuitId, map)),
         orNothing("country past the block", map?.beyond && loadBeyond(circuitId, map.beyond)),
         orNothing("trees", map?.trees ? numbers(treesUrl(circuitId, map.trees)) : undefined),
+        orNothing("palms", map?.palms ? numbers(treesUrl(circuitId, map.palms)) : undefined),
       ]);
       const belts = await Promise.allSettled(
         CITY_BELTS.map(async (belt) => {
@@ -283,7 +284,7 @@ export default function CityLayer({
           return scene;
         }),
       );
-      const [groundTextures, country, trees] = await pictures;
+      const [groundTextures, country, trees, palms] = await pictures;
       const groups = belts.flatMap((belt) => (belt.status === "fulfilled" ? [belt.value] : []));
       const failed = belts.find((belt) => belt.status === "rejected");
       if (cancelled || failed) {
@@ -318,8 +319,8 @@ export default function CityLayer({
         // After it: the call above turns every mesh back on.
         if (!terrainOnlyRef.current) setBarrierVisible(group, !hideBarrierRef.current);
       }
-      if (trees) {
-        const group = new THREE.Group().add(...buildTrees(trees));
+      if (trees || palms) {
+        const group = new THREE.Group().add(...(trees ? buildTrees(trees) : []), ...(palms ? buildPalms(palms) : []));
         group.name = "trees";
         paintForTheme(group, themeRef.current);
         setTerrainOnly(group, terrainOnlyRef.current);
