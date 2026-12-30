@@ -94,7 +94,8 @@ nearest the entry; where the garages face away from the road the stands are a fl
 behind the windows `pit-upper-floors.ts` builds. A lane above the lap can have a walk past its rail,
 with a parapet over the road below (`pit-terrace.ts`). Silverstone's lies in open grass (`grassIsland`):
 its banks are meshes of the ground's own material, the building's face stands at an angle to the road
-(`garages.offsetM` as a list), and the way in has no walls (`entry.open`). The same entry holds the start zone: the chequered finish line, the gantry's
+(`garages.offsetM` as a list), and the way in has no walls (`entry.open`). Austin's is on the left of the lap (`isLeft`):
+its offsets are positive toward the pits all the same, and only the gantry's feet are counted to the right. The same entry holds the start zone: the chequered finish line, the gantry's
 two feet and what its banner is on (`truss-gantry.ts`, `footbridge.ts`), the arm the start lights
 hang from where they have one, and how many boxes the grid has and which side pole is on. The barrier leaves the
 road's pit side alone along the lane, and the edge line opens where it joins. The race does
@@ -209,7 +210,7 @@ held under the same ceiling (`Ground.ceilingAt`). A scrap of land the sea rings,
 than a filled hole, is drawn as sea: it is the line and the raster disagreeing off a quay.
 
 Heights come from the best provider that covers the place (`scripts/env/raster.ts`): AHN over the Netherlands
-(`ahn.ts`), IGN over France, a 30 m raster elsewhere. AHN `knowsWater`: its sea has no height, its lakes lie level at their
+(`ahn.ts`), IGN over France, the USGS over the United States (`usgs.ts`), a 30 m raster elsewhere. AHN `knowsWater`: its sea has no height, its lakes lie level at their
 lowest shore, and nothing flat has to be guessed wet. There the mapped coastline is left out, being another day's tide,
 what was measured is held 0.3 m over the sea, and the country past the block takes its shore from the same model, or the
 beach would step at the rim.
