@@ -153,3 +153,43 @@ export function roofGarden(b: Builder, f: Frame, length: number, depth: number, 
     for (const u of [from + 1, to - 1]) b.bar(p(u, low[0] + 2.6, roofM), p(u, high[0], high[1] - 0.6), 0.14, STEEL);
   }
 }
+
+const GROVE = { trunkM: 0.9, ribs: 8, crownFrom: 0.52, meshM: 3, barM: 0.13, beamM: 1.1 };
+
+/** A flat roof of woven timber with leaves in it, on trunks that open into it like funnels. `rows` are how deep the pairs stand. */
+export function latticeGrove(b: Builder, f: Frame, length: number, depth: number, height: number, rows: number[]) {
+  const p = f.at;
+  const { trunkM, ribs, crownFrom, meshM, barM, beamM } = GROVE;
+  const trees = rows.flatMap((v) => [0.24, 0.76].map((t) => [length * t, v]));
+  const reach = Math.min(length * 0.23, 6);
+  const isMouth = (u: number, v: number) => trees.some(([a, c]) => Math.hypot(u - a, v - c) < reach * 0.45);
+
+  // Three sets of bars at 60 degrees, as in the pictures.
+  const [columns, lines] = [Math.round(length / meshM), Math.round(depth / meshM)];
+  const at = (i: number, k: number) => p((i / columns) * length, (k / lines) * depth, height);
+  for (let k = 0; k <= lines; k++) b.bar(at(0, k), at(columns, k), barM, TIMBER);
+  for (let i = 0; i < columns; i++) {
+    for (let k = 0; k < lines; k++) {
+      const [u, v] = [((i + 0.5) / columns) * length, ((k + 0.5) / lines) * depth];
+      const middle = p(u, v, height);
+      b.bar(at(i, k), middle, barM, TIMBER);
+      b.bar(middle, at(i + 1, k + 1), barM, TIMBER);
+      b.bar(at(i + 1, k), middle, barM, TIMBER_DARK);
+      b.bar(middle, at(i, k + 1), barM, TIMBER_DARK);
+      if (isMouth(u, v) || (i * 7 + k * 11) % 5 > 1) continue;
+      const leaf = [at(i, k), at(i + 1, k), at(i + 1, k + 1), at(i, k + 1)].map(([x, y, z]) => [x, y + 0.2, z]) as [Point, Point, Point, Point];
+      sheet(b, leaf, UP, GREENS[(i + k * 2) % 3]);
+    }
+  }
+  for (const v of [0, depth]) b.box(f, [0, length], [v - 0.15, v + 0.15], [height - beamM / 2, height + beamM / 2], TIMBER);
+  for (const u of [0, length]) b.box(f, [u - 0.15, u + 0.15], [0, depth], [height - beamM / 2, height + beamM / 2], TIMBER);
+
+  for (const [u, v] of trees) {
+    for (let rib = 0; rib < ribs; rib++) {
+      const [c, s] = [Math.cos((rib / ribs) * 2 * Math.PI), Math.sin((rib / ribs) * 2 * Math.PI)];
+      const line = ([[trunkM, FOOT_M], [trunkM * 0.8, height * crownFrom], [trunkM * 2, height * 0.8], [reach, height]] as Span[]).map(([r, y]) => p(u + c * r, v + s * r, y));
+      for (let i = 1; i < line.length; i++) b.bar(line[i - 1], line[i], 0.17, "#ddd3c2");
+    }
+    b.box(f, [u - 0.5, u + 0.5], [v - 0.5, v + 0.5], [FOOT_M, height * 0.4], GREENS[2]);
+  }
+}

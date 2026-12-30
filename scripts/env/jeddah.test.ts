@@ -21,3 +21,9 @@ test("the pit building has no top floor and no rail over the podium's bay", () =
   expect(Math.max(...inBay.map(({ y }) => y))).toBeLessThan(10);
   expect(Math.max(...points.map(({ y }) => y))).toBeGreaterThan(14);
 });
+
+test("the woven roof stands on trunks clear of the road before it", () => {
+  const points = built({ kind: "lattice-grove", front: [[0, 0], [24, 0]], depthM: 82, heightM: 18, rows: [13.5, 25] });
+  expect(Math.min(...points.filter(({ y }) => y < 9).map(({ z }) => z))).toBeGreaterThan(11);
+  expect(Math.max(...points.map(({ y }) => y))).toBeCloseTo(18.5, 0);
+});
