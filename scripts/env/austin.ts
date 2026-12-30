@@ -33,6 +33,96 @@ function sheet(b: Builder, corners: [Point, Point, Point, Point], toward: Facing
   for (const side of [toward, minus(toward)]) b.quad(...corners, side, color);
 }
 
+const TOWER = {
+  /** Where the shaft stands behind the pipes. */
+  shaft: { u: [1.7, 9.7] as Span, v: [2, 10] as Span },
+  deckM: 70,
+  flightM: 1.5,
+  parapetM: 1.25,
+  /** The deck's edge, round at the end that looks over the last corners. */
+  deck: [[-0.4, -0.6], [11.8, -0.6], [11.8, 10], [10.6, 13.4], [8.2, 15.4], [5.7, 16], [3.2, 15.4], [0.8, 13.4], [-0.4, 10]],
+  pipes: 18,
+  /** The pipes from the tip over the deck, down the shaft's back and out level over the stage: how far back, and how high. */
+  bend: [[19.5, 74.6], [13, 75.9], [6.5, 76.4], [2, 75.6], [-0.7, 73.4], [-1.7, 70], [-3.2, 47], [-4.6, 26], [-5.8, 21.9], [-8, 19.8], [-11, 19]] as Span[],
+  /** Where the outer two end past the stage, and how far out the middle ones reach beyond them. */
+  fan: { from: [-7.5, -59], to: [36.6, -55], bowM: 6 },
+  /** Pairs of white legs under the pipes, each spread from one foot. */
+  legs: [[1, -10], [10.4, -10], [-3.5, -26], [16, -26], [-8, -41], [25, -40]],
+  /** The clear roof over the stage. */
+  roof: { up: 20.4, outline: [[-9.2, -60.2], [2.6, -61.7], [14.6, -62.6], [26, -58.7], [28.8, -57.1], [24.1, -47.6], [22.2, -41.5], [6.5, -38.4], [-9.6, -42]] },
+};
+
+/** The observation tower: a white stair in a lattice, and red pipes that pour off its head and spread over the stage. */
+export function observationTower(b: Builder, f: Frame) {
+  const p = f.at;
+  const { shaft, deckM, flightM, parapetM, deck, pipes, bend, fan, legs, roof } = TOWER;
+  const [[u0, u1], [v0, v1]] = [shaft.u, shaft.v];
+  const corners = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  const faces = [minus(f.back), f.along, f.back, minus(f.along)];
+  const top = deckM - 1.6;
+
+  // The lift goes up the middle.
+  b.box(f, [mix(u0, u1, 0.32), mix(u0, u1, 0.68)], [mix(v0, v1, 0.32), mix(v0, v1, 0.68)], [FOOT_M, top], STEEL);
+  corners.forEach(([u, v], side) => {
+    const [nextU, nextV] = corners[(side + 1) % 4];
+    const at = (t: number, y: number) => p(mix(u, nextU, t), mix(v, nextV, t), y);
+    b.bar(at(0, FOOT_M), at(0, top), 0.2, WHITE);
+    b.bar(at(0.5, FOOT_M), at(0.5, top), 0.13, WHITE);
+    // Two stairs wind round each other, so a flight passes every face at each floor.
+    for (let y = side * flightM; y + flightM + parapetM < top; y += flightM * 2) {
+      sheet(b, [at(0, y), at(1, y + flightM), at(1, y + flightM + parapetM), at(0, y + parapetM)], faces[side], WHITE);
+    }
+    const bays = Math.round(top / 6);
+    for (let bay = 0; bay < bays; bay++) {
+      const [y0, y1] = [bay, bay + 1].map((i) => (top * i) / bays);
+      b.bar(at(bay % 2, y0), at(1 - (bay % 2), y1), 0.09, WHITE);
+    }
+  });
+
+  const [cu, cv] = [(u0 + u1) / 2, (v0 + v1) / 2];
+  const low = deck.map(([u, v]) => [mix(u, cu, 0.35), mix(v, cv, 0.35)]);
+  deck.forEach(([u, v], i) => {
+    const j = (i + 1) % deck.length;
+    const [un, vn] = deck[j];
+    const out = [0, 1, 2].map((k) => f.along[k] * (vn - v) - f.back[k] * (un - u)) as Facing;
+    b.quad(p(low[i][0], low[i][1], top), p(low[j][0], low[j][1], top), p(un, vn, deckM - 0.3), p(u, v, deckM - 0.3), [out[0], -Math.hypot(out[0], out[2]), out[2]], SOFFIT);
+    b.quad(p(u, v, deckM - 0.3), p(un, vn, deckM - 0.3), p(un, vn, deckM), p(u, v, deckM), out, WHITE);
+    sheet(b, [p(u, v, deckM), p(un, vn, deckM), p(un, vn, deckM + 1.2), p(u, v, deckM + 1.2)], out, RAIL);
+    b.flat([p(cu, cv, deckM), p(u, v, deckM), p(un, vn, deckM)], UP, CONCRETE);
+  });
+
+  for (let i = 0; i < pipes; i++) {
+    const t = i / (pipes - 1);
+    const u = mix(0, 11.4, t);
+    // They draw together a little towards the tip.
+    const line = bend.map(([v, y], k) => p(k ? u : mix(1.7, 8.9, t), v, y));
+    line.push(p(mix(fan.from[0], fan.to[0], t), mix(fan.from[1], fan.to[1], t) - fan.bowM * Math.sin(Math.PI * t), 19));
+    for (let k = 1; k < line.length; k++) b.bar(line[k - 1], line[k], 0.13, RED);
+  }
+  for (const y of [27, 37, 47, 57, 67]) {
+    const v = -1.7 - ((70 - y) / 44) * 2.9;
+    b.bar(p(0, v + 0.3, y), p(11.4, v + 0.3, y), 0.14, WHITE);
+    for (const u of [u0, u1]) b.bar(p(u, v + 0.3, y), p(u, v0, y), 0.12, WHITE);
+  }
+  for (const u of [1.5, 5.7, 9.9]) for (const v of [3, 9]) b.bar(p(u, v, deckM), p(u, v, 75.8), 0.12, WHITE);
+  for (const [u, v] of legs) {
+    for (const [du, dv] of [[-3, -1.6], [3, 1.6]]) b.bar(p(u, v, FOOT_M), p(u + du, v + dv, 18.8), 0.3, WHITE);
+  }
+  for (const v of [-16, -30]) b.bar(p(mix(0, fan.from[0], (-v - 11) / 48), v, 19.2), p(mix(11.4, fan.to[0], (-v - 11) / 44), v, 19.2), 0.22, WHITE);
+
+  // Black walls and flies round the back of the stage.
+  const ring = roof.outline.map(([u, v]) => p(u, v, roof.up));
+  for (let i = 1; i + 1 < ring.length; i++) {
+    b.flat([ring[0], ring[i], ring[i + 1]], UP, "#d6dde6");
+    b.flat([ring[0], ring[i], ring[i + 1]].map(([x, y, z]) => [x, y - 0.15, z] as Point), DOWN, "#aeb6c0");
+  }
+  for (let i = 4; i < roof.outline.length; i++) {
+    const [[ua, va], [ub, vb]] = [roof.outline[i], roof.outline[(i + 1) % roof.outline.length]];
+    sheet(b, [p(ua, va, FOOT_M), p(ub, vb, FOOT_M), p(ub, vb, 13), p(ua, va, 13)], f.back, SHADE);
+    b.bar(p(ua, va, 0), p(ua, va, roof.up), 0.35, SHADE);
+  }
+}
+
 const SAILS = {
   bays: 10,
   /** Benches before the road: how far back, how high, how many. The upper ones hang over a walk. */

@@ -16,6 +16,12 @@ function built(landmark: Landmark) {
   return { x: axis(0), y: axis(1), z: axis(2) };
 }
 
+test("the observation tower is 251 feet high and its pipes reach out over the stage", () => {
+  const { y, z } = built({ kind: "observation-tower", front: [[0, 0], [11.4, 0]], depthM: 17 });
+  expect(Math.max(...y) - GROUND).toBeCloseTo(76.5, 0);
+  expect(Math.min(...z)).toBeLessThan(-55);
+});
+
 test("the main stand's sails end over its first rows, not over the road", () => {
   const { y, z } = built({ kind: "sail-stand", front: [[0, 0], [144, 0]], depthM: 38 });
   const overhead = z.filter((_, i) => y[i] > GROUND + 18);
