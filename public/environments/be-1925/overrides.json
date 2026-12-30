@@ -112,7 +112,7 @@
     ]
   },
   "buildings": {
-    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/1366085152", "way/1366085153", "way/1366085154", "way/174882363", "way/175536262", "way/175536264", "way/868882525"],
+    "remove": ["way/1134053908", "way/1353159436", "way/1353159437", "way/1366085152", "way/1366085153", "way/1366085154", "way/174882363", "way/175536262", "way/175536264", "way/77352249", "way/868882525"],
     "add": []
   },
   "landmarks": [
@@ -156,6 +156,18 @@
     {"kind": "scaffold-stand", "front": [[5.9723608, 50.4444349], [5.971753, 50.44469]], "depthM": 14.0, "baseM": 394.2, "firstM": 1.7, "topM": 9.2, "blocks": 4, "seats": ["#dfe2e1", "#9ba19f"], "cloth": "#22262c", "note": "The stands round the rally cars' loop"},
     {"kind": "scaffold-stand", "front": [[5.971753, 50.44469], [5.9710478, 50.4447502]], "depthM": 14.0, "baseM": 395.5, "firstM": 1.5, "topM": 9.0, "blocks": 4, "seats": ["#dfe2e1", "#9ba19f"], "cloth": "#22262c"},
     {"kind": "scaffold-stand", "front": [[5.9710478, 50.4447502], [5.9707248, 50.4446146]], "depthM": 14.0, "baseM": 395.8, "firstM": 1.3, "topM": 8.8, "blocks": 2, "seats": ["#dfe2e1", "#9ba19f"], "cloth": "#22262c"},
-    {"kind": "scaffold-stand", "front": [[5.9707248, 50.4446146], [5.9699984, 50.443878]], "depthM": 17.0, "baseM": 393.5, "firstM": 2.8, "topM": 10.3, "blocks": 7, "seats": ["#dfe2e1", "#9ba19f"], "cloth": "#22262c"}
+    {"kind": "scaffold-stand", "front": [[5.9707248, 50.4446146], [5.9699984, 50.443878]], "depthM": 17.0, "baseM": 393.5, "firstM": 2.8, "topM": 10.3, "blocks": 7, "seats": ["#dfe2e1", "#9ba19f"], "cloth": "#22262c"},
+    {"kind": "storeys", "outline": [[5.96844, 50.4437297], [5.9685737, 50.4436329], [5.9684467, 50.4435617], [5.9683129, 50.4436585]], "floors": 2, "floorM": 3.4, "color": "#b9b4a6", "glass": "#2c3841", "roof": "#c9ccce", "columnsM": 4.8, "note": "The pits of the long-distance races"},
+    {"kind": "storeys", "outline": [[5.9685779, 50.4436299], [5.9687116, 50.4435331], [5.9685846, 50.4434619], [5.9684508, 50.4435587]], "floors": 2, "floorM": 3.4, "color": "#b9b4a6", "glass": "#2c3841", "roof": "#c9ccce", "columnsM": 4.8},
+    {"kind": "storeys", "outline": [[5.9687158, 50.4435301], [5.9688495, 50.4434333], [5.9687225, 50.4433621], [5.9685887, 50.4434589]], "floors": 2, "floorM": 3.4, "color": "#b9b4a6", "glass": "#2c3841", "roof": "#c9ccce", "columnsM": 4.8},
+    {"kind": "storeys", "outline": [[5.9688537, 50.4434303], [5.9689874, 50.4433335], [5.9688604, 50.4432623], [5.9687266, 50.4433591]], "floors": 2, "floorM": 3.4, "color": "#b9b4a6", "glass": "#2c3841", "roof": "#c9ccce", "columnsM": 4.8},
+    {"kind": "storeys", "outline": [[5.9689916, 50.4433305], [5.9691253, 50.4432337], [5.9689983, 50.4431625], [5.9688645, 50.4432593]], "floors": 2, "floorM": 3.4, "color": "#b9b4a6", "glass": "#2c3841", "roof": "#c9ccce", "columnsM": 4.8},
+    {"kind": "storeys", "outline": [[5.9691295, 50.4432307], [5.9692632, 50.4431339], [5.9691362, 50.4430627], [5.9690024, 50.4431595]], "floors": 2, "floorM": 3.4, "color": "#b9b4a6", "glass": "#2c3841", "roof": "#c9ccce", "columnsM": 4.8},
+    {"kind": "storeys", "outline": [[5.9692674, 50.4431309], [5.9694012, 50.4430341], [5.9692741, 50.4429628], [5.9691403, 50.4430597]], "floors": 2, "floorM": 3.4, "color": "#b9b4a6", "glass": "#2c3841", "roof": "#c9ccce", "columnsM": 4.8},
+    {"kind": "storeys", "outline": [[5.9694053, 50.4430311], [5.9695391, 50.4429342], [5.969412, 50.442863], [5.9692782, 50.4429598]], "floors": 2, "floorM": 3.4, "color": "#b9b4a6", "glass": "#2c3841", "roof": "#c9ccce", "columnsM": 4.8},
+    {"kind": "storeys", "outline": [[5.9695432, 50.4429313], [5.969677, 50.4428344], [5.9695499, 50.4427632], [5.9694161, 50.44286]], "floors": 2, "floorM": 3.4, "color": "#b9b4a6", "glass": "#2c3841", "roof": "#c9ccce", "columnsM": 4.8},
+    {"kind": "storeys", "outline": [[5.9676219, 50.4442957], [5.9680027, 50.4439813], [5.9678576, 50.4439099], [5.9674768, 50.4442244]], "floors": 2, "floorM": 3.4, "color": "#7b7f80", "glass": "#2c3841", "roof": "#4c5258", "columnsM": 4.8},
+    {"kind": "marquee", "front": [[5.9670719, 50.4447718], [5.9675373, 50.4444214]], "depthM": 13.4, "heightM": 7.2, "ridgeM": 3.6, "color": "#6f777d", "note": "The grey vault beside them"},
+    {"kind": "storeys", "outline": [[5.9668744, 50.4448706], [5.9670155, 50.4448886], [5.9670719, 50.4447987], [5.9669309, 50.4447628]], "floors": 4, "floorM": 3.5, "color": "#8a6f55", "glass": "#2c3841", "roof": "#7a5f48", "note": "The tower at their exit"}
   ]
 }
