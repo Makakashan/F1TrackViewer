@@ -66,6 +66,8 @@ export interface KerbPaint {
   red?: { plus: [number, number][]; minus: [number, number][] };
   /** Stretches of one colour each, longer than a block: metres along the lap, from and to. */
   bands?: { plus: [number, number, string][]; minus: [number, number, string][] };
+  /** Where the blocks begin only behind a sill along the road: its stripes from the road out, each so wide. */
+  sill?: { stripes: { widthM: number; color: string }[]; plus: [number, number][]; minus: [number, number][] };
 }
 
 export interface OverrideWeight {

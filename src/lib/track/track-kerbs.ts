@@ -145,6 +145,19 @@ export function buildKerbGeometry(
     colors.push(color.r, color.g, color.b);
   }
 
+  type Ends = [number, number];
+  /** One quad of a kerb, from so far to so far out of the road's edge, no further than the kerb reaches at either end. */
+  function layStrip(d0: number, d1: number, side: 1 | -1, edge: Ends, reach: Ends, lift: Ends, from: number, to: number) {
+    const at = (end: 0 | 1, out: number): [number, number, number] => {
+      const reached = Math.min(out, reach[end]);
+      return [end ? d1 : d0, edge[end] + reached * side, reach[end] ? (lift[end] * reached) / reach[end] : 0];
+    };
+    const [a, b, c, d] = [at(0, from), at(1, from), at(0, to), at(1, to)];
+    if (Math.abs(a[1] - c[1]) < 1e-3 && Math.abs(b[1] - d[1]) < 1e-3) return;
+    // Wound so the strip faces up on either edge.
+    for (const corner of side > 0 ? [a, b, c, c, b, d] : [a, c, b, c, d, b]) pushVertex(...corner);
+  }
+
   /** One block on one side: where it runs, and the width and taper corner detection gave it. */
   interface Stripe {
     stripe: number;
@@ -219,8 +232,9 @@ export function buildKerbGeometry(
   }
 
   const [first, second] = paint ? paint.blocks.map((block) => new THREE.Color(block)) : [KERB_RED, KERB_WHITE];
-  const isRed = (atM: number, side: 1 | -1) =>
-    !!paint?.red?.[side > 0 ? "plus" : "minus"].some(([from, to]) => atM >= from && atM <= to);
+  type Stretches = { plus: [number, number][]; minus: [number, number][] };
+  const isIn = (on: Stretches | undefined, atM: number, side: 1 | -1) =>
+    !!on?.[side > 0 ? "plus" : "minus"].some(([from, to]) => atM >= from && atM <= to);
 
   const bandAt = (atM: number, side: 1 | -1) =>
     paint?.bands?.[side > 0 ? "plus" : "minus"].find(([from, to]) => atM >= from && atM < to)?.[2];
@@ -232,7 +246,7 @@ export function buildKerbGeometry(
       const inWedge = !!paint && (override?.(wrap01(middle / totalLength), side)?.weight ?? 1) < 1;
       if (band) color.set(band);
       else if (inWedge || Math.floor(stripe / quadsPerBlock) % 2 === 0) color.copy(first);
-      else color.copy(isRed(middle, side) ? KERB_RED : second);
+      else color.copy(isIn(paint?.red, middle, side) ? KERB_RED : second);
 
       // Bolted to the outside of the road, not carved out of it.
       const s0 = wrap01(d0 / totalLength);
@@ -249,28 +263,21 @@ export function buildKerbGeometry(
       const reach1 = reachAt(s1, taper1);
       // Nothing to lay this stretch on: the kerb ends where the paving does.
       if (reach0 < 0.05 && reach1 < 0.05) continue;
-      const outer0 = edge0 + reach0 * side;
-      const outer1 = edge1 + reach1 * side;
 
       // Kerbs ramp upward away from the racing line.
       const lift0 = liftMeters * (reach0 / Math.max(widthMeters, 1e-6));
       const lift1 = liftMeters * (reach1 / Math.max(widthMeters, 1e-6));
 
-      // Wound so the strip faces up on either edge.
-      if (side > 0) {
-        pushVertex(d0, edge0, 0);
-        pushVertex(d1, edge1, 0);
-        pushVertex(d0, outer0, lift0);
-        pushVertex(d0, outer0, lift0);
-        pushVertex(d1, edge1, 0);
-        pushVertex(d1, outer1, lift1);
-      } else {
-        pushVertex(d0, edge0, 0);
-        pushVertex(d0, outer0, lift0);
-        pushVertex(d1, edge1, 0);
-        pushVertex(d0, outer0, lift0);
-        pushVertex(d1, outer1, lift1);
-        pushVertex(d1, edge1, 0);
+      // From the road out: the sill's stripes, then the blocks on what is left.
+      const sill = isIn(paint?.sill, middle, side) ? paint!.sill!.stripes : [];
+      let from = 0;
+      for (const { widthM, color: stripe } of [...sill, { widthM: Infinity, color: null }]) {
+        const to = from + widthM;
+        const own = color.clone();
+        if (stripe) color.set(stripe);
+        layStrip(d0, d1, side, [edge0, edge1], [reach0, reach1], [lift0, lift1], from, to);
+        color.copy(own);
+        from = to;
       }
     }
   }
