@@ -302,7 +302,7 @@ has it: 1.2 MB of pictures.
 A mark has no width even there. The survey's `detail` names places, equal rectangles, with their coloured rings;
 `ground-detail.webp` stacks them at 0.14 m a pixel, clear but for the marks, and lies over whatever the ground is.
 Silverstone's two ends of the pit lane and its helipads are marked so. It costs a texture as large as its places, so it
-is for a few of them.
+is for a few of them. With `hasArt` the survey's `art` is drawn there too, as sharp: at five of Jeddah's corners.
 
 The manifest's `ground` says which rectangle of the scene they cover and holds the
 colours, and `city-layer` lays them over the terrain in its own material, which costs no draw

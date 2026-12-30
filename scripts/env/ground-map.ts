@@ -305,7 +305,7 @@ type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & 
   /** `paint` is the outline of all the art, and cuts it out as sharp as the asphalt. */
   isArtCut?: true;
   /** What the classes of ground have no colour for, in places all one size: their south-west corners. */
-  detail?: { widthM: number; depthM: number; places: [number, number][]; art: { color: string; rings: Rings }[] };
+  detail?: { widthM: number; depthM: number; places: [number, number][]; /** The survey's own `art` lies there too, cut by its `paint`. */ hasArt?: boolean; art: { color: string; rings: Rings }[] };
 };
 
 async function loadSurvey(circuitId: string): Promise<GroundSurvey> {
@@ -416,13 +416,16 @@ export async function bakeGroundMap(
     return { file, minX: x.from, minZ: z.from, widthM: x.pixels * ART_TEXEL_M, depthM: z.pixels * ART_TEXEL_M, isCut: survey.isArtCut };
   };
 
-  const writeDetail = async (file: string, { widthM: across, depthM: down, places, art }: NonNullable<GroundSurvey["detail"]>) => {
+  const writeDetail = async (file: string, { widthM: across, depthM: down, places, hasArt, art }: NonNullable<GroundSurvey["detail"]>) => {
     const corners = places.map((place) => onPlane([place])[0]).map(({ x, z }) => ({ minX: x, minZ: z - down }));
     const [width, height] = [across, down].map((metres) => Math.round(metres / DETAIL_TEXEL_M));
     const drawn = corners.map(({ minX: west, minZ: north }, i) => {
       const at = ({ x, z }: Point) => `${((x - west) / DETAIL_TEXEL_M).toFixed(2)},${((z - north) / DETAIL_TEXEL_M).toFixed(2)}`;
-      const paths = art.map(({ color, rings }) => `<path fill="${color}" fill-rule="evenodd" d="${rings.map((ring) => `M${onPlane(ring).map(at).join("L")}Z`).join("")}"/>`);
-      return `<svg y="${(places.length - 1 - i) * height}" width="${width}" height="${height}">${paths.join("")}</svg>`;
+      const outline = (rings: Rings) => rings.map((ring) => `M${onPlane(ring).map(at).join("L")}Z`).join("");
+      const paths = (all: typeof art) => all.map(({ color, rings }) => `<path fill="${color}" stroke="${color}" fill-rule="evenodd" d="${outline(rings)}"/>`).join("");
+      // Each colour runs a texel past its edge, or the ground shows between two that meet.
+      const under = hasArt ? `<clipPath id="cut${i}"><path clip-rule="evenodd" d="${outline(survey.paint ?? [])}"/></clipPath><g clip-path="url(#cut${i})" stroke-width="2">${paths(survey.art ?? [])}</g>` : "";
+      return `<svg y="${(places.length - 1 - i) * height}" width="${width}" height="${height}">${under}<g stroke-width="0">${paths(art)}</g></svg>`;
     });
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height * places.length}">${drawn.join("")}</svg>`;
     await sharp(Buffer.from(svg), { unlimited: true }).webp({ lossless: true }).toFile(join(outDir, file));
