@@ -17,6 +17,7 @@ import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
 import { airDome, amphitheatre, carport, mediaCentre } from "./sakhir";
 import { shed, type Shed } from "./sheds";
+import { pleatedStand, type PleatedStand } from "./spielberg";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
 
@@ -49,6 +50,7 @@ export type Landmark = { note?: string } & (
   /** A stretched roof with nothing under it but what else stands there. */
   | (Straight & { kind: "sails"; heightM: number; masts: number })
   | (Straight & { kind: "wing" })
+  | (Straight & { kind: "pleated-stand" } & PleatedStand)
   | (Straight & { kind: "skybridge"; deckM: number; legs: number[] })
   | (Straight & { kind: "lodge" })
   /** A lane over the lap, foot to foot; its girders lie between `spanM` along it. */
@@ -1067,6 +1069,7 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "suites") suites(b, frame, length, depthM, landmark);
     else if (landmark.kind === "pyramid-roof") pyramidRoof(b, frame, length, depthM, landmark);
     else if (landmark.kind === "timber-pits") timberPits(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "pleated-stand") pleatedStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
     else if (landmark.kind === "pit-building") pitBuilding(b, frame, length, depthM, landmark.teams);
     else if (landmark.kind === "long-stand") longStand(b, frame, length, depthM, landmark.ramps);
