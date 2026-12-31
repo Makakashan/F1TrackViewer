@@ -13,6 +13,7 @@ const GROW = { type: "spring", bounce: 0.12, duration: 0.42 } as const;
 export function ControlBar({
   panel,
   view = "",
+  isWide = false,
   onClosePanel,
   className,
   children,
@@ -20,6 +21,8 @@ export function ControlBar({
   panel?: ReactNode;
   /** Changes whenever the capsule changes size, which is when it has to glide. */
   view?: string;
+  /** Room for a whole catalogue instead of a column. */
+  isWide?: boolean;
   onClosePanel?: () => void;
   className?: string;
   children: ReactNode;
@@ -56,7 +59,7 @@ export function ControlBar({
         style={{ borderRadius: 30 }}
         className={cn(
           "dark pointer-events-auto max-w-[calc(100vw-1.5rem)] overflow-hidden bg-[#111113] text-foreground shadow-[0_18px_60px_-12px_rgb(0_0_0/0.7)]",
-          isOpen ? "w-[430px]" : "w-max",
+          !isOpen ? "w-max" : isWide ? "w-[940px]" : "w-[430px]",
           className,
         )}
       >
@@ -67,7 +70,10 @@ export function ControlBar({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={GROW}
-            className="max-h-[min(34rem,calc(100dvh-8rem))] overflow-y-auto overscroll-contain px-5 pt-5 [scrollbar-color:rgb(255_255_255/0.22)_transparent] [scrollbar-width:thin]"
+            className={cn(
+              isWide ? "max-h-[min(46rem,calc(100dvh-7.5rem))]" : "max-h-[min(34rem,calc(100dvh-8rem))]",
+              "overflow-y-auto overscroll-contain px-5 pt-5 [scrollbar-color:rgb(255_255_255/0.22)_transparent] [scrollbar-width:thin]",
+            )}
           >
             {panel}
           </motion.div>

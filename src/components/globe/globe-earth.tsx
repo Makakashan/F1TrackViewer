@@ -266,7 +266,7 @@ export default function GlobeEarth({
     const distance = THREE.MathUtils.clamp(focusStartDistanceRef.current, 3.9, 4.6);
     const target = direction.clone().multiplyScalar(distance);
 
-    const isMobileViewport = size.width < 768;
+    const isMobileViewport = size.width < 768 || size.height < 520;
     if (
       isMobileViewport &&
       cardTopPx &&

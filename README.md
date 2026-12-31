@@ -143,7 +143,7 @@ The generators need Python with `fastf1` and `pandas` for the telemetry-derived 
 src/
   app/                       Next.js routes: / and /admin
   components/
-    globe/                   start screen, Earth, markers, circuit preview, what's new
+    globe/                   start screen, Earth, markers, the capsule with every circuit, what's new
     track/                   viewer UI — the circuit's capsule of controls, its numbers and settings
     race/                    race HUD — timing tower, capsule and its menu, results, start lights
     three/                   every R3F component: track mesh, cars, camera rig,
