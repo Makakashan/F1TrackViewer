@@ -550,25 +550,12 @@ In terrain mode the curve's Y comes from the terrain sampler instead, smoothed o
 
 ## Globe
 
-`bun run globe:generate` builds the Earth maps in `public/textures/earth/` from NASA
-public-domain sources: `earth-day.jpg` is Blue Marble Next Generation (July 2004), and
-`earth-relief.png` carries GEBCO land elevation in red and a land mask, cut from the
-GEBCO bathymetry, in green. Both are 4096 px equirectangular; downloads cache in
-`.cache/globe/`.
+`bun run globe:generate` builds the Earth's maps in `public/textures/earth/`; the script's head
+says from what. The Earth is one sphere: the vertex shader lifts the land, the fragment shader
+lights it in one of three looks (`src/lib/globe-look.ts`).
 
-The Earth is one sphere — 768 segments around on a desktop, 384 on a phone — whose
-vertex shader lifts land by a coastal step plus exaggerated elevation, read from a mip
-of the relief so a vertex sees the average around it. The fragment shader shades the
-slopes from the full-resolution relief, so hills too small for a vertex still catch
-the light. Light comes from the camera's upper left, so the face in view is always lit.
-Toward the limb the colour thickens into atmosphere; the sea has no highlight. `GlobeHalo`, one quad behind
-the globe, adds the outer haze — narrow against space, wide on the light page — and on
-the light page a soft shadow below, so the globe does not sit flat on white.
+`ReliefSampler` repeats the shader's height formula on the CPU, so that markers and outlines
+stand on the surface the GPU draws. Change one, change both.
 
-`ReliefSampler` reads the same mip on the CPU and repeats the shader's height formula:
-markers and the country outline stand on the surface the GPU draws. Change one, change
-both.
-
-Markers are one instanced quad drawn by a fragment shader; the country outline of the
-circuit in focus loads `data/country-borders.json` on first hover. The canvas draws on
-demand: idle drift, camera moves and the active marker's pulse are the only frames.
+Red markers are the circuits in `REBUILT_IDS` (`src/lib/circuit-meta.ts`): a new rebuild joins
+that list.
