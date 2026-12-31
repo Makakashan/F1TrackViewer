@@ -428,9 +428,9 @@ export interface RaceStanding {
   /** Index into the caller's running order. */
   index: number;
   place: number;
-  /** Seconds behind the leader, or behind the car ahead. */
-  gapToLeader: number;
-  gapToAhead: number;
+  /** Seconds behind the leader, or behind the car ahead; null until there is something to time. */
+  gapToLeader: number | null;
+  gapToAhead: number | null;
   /** Whole laps behind the leader. When > 0 the tower shows laps, not time. */
   lapsDown: number;
   laps: number;
@@ -441,11 +441,16 @@ export interface RaceStanding {
   finishTime: number | null;
 }
 
-/** How far `car` is behind `ahead`, in seconds: how long ago `ahead` stood where `car` stands now. */
-function gapSeconds(state: RaceSimState, car: RaceCar, ahead: RaceCar): number {
+/**
+ * How far `car` is behind `ahead`, in seconds: how long ago `ahead` stood where `car` stands now.
+ * Null off the grid, until `car` has reached the place `ahead` started from: there is nothing to time yet.
+ */
+function gapSeconds(state: RaceSimState, car: RaceCar, ahead: RaceCar): number | null {
   if (ahead === car) return 0;
   const when = timeAtDistance(ahead, car.distance, state.time);
   if (when != null) return Math.max(0, state.time - when);
+  // A full trace has forgotten the place; one that is not never had it.
+  if (ahead.trace.count < TRACE_CAPACITY) return null;
   return (ahead.distance - car.distance) / Math.max(car.speed, 1);
 }
 
