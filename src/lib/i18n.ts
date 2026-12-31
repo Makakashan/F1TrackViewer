@@ -249,6 +249,8 @@ const en = {
   webglMissingBody: "This browser could not create a WebGL context. Enable WebGL or hardware acceleration in browser settings, lower browser shields for this site, or open the viewer in another browser.",
   hideDisclaimer: "Hide disclaimer",
   loading: "Loading",
+  loadingStuck: "This is taking longer than usual.",
+  reload: "Reload",
   loadingTrack: "Loading track…",
   selectTrack: "Select a track",
   // Errors
@@ -482,6 +484,8 @@ const ru: Dict = {
   webglMissingBody: "Браузер не смог создать контекст WebGL. Включите WebGL или аппаратное ускорение в настройках браузера, ослабьте защиту для этого сайта или откройте его в другом браузере.",
   hideDisclaimer: "Скрыть уведомление",
   loading: "Загрузка",
+  loadingStuck: "Загрузка идёт дольше обычного.",
+  reload: "Обновить",
   loadingTrack: "Загрузка трассы…",
   selectTrack: "Выберите трассу",
   errLoadCircuits: "Не удалось загрузить список трасс",
