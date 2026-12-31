@@ -4,10 +4,8 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { GridSlot } from "@/lib/race/start-grid";
-import type { PoseAt } from "@/components/three/start-grid-cars";
+import type { PlaceCar } from "@/components/three/start-grid-cars";
 import type { RaceController } from "@/hooks/use-race-simulation";
-import { interpolateCarPose } from "@/lib/race/race-sim";
-import { useLookLab } from "@/lib/look-lab";
 import { CAMERA_FOV_DEG } from "@/lib/scene-config";
 
 export interface RaceCameraRigProps {
@@ -15,7 +13,7 @@ export interface RaceCameraRigProps {
   /** Index into `slots` — which car the camera is on. */
   focusIndex: number;
   raceSim?: RaceController | null;
-  poseAt?: PoseAt;
+  placeCar?: PlaceCar;
   /** Whether the rig owns the camera. The HUD owns this state, not the rig. */
   follow?: boolean;
   /** The user took the camera — a drag, or a movement key. */
@@ -24,11 +22,8 @@ export interface RaceCameraRigProps {
   circuitId?: string;
 }
 
-/** How far ahead of the car the camera sits on the grid, and how high. */
-const DISTANCE_M = 35;
-const HEIGHT_M = 16;
-/** Sideways offset, for a three-quarter view rather than a head-on one. */
-const LATERAL_M = 13;
+/** A helicopter's shot through a long lens: how far it hangs over the car, behind it and aside. */
+const HELICOPTER = { heightM: 70, backM: 40, asideM: 22, fovDeg: 30 };
 
 /** Aim a little above the floor — the car's body, not the tarmac under it. */
 const TARGET_HEIGHT_M = 0.9;
@@ -60,6 +55,8 @@ const BOOST_KEYS = new Set(["ShiftLeft", "ShiftRight"]);
 
 type OrbitLike = {
   target: THREE.Vector3;
+  enablePan: boolean;
+  domElement: HTMLElement | null;
   update: () => void;
   addEventListener: (type: string, listener: () => void) => void;
   removeEventListener: (type: string, listener: () => void) => void;
@@ -80,7 +77,7 @@ export default function RaceCameraRig({
   slots,
   focusIndex,
   raceSim,
-  poseAt,
+  placeCar,
   follow = true,
   onDetach,
   circuitId,
@@ -88,12 +85,7 @@ export default function RaceCameraRig({
   const camera = useThree((state) => state.camera);
   const controls = useThree((state) => state.controls) as OrbitLike | null;
   const invalidate = useThree((state) => state.invalidate);
-  // The look spike's helicopter camera replaces the chase shot while it is on.
-  const heli = useLookLab((s) => s.enabled);
-  const heliHeight = useLookLab((s) => s.heliHeightM);
-  const heliBack = useLookLab((s) => s.heliBackM);
-  const heliLateral = useLookLab((s) => s.heliLateralM);
-  const heliFov = useLookLab((s) => s.heliFovDeg);
+  const getState = useThree((state) => state.get);
   const lastKey = useRef<string | null>(null);
   const pressed = useRef<Set<string>>(new Set());
   // Set when the rig owes the camera a framing.
@@ -101,6 +93,8 @@ export default function RaceCameraRig({
   // Where the camera sits in the followed car's own frame — across, up, ahead.
   const localOffset = useRef<THREE.Vector3 | null>(null);
   const knownCircuit = useRef<string | undefined>(undefined);
+  /** The side of the grid the framed car stands on: the camera keeps over the road, not the verge. */
+  const framedSide = useRef<1 | -1>(1);
   const scratch = useRef({
     position: new THREE.Vector3(),
     quaternion: new THREE.Quaternion(),
@@ -124,9 +118,9 @@ export default function RaceCameraRig({
     out: THREE.Vector3,
   ) {
     const offset = localOffset.current;
-    const ox = offset ? offset.x : heli ? heliLateral : LATERAL_M;
-    const oy = offset ? offset.y : heli ? heliHeight : HEIGHT_M;
-    const oz = offset ? offset.z : heli ? -heliBack : DISTANCE_M;
+    const ox = offset ? offset.x : -framedSide.current * HELICOPTER.asideM;
+    const oy = offset ? offset.y : HELICOPTER.heightM;
+    const oz = offset ? offset.z : -HELICOPTER.backM;
     out
       .copy(origin)
       .addScaledVector(across, ox)
@@ -176,6 +170,24 @@ export default function RaceCameraRig({
     };
   }, [invalidate, onDetach]);
 
+  // A follow pulls a panned view back to its car, so while it lasts a pan is not one: a mouse's
+  // takes the camera off the car, and two fingers only zoom.
+  useEffect(() => {
+    const orbit = getState().controls as unknown as OrbitLike | null;
+    if (!orbit) return;
+    orbit.enablePan = !follow;
+    if (!follow) return;
+    const onPointerDown = (event: PointerEvent) => {
+      if (event.pointerType === "touch" || !orbit.domElement?.contains(event.target as Node)) return;
+      if (event.button !== 2 && !(event.button === 0 && (event.ctrlKey || event.metaKey || event.shiftKey))) return;
+      // Before the controls hear of the press, or its own drag would do nothing.
+      orbit.enablePan = true;
+      onDetach?.();
+    };
+    window.addEventListener("pointerdown", onPointerDown, true);
+    return () => window.removeEventListener("pointerdown", onPointerDown, true);
+  }, [getState, controls, follow, onDetach]);
+
   const racing =
     !!raceSim && raceSim.phase !== "standby" && raceSim.phase !== "lights";
 
@@ -183,30 +195,23 @@ export default function RaceCameraRig({
     if (follow) needsFraming.current = true;
   }, [follow, focusIndex, racing]);
 
-  // New knobs drop whatever the user had orbited to, so the frame shows what they set.
-  useEffect(() => {
-    localOffset.current = null;
-    lastKey.current = null;
-    needsFraming.current = true;
-    invalidate();
-  }, [heli, heliHeight, heliBack, heliLateral, invalidate]);
-
-  const getState = useThree((state) => state.get);
   useEffect(() => {
     const lens = getState().camera;
     if (!(lens instanceof THREE.PerspectiveCamera)) return;
-    lens.fov = heli ? heliFov : CAMERA_FOV_DEG;
+    lens.fov = HELICOPTER.fovDeg;
     lens.updateProjectionMatrix();
     invalidate();
     return () => {
       lens.fov = CAMERA_FOV_DEG;
       lens.updateProjectionMatrix();
     };
-  }, [getState, heli, heliFov, invalidate]);
+  }, [getState, invalidate]);
 
   // Parked framing on the grid.
   useEffect(() => {
     const slot = slots[focusIndex];
+    // Back from free flight the car is framed again.
+    if (!follow) lastKey.current = null;
     if (!slot || !controls || racing || !follow) return;
 
     // Re-framing on every render would undo the user's own orbit, and the editor
@@ -224,9 +229,9 @@ export default function RaceCameraRig({
 
     const target = slot.position.clone().addScaledVector(UP, TARGET_HEIGHT_M);
 
-    // Offset toward the centerline rather than the verge.
-    const across = slot.across.clone().multiplyScalar(-slot.side);
-    placeCamera(slot.position, slot.forward, across, camera.position);
+    if (localOffset.current && framedSide.current !== slot.side) localOffset.current.x *= -1;
+    framedSide.current = slot.side;
+    placeCamera(slot.position, slot.forward.clone().setY(0).normalize(), slot.across, camera.position);
     camera.lookAt(target);
 
     controls.target.copy(target);
@@ -241,10 +246,6 @@ export default function RaceCameraRig({
     invalidate,
     racing,
     follow,
-    heli,
-    heliHeight,
-    heliBack,
-    heliLateral,
   ]);
 
   useFrame((_, delta) => {
@@ -294,25 +295,22 @@ export default function RaceCameraRig({
     // Parked on the grid, the car is not moving, so there is nothing to track.
     if (follow && !racing) {
       const slot = slots[focusIndex];
-      if (slot) {
-        s.across.copy(slot.across).multiplyScalar(-slot.side);
-        rememberCamera(slot.position, slot.forward, s.across);
-      }
+      if (slot) rememberCamera(slot.position, s.forward.copy(slot.forward).setY(0).normalize(), slot.across);
       return;
     }
 
     // Follow.
     if (!follow || !racing) return;
-    if (!raceSim || !poseAt) return;
+    if (!raceSim || !placeCar) return;
     const state = raceSim.stateRef.current;
     const car = state?.cars[focusIndex];
     if (!car) return;
 
-    const pose = interpolateCarPose(car, raceSim.alphaRef.current);
-    poseAt(pose.s, pose.lateral, s.position, s.quaternion, pose.heading);
+    placeCar(car, raceSim.alphaRef.current, s.position, s.quaternion);
     s.target.copy(s.position).addScaledVector(UP, TARGET_HEIGHT_M);
 
-    s.forward.copy(NOSE).applyQuaternion(s.quaternion).normalize();
+    // Level, or the view would nod with every rise of the road.
+    s.forward.copy(NOSE).applyQuaternion(s.quaternion).setY(0).normalize();
     s.across.crossVectors(s.forward, UP).normalize();
 
     if (needsFraming.current) {

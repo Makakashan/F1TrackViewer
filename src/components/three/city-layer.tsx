@@ -38,7 +38,7 @@ export interface CityLayerProps {
   onLoaded?: () => void;
   /** The ground's paint, for what lies on it outside the bake. Null once it is gone. */
   onGroundLoaded?: (textures: GroundTextures | null) => void;
-  /** The look spike draws its own barrier along the track. */
+  /** A paved road has its own barrier along it. */
   hideBarrier?: boolean;
   /** Admin only: draw the ground and nothing else, so its shading is its own. */
   terrainOnly?: boolean;
@@ -173,7 +173,7 @@ function liftDecals(group: THREE.Group) {
   });
 }
 
-/** The look spike draws its own barrier along the track; the baked one would stand beside it. */
+/** A paved road has its own barrier along it; the baked one would stand beside it. */
 function setBarrierVisible(group: THREE.Object3D, visible: boolean) {
   group.traverse((node) => {
     if (node instanceof THREE.Mesh && node.name === "barrier") node.visible = visible;

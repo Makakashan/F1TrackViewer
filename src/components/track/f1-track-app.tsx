@@ -45,7 +45,6 @@ export default function F1TrackApp({
     environmentTerrain,
     realWidthEnabled,
     qualityMode,
-    setTrack: setUrlTrack,
     setTrackWidth: setUrlTrackWidth,
     setElevationEnabled: setUrlElevationEnabled,
     setCameraPreset: setUrlCameraPreset,
@@ -95,9 +94,7 @@ export default function F1TrackApp({
   }, []);
 
   useUrlSync({
-    circuits,
     selectedId,
-    onSelect,
     environmentAvailable: !!environmentAvailable,
     widthProfileAvailable: !!widthProfile,
   });
@@ -191,10 +188,7 @@ export default function F1TrackApp({
                   <select
                     aria-label={t.circuit}
                     value={selectedId ?? ""}
-                    onChange={(event) => {
-                      onSelect(event.target.value);
-                      setUrlTrack(event.target.value);
-                    }}
+                    onChange={(event) => onSelect(event.target.value)}
                     className="h-8 rounded-[10px] border border-border bg-background px-2 text-[13px]"
                   >
                     {circuits.map((circuit) => (

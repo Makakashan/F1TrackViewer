@@ -13,6 +13,8 @@ export interface SpeedProfile {
   radii: number[];
   /** Signed curvature, kept so the racing line can lean the right way. */
   curvature: number[];
+  /** One where the rear wing may open: from a way into each of the longest straights to its end. */
+  drs: Uint8Array;
 }
 
 const G = 9.81;
@@ -67,7 +69,33 @@ export function buildSpeedProfile(
     }
   }
 
-  return { speeds, samples: n, ds, totalLength, radii, curvature };
+  return { speeds, samples: n, ds, totalLength, radii, curvature, drs: drsZones(speeds, ds) };
+}
+
+/** Slower than this a car is in a corner, to the air over it and to whoever wants by. */
+export const CORNER_MS = 66;
+/** The real zones are drawn anew for each race: this is where they mostly are. */
+const DRS = { zones: 3, leastM: 350, afterCornerM: 80 };
+
+/** The longest stretches between two corners. A bend taken flat out does not end one. */
+function drsZones(speeds: number[], ds: number): Uint8Array {
+  const n = speeds.length;
+  const mask = new Uint8Array(n);
+  const straights: { from: number; count: number }[] = [];
+  const corner = speeds.findIndex((speed) => speed < CORNER_MS);
+  if (corner < 0) return mask;
+  for (let i = 1, count = 0; i <= n; i++) {
+    if (speeds[(corner + i) % n] >= CORNER_MS) {
+      count++;
+      continue;
+    }
+    if (count * ds >= DRS.leastM) straights.push({ from: corner + i - count, count });
+    count = 0;
+  }
+  straights.sort((a, b) => b.count - a.count);
+  const skip = Math.round(DRS.afterCornerM / ds);
+  for (const { from, count } of straights.slice(0, DRS.zones)) for (let i = skip; i < count; i++) mask[(from + i) % n] = 1;
+  return mask;
 }
 
 function clampSpeed(value: number): number {

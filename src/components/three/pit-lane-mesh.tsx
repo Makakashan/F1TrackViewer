@@ -19,19 +19,22 @@ const PIT_TEAMS = PIT_ORDER.map(({ name, livery }) => ({ name, ...livery }));
 /** The pit lane, its wall and garages, and the boards over the teams' doors. */
 export default function PitLaneMesh({
   pitLane,
+  isPlain,
   curve,
   halfWidth,
   theme,
-  newLook,
+  raceView,
   ground,
   groundMaterial,
   lay,
 }: {
   pitLane: PitLane;
+  /** Not measured: only the strip itself is drawn, and nobody's garages. */
+  isPlain: boolean;
   curve: THREE.CatmullRomCurve3;
   halfWidth: HalfWidth;
   theme: "light" | "dark";
-  newLook: boolean;
+  raceView: boolean;
   ground: GroundMap | undefined;
   groundMaterial: THREE.Material | null;
   lay: CamberLay | null;
@@ -59,33 +62,37 @@ export default function PitLaneMesh({
 
   return (
     <>
-      {pitGeometry.banks && groundMaterial && (
-        <mesh geometry={pitGeometry.banks} material={groundMaterial} renderOrder={TRACK_APRON_RENDER_ORDER} receiveShadow={newLook} />
+      {!isPlain && pitGeometry.banks && groundMaterial && (
+        <mesh geometry={pitGeometry.banks} material={groundMaterial} renderOrder={TRACK_APRON_RENDER_ORDER} receiveShadow={raceView} />
       )}
       <mesh
         geometry={pitGeometry.surface}
         renderOrder={TRACK_RENDER_ORDER}
-        receiveShadow={newLook}
+        receiveShadow={raceView}
       >
-        <RoadMaterial lit={newLook || !!ground} vertexColors color={asGround("#ffffff", theme)} />
+        <RoadMaterial lit={raceView || !!ground} vertexColors color={asGround("#ffffff", theme)} />
       </mesh>
-      <mesh
-        geometry={pitGeometry.solids}
-        renderOrder={TRACK_PROP_RENDER_ORDER}
-        castShadow
-        receiveShadow
-      >
-        <meshStandardMaterial
-          vertexColors
-          color={asGround("#ffffff", theme)}
-          roughness={0.8}
-          metalness={0.05}
-          side={THREE.DoubleSide}
-        />
-      </mesh>
-      <mesh geometry={pitGeometry.boards} renderOrder={TRACK_PROP_RENDER_ORDER}>
-        <meshStandardMaterial map={teamBoards} color={asGround("#ffffff", theme)} roughness={0.7} />
-      </mesh>
+      {!isPlain && (
+        <mesh
+          geometry={pitGeometry.solids}
+          renderOrder={TRACK_PROP_RENDER_ORDER}
+          castShadow
+          receiveShadow
+        >
+          <meshStandardMaterial
+            vertexColors
+            color={asGround("#ffffff", theme)}
+            roughness={0.8}
+            metalness={0.05}
+            side={THREE.DoubleSide}
+          />
+        </mesh>
+      )}
+      {!isPlain && (
+        <mesh geometry={pitGeometry.boards} renderOrder={TRACK_PROP_RENDER_ORDER}>
+          <meshStandardMaterial map={teamBoards} color={asGround("#ffffff", theme)} roughness={0.7} />
+        </mesh>
+      )}
     </>
   );
 }

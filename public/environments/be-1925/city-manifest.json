@@ -16,7 +16,7 @@
   "belts": {
     "core": {
       "file": "core.glb",
-      "bytes": 1633604,
+      "bytes": 1633608,
       "triangles": 338782,
       "drawCalls": 5,
       "radiusM": 150,
@@ -24,7 +24,7 @@
     },
     "city": {
       "file": "city.glb",
-      "bytes": 1178756,
+      "bytes": 1178652,
       "triangles": 171712,
       "drawCalls": 3,
       "radiusM": 600,
@@ -20384,5 +20384,5 @@
     "centreline": "bacinger/f1-circuits"
   },
   "attribution": "© OpenStreetMap contributors",
-  "generatedAt": "2026-12-30"
+  "generatedAt": "2026-12-31"
 }
