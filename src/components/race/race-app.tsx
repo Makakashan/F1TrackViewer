@@ -10,6 +10,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import { useTrackData } from "@/hooks/use-track-data";
 import { useCircuitScene } from "@/hooks/use-circuit-scene";
 import { useNight } from "@/hooks/use-night";
+import { useSceneSplash } from "@/hooks/use-scene-splash";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import { useRaceSimulation } from "@/hooks/use-race-simulation";
 import { raceGridOrder, raceLapCount, raceTyreChoices } from "@/lib/race/race-session";
@@ -60,6 +61,7 @@ export default function RaceApp() {
   const { markers, widthProfile, environmentBundle, environmentAvailable, cityManifest } =
     useCircuitScene(selectedId, environmentEnabled);
   const night = useNight(selectedId, cityManifest);
+  useSceneSplash({ circuitId: selectedId, hasTrack: geojson?.features[0]?.properties.id === selectedId, cityManifest, error });
 
   const [gridNonce, setGridNonce] = useState(0);
   const [selectedDriver, setSelectedDriver] = useState(0);
