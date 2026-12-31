@@ -237,6 +237,8 @@ const en = {
   raceLeaderGap: "Leader",
   /** Suffix for a lapped car's gap: "+1 Lap". */
   raceLapsDown: "Lap",
+  raceInPits: "In pit",
+  raceStops: (n: number) => `${n} pit ${n === 1 ? "stop" : "stops"}`,
   raceBannerCta: "Try it on a random circuit of the season",
   sectorN: (n: number) => `S${n}`,
   // Viewer overlay
@@ -475,6 +477,8 @@ const ru: Dict = {
   raceMore: "Ещё",
   raceLeaderGap: "Лидер",
   raceLapsDown: "кр.",
+  raceInPits: "Боксы",
+  raceStops: (n: number) => `Пит-стопов: ${n}`,
   raceBannerCta: "Попробовать на случайной трассе сезона",
   sectorN: (n: number) => `С${n}`,
   loadingElevations: "Загрузка профиля высот (Open-Meteo)…",

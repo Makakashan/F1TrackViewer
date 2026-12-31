@@ -23,8 +23,6 @@ export interface TimingTowerProps {
   onSelect: (index: number) => void;
   /** Which car holds the fastest lap: a violet tab hangs off its row. */
   fastestLapIndex?: number | null;
-  /** Compound per car, indexed like `order`. */
-  tyres?: TyreCompound[];
   /** Leader's lap and the distance, shown in the header band. */
   lap?: number;
   totalLaps?: number;
@@ -93,7 +91,6 @@ export default function TimingTower({
   selectedIndex,
   onSelect,
   fastestLapIndex,
-  tyres,
   lap,
   totalLaps,
   started = false,
@@ -134,8 +131,8 @@ export default function TimingTower({
 
   const read = useEvery(standings, GAP_REFRESH_MS);
   const rows = standings?.length
-    ? standings.map((row) => ({ index: row.index, driver: order[row.index], finished: row.finished }))
-    : order.map((driver, index) => ({ index, driver, finished: false }));
+    ? standings.map((row) => ({ index: row.index, driver: order[row.index], finished: row.finished, isInPits: row.isInPits, tyre: row.stints[row.stints.length - 1] }))
+    : order.map((driver, index) => ({ index, driver, finished: false, isInPits: false, tyre: undefined }));
 
   const fit = towerFit(space, headerHeight + rows.length * ROW_H, ROW_H);
   const scale = fit * userScale;
@@ -308,12 +305,11 @@ export default function TimingTower({
           className="overflow-y-auto overscroll-contain [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           style={{ height: listHeight }}
         >
-          {rows.map(({ index, driver }, position) => {
+          {rows.map(({ index, driver, isInPits, tyre }, position) => {
             if (!driver) return null;
             const selected = index === selectedIndex;
             const direction = moved[index];
             const leader = position === 0;
-            const tyre = tyres?.[index];
             return (
               <li
                 key={driver.code}
@@ -379,12 +375,12 @@ export default function TimingTower({
                       className={cn(
                         "flex h-full w-[81px] shrink-0 items-center justify-end whitespace-nowrap tabular-nums",
                         // The leader has a word where the others have figures: a caption, not a reading.
-                        leader ? "text-[16px] text-white/75" : "text-[20.5px]",
+                        isInPits ? "text-[17px] font-bold uppercase text-[#c9cad1]" : leader ? "text-[16px] text-white/75" : "text-[20.5px]",
                         leader && started && !editing && "cursor-pointer hover:text-white",
                         partClass("gap"),
                       )}
                     >
-                      {gapOf(index, position)}
+                      {isInPits ? t.raceInPits : gapOf(index, position)}
                     </span>
                   )}
                   {shown("tyres") && (

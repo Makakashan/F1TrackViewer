@@ -21,7 +21,6 @@ export interface RaceResultsProps {
   order: DriverWithTeam[];
   standings: RaceStanding[];
   fastestLap: { index: number; time: number } | null;
-  tyres?: TyreCompound[];
   onClose: () => void;
 }
 
@@ -61,15 +60,29 @@ function Gained({ places }: { places: number }) {
   );
 }
 
+/** What it ran on, stint by stint. */
+function Stints({ stints }: { stints: TyreCompound[] }) {
+  const { t } = useAppPref();
+  return (
+    <span title={t.raceStops(stints.length - 1)} className="flex items-center justify-center font-medium" style={{ gap: u(5), ...type(16) }}>
+      {stints.map((tyre, i) => (
+        <span key={i} style={{ color: TYRE_COLOUR[tyre] }}>
+          {tyre}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 /** The classification once the flag has fallen: three on the podium, the rest under them, in the tower's own graphics. */
-export default function RaceResults({ isShown, circuitName, laps, order, standings, fastestLap, tyres, onClose }: RaceResultsProps) {
+export default function RaceResults({ isShown, circuitName, laps, order, standings, fastestLap, onClose }: RaceResultsProps) {
   const { t } = useAppPref();
   const rows = standings.flatMap((row) => {
     const driver = order[row.index];
     if (!driver) return [];
     const gap = row.place === 1 ? formatTime(row.finishTime ?? 0) : row.lapsDown > 0 ? `+${row.lapsDown} ${t.raceLapsDown}` : formatGap(row.gapToLeader);
     // The order is the grid, so where a car stands in it is where it started.
-    return [{ ...row, driver, gap, gained: row.index + 1 - row.place, tyre: tyres?.[row.index] }];
+    return [{ ...row, driver, gap, gained: row.index + 1 - row.place }];
   });
   const fastest = fastestLap && order[fastestLap.index];
 
@@ -117,7 +130,7 @@ export default function RaceResults({ isShown, circuitName, laps, order, standin
               </header>
 
               <ol className="grid grid-cols-2 sm:grid-cols-[1.3fr_1fr_1fr]" style={{ gap: u(4), padding: `${u(4)} 0` }}>
-                {rows.slice(0, 3).map(({ place, driver, gap, gained }, i) => (
+                {rows.slice(0, 3).map(({ place, driver, gap, gained, stints }, i) => (
                   <motion.li
                     key={driver.code}
                     {...wipe(0.25 + i * 0.14)}
@@ -145,6 +158,9 @@ export default function RaceResults({ isShown, circuitName, laps, order, standin
                       <span className="flex items-center tabular-nums" style={{ marginTop: u(5), gap: u(10), ...type(place === 1 ? 21 : 18) }}>
                         <TeamMark teamId={driver.team.id} className="w-[calc(var(--u)*32)] shrink-0" />
                         {gap}
+                        <span className={cn(place > 1 && "max-sm:hidden")}>
+                          <Stints stints={stints} />
+                        </span>
                         <span className={cn("ml-auto", place > 1 && "max-sm:hidden")}>
                           <Gained places={gained} />
                         </span>
@@ -155,7 +171,7 @@ export default function RaceResults({ isShown, circuitName, laps, order, standin
               </ol>
 
               <ol className="sm:grid sm:grid-flow-col sm:grid-cols-2 sm:grid-rows-9" style={{ columnGap: u(4) }}>
-                {rows.slice(3).map(({ place, driver, gap, gained, tyre }, i) => (
+                {rows.slice(3).map(({ place, driver, gap, gained, stints }, i) => (
                   <motion.li key={driver.code} {...drop(i)} className="flex items-center border-t border-white/[0.06] tabular-nums" style={{ height: u(35), paddingRight: u(14) }}>
                     <span className="flex h-full shrink-0 items-center justify-center bg-[#11121d] font-medium [font-family:var(--font-places)]" style={{ width: u(44), ...type(19) }}>
                       {place}
@@ -167,11 +183,9 @@ export default function RaceResults({ isShown, circuitName, laps, order, standin
                       {driver.lastName}
                     </span>
                     <Gained places={gained} />
-                    {tyre && (
-                      <span className="text-center font-medium max-sm:hidden" style={{ width: u(44), color: TYRE_COLOUR[tyre], ...type(16) }}>
-                        {tyre}
-                      </span>
-                    )}
+                    <span className="max-sm:hidden" style={{ width: u(68) }}>
+                      <Stints stints={stints} />
+                    </span>
                     <span className="text-right" style={{ width: u(92), ...type(18.5) }}>
                       {gap}
                     </span>
