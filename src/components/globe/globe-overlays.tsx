@@ -88,6 +88,28 @@ const COUNTRY_BORDERS_URL = "/data/country-borders.json";
 const BORDER_NAMES: Record<string, string> = { "United States": "United States of America" };
 const OUTLINE_LIFT = 0.003;
 
+/** Over the relief rather than in it, so its far side has to be left out by hand: it fades at the horizon. */
+const outlineMaterial = new THREE.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  depthTest: false,
+  vertexShader: /* glsl */ `
+    varying float vSeen;
+    void main() {
+      vec3 place = (modelMatrix * vec4(position, 1.0)).xyz;
+      float horizon = length(place) / length(cameraPosition);
+      vSeen = smoothstep(horizon, horizon + 0.12, dot(normalize(place), normalize(cameraPosition)));
+      gl_Position = projectionMatrix * viewMatrix * vec4(place, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    varying float vSeen;
+    void main() {
+      gl_FragColor = vec4(vec3(1.0), 0.85 * vSeen);
+    }
+  `,
+});
+
 interface BorderFeature {
   n: string;
   /** polygons → rings → [lon, lat] */
@@ -141,10 +163,5 @@ export function CountryOutline({ country, sampler }: { country: string | null; s
   useEffect(() => () => geometry?.dispose(), [geometry]);
 
   if (!geometry) return null;
-  return (
-    // Over the relief rather than in it: the camera turns to the country, so it is always on the near side.
-    <lineSegments geometry={geometry} renderOrder={1}>
-      <lineBasicMaterial color="#ffffff" transparent opacity={0.85} depthWrite={false} depthTest={false} />
-    </lineSegments>
-  );
+  return <lineSegments geometry={geometry} material={outlineMaterial} renderOrder={1} />;
 }
