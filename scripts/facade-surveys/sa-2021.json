@@ -1,0 +1,67 @@
+{
+ "schemaVersion": 1,
+ "circuitId": "sa-2021",
+ "source": "Read off the faces of the towers that lean into Esri World Imagery (Vantor, 31 cm) of 25 January 2026",
+ "walls": {
+  "drawn/41": {
+   "kind": "bands",
+   "wall": "#DDE4E8"
+  },
+  "drawn/42": {
+   "kind": "bands",
+   "wall": "#DDE4E8"
+  },
+  "drawn/43": {
+   "kind": "bands",
+   "wall": "#DDE4E8"
+  },
+  "drawn/44": {
+   "kind": "bands",
+   "wall": "#B7AE9E"
+  },
+  "drawn/45": {
+   "kind": "bands",
+   "wall": "#D9D3C6"
+  },
+  "drawn/46": {
+   "kind": "bands",
+   "wall": "#5E7E9E"
+  },
+  "drawn/47": {
+   "kind": "balconies",
+   "wall": "#EFE8DA"
+  },
+  "drawn/48": {
+   "kind": "balconies",
+   "wall": "#EFE8DA"
+  },
+  "drawn/49": {
+   "kind": "balconies",
+   "wall": "#EFE8DA"
+  },
+  "drawn/50": {
+   "kind": "balconies",
+   "wall": "#EFE8DA"
+  },
+  "drawn/51": {
+   "kind": "balconies",
+   "wall": "#EFE8DA"
+  },
+  "drawn/52": {
+   "kind": "windows",
+   "wall": "#EFE6D6"
+  },
+  "drawn/53": {
+   "kind": "windows",
+   "wall": "#EFE6D6"
+  },
+  "drawn/54": {
+   "kind": "windows",
+   "wall": "#EFE6D6"
+  },
+  "drawn/55": {
+   "kind": "windows",
+   "wall": "#EFE6D6"
+  }
+ }
+}

@@ -21,12 +21,9 @@ const ALIGN_RES = 720;
 /** Map bacinger circuit id → TUMFTM track CSV stem. */
 const CIRCUIT_TO_TUMFTM: Record<string, string> = {
   "ae-2009": "YasMarina", // Abu Dhabi
-  "at-1969": "Spielberg", // Red Bull Ring
   "au-1953": "Melbourne",
-  "be-1925": "Spa", // Spa-Francorchamps
   "bh-2002": "Sakhir", // Bahrain
   "br-1940": "SaoPaulo", // Interlagos
-  "ca-1978": "Montreal", // Gilles Villeneuve
   "cn-2004": "Shanghai",
   "de-1927": "Nuerburgring", // Nürburgring
   "de-1932": "Hockenheim",
@@ -37,11 +34,10 @@ const CIRCUIT_TO_TUMFTM: Record<string, string> = {
   "my-1999": "Sepang",
   "ru-2014": "Sochi",
   "jp-1962": "Suzuka",
-  "us-2012": "Austin", // Circuit of the Americas
 };
 
 /** Circuits measured by hand: the widths lie beside the centreline they were read along. */
-const SURVEYED = ["mc-1929", "gb-1948", "qa-2004", "nl-1948"];
+const SURVEYED = ["mc-1929", "gb-1948", "qa-2004", "nl-1948", "us-2012", "sa-2021", "ca-1978", "at-1969", "be-1925"];
 const FIXES_DIR = join(process.cwd(), "scripts", "centreline-fixes");
 
 const args = process.argv.slice(2);

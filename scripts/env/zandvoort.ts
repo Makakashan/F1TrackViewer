@@ -1,4 +1,4 @@
-/** What stands beside Zandvoort's lap and nowhere else, as in a race week. Where each size is from: docs/zandvoort-sources.md. */
+/** What stands beside Zandvoort's lap and nowhere else, as in a race week. Sources: docs/sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
 
@@ -266,7 +266,7 @@ function raceControl(b: Builder, f: Frame) {
 }
 
 /** A tower of steel tubes on four feet, with aerials at its top. */
-export function radioMast(b: Builder, f: Frame, heightM: number, halfM: number) {
+export function radioMast(b: Builder, f: Frame, heightM: number, halfM: number, bands?: [string, string]) {
   const topHalfM = halfM * 0.28;
   const corner = (k: number, y: number) => {
     const half = halfM + (topHalfM - halfM) * (y / heightM);
@@ -274,14 +274,16 @@ export function radioMast(b: Builder, f: Frame, heightM: number, halfM: number) 
   };
   const storeys = Math.round(heightM / 4.4);
   for (let k = 0; k < 4; k++) {
-    b.bar(corner(k, FOOT_M), corner(k, heightM), 0.13, STEEL);
+    if (!bands) b.bar(corner(k, FOOT_M), corner(k, heightM), 0.13, STEEL);
     for (let i = 0; i < storeys; i++) {
       const [low, high] = [(i * heightM) / storeys, ((i + 1) * heightM) / storeys];
-      b.bar(corner(k, high), corner(k + 1, high), 0.06, STEEL);
-      b.bar(corner(i % 2 ? k : k + 1, low), corner(i % 2 ? k + 1 : k, high), 0.06, STEEL);
+      const color = bands ? bands[Math.floor((i * 7) / storeys) % 2] : STEEL;
+      if (bands) b.bar(corner(k, i ? low : FOOT_M), corner(k, high), 0.22, color);
+      b.bar(corner(k, high), corner(k + 1, high), bands ? 0.12 : 0.06, color);
+      b.bar(corner(i % 2 ? k : k + 1, low), corner(i % 2 ? k + 1 : k, high), bands ? 0.12 : 0.06, color);
     }
   }
-  for (let k = 0; k < 6; k++) {
+  for (let k = 0; !bands && k < 6; k++) {
     const turn = (k * Math.PI) / 3;
     const [u, v] = [Math.cos(turn) * (topHalfM + 0.7), Math.sin(turn) * (topHalfM + 0.7)];
     const y = heightM - (k % 2 ? 2.4 : 5.6);

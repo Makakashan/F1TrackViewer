@@ -179,7 +179,7 @@ async function writeCache(name: string, value: unknown) {
  * A layer from the cache, or asked for and then cached. An empty answer is never written down: it is
  * a refusal more often than the truth, and cached it would leave an empty city no later run corrects.
  */
-async function cachedLayer<T>(name: string, refresh: boolean, ask: () => Promise<T[]>): Promise<T[]> {
+export async function cachedLayer<T>(name: string, refresh: boolean, ask: () => Promise<T[]>): Promise<T[]> {
   const cached = refresh ? null : await readCache<T[]>(name);
   if (cached) return cached;
   const ways = await ask();

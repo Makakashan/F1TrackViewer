@@ -91,7 +91,7 @@ for (const circuit of index.circuits) {
       const aheadRow = standings[i - 1];
       const car = byIndex.get(row.index)!;
       const ahead = byIndex.get(aheadRow.index)!;
-      if (car.finished || ahead.finished) continue;
+      if (car.finished || ahead.finished || row.gapToAhead === null) continue;
       const key = `${aheadRow.index}>${row.index}`;
       const metersGap = ahead.distance - car.distance;
       if (metersGap > 120) continue;

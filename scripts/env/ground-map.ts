@@ -43,6 +43,10 @@ interface GroundPaint {
   daylight: Daylight;
   /** What stands for the trees on its map; where there are none, they are found with the woods. */
   trees: string[];
+  /** How far apart the trees of its far woods stand, where they are by the hectare and all surveyed. */
+  farTreesM?: number;
+  /** A mountain wood: a tree this tall is a spruce, and none is taller than the other. */
+  spruces?: { fromM: number; toM: number };
 }
 
 /** Matched by eye to the satellite picture, under the light painted ground gets. */
@@ -129,6 +133,34 @@ const MIDLANDS: GroundPaint = {
   trees: [],
 };
 
+/** A seafront by the Red Sea: pale paving, watered lawns, sand and dark car parks among white houses. */
+const RED_SEA: GroundPaint = {
+  base: "#CDBD9F",
+  green: "#66733F",
+  paved: "#C4B9A2",
+  concrete: "#D6C9AE",
+  painted: "#7A6BB0",
+  tarmac: "#75716B",
+  asphalt: "#5F5E5B",
+  beyond: {
+    hasShoals: true,
+    trees: "#56633B", scrub: "#8A8461", grass: "#7F8557", bare: "#CDBD9F", built: "#C2B49A", roads: "#75716B",
+    // The circuit is 7 km from the edge of its square.
+    easeM: 60, scene: ["37/Q/ED/2025/11/S2A_37QED_20251108_0_L2A", "37/Q/EE/2025/11/S2A_37QEE_20251108_0_L2A"],
+    houses: {
+      roofs: { small: ["#E6DDCB", "#D3C7B1", "#F0EAE0", "#C9BCA6"], large: ["#DAD5CB", "#BFB9AD", "#ECE8E0"] },
+      walls: ["#EADFCB", "#F3EDE0", "#DFCFB4", "#E4D2BA"],
+      untaggedM: { small: [6, 11], large: [8, 16] },
+      tracedIn: "KingdomofSaudiArabia",
+      hasGardens: false,
+    },
+  },
+  sky: { light: { haze: "#D9DDDD", zenith: "#6E9FCE" }, dark: { haze: "#1A2538", zenith: "#04070F" } },
+  // By eye beside pictures of the practice that runs by day: high sun and haze over the sea.
+  daylight: { sky: "#E4ECF5", bounce: "#D0C5B1", sun: "#FFF5E2", sea: "#15506B", shoal: "#3D9C94", fill: 1.4, exposure: 1.08 },
+  trees: [PALM_MODEL],
+};
+
 /** Sea dunes at the end of summer: dry grass, dark thorn in the hollows, bare sand where the wind and feet have it. */
 const DUNES: GroundPaint = {
   base: "#A09580",
@@ -155,8 +187,119 @@ const DUNES: GroundPaint = {
   trees: [],
 };
 
+/** The blackland prairie after a dry summer: brown grass, mesquite scrub, pale concrete and tan gravel. */
+const PRAIRIE: GroundPaint = {
+  base: "#8F8064",
+  green: "#747650",
+  paved: "#B0A797",
+  // The traps' gravel, and the soil where nothing grows.
+  concrete: "#BCA584",
+  painted: "#C43C3A",
+  tarmac: "#8C857A",
+  asphalt: "#5F5E5B",
+  beyond: {
+    trees: "#525A3B", scrub: "#6F6B4B", grass: "#8A7E5E", bare: "#A08B6C", built: "#9C9080", roads: "#8C857A",
+    hasFields: true, easeM: 0, scene: "14/R/PU/2025/10/S2A_14RPU_20251014_0_L2A",
+    houses: {
+      roofs: { small: ["#7B706A", "#8D8178", "#6B6460", "#A39A90"], large: ["#DAD8D2", "#C2C0BA", "#E9E7E1"] },
+      walls: ["#CDBEA6", "#B99C82", "#DCD3C3", "#A98C76"],
+      untaggedM: { small: [3.5, 6.5], large: [6, 11] },
+      hasGardens: false,
+    },
+  },
+  sky: { light: { haze: "#D3DBDF", zenith: "#5F98D0" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye beside photographs of the October races: hard sun in a clear sky.
+  daylight: { sky: "#E4ECF6", bounce: "#CDBFA3", sun: "#FFF5E3", sea: "#3F5A4C", shoal: "#7D8468", lake: "#3B4638", fill: 1.4, exposure: 1.1 },
+  trees: [],
+};
+
+/** A park on islands of the St Lawrence in June: deep green maples, mown lawns, grey stone dust, brick suburbs over the water. */
+const RIVER_PARK: GroundPaint = {
+  base: "#77794F",
+  green: "#5F7A3A",
+  paved: "#A8A39A",
+  // Stone dust and the traps' gravel.
+  concrete: "#B9AF9C",
+  painted: "#2F6F4E",
+  tarmac: "#8A8680",
+  asphalt: "#5F5E5B",
+  beyond: {
+    trees: "#3F5A2C", scrub: "#66764A", grass: "#718448", bare: "#B5A88F", built: "#A19A90", roads: "#8A8680",
+    hasFields: true, easeM: 0, scene: "18/T/XR/2026/6/S2B_18TXR_20260603_0_L2A",
+    houses: {
+      roofs: { small: ["#5B5654", "#6E6661", "#7D6A5E", "#8B8680"], large: ["#CFCDC8", "#A6A5A2", "#E4E2DC", "#7F7E7C"] },
+      walls: ["#9C6A55", "#B08870", "#C9BBA8", "#D9D2C6"],
+      towers: ["#8C949B", "#B9B6AF", "#6E7880", "#C7BEAF", "#9AA3A8"],
+      untaggedM: { small: [5, 8.5], large: [6, 12] },
+      hasGardens: true,
+    },
+  },
+  sky: { light: { haze: "#CBD8E1", zenith: "#5C93CC" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye beside photographs of the 2025 race: June sun and small clouds over a dark river.
+  daylight: { sky: "#E5EDF5", bounce: "#BFC0A2", sun: "#FFF7E9", sea: "#1E3A3C", shoal: "#5B6B55", lake: "#2C3F3A", fill: 1.45, exposure: 1.1 },
+  trees: [],
+  farTreesM: 17,
+};
+
+/** A sunny shelf over the upper Mur at the end of June: spruce woods, hay meadows cut and uncut, pale gravel, white houses under red and grey tiles. */
+const MURTAL: GroundPaint = {
+  base: "#7E8754",
+  green: "#6B8246",
+  paved: "#A9A59C",
+  // The traps' gravel.
+  concrete: "#C3BBAB",
+  painted: "#33356B",
+  tarmac: "#8B8782",
+  asphalt: "#5F5E5B",
+  beyond: {
+    trees: "#36492C", scrub: "#5F7646", grass: "#74854B", bare: "#B1A386", built: "#9F988D", roads: "#8B8782",
+    hasFields: true, easeM: 0, scene: "33/T/VN/2025/6/S2C_33TVN_20250618_0_L2A",
+    houses: {
+      roofs: { small: ["#8C5346", "#7A4C40", "#5F5C5B", "#9A6350", "#6E6762"], large: ["#A3A5A6", "#87898A", "#8C5346", "#C4C2BC"] },
+      walls: ["#EDE8DC", "#E6D9BC", "#F2EFE8", "#D8C7A8", "#8A6A4E"],
+      untaggedM: { small: [5, 8.5], large: [6, 11] },
+      hasGardens: true,
+    },
+  },
+  sky: { light: { haze: "#CCD9E2", zenith: "#5B94CF" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye beside photographs of the 2025 race: high sun, small clouds, dark blue woods.
+  daylight: { sky: "#E5EDF6", bounce: "#BFC3A0", sun: "#FFF7EA", sea: "#2C4A48", shoal: "#6B7B62", lake: "#2F4540", fill: 1.45, exposure: 1.1 },
+  trees: [],
+  farTreesM: 17,
+  spruces: { fromM: 13, toM: 42 },
+};
+
+/** The high Ardennes at the end of July: wet green lawns and pasture, dark spruce up to the fences, pale gravel, white and stone houses under slate. */
+const ARDENNES: GroundPaint = {
+  base: "#6F7A4A",
+  green: "#597A3A",
+  paved: "#A8A198",
+  // The traps' gravel.
+  concrete: "#CDBDA4",
+  painted: "#2F9A75",
+  tarmac: "#86817B",
+  asphalt: "#5F5E5B",
+  beyond: {
+    trees: "#31452A", scrub: "#5A7040", grass: "#6A8544", bare: "#A89A80", built: "#97918A", roads: "#86817B",
+    // The circuit lies where two squares overlap.
+    hasFields: true, easeM: 0, scene: ["31/U/GR/2025/8/S2A_31UGR_20250811_1_L2A", "31/U/GS/2025/8/S2A_31UGS_20250811_1_L2A"],
+    houses: {
+      roofs: { small: ["#4E5054", "#5B5C60", "#45474B", "#6A5F5A"], large: ["#8B8E91", "#6F7275", "#A8AAAB"] },
+      walls: ["#E9E5DB", "#DAD2C2", "#A79C8C", "#8E8375", "#B08A72"],
+      untaggedM: { small: [5, 8.5], large: [6, 11] },
+      hasGardens: true,
+    },
+  },
+  sky: { light: { haze: "#CDD8DF", zenith: "#6B9BCB" }, dark: { haze: "#232A2E", zenith: "#080B11" } },
+  // By eye beside photographs of the 2025 sprint: white clouds, clean light, very dark woods.
+  daylight: { sky: "#E6EDF4", bounce: "#B7BF9A", sun: "#FFF8EC", sea: "#2C4A48", shoal: "#6B7B62", lake: "#2F423C", fill: 1.45, exposure: 1.1 },
+  trees: [],
+  farTreesM: 20,
+  spruces: { fromM: 13, toM: 42 },
+};
+
 /** Circuits whose ground is painted. The rest keep the plain one. */
-const CIRCUIT_PAINT: Record<string, GroundPaint> = { "bh-2002": DESERT, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST };
+const CIRCUIT_PAINT: Record<string, GroundPaint> = { "at-1969": MURTAL, "be-1925": ARDENNES, "bh-2002": DESERT, "ca-1978": RIVER_PARK, "gb-1948": MIDLANDS, "mc-1929": RIVIERA, "nl-1948": DUNES, "qa-2004": GULF_COAST, "sa-2021": RED_SEA, "us-2012": PRAIRIE };
 
 export const groundPaintFor = (circuitId: string): GroundPaint | null => CIRCUIT_PAINT[circuitId] ?? null;
 
@@ -245,12 +388,13 @@ type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & 
   bays?: BayRow[];
   /** Trees that no height model saw: where each stands, and its crown's radius. */
   trees?: [lon: number, lat: number, crownM: number][];
+  palms?: [lon: number, lat: number, crownM: number][];
   /** Pictures and letters on the run-off, each laid over the ones before it. */
   art: { color: string; rings: Rings }[];
   /** `paint` is the outline of all the art, and cuts it out as sharp as the asphalt. */
   isArtCut?: true;
   /** What the classes of ground have no colour for, in places all one size: their south-west corners. */
-  detail?: { widthM: number; depthM: number; places: [number, number][]; art: { color: string; rings: Rings }[] };
+  detail?: { widthM: number; depthM: number; places: [number, number][]; /** The survey's own `art` lies there too, cut by its `paint`. */ hasArt?: boolean; art: { color: string; rings: Rings }[] };
 };
 
 async function loadSurvey(circuitId: string): Promise<GroundSurvey> {
@@ -267,13 +411,17 @@ export async function surveyedRings(circuitId: string, plane: ScenePlane): Promi
 /** The bays its car parks are marked in. */
 export const surveyedBays = async (circuitId: string): Promise<BayRow[]> => (await loadSurvey(circuitId)).bays ?? [];
 
+/** How tall a surveyed tree is by its crown: a palm is mostly trunk. */
+const HEIGHT_BY_CROWN = { trees: [1.6, 2.2], palms: [3.4, 1.7] };
+
 /** The trees somebody marked one by one, the ones by the lap first. */
-export async function surveyedTrees(circuitId: string, plane: ScenePlane, standOn: (x: number, z: number) => number, lapDistance: (x: number, z: number) => number): Promise<Tree[]> {
-  const { trees = [] } = await loadSurvey(circuitId);
-  return trees
+export async function surveyedTrees(kind: "trees" | "palms", circuitId: string, plane: ScenePlane, standOn: (x: number, z: number) => number, lapDistance: (x: number, z: number) => number): Promise<Tree[]> {
+  const { [kind]: marked = [] } = await loadSurvey(circuitId);
+  const [least, perCrown] = HEIGHT_BY_CROWN[kind];
+  return marked
     .map(([lon, lat, crownM]) => {
       const [x, z] = [plane.x(lon), plane.z(lat)];
-      return { x, z, y: standOn(x, z), heightM: 1.6 + crownM * 2.2, crownM };
+      return { x, z, y: standOn(x, z), heightM: least + crownM * perCrown, crownM };
     })
     .filter(({ y }) => !Number.isNaN(y))
     .sort((a, b) => lapDistance(a.x, a.z) - lapDistance(b.x, b.z));
@@ -357,13 +505,16 @@ export async function bakeGroundMap(
     return { file, minX: x.from, minZ: z.from, widthM: x.pixels * ART_TEXEL_M, depthM: z.pixels * ART_TEXEL_M, isCut: survey.isArtCut };
   };
 
-  const writeDetail = async (file: string, { widthM: across, depthM: down, places, art }: NonNullable<GroundSurvey["detail"]>) => {
+  const writeDetail = async (file: string, { widthM: across, depthM: down, places, hasArt, art }: NonNullable<GroundSurvey["detail"]>) => {
     const corners = places.map((place) => onPlane([place])[0]).map(({ x, z }) => ({ minX: x, minZ: z - down }));
     const [width, height] = [across, down].map((metres) => Math.round(metres / DETAIL_TEXEL_M));
     const drawn = corners.map(({ minX: west, minZ: north }, i) => {
       const at = ({ x, z }: Point) => `${((x - west) / DETAIL_TEXEL_M).toFixed(2)},${((z - north) / DETAIL_TEXEL_M).toFixed(2)}`;
-      const paths = art.map(({ color, rings }) => `<path fill="${color}" fill-rule="evenodd" d="${rings.map((ring) => `M${onPlane(ring).map(at).join("L")}Z`).join("")}"/>`);
-      return `<svg y="${(places.length - 1 - i) * height}" width="${width}" height="${height}">${paths.join("")}</svg>`;
+      const outline = (rings: Rings) => rings.map((ring) => `M${onPlane(ring).map(at).join("L")}Z`).join("");
+      const paths = (all: typeof art) => all.map(({ color, rings }) => `<path fill="${color}" stroke="${color}" fill-rule="evenodd" d="${outline(rings)}"/>`).join("");
+      // Each colour runs a texel past its edge, or the ground shows between two that meet.
+      const under = hasArt ? `<clipPath id="cut${i}"><path clip-rule="evenodd" d="${outline(survey.paint ?? [])}"/></clipPath><g clip-path="url(#cut${i})" stroke-width="2">${paths(survey.art ?? [])}</g>` : "";
+      return `<svg y="${(places.length - 1 - i) * height}" width="${width}" height="${height}">${under}<g stroke-width="0">${paths(art)}</g></svg>`;
     });
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height * places.length}">${drawn.join("")}</svg>`;
     await sharp(Buffer.from(svg), { unlimited: true }).webp({ lossless: true }).toFile(join(outDir, file));

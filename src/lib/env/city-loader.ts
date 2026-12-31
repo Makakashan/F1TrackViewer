@@ -91,6 +91,9 @@ export interface GroundMap {
   beyond?: BeyondMap;
   /** Int16, five to a tree, the ones by the lap first; see `buildTrees`. */
   trees?: string;
+  palms?: string;
+  /** Where these are, the woods past the block are spruce too. */
+  spruces?: string;
   /** By day and after sunset. */
   sky: Record<"light" | "dark", Sky>;
   daylight: Daylight;
@@ -123,7 +126,7 @@ export interface CityManifest {
   schemaVersion: 2;
   circuitId: string;
   style: "city";
-  /** Heights are metres above sea level, so the scene's Y is the real Y. */
+  /** Heights are metres above the sea, or above the river or lake that lies in its place. */
   datum: "msl";
   origin: { lon: number; lat: number };
   bbox: { minLon: number; minLat: number; maxLon: number; maxLat: number };

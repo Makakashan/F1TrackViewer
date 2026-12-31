@@ -4,11 +4,9 @@
 
 - `README.md` — what the app does, the source layout, every `bun run` script, the URL
   parameters, and where the data comes from.
-- `docs/architecture.md` — how the modes route, how track data flows into the scene,
-  the one curvature profile every corner-shaped thing reads, the terrain sampler, the
-  race simulation, and the caching order.
-
-Read the section that covers the area you are about to change before changing it.
+- `docs/architecture.md` — how the parts fit, which file corrects what, and what was tried
+  and must not come back. Read it before changing the scene or the bake.
+- `docs/sources.md` — where each circuit's details come from.
 
 ## When the ask is unclear
 
@@ -59,6 +57,9 @@ thrown away later.
 - **Write the simplest version that keeps the performance.** This scene runs per
   frame and the simulation steps at a fixed `dt`, so the hot paths earn their
   complexity — everything else takes the plain formulation.
+- **Two docs, and they stay short.** No new files in `docs/`. How a thing works is a comment
+  beside it, a source is a link there or a cell in `docs/sources.md`, and a section that is
+  wrong gets fixed by getting shorter. Plain words, no history of how it was made.
 - **Leave the tree clean.** Delete what a change makes dead: the replaced branch, the
   unused constant, the field nothing reads, the scratch file. Dead code left behind
   reads as live code to whoever comes next.
@@ -74,8 +75,7 @@ thrown away later.
 - Subject: lowercase `feat|fix|refactor|docs|test:` followed by what the change makes
   true — `fix: roads lie on the terrain instead of hovering over it`.
 - **A commit message is its subject line and nothing else.** No body, no bullet list,
-  no trailer. Reasoning that does not fit the subject belongs in `docs/`, where it can
-  be read without `git log`.
+  no trailer. Reasoning that does not fit the subject is a comment beside the code.
 - No `Co-Authored-By` trailer and no AI attribution anywhere in a commit or PR.
 - **Branches.** `main` is what is deployed — nothing lands there except a release the
   user calls. `dev` is where work accumulates. A feature branches off `dev` and merges

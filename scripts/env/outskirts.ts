@@ -68,6 +68,7 @@ const COUNTRY = {
 };
 /** Sheds are not worth a box. */
 const SHED_M2 = 45;
+const TOWER_M = 35;
 /** Numbers to a house in the file. */
 const HOUSE_NUMBERS = 7;
 /** Under this a tiled roof is likelier than a flat one. */
@@ -77,8 +78,12 @@ export interface OutskirtsPaint {
   /** What houses are roofed with, the small ones' first, and what their walls are. */
   roofs: { small: string[]; large: string[] };
   walls: string[];
+  /** Walls of the ones over `TOWER_M`: glass and stone where the town under them is brick. */
+  towers?: string[];
   /** Metres tall, least and most, where nobody tagged it: most of a town. */
   untaggedM: { small: [number, number]; large: [number, number] };
+  /** The country as Microsoft's set of traced houses spells it, where the map has hardly any. */
+  tracedIn?: string;
   /** Green between houses that stand apart, not bare ground. */
   hasGardens: boolean;
 }
@@ -267,7 +272,7 @@ export async function bakeOutskirts(
     houses: "outskirts.bin",
     ...(hasTrees && { trees: "outskirts-trees.bin" }),
     roofs: [...paint.roofs.small, ...paint.roofs.large],
-    walls: paint.walls,
+    walls: [...paint.walls, ...(paint.towers ?? [])],
   };
 }
 
@@ -318,6 +323,12 @@ export function scatterTrees(block: Area, houses: Int16Array, thickness: (x: num
   return trees;
 }
 
+/** How tall the `n`th house is taken to be when nothing says. */
+export function untaggedHeight({ untaggedM }: OutskirtsPaint, areaM2: number, n: number): number {
+  const [least, most] = untaggedM[areaM2 < COTTAGE_M2 ? "small" : "large"];
+  return least + ((most - least) * ((n * 37) % 100)) / 100;
+}
+
 /** Each house past the rim as a box: x and z in half metres, its sides and height in decimetres, its turn, its colours. */
 export function boxHouses(
   houses: BuildingWay[],
@@ -358,12 +369,12 @@ export function boxHouses(
     const kinds = isSmall ? small : large;
     const roof = (isSmall ? 0 : small.length) + ((n * 7 + Math.round(area)) % kinds.length);
     const { height: heightTag, "building:levels": levelsTag } = houses[n].tags;
-    const [least, most] = paint.untaggedM[isSmall ? "small" : "large"];
-    const height = heightTag || levelsTag ? tagged : least + ((most - least) * ((n * 37) % 100)) / 100;
+    const height = heightTag || levelsTag ? tagged : untaggedHeight(paint, area, n);
+    const wall = paint.towers && height > TOWER_M ? paint.walls.length + (n % paint.towers.length) : (n * 13) % paint.walls.length;
     boxes.push(
       Math.round(x * 2), Math.round(z * 2),
       Math.round((u1 - u0) * fill * 10), Math.round((v1 - v0) * fill * 10), Math.round(height * 10),
-      Math.round(turn * 10_000), roof * 256 + (n * 13) % paint.walls.length,
+      Math.round(turn * 10_000), roof * 256 + wall,
     );
   });
   return Int16Array.from(boxes);

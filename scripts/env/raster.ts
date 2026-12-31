@@ -7,7 +7,11 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import { AHN_PROVIDER } from "./ahn";
+import { BEV_PROVIDER } from "./bev";
+import { HRDEM_PROVIDER } from "./hrdem";
 import { SKADI_PROVIDER } from "./skadi";
+import { SPW_PROVIDER } from "./spw";
+import { USGS_PROVIDER } from "./usgs";
 
 // types
 export interface RasterBBox {
@@ -52,8 +56,8 @@ export interface ElevationProvider {
   id: string;
   /** Finest real cell the service holds. Asking for more returns interpolation. */
   nativeCellM: number;
-  /** Its sea is nodata and its lakes are level: nothing flat is to be guessed wet. */
-  knowsWater?: true;
+  /** Nothing flat is to be guessed wet: the sea is nodata, or lies there as level ground. */
+  knowsWater?: "as nodata" | "as ground";
   /** Largest raster the service will render in one request. */
   maxPixels: number;
   minRequestIntervalMs: number;
@@ -138,8 +142,8 @@ export const IGN_PROVIDER: ElevationProvider = {
   },
 };
 
-/** Best data first: AHN is half a metre over the Netherlands, IGN 3.9 m over France, Skadi 30 m worldwide. */
-const PROVIDERS: ElevationProvider[] = [AHN_PROVIDER, IGN_PROVIDER, SKADI_PROVIDER];
+/** Best data first: AHN is half a metre over the Netherlands, HRDEM a metre round Montreal, BEV a metre round Spielberg, SPW a metre round Spa, USGS over the States, IGN 3.9 m over France, Skadi 30 m worldwide. */
+const PROVIDERS: ElevationProvider[] = [AHN_PROVIDER, HRDEM_PROVIDER, BEV_PROVIDER, SPW_PROVIDER, USGS_PROVIDER, IGN_PROVIDER, SKADI_PROVIDER];
 
 export function providerFor(bbox: RasterBBox): ElevationProvider | null {
   return PROVIDERS.find((p) => p.covers(bbox)) ?? null;

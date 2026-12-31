@@ -21,6 +21,12 @@ describe("houses past the block", () => {
     expect([x / 2, z / 2, across / 10, deep / 10, tall / 10]).toEqual([205, 55, 10, 10, 21]);
   });
 
+  test("a tower is not of the brick the town under it is", () => {
+    const town = [house(200, 50, SQUARE, { height: "90" }), house(300, 50, SQUARE, { height: "9" })];
+    const packed = boxHouses(town, PLANE, { ...structuredClone(PAINT), towers: ["#444444"] } as never, BLOCK, () => false);
+    expect([packed[6] % 256, packed[13] % 256]).toEqual([1, 0]);
+  });
+
   test("an L keeps its own area, not its yard's", () => {
     const [, , across, deep] = boxes([house(200, 0, [[0, 0], [20, 0], [20, 10], [10, 10], [10, 20], [0, 20]])]);
     expect((across / 10) * (deep / 10)).toBeCloseTo(300, -1);

@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "circuitId": "qa-2004",
- "note": "Buildings, masts and walls off satellite imagery of 24 September 2025 and photographs; docs/lusail-sources.md lists them.",
+ "note": "Buildings, masts and walls off satellite imagery of 24 September 2025 and photographs; docs/sources.md lists them.",
  "landmarks": [
   {"kind": "pit-building","front": [[51.451383,25.486841],[51.449434,25.490045]],"depthM": 25.1,"note": "402 m of garages and terraces","teams": [[93.3,113.5],[120.3,140.5],[140.5,160.7],[167.5,187.7],[187.7,210.8],[224.3,244.5],[244.5,264.7],[271.5,291.7],[291.7,312.0],[312.0,332.2]]},
   {"kind": "podium", "style": "portal", "front": [[51.4511386, 25.4871421], [51.4510543, 25.4872807]], "depthM": 5, "note": "The podium, over garages 2 to 4"},

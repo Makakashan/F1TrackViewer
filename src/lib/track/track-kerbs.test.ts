@@ -63,4 +63,28 @@ describe("buildKerbGeometry with editor widths", () => {
     const color = buildKerbGeometry(curve, 5, 0, 2000, { automatic: false, override, paint })!.getAttribute("color");
     expect(Array.from({ length: color.count }, (_, i) => color.getY(i)).every((green) => green === 0)).toBe(true);
   });
+
+  test("behind a sill the blocks take what is left of the kerb's width", () => {
+    const curve = ring(400);
+    const lap = curve.getLength();
+    const paint = (width: number) => ({
+      blocks: ["#ff0000", "#ff0000"] as [string, string], wedgeM: 5,
+      sill: { stripes: [{ widthM: width, color: "#0000ff" }], plus: [[0, lap]] as [number, number][], minus: [] },
+    });
+    const areas = (width: number) => {
+      const override = kerbOverrides({ ...edits([{ id: "p1", s: 0.5, lengthM: 60, kerbPlusM: 1.5 }]), kerbs: "surveyed", kerbPaint: paint(width) }, lap);
+      const geometry = buildKerbGeometry(curve, 5, 0, 2000, { automatic: false, override, paint: paint(width) })!;
+      const [position, color] = [geometry.getAttribute("position"), geometry.getAttribute("color")];
+      const sum = { red: 0, blue: 0 };
+      for (let i = 0; i < position.count; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => new THREE.Vector3().fromBufferAttribute(position, i + k));
+        sum[color.getX(i) ? "red" : "blue"] += b.sub(a).cross(c.sub(a)).length() / 2;
+      }
+      return sum;
+    };
+    const { red, blue } = areas(0.5);
+    expect(red / blue).toBeGreaterThan(1.7);
+    expect(red / blue).toBeLessThan(2.1);
+    expect(areas(5).red).toBe(0);
+  });
 });

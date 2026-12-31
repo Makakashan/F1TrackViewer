@@ -57,7 +57,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 <div align="center">
     <sub>
       Built from height surveys, pictures from above and the FIA's own plans. Where the details
-      come from is in the <code>*-sources.md</code> files in <a href="./docs">docs</a>.
+      come from is in <a href="./docs/sources.md">docs/sources.md</a>.
     </sub>
 </div>
 
@@ -72,8 +72,8 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 
 - **31 circuits** on a relief globe, with a searchable grid of outlines and a preview card — no runtime map APIs
 - **Real elevation**, sector splits from session telemetry, and real per-point width where it is measured
-- **Five circuits rebuilt as they really are** — Monaco, Bahrain, Silverstone, Lusail and Zandvoort: the road's own
-  edges, kerbs and run-offs, barriers, buildings, and the country round them out to the horizon
+- **Ten circuits rebuilt as they really are** — Monaco, Bahrain, Silverstone, Lusail, Zandvoort, Austin, Jeddah,
+  Montreal, Spielberg and Spa: the road's own edges, kerbs and run-offs, barriers, buildings, and the country round them out to the horizon
 - **Pit lanes** with garages and pit wall stands in team colours, a painted grid, a start gantry and a podium
 - **Race mode** (beta): kerbs, painted grid, start lights and twenty cars on a deterministic simulation
 - **A timing tower** with the running order, gaps, laps and fastest lap; 1x to 16x, or straight to the flag
@@ -82,7 +82,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 
 ## Status
 
-Monaco, Bahrain, Silverstone, Lusail and Zandvoort are rebuilt in full. The other circuits have real
+Monaco, Bahrain, Silverstone, Lusail, Zandvoort, Austin, Jeddah, Montreal, Spielberg and Spa are rebuilt in full. The other circuits have real
 elevation and a simpler environment, and are being brought up to the same level one by one. Race
 mode works but is still in beta.
 
@@ -143,9 +143,9 @@ The generators need Python with `fastf1` and `pandas` for the telemetry-derived 
 src/
   app/                       Next.js routes: / and /admin
   components/
-    globe/                   start screen, Earth, markers, circuit preview, what's new
-    track/                   viewer UI — the scene's floating cards and dock, settings
-    race/                    race HUD — timing tower, controls, results, lights
+    globe/                   start screen, Earth, markers, the capsule with every circuit, what's new
+    track/                   viewer UI — the circuit's capsule of controls, its numbers and settings
+    race/                    race HUD — timing tower, capsule and its menu, results, start lights
     three/                   every R3F component: track mesh, cars, camera rig,
                              baked city, environment layer, studio stage
     admin/                   model and fleet inspection tools
@@ -171,7 +171,7 @@ public/
   whats-new/                 screenshots for the what's-new panel
 docs/
   architecture.md            how the app runs
-  *-sources.md               where each circuit's details come from
+  sources.md                 where each circuit's details come from
 ```
 
 ## AI policy
@@ -189,15 +189,24 @@ the audits before it lands. Issues and pull requests should be written by a pers
 | [FastF1](https://github.com/theOehrly/Fast-F1) | Sector splits from session telemetry | MIT |
 | [IGN Géoplateforme](https://geoservices.ign.fr/) | Terrain and building heights for the baked cities | Licence Ouverte 2.0 |
 | [AHN](https://www.ahn.nl/) | Ground, banking and building heights in the Netherlands | CC0 |
+| [USGS 3D Elevation Program](https://www.usgs.gov/3d-elevation-program) | Ground and lap heights in the United States | Public domain |
+| [HRDEM](https://open.canada.ca/data/en/dataset/0fe65119-e96e-4a57-8bfe-9d9245fba06b), Natural Resources Canada | Ground, lap and building heights in Montreal | [OGL Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) |
+| [Surfaces minérales et végétales](https://donnees.montreal.ca/dataset/surfaces-minerales-vegetales), Ville de Montréal | Montreal's lawns, paving and water | CC BY 4.0 |
+| [ALS](https://data.bev.gv.at/), © BEV | Ground, lap, building and tree heights in Spielberg | CC BY 4.0 |
+| [basemap.at](https://basemap.at/) | Spielberg's lap, ground and roof colours, traced off its orthophoto | CC BY 4.0 |
+| [Relief de la Wallonie](https://geoportail.wallonie.be/), © Service public de Wallonie | Ground, lap, building and tree heights in Spa | CC BY 4.0 |
+| [Orthophotos 2024 and 2025](https://geoportail.wallonie.be/), © Service public de Wallonie | Spa's lap, ground, paint and roof colours, traced off them | CC BY 4.0 |
 | [Luchtfoto, Beeldmateriaal Nederland](https://www.pdok.nl/introductie/-/article/pdok-luchtfoto-rgb-open-) | Zandvoort's lap, ground and roof colours, traced off it | CC-BY 4.0 |
 | [BGT](https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-) | Zandvoort's roads and paths | CC0 |
 | [Open-Meteo](https://open-meteo.com/en/docs#elevation-api) | Elevation data | CC-BY 4.0 |
 | [OpenTopoData](https://opentopodata.org/) | Elevation fallback | CC-BY 4.0 |
 | [TUMFTM/racetrack-database](https://github.com/TUMFTM/racetrack-database) | Real per-point track width | LGPL-3.0 |
 | [OpenStreetMap](https://www.openstreetmap.org/copyright) | Buildings, coast, roads and landuse | ODbL |
+| [Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) | Houses round Jeddah, where the map has few. © Microsoft | ODbL |
 | [ESA WorldCover 2021](https://esa-worldcover.org/) | Woods, towns and coast round a painted circuit. © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium | CC-BY 4.0 |
 | [Copernicus Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/) | Fields, roofs and bare ground round a painted circuit. Contains modified Copernicus Sentinel data (2023, 2025, 2026) | [Free, full and open](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice) |
-| [NASA Visible Earth](https://visibleearth.nasa.gov/collection/1484/blue) | Globe colour (Blue Marble), elevation and land mask (GEBCO) | Public domain |
+| [NASA Visible Earth](https://visibleearth.nasa.gov/collection/1484/blue) | Globe colour (Blue Marble), elevation, sea depth and land mask (GEBCO) | Public domain |
+| [NASA Earth Observatory, Black Marble 2016](https://commons.wikimedia.org/wiki/File:BlackMarble20161km.jpg) | The lights of towns on the globe (Joshua Stevens, Suomi NPP VIIRS data from Miguel Román) | Public domain |
 | [Jolpica](https://github.com/jolpica/jolpica-f1) | Driver and team data | AGPL-3.0 |
 
 ## License

@@ -8,13 +8,14 @@ import { useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
+import { useSplash } from "@/lib/splash";
 import { BAKED_MESH_COLORS, WATER_ROUGHNESS, type BakedMeshKind } from "@/lib/env/diorama-palette";
 import { paintBays } from "@/lib/env/bay-paint";
-import { paintFacades } from "@/lib/env/facade-paint";
+import { paintFacades, paintLights } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts } from "@/lib/env/outskirts";
-import { buildTrees, standTrees } from "@/lib/env/trees";
+import { buildPalms, buildSpruces, buildTrees, standTrees } from "@/lib/env/trees";
 import { paintSea, setSeaSky } from "@/lib/env/water";
 import {
   beyondUrls,
@@ -137,7 +138,7 @@ function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { he
   );
   water.name = "water";
   group.add(water, horizon, ...buildOutskirts(houses, map.outskirts, groundAt));
-  if (trees) group.add(...buildTrees(standTrees(trees, groundAt), true));
+  if (trees) group.add(...(ground.spruces ? buildSpruces : buildTrees)(standTrees(trees, groundAt), true));
   plinth.removeFromParent();
   plinth.geometry.dispose();
   (plinth.material as THREE.Material).dispose();
@@ -275,6 +276,8 @@ export default function CityLayer({
         orNothing("ground map", map && loadGround(circuitId, map)),
         orNothing("country past the block", map?.beyond && loadBeyond(circuitId, map.beyond)),
         orNothing("trees", map?.trees ? numbers(treesUrl(circuitId, map.trees)) : undefined),
+        orNothing("palms", map?.palms ? numbers(treesUrl(circuitId, map.palms)) : undefined),
+        orNothing("spruces", map?.spruces ? numbers(treesUrl(circuitId, map.spruces)) : undefined),
       ]);
       const belts = await Promise.allSettled(
         CITY_BELTS.map(async (belt) => {
@@ -283,7 +286,7 @@ export default function CityLayer({
           return scene;
         }),
       );
-      const [groundTextures, country, trees] = await pictures;
+      const [groundTextures, country, trees, palms, spruces] = await pictures;
       const groups = belts.flatMap((belt) => (belt.status === "fulfilled" ? [belt.value] : []));
       const failed = belts.find((belt) => belt.status === "rejected");
       if (cancelled || failed) {
@@ -310,6 +313,7 @@ export default function CityLayer({
         }
         group.traverse((node) => {
           if (node instanceof THREE.Mesh && node.name === "building" && node.geometry.hasAttribute("uv")) paintFacades(node.material);
+          if (node instanceof THREE.Mesh && node.name.startsWith("model") && node.geometry.hasAttribute("color")) paintLights(node.material);
           if (node instanceof THREE.Mesh && node.name === "bays") paintBays(node.material);
         });
         paintForTheme(group, themeRef.current, map?.daylight);
@@ -318,8 +322,8 @@ export default function CityLayer({
         // After it: the call above turns every mesh back on.
         if (!terrainOnlyRef.current) setBarrierVisible(group, !hideBarrierRef.current);
       }
-      if (trees) {
-        const group = new THREE.Group().add(...buildTrees(trees));
+      if (trees || palms || spruces) {
+        const group = new THREE.Group().add(...(trees ? buildTrees(trees) : []), ...(palms ? buildPalms(palms) : []), ...(spruces ? buildSpruces(spruces) : []));
         group.name = "trees";
         paintForTheme(group, themeRef.current);
         setTerrainOnly(group, terrainOnlyRef.current);
@@ -331,6 +335,7 @@ export default function CityLayer({
       meetLight?.(root.getObjectsByProperty("name", "terrain").filter((node) => node instanceof THREE.Mesh));
       if (ground) onGroundLoaded?.(ground);
       onLoaded?.();
+      useSplash.getState().finish();
       // frameloop is "demand": a city that arrives outside a render is a change nothing would otherwise draw.
       invalidate();
     })();
@@ -398,7 +403,9 @@ export default function CityLayer({
   }, [skies, isNight, get, invalidate]);
 
   useEffect(() => {
-    if (error) console.warn(`city layer: ${error}`);
+    if (!error) return;
+    console.warn(`city layer: ${error}`);
+    useSplash.getState().finish();
   }, [error]);
 
   return <group ref={rootRef} name="city" />;

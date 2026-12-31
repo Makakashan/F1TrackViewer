@@ -34,6 +34,35 @@ describe("the pit lane", () => {
     }
   });
 
+  test("lies as far under the road as it is told to, past the pit wall and nowhere else", () => {
+    const sunk = buildPitLaneGeometry({ ...pit, fall: [[-1000, 1.5], [1000, 1.5]] }, curve, HALF_WIDTH_M, RAISE_M, TEAMS).surface.getAttribute("position");
+    const level = surface.getAttribute("position");
+    const drops = new Map<boolean, number[]>([[true, []], [false, []]]);
+    for (let i = 0; i < sunk.count; i++) {
+      const offset = Math.abs(Math.hypot(sunk.getX(i), sunk.getZ(i)) - 860) - HALF_WIDTH_M;
+      if (offset > 1.9) drops.get(true)!.push(level.getY(i) - sunk.getY(i));
+      if (offset < 0.7) drops.get(false)!.push(level.getY(i) - sunk.getY(i));
+    }
+    expect(Math.min(...drops.get(true)!)).toBeCloseTo(1.5, 3);
+    expect(Math.max(...drops.get(false)!)).toBeCloseTo(0, 3);
+  });
+
+  test("paints a sponsor's boxes between their two edges, over the lane", () => {
+    const boxes = { fromM: 40, toM: 145, nearM: 14, farM: 16.4, pitchM: 10.5, colors: ["#00ff00", "#0000ff"] };
+    const painted = buildPitLaneGeometry({ ...pit, boxes }, curve, HALF_WIDTH_M, RAISE_M, TEAMS).surface;
+    const [position, color] = [painted.getAttribute("position"), painted.getAttribute("color")];
+    for (const channel of [1, 2]) {
+      const own = Array.from({ length: position.count }, (_, i) => i).filter((i) => color.array[i * color.itemSize + channel] > 0.99 && color.array[i * color.itemSize] < 0.01);
+      expect(own.length).toBeGreaterThan(0);
+      for (const i of own) {
+        const offset = Math.abs(Math.hypot(position.getX(i), position.getZ(i)) - 860);
+        expect(offset).toBeGreaterThan(14);
+        expect(offset).toBeLessThan(16.5);
+        expect(position.getY(i)).toBeGreaterThan(RAISE_M);
+      }
+    }
+  });
+
   test("puts nothing standing on the road", () => {
     const position = solids.getAttribute("position");
     for (let i = 0; i < position.count; i++) {
@@ -52,6 +81,22 @@ describe("the pit lane", () => {
     const radius = Math.hypot(position.getX(0), position.getZ(0));
     const outward = (normal.getX(0) * position.getX(0) + normal.getZ(0) * position.getZ(0)) / radius;
     expect(Math.sign(outward)).toBe(radius > 860 ? -1 : 1);
+  });
+
+  test("lies the other way round where the pits are on the left", () => {
+    const mirrored = buildPitLaneGeometry({ ...pit, isLeft: true }, curve, HALF_WIDTH_M, RAISE_M, TEAMS);
+    const reach = (geometry: THREE.BufferGeometry) => {
+      const position = geometry.getAttribute("position");
+      return Math.hypot(position.getX(0), position.getZ(0)) - 860;
+    };
+    expect(reach(mirrored.boards)).toBeCloseTo(-reach(boards), 1);
+    const normal = mirrored.surface.getAttribute("normal");
+    for (let i = 0; i < normal.count; i++) expect(normal.getY(i)).toBeGreaterThan(0.9);
+    // A name still reads from the side its board faces.
+    const [position, facing, uv] = ["position", "normal", "uv"].map((name) => mirrored.boards.getAttribute(name));
+    const read = new THREE.Vector3(position.getX(2) - position.getX(0), 0, position.getZ(2) - position.getZ(0));
+    const right = new THREE.Vector3(0, 1, 0).cross(new THREE.Vector3(facing.getX(0), 0, facing.getZ(0)));
+    expect(read.dot(right) * (uv.getX(2) - uv.getX(0))).toBeGreaterThan(0);
   });
 
   test("opens at both ends and is walled off between them", () => {

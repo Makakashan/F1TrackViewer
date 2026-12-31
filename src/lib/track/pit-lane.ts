@@ -8,11 +8,15 @@ import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
 
 /**
  * The pit lane beside the lap, in the lap's own coordinates: metres along it from s = 0,
- * negative before it, and metres off the centreline, positive on the +side.
+ * negative before it, and metres off the centreline, positive toward the pits.
  */
 export interface PitLane {
+  /** The pits lie on the left of the lap, its -side. The gantry's feet are still counted to the right. */
+  isLeft?: true;
   /** Both edges, with their corners rounded. `null` is the road's own edge: the lane is part of it. */
   lane: { atM: number; inner: number | null; outer: number | null }[];
+  /** How far under its place beside the road the lane lies, `[atM, dropM]`, where the ground past the pit wall falls away. */
+  fall?: [number, number][];
   /** How far either way its edges are averaged, where they are measured closely enough to need little of it. */
   roundM?: number;
   /**
@@ -42,9 +46,13 @@ export interface PitLane {
    * and has no walls of its own.
    */
   entry?: { points: LanePoint[]; widthM: number; mouth: [number, number]; open?: true };
-  /** A road of its own back to the lap, where the way out leaves the straight again to pass inside a corner. */
+  /**
+   * A road of its own back to the lap, where the way out leaves the straight again to pass inside a corner.
+   * An `open` one has no wall, and the ground between it and the corner is the survey's.
+   */
   exit?: {
-    points: [number, number][];
+    open?: true;
+    points: LanePoint[];
     widthM: number;
     /** Bare concrete behind that corner's kerb: along the lap, and its share of the way to the road at its widest. */
     island?: { fromM: number; toM: number; reach: number };
@@ -61,6 +69,8 @@ export interface PitLane {
   lines: { points: LanePoint[]; dashM?: number; color?: string }[];
   /** A woven strip painted along the straight. */
   band?: WovenBand;
+  /** A sponsor's boxes painted in the lane before the garages, end to end, in turns of their colours. */
+  boxes?: { fromM: number; toM: number; nearM: number; farM: number; pitchM: number; colors: string[] };
   /** The chequered line races end on, from one edge to the other, where it is not the start line. */
   finish?: { atM: number; fromM: number; toM: number };
   /** The gantry the start lights hang from: where along the lap, and where its two feet stand. */
@@ -106,6 +116,8 @@ const CROSSFALL = 0.02;
 /** The fast lane may be this wide at most (FIA F1 Sporting Regulations, pit lane article). */
 const FAST_LANE_M = 3.5;
 const SKIRT_M = 1.4;
+/** From the front of the pit wall back, the ground is down where the lane is. */
+const FALL_WIDTH_M = 1;
 
 /** Between the road's edge and the pit wall. */
 const WALL_CLEARANCE_M = 0.8;
@@ -204,7 +216,17 @@ class Surface {
   }
 }
 
-/** Whether `s` is alongside the lane, where the road's +side has no barrier. */
+function fallAt(fall: [number, number][], atM: number): number {
+  const next = fall.findIndex(([m]) => m >= atM);
+  if (next < 1) return fall[next < 0 ? fall.length - 1 : 0][1];
+  const [[m0, d0], [m1, d1]] = [fall[next - 1], fall[next]];
+  return THREE.MathUtils.mapLinear(atM, m0, m1, d0, d1);
+}
+
+/** Which side of the lap the pits are on. */
+export const pitSide = (pit: PitLane): 1 | -1 => (pit.isLeft ? -1 : 1);
+
+/** Whether `s` is alongside the lane, where that side of the road has no barrier. */
 export function besidePitLane(pit: PitLane, s: number, lapLengthM: number): boolean {
   const from = pit.lane[0].atM;
   const to = pit.lane[pit.lane.length - 1].atM;
@@ -280,6 +302,7 @@ export function buildPitLaneGeometry(
   const solids = new Surface();
   const banks = new Surface();
   const up = new THREE.Vector3(0, 1, 0);
+  const hand = pitSide(pit);
 
   const frames = new Map<number, { p: THREE.Vector3; side: THREE.Vector3; along: THREE.Vector3; road: number }>();
   const frame = (atM: number) => {
@@ -290,7 +313,7 @@ export function buildPitLaneGeometry(
       found = {
         p: curve.getPointAt(s),
         along,
-        side: new THREE.Vector3().crossVectors(along, up),
+        side: new THREE.Vector3().crossVectors(along, up).multiplyScalar(hand),
         road: halfWidthAt(halfWidth, s),
       };
       frames.set(atM, found);
@@ -299,10 +322,12 @@ export function buildPitLaneGeometry(
   };
   // A lane past open grass lies as low as the road.
   const crossfall = pit.grassIsland ? 0 : CROSSFALL;
+  const clearanceM = pit.wall.clearanceM ?? WALL_CLEARANCE_M;
   /** A point on the lane, or `lift` over it. */
   const at = (atM: number, offset: number, lift = 0) => {
     const { p, side, road } = frame(atM);
-    const y = p.y + raise + Math.max(0, offset - road) * crossfall + lift;
+    const drop = pit.fall ? fallAt(pit.fall, atM) * THREE.MathUtils.clamp((offset - road - clearanceM) / FALL_WIDTH_M, 0, 1) : 0;
+    const y = p.y + raise + Math.max(0, offset - road) * crossfall - drop + lift;
     return new THREE.Vector3(p.x + side.x * offset, y, p.z + side.z * offset);
   };
 
@@ -311,7 +336,6 @@ export function buildPitLaneGeometry(
   const { garages } = pit;
   const islandPaint = pit.islandPaint && new THREE.Color(pit.islandPaint);
   const wallColor = pit.wall.color ? new THREE.Color(pit.wall.color) : WALL;
-  const clearanceM = pit.wall.clearanceM ?? WALL_CLEARANCE_M;
   const paving = pit.paving ? new THREE.Color(pit.paving) : ASPHALT;
   /** The building's face against where it is by the first garage. */
   const faceAt = (atM: number) => {
@@ -521,6 +545,21 @@ export function buildPitLaneGeometry(
     for (const m of barsM) strip(m - 0.5, m + 0.5, [low, high], [low, high], WHITE, BAND_LIFT_M + PAINT_RAISE_M * 1.5);
   }
 
+  if (pit.boxes) {
+    const { fromM, toM, nearM, farM, pitchM, colors } = pit.boxes;
+    const paints = colors.map((color) => new THREE.Color(color));
+    const [near, far] = [nearM + LINE_WIDTH_M, farM - LINE_WIDTH_M];
+    // Each in short pieces: a long flat one would sink where the lane bends under it.
+    const count = Math.round((toM - fromM) / pitchM) * 3;
+    for (let i = 0; i < count; i++) {
+      const [m0, m1] = [i, i + 1].map((k) => fromM + (k * (toM - fromM)) / count);
+      const cut = i % 3 === 2 ? LINE_WIDTH_M : 0;
+      strip(m0, m1 - cut, [near, far], [near, far], paints[Math.floor(i / 3) % paints.length], PAINT_RAISE_M);
+      if (cut) strip(m1 - cut, m1, [near, far], [near, far], WHITE, PAINT_RAISE_M);
+      for (const o of [nearM, far]) strip(m0, m1, [o, o + LINE_WIDTH_M], [o, o + LINE_WIDTH_M], WHITE, PAINT_RAISE_M);
+    }
+  }
+
   /** A road of its own, by its middle, both edges painted. */
   const road = (
     { points, widthM }: { points: LanePoint[]; widthM: number },
@@ -541,7 +580,7 @@ export function buildPitLaneGeometry(
     const lengthM = middle.getLength();
     const steps = Math.ceil(lengthM / ROAD_STEP_M);
     const place = (alongM: number, o: number) => {
-      const across = middle.getTangentAt(alongM / lengthM).setY(0).normalize().cross(up);
+      const across = middle.getTangentAt(alongM / lengthM).setY(0).normalize().cross(up).multiplyScalar(hand);
       return middle.getPointAt(alongM / lengthM).addScaledVector(across, o);
     };
     /** How far along each line beside the middle leaves the lap. */
@@ -628,7 +667,7 @@ export function buildPitLaneGeometry(
     if (!pit.entry.open) box(from, WALL_THICKNESS_M, start.road + WALL_CLEARANCE_M, across, -SKIRT_M, WALL_HEIGHT_M, WALL);
   }
   if (pit.exit) {
-    const left = road(pit.exit, YELLOW, ASPHALT, [1], () => true);
+    const left = road(pit.exit, pit.exit.open ? WHITE : YELLOW, ASPHALT, pit.exit.open ? [] : [1], () => true);
     // What lies between the corner's kerb and that road is paved too, bare concrete first.
     const { points, island } = pit.exit;
     const [first, last] = [points[0][0], points[points.length - 1][0]];
@@ -639,7 +678,7 @@ export function buildPitLaneGeometry(
       const middle = near.clone().lerp(far, (island?.reach ?? 0) * Math.sqrt(Math.sin(Math.PI * along)));
       return { near, middle, far };
     });
-    for (let i = 0; i + 1 < slices.length; i++) {
+    for (let i = 0; !pit.exit.open && i + 1 < slices.length; i++) {
       const [a, b] = [slices[i], slices[i + 1]];
       surface.quad([a.near, b.near, b.middle, a.middle], BARE_CONCRETE, up);
       surface.quad([a.middle, b.middle, b.far, a.far], ASPHALT, up);
@@ -664,7 +703,7 @@ export function buildPitLaneGeometry(
     team: number, m0: number, m1: number, offset: (atM: number) => number,
     bottom: number, top: number, fromRoad: boolean, pieces = 1,
   ) => {
-    const [left, right] = fromRoad ? [m1, m0] : [m0, m1];
+    const [left, right] = fromRoad === hand > 0 ? [m1, m0] : [m0, m1];
     const base = boards.positions.length / 3;
     for (let i = 0; i <= pieces; i++) {
       const m = left + ((right - left) * i) / pieces;

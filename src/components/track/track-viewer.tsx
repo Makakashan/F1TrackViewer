@@ -1,6 +1,7 @@
 "use client";
 
-import { Suspense, useCallback, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { useSplash } from "@/lib/splash";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
 import * as THREE from "three";
@@ -129,6 +130,9 @@ export default function TrackViewer({
   const frugal = qualityMode === "performance";
   const lowDetail = frugal || (qualityMode === "auto" && (isMobile || isTouch));
   const [depthBits] = useState(probeDepthBits);
+  useEffect(() => {
+    if (depthBits === 0) useSplash.getState().finish();
+  }, [depthBits]);
   const isAlwaysMoving = autoRotate || !!raceSim?.racing;
   const [pixelRatio, setPixelRatio] = useState(PIXEL_RATIOS[0]);
   const [ratioWatch] = useState(watchPixelRatio);

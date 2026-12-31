@@ -4,7 +4,7 @@ import { X } from "lucide-react";
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAppPref } from "@/components/app-pref-provider";
 
-/** Bumped with each release the panel describes, so a returning visitor sees the next one once. */
+/** Bumped with each release the panel describes, so that a returning visitor sees there is something new. */
 const RELEASE = "2026-12-real-circuits";
 const SEEN_KEY = "f1tv-whats-new";
 
@@ -12,19 +12,19 @@ const noSubscription = () => () => {};
 const unseenHere = () => localStorage.getItem(SEEN_KEY) !== RELEASE;
 const seenOnServer = () => false;
 
-/** Whether the panel is up — on its own once per release, and on demand after that. */
+/** Whether the panel is up, which is only when it was asked for, and whether this release has been read. */
 export function useWhatsNew(): { open: boolean; show: () => void; close: () => void; unseen: boolean } {
-  const unseen = useSyncExternalStore(noSubscription, unseenHere, seenOnServer);
-  const [dismissed, setDismissed] = useState(false);
-  const [asked, setAsked] = useState(false);
+  const unread = useSyncExternalStore(noSubscription, unseenHere, seenOnServer);
+  const [wasRead, setWasRead] = useState(false);
+  const [open, setOpen] = useState(false);
   return {
-    open: asked || (unseen && !dismissed),
-    unseen: unseen && !dismissed,
-    show: () => setAsked(true),
+    open,
+    unseen: unread && !wasRead,
+    show: () => setOpen(true),
     close: () => {
       localStorage.setItem(SEEN_KEY, RELEASE);
-      setDismissed(true);
-      setAsked(false);
+      setWasRead(true);
+      setOpen(false);
     },
   };
 }

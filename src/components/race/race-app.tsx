@@ -2,30 +2,25 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import TrackViewer from "@/components/track/lazy-track-viewer";
-import { Globe2, LayoutDashboard, LogOut, RefreshCw } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { BrandMark } from "@/components/brand";
+import { RefreshCw } from "lucide-react";
 import ErrorBanner from "@/components/error-banner";
-import SettingsMenu from "@/components/settings-menu";
 import { useAppPref } from "@/components/app-pref-provider";
 import { useCircuits } from "@/hooks/use-circuits";
 import { useIsMobile } from "@/hooks/use-mobile";
 import { useTrackData } from "@/hooks/use-track-data";
 import { useCircuitScene } from "@/hooks/use-circuit-scene";
 import { useNight } from "@/hooks/use-night";
+import { useSceneSplash } from "@/hooks/use-scene-splash";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import { useRaceSimulation } from "@/hooks/use-race-simulation";
 import { raceGridOrder, raceLapCount, raceTyreChoices } from "@/lib/race/race-session";
 import { useUrlState } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
-import DayNightSwitch from "@/components/day-night-switch";
 import RaceBetaNotice from "@/components/race/race-beta-notice";
-import RaceCircuitPicker from "@/components/race/race-circuit-picker";
 import RaceControls from "@/components/race/race-controls";
 import RaceFastestLapPopup from "@/components/race/race-fastest-lap-popup";
-import RaceHeaderMenu from "@/components/race/race-header-menu";
-import RaceSceneSettings from "@/components/race/race-scene-settings";
-import RaceStatusBar from "@/components/race/race-status-bar";
+import RaceMenu from "@/components/race/race-menu";
+import StartLights from "@/components/race/start-lights";
 import RaceResults from "@/components/race/race-results";
 import TimingTower from "@/components/race/timing-tower";
 import LookLabPanel from "@/components/race/look-lab-panel";
@@ -66,6 +61,7 @@ export default function RaceApp() {
   const { markers, widthProfile, environmentBundle, environmentAvailable, cityManifest } =
     useCircuitScene(selectedId, environmentEnabled);
   const night = useNight(selectedId, cityManifest);
+  useSceneSplash({ circuitId: selectedId, hasTrack: geojson?.features[0]?.properties.id === selectedId, cityManifest, error });
 
   const [gridNonce, setGridNonce] = useState(0);
   const [selectedDriver, setSelectedDriver] = useState(0);
@@ -86,6 +82,7 @@ export default function RaceApp() {
   const loadHud = useHudLayout((s) => s.load);
   const beginHudEdit = useHudLayout((s) => s.begin);
   const toggleTowerPart = useHudLayout((s) => s.toggleTowerPart);
+  const toggleHudItem = useHudLayout((s) => s.toggleItem);
   useEffect(loadHud, [loadHud]);
   const hudForm = isMobile ? "mobile" : "desktop";
   const hudPlacement = hud.placement[hudForm];
@@ -190,6 +187,10 @@ export default function RaceApp() {
           hudState.cancel();
           return;
         }
+        if (showResults) {
+          setShowResults(false);
+          return;
+        }
         exitRace();
         return;
       }
@@ -223,7 +224,7 @@ export default function RaceApp() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [exitRace, order.length, racePhase, startRace, toggleRacePause]);
+  }, [exitRace, order.length, racePhase, showResults, startRace, toggleRacePause]);
 
   const handleBackToGlobe = useCallback(() => {
     window.location.href = window.location.pathname || "/";
@@ -237,90 +238,13 @@ export default function RaceApp() {
       {/* The bar is 3.5rem of content plus whatever the status bar takes —
           the page reaches under it now, and a header that ignored that would
           hand the notch its first row of buttons. */}
-      <header className="relative flex h-[calc(3.5rem+env(safe-area-inset-top))] shrink-0 items-center justify-between gap-2 border-b border-border bg-background/80 px-3 pt-[env(safe-area-inset-top)] backdrop-blur md:px-4">
-        <div className="flex min-w-0 flex-1 items-center gap-2 md:gap-3">
-          <BrandMark className="h-7 w-7 shrink-0 rounded-[7px] outline outline-1 -outline-offset-1 outline-border" />
-          <div className="hidden leading-none sm:block">
-            <div className="text-sm font-bold tracking-tight">
-              {t.raceModeTitle}
-            </div>
-            <div className="text-[10px] uppercase tracking-wider text-muted-foreground">
-              {t.appName}
-            </div>
-          </div>
-          <span className="hidden rounded bg-[#e10600]/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#e10600] sm:inline">
-            {t.raceBeta}
-          </span>
-          <RaceCircuitPicker
-            circuits={circuits}
-            selectedId={selectedId}
-            onSelect={onSelect}
-          />
-        </div>
-
-        <DayNightSwitch night={night} />
-
-        {/* A phone gets one button here; the four the desktop shows leave the
-            circuit name no width and end up drawn over it. */}
-        <RaceHeaderMenu
-          className="shrink-0 sm:hidden"
-          onBackToGlobe={handleBackToGlobe}
-          onExit={exitRace}
-          onEditHud={editHud}
-          environmentAvailable={!!environmentAvailable}
-          environmentEnabled={environmentEnabled}
-          setEnvironmentEnabled={setUrlEnvironmentEnabled}
-          environmentTerrain={environmentTerrain}
-          setEnvironmentTerrain={setUrlEnvironmentTerrain}
-          realWidthAvailable={!!widthProfile}
-          realWidthEnabled={realWidthEnabled}
-          setRealWidthEnabled={setUrlRealWidthEnabled}
-          qualityMode={qualityMode}
-          setQualityMode={setUrlQualityMode}
-        />
-
-        <div className="hidden shrink-0 items-center gap-2 sm:flex">
-          <RaceSceneSettings
-            environmentAvailable={!!environmentAvailable}
-            environmentEnabled={environmentEnabled}
-            setEnvironmentEnabled={setUrlEnvironmentEnabled}
-            environmentTerrain={environmentTerrain}
-            setEnvironmentTerrain={setUrlEnvironmentTerrain}
-            realWidthAvailable={!!widthProfile}
-            realWidthEnabled={realWidthEnabled}
-            setRealWidthEnabled={setUrlRealWidthEnabled}
-            qualityMode={qualityMode}
-            setQualityMode={setUrlQualityMode}
-          />
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={editHud}
-            title={t.hudEdit}
-            aria-label={t.hudEdit}
-          >
-            <LayoutDashboard className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            className="gap-2"
-            onClick={handleBackToGlobe}
-          >
-            <Globe2 className="h-4 w-4" />
-            <span className="hidden sm:inline">{t.earth}</span>
-          </Button>
-          <Button variant="outline" size="sm" className="gap-2" onClick={exitRace}>
-            <LogOut className="h-4 w-4" />
-            <span className="hidden sm:inline">{t.raceExit}</span>
-          </Button>
-          <SettingsMenu />
-        </div>
-
-        {hudEditing && <HudEditToolbar allowVisual={!isMobile} />}
-      </header>
 
       <main className="relative min-h-0 flex-1 bg-background">
+        {hudEditing && (
+          <div className="absolute inset-x-0 top-0 z-30 h-[calc(3.5rem+env(safe-area-inset-top))]">
+            <HudEditToolbar allowVisual={!isMobile} />
+          </div>
+        )}
         {error && <ErrorBanner error={error} />}
 
         {geojson ? (
@@ -374,9 +298,11 @@ export default function RaceApp() {
           data-tower-space
           className={cn(
             "pointer-events-none absolute inset-0",
+            // The editor's bar lies over the top of the scene.
+            hudEditing && "top-14",
             isMobile
-              ? "p-2 pb-[calc(0.5rem+env(safe-area-inset-bottom))] pl-[calc(0.5rem+env(safe-area-inset-left))] pr-[calc(0.5rem+env(safe-area-inset-right))]"
-              : "p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]",
+              ? "p-2 pt-[calc(0.5rem+env(safe-area-inset-top))] pb-[calc(0.5rem+env(safe-area-inset-bottom))] pl-[calc(0.5rem+env(safe-area-inset-left))] pr-[calc(0.5rem+env(safe-area-inset-right))]"
+              : "p-4 pt-[calc(1rem+env(safe-area-inset-top))] pb-[calc(1rem+env(safe-area-inset-bottom))] pl-[calc(1rem+env(safe-area-inset-left))] pr-[calc(1rem+env(safe-area-inset-right))]",
           )}
         >
           <div ref={hudStage} className="relative h-full w-full">
@@ -394,16 +320,14 @@ export default function RaceApp() {
               draggable={hudVisual}
               hidden={hud.hidden.tower}
               partsClickable={hudVisual}
-              // A phone has no room for both; the classification is what the race was building toward.
-              className={cn(isMobile && showResults && "hidden")}
+              // The result says all the tower does.
+              className={cn(showResults && !hudEditing && "hidden")}
             >
               <TimingTower
-                compact={isMobile}
                 order={order}
                 standings={race.standings}
                 selectedIndex={selectedDriver}
                 onSelect={selectDriver}
-                onShuffle={() => setGridNonce((nonce) => nonce + 1)}
                 fastestLapIndex={race.fastestLap?.index ?? null}
                 tyres={tyres}
                 lap={leaderLap}
@@ -417,21 +341,11 @@ export default function RaceApp() {
               />
             </HudSlot>
 
-            <HudSlot
-              item="status"
-              form={hudForm}
-              placement={hudPlacement.status}
-              stage={hudStage}
-              editing={hudEditing}
-              draggable={hudVisual}
-              hidden={hud.hidden.status}
-            >
-              <RaceStatusBar lit={race.lit} phase={race.phase} />
-            </HudSlot>
-
-            {/* Under the lights by default, where the eye already is when
-                something has just happened on track. While the HUD is edited it
-                stays up with a sample, so there is something to place. */}
+            {/* On a phone the tower has the left of the screen. */}
+            <div className="absolute right-0 top-0 sm:right-auto sm:left-1/2 sm:top-[12%] sm:-translate-x-1/2">
+              <StartLights lit={race.lit} isShown={race.phase === "lights"} />
+            </div>
+            {/* While the HUD is edited it stays up with a sample, so there is something to place. */}
             <HudSlot
               item="fastestLap"
               form={hudForm}
@@ -445,13 +359,10 @@ export default function RaceApp() {
               <RaceFastestLapPopup
                 persistent={hudEditing}
                 fastestLap={
-                  race.fastestLap
-                    ? {
-                        code: order[race.fastestLap.index]?.code ?? "",
-                        time: race.fastestLap.time,
-                      }
-                    : hudEditing
-                      ? { code: order[0]?.code ?? "VER", time: 83.456 }
+                  race.fastestLap && order[race.fastestLap.index]
+                    ? { driver: order[race.fastestLap.index], time: race.fastestLap.time }
+                    : hudEditing && order[0]
+                      ? { driver: order[0], time: 83.456 }
                       : null
                 }
               />
@@ -465,20 +376,56 @@ export default function RaceApp() {
               editing={hudEditing}
               draggable={hudVisual}
               hidden={false}
+              // Its menu opens over everything else on the scene.
+              className="z-20"
             >
               <RaceControls
-                className="w-max"
                 started={race.phase !== "standby"}
+                finished={race.complete}
                 paused={race.paused}
                 speed={race.speed}
                 onStart={race.start}
                 onTogglePause={race.togglePause}
                 onReset={race.reset}
+                onShuffle={() => setGridNonce((nonce) => nonce + 1)}
                 onSpeed={race.setSpeed}
                 canFinish={race.racing}
                 onFinish={race.finish}
                 cameraFollow={cameraFollow}
                 onToggleCamera={() => setCameraFollow((value) => !value)}
+                isTowerShown={!hud.hidden.tower && !showResults}
+                onToggleTower={() => {
+                  // Behind the result there is no telling whether it is on: asked for, it is.
+                  if (showResults) setShowResults(false);
+                  if (!showResults || hud.hidden.tower) toggleHudItem("tower");
+                }}
+                isResultShown={showResults}
+                onToggleResult={() => setShowResults((shown) => !shown)}
+                menu={(close) => (
+                  <RaceMenu
+                    circuits={circuits}
+                    selectedId={selectedId}
+                    onSelect={onSelect}
+                    started={race.phase !== "standby"}
+                    onReset={race.reset}
+                    onEditHud={editHud}
+                    onExit={exitRace}
+                    onBackToGlobe={handleBackToGlobe}
+                    night={night}
+                    environmentAvailable={!!environmentAvailable}
+                    isSceneShown={terrainModeActive}
+                    setSceneShown={(shown) => {
+                      setUrlEnvironmentEnabled(shown);
+                      setUrlEnvironmentTerrain(shown);
+                    }}
+                    realWidthAvailable={!!widthProfile}
+                    realWidthEnabled={realWidthEnabled}
+                    setRealWidthEnabled={setUrlRealWidthEnabled}
+                    qualityMode={qualityMode}
+                    setQualityMode={setUrlQualityMode}
+                    onClose={close}
+                  />
+                )}
               />
             </HudSlot>
 
@@ -487,24 +434,16 @@ export default function RaceApp() {
             )}
           </div>
 
-          {showResults && !hudEditing && (
-            <button
-              type="button"
-              aria-label={t.raceClose}
-              onClick={() => setShowResults(false)}
-              className="pointer-events-auto absolute inset-0 z-10 bg-black/55 backdrop-blur-[2px] sm:hidden"
-            />
-          )}
-
-          {showResults && !hudEditing && (
-            <RaceResults
-              className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2"
-              order={order}
-              standings={race.standings}
-              fastestLap={race.fastestLap}
-              onClose={() => setShowResults(false)}
-            />
-          )}
+          <RaceResults
+            isShown={showResults && !hudEditing}
+            circuitName={geojson?.features[0]?.properties.Name ?? ""}
+            laps={totalLaps}
+            order={order}
+            standings={race.standings}
+            fastestLap={race.fastestLap}
+            tyres={tyres}
+            onClose={() => setShowResults(false)}
+          />
 
           {hudEditing && hudView === "list" && <HudListPanel form={hudForm} />}
 

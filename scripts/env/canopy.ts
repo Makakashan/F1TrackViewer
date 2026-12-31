@@ -8,6 +8,7 @@ import { Vector3 } from "three";
 
 import { PIT_LANES } from "../../src/data/pit-lanes";
 import { buildTrackCurve, computeBounds } from "../../src/lib/geo-utils";
+import { pitSide } from "../../src/lib/track/pit-lane";
 import { TREE_STRIDE } from "../../src/lib/env/trees";
 import { COVER, landCoverAt } from "./land-cover";
 import type { GreenWay, StreetWay } from "./overpass";
@@ -26,6 +27,8 @@ export interface Tree extends Point {
 
 /** Lower is a hedge or a car; higher in this town is a crane or a cliff's overhang. */
 const HEIGHT_M = { from: 3, to: 26 };
+/** A spruce is this wide for its height. */
+const SPRUCE_SHARE = { near: 0.17, patch: 0.32 };
 /** Trunks stand this share of their height apart, within limits. */
 const SPACING = { share: 0.5, minM: 4.5, maxM: 8 };
 /** No wider than this of its height, or a low tree is a dish. */
@@ -51,7 +54,7 @@ export function pitGround(circuitId: string, coords: [number, number][]): Point[
   const at = (atM: number, offset: number): Point => {
     const s = (((atM / lapM) % 1) + 1) % 1;
     const [point, along] = [curve.getPointAt(s), curve.getTangentAt(s)];
-    const side = new Vector3().crossVectors(along, new Vector3(0, 1, 0)).normalize();
+    const side = new Vector3().crossVectors(along, new Vector3(0, 1, 0)).normalize().multiplyScalar(pitSide(pit));
     return { x: point.x + side.x * offset, z: point.z + side.z * offset };
   };
   const far = [...(pit.entry?.points ?? []), ...pit.lane.map(({ atM, outer }): [number, number] => [atM, outer ?? 0])].sort(([a], [b]) => a - b);
@@ -116,6 +119,7 @@ export async function findTrees(
   lapDistance: (x: number, z: number) => number,
   lapClearM: number,
   farSpacingM = FAR_SPACING_M,
+  spruces?: { fromM: number; toM: number },
 ): Promise<Tree[]> {
   const { bbox, width, height } = mnh.header;
   const [west, north] = [plane.x(bbox.minLon), plane.z(bbox.maxLat)];
@@ -130,7 +134,7 @@ export async function findTrees(
 
   const crowns: { i: number; tall: number }[] = [];
   mnh.data.forEach((tall, i) => {
-    if (tall >= HEIGHT_M.from && tall <= HEIGHT_M.to && built[i] < 128) crowns.push({ i, tall });
+    if (tall >= HEIGHT_M.from && tall <= (spruces?.toM ?? HEIGHT_M.to) && built[i] < 128) crowns.push({ i, tall });
   });
   // The tallest first, so a crown is counted at its top and not at its edge.
   crowns.sort((a, b) => b.tall - a.tall || a.i - b.i);
@@ -161,7 +165,10 @@ export async function findTrees(
     if (Number.isNaN(y) || isJetty(x, z)) continue;
     const at = key(x, z);
     cells.set(at, [...(cells.get(at) ?? []), { x, z }]);
-    trees.push({ x, z, y, away, heightM: tall, crownM: Math.min(tall * (spacing > FAR_SPACING_M ? PATCH_SHARE : CROWN_SHARE), spacing * (0.6 + 0.15 * chance(i + 0.25))) });
+    const isPatch = spacing > FAR_SPACING_M;
+    const spruceShare = spruces && tall >= spruces.fromM && (isPatch ? SPRUCE_SHARE.patch : SPRUCE_SHARE.near);
+    const share = spruceShare || (isPatch ? PATCH_SHARE : CROWN_SHARE);
+    trees.push({ x, z, y, away, heightM: tall, crownM: Math.min(tall * share, spacing * (0.6 + 0.15 * chance(i + 0.25))) });
   }
   // The ones by the lap first: a slow device stops short.
   return trees.sort((a, b) => a.away - b.away);

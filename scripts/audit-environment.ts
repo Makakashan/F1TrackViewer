@@ -34,8 +34,9 @@ import { buildCoastline, type Coastline } from "./env/coastline";
 import { buildPiers } from "./env/piers";
 import { buildGround, type Ground } from "./env/ground";
 import { buildShoreDistance, type ShoreDistance } from "./env/shore-distance";
-import { fetchBreaklineWays, fetchBuildingWays, fetchShoreWays, fetchStreetWays, fetchSurfaceWays } from "./env/overpass";
+import { fetchBreaklineWays, fetchBuildingWays, fetchStreetWays, fetchSurfaceWays } from "./env/overpass";
 import { groundPaintFor } from "./env/ground-map";
+import { overrideShoreWays } from "./env/overrides";
 import { benchLevelAt, type Benches, buildTownBenches, NO_BENCHES } from "./env/benches";
 import { buildStreetGround, type StreetGround } from "./env/streets";
 import { buildRibbon } from "./env/ribbon";
@@ -766,7 +767,7 @@ async function audit(circuitId: string): Promise<Check[]> {
   // The same recipe the bake used, so a disagreement here is a real one.
   const inputs = await loadBakeInputs(circuitId);
   const { camber } = inputs;
-  const { coords, plane, field, hill, corridor, tunnels, vaults, overrides } = buildCircuitGround(inputs);
+  const { coords, plane, field, hill, corridor, tunnels, vaults, overrides, overrideStats } = buildCircuitGround(inputs);
   const gallery = galleryHollow(vaults, hill, plane, overrides?.tunnels?.gallery);
 
   const dir = join(ENVIRONMENTS, circuitId);
@@ -777,7 +778,7 @@ async function audit(circuitId: string): Promise<Check[]> {
   const buildings = fromOverpass(await fetchBuildingWays(circuitId, field.bbox));
   // The line the terrain was cut against, rebuilt the same way.
   const rasterShore = buildShoreDistance(field);
-  const shoreWays = await fetchShoreWays(circuitId, field.bbox);
+  const shoreWays = overrideShoreWays(inputs.shoreWays, overrides, overrideStats);
   const cutLine = buildCoastline(shoreWays, field, plane);
   const water = JSON.parse(await readFile(join(dir, "water.json"), "utf8")) as WaterFile;
 
@@ -826,9 +827,10 @@ async function audit(circuitId: string): Promise<Check[]> {
     return Number.isNaN(surveyed) ? rasterShore.at(plane.lon(x), plane.lat(z)) : surveyed;
   };
   const streetWays = await fetchStreetWays(circuitId, field.bbox);
+  const isPark = overrides?.terrain?.isPark;
   const streets = buildStreetGround(
-    streetWays,
-    coords,
+    isPark ? [] : streetWays,
+    isPark ? [] : coords,
     field,
     plane,
     breaklines,
@@ -848,9 +850,9 @@ async function audit(circuitId: string): Promise<Check[]> {
     terrainLand,
   );
   const blocks = buildBeltBlocks(field, plane, corridor, terrainLand);
-  // What the bake keeps creased: benches, and the core's cell round a surveyed wall, on every belt.
+  // What the bake keeps creased: benches, the core's cell round a surveyed wall, on every belt, and the brink of the water.
   const kept = (x: number, z: number) =>
-    !Number.isNaN(benchLevelAt(benches, x, z)) || atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core);
+    !Number.isNaN(benchLevelAt(benches, x, z)) || atSurveyedWall(breaklines, plane, x, z, BELT_CELL_M.core) || Math.abs(terrainLand(x, z)) < BELT_CELL_M.core;
 
   // The ribbon the viewer draws, and the edge the core belt was meshed to.
   const hidden = (x: number, z: number) => vaults.under(plane.lon(x), plane.lat(z));

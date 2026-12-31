@@ -45,7 +45,7 @@ import { buildRubberGeometry } from "@/lib/track/track-rubber";
 import { buildCamberLay, riseAt } from "@/lib/track/track-camber";
 import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
-import { besidePitLane, leavesFor, opensToPitLane } from "@/lib/track/pit-lane";
+import { besidePitLane, leavesFor, opensToPitLane, pitSide } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
 import { TRAFFIC } from "@/data/traffic";
 import { HOARDINGS } from "@/data/hoardings";
@@ -392,9 +392,9 @@ export default function TrackMesh({
       vergeLimit,
     );
     // Neither verge nor kerb lies across the road into the pits.
-    return pitLane
-      ? { ...room, plus: room.plus.map((share, i) => (leavesFor(pitLane, i / room.plus.length, curve.getLength()) ? 0 : share)) }
-      : room;
+    if (!pitLane) return room;
+    const side = pitLane.isLeft ? "minus" : "plus";
+    return { ...room, [side]: room[side].map((share, i, all) => (leavesFor(pitLane, i / all.length, curve.getLength()) ? 0 : share)) };
   }, [apronClearance, curve, halfWidth, samples, overrides, vergeLimit, pitLane]);
 
   // Asphalt beyond the white line, so the kerb has something to lie on.
@@ -442,7 +442,7 @@ export default function TrackMesh({
       // A thin bright line shows every corner of a coarse bend.
       samples * 3,
       undefined,
-      (s, sign) => sign > 0 && !!pitLane && opensToPitLane(pitLane, s, lapLengthM),
+      (s, sign) => !!pitLane && sign === pitSide(pitLane) && opensToPitLane(pitLane, s, lapLengthM),
     );
     lay?.(geometry);
     return geometry;
@@ -469,7 +469,7 @@ export default function TrackMesh({
         samples,
         apronRoom,
         {
-          hiddenAt: (s, sign) => sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength()),
+          hiddenAt: (s, sign) => !!pitLane && sign === pitSide(pitLane) && besidePitLane(pitLane, s, curve.getLength()),
           reach: vergeLimit,
           roofedAt: hiddenAt,
           runOffs,
@@ -513,7 +513,7 @@ export default function TrackMesh({
       apronRoom,
       vergeLimit,
       (s, sign) =>
-        !!hiddenAt?.(s) || (sign > 0 && !!pitLane && besidePitLane(pitLane, s, curve.getLength())),
+        !!hiddenAt?.(s) || (!!pitLane && sign === pitSide(pitLane) && besidePitLane(pitLane, s, curve.getLength())),
       // A run-off has a floor of its own, and the bank would come out behind its wall, which stands on race day.
       (s, sign) => raceView && !!runOffs && besideRunOff(runOffs, s, sign, curve.getLength()),
     );

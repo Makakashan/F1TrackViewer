@@ -7,6 +7,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { Color } from "three";
 
+import type { Gable } from "./gables";
 import type { FacadeKind } from "../../src/lib/env/facade-paint";
 
 type Rgb = [number, number, number];
@@ -17,6 +18,8 @@ export interface BuildingColors {
   isTiled: boolean;
   /** Where somebody has seen the wall. */
   facade?: FacadeKind;
+  /** Where its roof is pitched. */
+  gable?: Gable;
 }
 
 const SCRIPTS_DIR = join(new URL("../..", import.meta.url).pathname, "scripts");
@@ -56,17 +59,24 @@ export async function loadCityColors(circuitId: string): Promise<((id: string) =
   const [text, walls] = await Promise.all([survey("roof"), survey("facade")]);
   if (!text) return null;
   const seen: Record<string, { kind: FacadeKind; wall: string }> = walls ? JSON.parse(walls).walls : {};
-  const { roofs } = JSON.parse(text) as { roofs: Record<RoofKind, string[]> };
+  // `walls` are of a town that is not of render and stone: brick, where the houses are brick.
+  const { roofs, walls: ownWalls, gables = {} } = JSON.parse(text) as {
+    roofs: Record<RoofKind, string[]>;
+    walls?: string[];
+    /** The ridge's bearing, the eave over the sea, what the ridge adds to it, and whether the ends slope too. */
+    gables?: Record<string, [bearingDeg: number, eaveM: number, riseM: number, isHipped: 0 | 1]>;
+  };
   const kinds = new Map(
     Object.entries(roofs).flatMap(([kind, ids]) => ids.map((id) => [id, kind as RoofKind] as const)),
   );
   return (id) => {
     const kind = kinds.get(id) ?? "stone";
     const isTiled = kind === "tile" || kind === "paleTile";
-    const washes = isTiled ? WALLS.tiled : WALLS.flat;
+    const washes = ownWalls ?? (isTiled ? WALLS.tiled : WALLS.flat);
     return {
       isTiled,
       facade: seen[id]?.kind,
+      gable: gables[id] && { bearingDeg: gables[id][0], eaveM: gables[id][1], riseM: gables[id][2], isHipped: !!gables[id][3] },
       roof: linear(ROOFS[kind]),
       wall: linear(seen[id]?.wall ?? washes[hash(id) % washes.length]),
     };

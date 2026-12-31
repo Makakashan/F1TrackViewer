@@ -1,14 +1,17 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Saira } from "next/font/google";
+import { Inter, Saira, Tomorrow } from "next/font/google";
 import "./globals.css";
 
 /** The timing overlay's typeface: wide and square like the broadcast's own, which is not licensed out. */
 const timingFont = Saira({
   subsets: ["latin", "latin-ext"],
-  weight: ["400", "500", "600", "700", "800", "900"],
+  axes: ["wdth"],
+  style: ["normal", "italic"],
   variable: "--font-timing",
   display: "swap",
 });
+/** The places in the timing tower: figures with a foot under the one, as the broadcast has had since 2025. */
+const placesFont = Tomorrow({ subsets: ["latin"], weight: ["500"], variable: "--font-places", display: "swap" });
 /** The interface typeface. */
 const interFont = Inter({ subsets: ["latin", "latin-ext", "cyrillic"], variable: "--font-inter", display: "swap" });
 import { Toaster } from "@/components/ui/toaster";
@@ -65,7 +68,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={`dark ${timingFont.variable} ${interFont.variable}`}
+      className={`dark ${timingFont.variable} ${placesFont.variable} ${interFont.variable}`}
       suppressHydrationWarning
     >
       <body className="antialiased bg-background text-foreground">

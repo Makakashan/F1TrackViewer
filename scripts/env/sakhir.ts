@@ -1,4 +1,4 @@
-/** What stands beside Sakhir's lap and nowhere else. Where each size is from: docs/podium-sources.md. */
+/** What stands beside Sakhir's lap and nowhere else. Sources: docs/sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
 

@@ -1,8 +1,9 @@
 import * as THREE from "three";
+import type { GlobeLook } from "@/lib/globe-look";
 
 export const EARTH_RADIUS = 2;
 /** How far land stands above the sea at the coast, and how much the highest peak adds — both far past real scale, so the relief reads at globe distance. */
-const LAND_STEP = 0.006;
+const LAND_STEP = 0.002;
 const RELIEF_HEIGHT = 0.06;
 const RELIEF_GAMMA = 0.8;
 /** How much steeper the shading reads than the displaced height, so hills too small for a vertex still cast light and shade. */
@@ -14,6 +15,15 @@ const SAMPLER_WIDTH = 1024;
 
 export const EARTH_DAY_URL = "/textures/earth/earth-day.jpg";
 export const EARTH_RELIEF_URL = "/textures/earth/earth-relief.png";
+export const EARTH_DEPTH_URL = "/textures/earth/earth-depth.webp";
+export const EARTH_LIGHTS_URL = "/textures/earth/earth-lights.webp";
+
+export interface EarthTextures {
+  day: THREE.Texture;
+  relief: THREE.Texture;
+  depth: THREE.Texture;
+  lights: THREE.Texture;
+}
 
 export function latLonToVector3(lat: number, lon: number, radius: number) {
   const phi = (90 - lat) * (Math.PI / 180);
@@ -72,12 +82,16 @@ export class ReliefSampler {
   }
 }
 
-export function createEarthMaterial(day: THREE.Texture, relief: THREE.Texture) {
+const LOOK_INDEX: Record<GlobeLook, number> = { night: 0, day: 1, graphite: 2 };
+
+export function createEarthMaterial({ day, relief, depth, lights }: EarthTextures, look: GlobeLook, isPageDark: boolean) {
   const { width, height } = relief.image as HTMLImageElement;
   return new THREE.ShaderMaterial({
     uniforms: {
       dayMap: { value: day },
       reliefMap: { value: relief },
+      depthMap: { value: depth },
+      lightsMap: { value: lights },
       texel: { value: new THREE.Vector2(1 / width, 1 / height) },
     },
     defines: {
@@ -87,6 +101,8 @@ export function createEarthMaterial(day: THREE.Texture, relief: THREE.Texture) {
       RELIEF_GAMMA: RELIEF_GAMMA.toFixed(4),
       VERTEX_LOD: VERTEX_LOD.toFixed(1),
       BUMP: BUMP.toFixed(1),
+      LOOK: LOOK_INDEX[look],
+      PAGE_DARK: isPageDark ? 1 : 0,
     },
     vertexShader: /* glsl */ `
       uniform sampler2D reliefMap;
@@ -115,6 +131,8 @@ export function createEarthMaterial(day: THREE.Texture, relief: THREE.Texture) {
     `,
     fragmentShader: /* glsl */ `
       uniform sampler2D dayMap;
+      uniform sampler2D depthMap;
+      uniform sampler2D lightsMap;
       uniform sampler2D reliefMap;
       uniform vec2 texel;
       varying vec2 vUv;
@@ -124,15 +142,12 @@ export function createEarthMaterial(day: THREE.Texture, relief: THREE.Texture) {
       varying vec3 vEast;
       varying vec3 vNorth;
 
-      const vec3 OCEAN = vec3(0.008, 0.03, 0.2);
-      const vec3 OCEAN_LIT = vec3(0.02, 0.075, 0.38);
       const vec3 AIR = vec3(0.32, 0.58, 1.0);
-      // Key light from the upper left, in view space, so the face the visitor looks at is always lit.
-      const vec3 KEY = normalize(vec3(-0.45, 0.55, 0.72));
 
+      // Land only, and without the step at its edge: a coast is a change of colour, not a lit rim.
       float heightAt(vec2 uv) {
         vec2 relief = texture2D(reliefMap, uv).rg;
-        return relief.g * (LAND_STEP + pow(relief.r, RELIEF_GAMMA) * RELIEF_HEIGHT);
+        return smoothstep(0.5, 1.0, relief.g) * pow(relief.r, RELIEF_GAMMA) * RELIEF_HEIGHT;
       }
 
       void main() {
@@ -145,26 +160,54 @@ export function createEarthMaterial(day: THREE.Texture, relief: THREE.Texture) {
           / (2.0 * step.x * 6.2831853 * EARTH_RADIUS * coslat);
         float dy = BUMP * (heightAt(vUv + vec2(0.0, step.y)) - heightAt(vUv - vec2(0.0, step.y)))
           / (2.0 * step.y * 3.1415927 * EARTH_RADIUS);
-        vec2 relief = texture2D(reliefMap, vUv).rg;
-        float land = smoothstep(0.3, 0.7, relief.g);
+        vec3 relief = texture2D(reliefMap, vUv).rgb;
+        float land = smoothstep(0.4, 0.6, relief.g);
+        float depth = texture2D(depthMap, vUv).r;
 
         vec3 normal = normalize(n - dx * normalize(vEast) - dy * normalize(vNorth));
         vec3 viewDir = normalize(-vViewPosition);
-
-        float diffuse = max(dot(normal, KEY), 0.0);
         float facing = max(dot(n, viewDir), 0.0);
-
+        float limb = pow(1.0 - facing, 2.6);
         vec3 dayColor = texture2D(dayMap, vUv).rgb;
         float luma = dot(dayColor, vec3(0.2126, 0.7152, 0.0722));
-        vec3 landColor = mix(vec3(luma), dayColor, 1.15) * 1.35;
-        vec3 oceanColor = mix(OCEAN, OCEAN_LIT, pow(facing, 3.0));
 
-        vec3 albedo = mix(oceanColor, landColor, land);
-        vec3 color = albedo * (0.22 + diffuse * 1.05);
-
-        // Atmosphere thickening toward the limb.
-        float limb = pow(1.0 - facing, 2.6);
-        color = mix(color, AIR * (0.35 + diffuse * 0.65), limb * 0.7);
+      #if LOOK == 0
+        // Dusk: the sun is past the upper left edge, and what it leaves the towns light themselves.
+        vec3 sun = normalize(vec3(-0.72, 0.62, 0.3));
+        float light = max(dot(normal, sun), 0.0);
+        float day = smoothstep(0.1, 0.95, dot(n, sun));
+        vec3 land3 = mix(vec3(luma) * vec3(0.55, 0.75, 1.1), dayColor, 0.45) * (0.16 + light * 0.75) + vec3(0.003, 0.005, 0.01);
+        vec3 sea3 = mix(vec3(0.012, 0.04, 0.085), vec3(0.002, 0.007, 0.022), pow(depth, 0.6)) * (0.55 + light * 1.6);
+        vec3 color = mix(sea3, land3, land);
+        float town = texture2D(lightsMap, vUv).r * land;
+        color += (vec3(1.0, 0.52, 0.17) * pow(town, 1.3) * 0.95 + vec3(1.0, 0.8, 0.5) * pow(town, 4.0) * 0.45) * (1.0 - day);
+        color = mix(color, AIR * (0.07 + pow(max(dot(n, sun), 0.0), 1.2) * 1.5), limb * 0.85);
+      #elif LOOK == 1
+        vec3 sun = normalize(vec3(-0.45, 0.55, 0.72));
+        float light = max(dot(normal, sun), 0.0);
+        vec3 land3 = mix(vec3(luma), dayColor, 1.05) * 1.7;
+        vec3 sea3 = mix(vec3(0.035, 0.19, 0.26), vec3(0.006, 0.035, 0.1), pow(depth, 0.45));
+        vec3 color = mix(sea3, land3, land) * (0.2 + light * 1.05);
+        // Where the sun looks back off the water.
+        float glint = pow(max(dot(reflect(-sun, n), viewDir), 0.0), 26.0);
+        color += vec3(0.55, 0.72, 0.85) * glint * 0.22 * (1.0 - land);
+        color = mix(color, AIR * (0.3 + light * 0.75), limb * 0.75);
+      #else
+        vec3 sun = normalize(vec3(-0.5, 0.62, 0.6));
+        float light = max(dot(normal, sun), 0.0);
+        float coast = 1.0 - smoothstep(0.0, 0.5, abs(relief.g - 0.5) * 1.4);
+        #if PAGE_DARK
+          vec3 land3 = vec3(0.05 + luma * 0.09 + pow(relief.r, 0.7) * 0.12) * (0.25 + light * 1.25);
+          vec3 sea3 = mix(vec3(0.0085), vec3(0.0028), pow(depth, 0.5)) * (0.6 + light);
+          vec3 color = mix(sea3, land3, land) + coast * 0.1 * (0.3 + light);
+          color = mix(color, vec3(0.42), limb * (0.12 + light * 0.4));
+        #else
+          vec3 land3 = vec3(0.5) * (0.5 + light * 0.75);
+          vec3 sea3 = mix(vec3(0.86), vec3(0.72), pow(depth, 0.5)) * (0.75 + light * 0.3);
+          vec3 color = mix(sea3, land3, land) - coast * 0.12;
+          color = mix(color, vec3(0.93), limb * 0.6);
+        #endif
+      #endif
 
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>

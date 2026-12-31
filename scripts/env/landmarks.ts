@@ -7,13 +7,18 @@
 import { ShapeUtils, SplineCurve, Vector2 } from "three";
 
 import { TRACK_SURFACE_RAISE } from "../../src/lib/scene-config";
+import { balconyPits, observationTower, sailStand, seatBowl, type SeatTier } from "./austin";
+import { deckBridge, latticeGrove, letteredStand, pole, roofGarden, screenTower, twinLamp, type DeckBridge, type LetteredStand, type RoofGarden } from "./jeddah";
 import { hospitality, latticeRoof, latticeTree, lightMast, longStand, paddockGate, pitBuilding, teamHouses } from "./lusail";
+import { biosphere, finnedDrum, glassHall, pyramidRoof, suites, timberPits, type GlassHall, type PyramidRoof, type Suites, type TimberPits } from "./montreal";
 import { addFlatTriangle, createMesh, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import { toLinear } from "./props";
 import { podium, type PodiumStyle } from "./podiums";
 import { airDome, amphitheatre, carport, mediaCentre } from "./sakhir";
 import { shed, type Shed } from "./sheds";
+import { beamStand, openTent, raceTower, redStand, stageTowers, tentedPits, timberedHouse, type BeamStand, type TimberedHouse } from "./spa";
+import { bigScreen, bull, pleatedStand, ringPits, standingLetters, type BigScreen, type PleatedStand } from "./spielberg";
 import { lodge, roadBridge, skybridge, wing } from "./trackside";
 import { foldedStand, marquee, radioMast, terracePits } from "./zandvoort";
 
@@ -25,6 +30,8 @@ interface Straight {
   depthM: number;
   /** How far its back reaches past each end of the front, by the metre of depth: it closes the wedge between two that meet at an angle. */
   flare?: [number, number];
+  /** Height over the sea of what it stands on, where that is a deck over water and not the ground. */
+  baseM?: number;
 }
 
 export type Landmark = { note?: string } & (
@@ -33,16 +40,40 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "scaffold-stand" } & Scaffold)
   | (Straight & { kind: "folded-stand" })
   | (Straight & { kind: "terrace-pits"; teams: [number, number][] })
+  | (Straight & { kind: "balcony-pits"; teams: [number, number][] })
+  | (Straight & { kind: "sail-stand" })
+  /** The front is where its pipes come down, the stage before it. */
+  | (Straight & { kind: "observation-tower" })
+  | { kind: "seat-bowl"; centre: LonLat; tiers: SeatTier[]; color: string; shade: string }
   | (Straight & { kind: "marquee"; heightM: number; ridgeM?: number; glazed?: boolean; color?: string })
   /** Under a saw-toothed white roof on thin posts. */
   | (Straight & { kind: "canopy-stand" })
   /** A stretched roof with nothing under it but what else stands there. */
   | (Straight & { kind: "sails"; heightM: number; masts: number })
   | (Straight & { kind: "wing" })
+  | (Straight & { kind: "pleated-stand" } & PleatedStand)
+  | (Straight & { kind: "beam-stand" } & BeamStand)
+  | (Straight & { kind: "red-stand"; seatsM: [number, number]; eaveM: number })
+  | (Straight & { kind: "tented-pits"; teams: [number, number][] })
+  /** Only a roof, over what else stands there. */
+  | (Straight & { kind: "open-tent"; heightM: number; ridgeM: number })
+  | (Straight & { kind: "stage-towers" })
+  | (Straight & { kind: "timbered-house" } & TimberedHouse)
+  | (Straight & { kind: "ring-pits"; teams: [number, number][] })
+  /** `headingDeg` is the compass bearing it leaps on. */
+  | { kind: "bull"; centre: LonLat; headingDeg: number }
+  | (Straight & { kind: "letters"; text: string; color: string })
+  | (Straight & { kind: "big-screen" } & BigScreen)
   | (Straight & { kind: "skybridge"; deckM: number; legs: number[] })
   | (Straight & { kind: "lodge" })
   /** A lane over the lap, foot to foot; its girders lie between `spanM` along it. */
   | (Straight & { kind: "road-bridge"; spanM: [number, number]; hoarding?: string })
+  /** `topM` is over the ground; the ball goes on under it. */
+  | { kind: "biosphere"; centre: LonLat; radiusM: number; topM: number }
+  | { kind: "finned-drum"; centre: LonLat; radiusM: number; heightM: number }
+  | (Straight & { kind: "glass-hall" } & GlassHall)
+  | (Straight & { kind: "suites" } & Suites)
+  | (Straight & { kind: "pyramid-roof" } & PyramidRoof)
   /** `teams` are the stretches where the pit lane draws the garages itself. */
   | (Straight & { kind: "pit-building"; teams: [number, number][] })
   /** `ramps` are how far along it one winds up behind, and the way round it goes. */
@@ -54,9 +85,18 @@ export type Landmark = { note?: string } & (
   | (Straight & { kind: "lattice-roof"; heightM: number; pairs: number })
   | { kind: "lattice-tree"; centre: LonLat; radiusM: number; heightM: number }
   /** `halfM` is half the side of the square its feet stand on. */
-  | { kind: "radio-mast"; centre: LonLat; heightM: number; halfM: number }
-  /** Floodlights, each with its height and the compass bearing it faces. */
-  | { kind: "light-masts"; at: [lon: number, lat: number, heightM: number, bearingDeg: number][] }
+  | { kind: "radio-mast"; centre: LonLat; heightM: number; halfM: number; /** Painted for aircraft, in seven bands. */ bands?: [string, string] }
+  /** Floodlights, each with its height and the compass bearing it faces. `twin` ones are a street's: a lamp to each side of an arm. */
+  | { kind: "light-masts"; twin?: true; at: [lon: number, lat: number, heightM: number, bearingDeg: number][] }
+  | (Straight & { kind: "roof-garden" } & RoofGarden)
+  /** Woven timber on trunks, in pairs that stand `rows` deep. */
+  | (Straight & { kind: "lattice-grove"; heightM: number; rows: number[] })
+  | (Straight & { kind: "lettered-stand" } & LetteredStand)
+  | (Straight & { kind: "timber-pits" } & TimberPits)
+  /** `topsM` are over the ground at the line's first point; `legs` number points of the line. */
+  | { kind: "deck-bridge"; line: LonLat[]; topsM: number[]; widthM: number; style: DeckBridge["style"]; color?: string; crownsM?: number[]; legs: number[] }
+  | { kind: "screen-tower"; centre: LonLat; sides: number; radiusM: number; heightM: number; bearingDeg: number }
+  | { kind: "pole"; centre: LonLat; heightM: number; radiusM: number; color?: string }
   /** Low walls and terraces, as high over the ground as they are. */
   | { kind: "plinths"; outlines: LonLat[][]; heightM: number; color?: string }
   | (Straight & { kind: "tent-hall"; heightM: number; bays: number; /** Masts under the roof of each bay. */ masts: number; /** Metres between bays, where a plain block stands. */ blockM: number })
@@ -82,8 +122,9 @@ export type Landmark = { note?: string } & (
   /** A deck with an upright edge down to `footM`, or to the sea: what the terrain raster is too coarse for. `topM` may be given corner by corner, where it slopes. One that `hangs` has an underside. */
   | { kind: "slab"; outline: LonLat[]; topM: number | number[]; /** One level, or one to a corner, as the top. */ footM?: number | number[]; hangs?: boolean; color?: string; top?: string }
   /** Sunshades on a terrace. `baseM` is its height over the sea. */
-  | { kind: "parasols"; at: LonLat[]; baseM: number; color?: string }
+  | { kind: "parasols"; at: LonLat[]; baseM?: number; color?: string }
   | { kind: "round-tower"; centre: LonLat; radiusM: number; floors: number }
+  | { kind: "race-tower"; centre: LonLat; radiusM: number; heightM: number }
   /** A retaining wall on arches, walked with the open side on the left. `tops` are the wall's heights over the sea at the line's points. */
   | { kind: "arcade"; line: LonLat[]; tops: number[]; footM: number; everyM: number; archM: number }
   /** A roof swept up from a square with its corners cut to a lantern. Heights over the sea. */
@@ -93,8 +134,14 @@ export type Landmark = { note?: string } & (
 );
 
 interface Scaffold {
+  /** Its last row, where that was measured. */
+  topM?: number;
+  /** Its first row, on poles where that is high. */
+  firstM?: number;
   /** Two shades of its benches. */
   seats?: string[];
+  /** Those of some of its blocks, by number from the front's start, where they are others. */
+  others?: { seats: string[]; blocks: number[] };
   /** Those before the walk across its middle, where they are others. */
   low?: string[];
   /** Blocks between white stairs, each with a way in from below. */
@@ -118,6 +165,8 @@ interface Storeys {
   stiltsM?: number;
   /** Columns before the glass, this far apart, where it has no stilts. */
   columnsM?: number;
+  /** The only places it has columns, where a road runs under it. */
+  piers?: LonLat[];
   /** Walls between the balconies, this far apart. */
   finsM?: number;
   /** Sides that are a plain wall, by the outline's corner they start from. */
@@ -227,7 +276,7 @@ export class Builder {
   }
 
   /** Stretched cloth: a grid of points with smooth light, seen from above and from under. */
-  cloth(rows: Point[][], closed = false) {
+  cloth(rows: Point[][], closed = false, [over, under] = [CREAM, CREAM_UNDER]) {
     const { mesh } = this;
     const [n, m] = [rows.length, rows[0].length];
     const normals = rows.map((row, i) =>
@@ -252,7 +301,7 @@ export class Builder {
           mesh.normals.push(...normals[i][j].map((value) => value * side));
         }),
       );
-      this.paint(side > 0 ? CREAM : CREAM_UNDER);
+      this.paint(side > 0 ? over : under);
       for (let i = 0; i < (closed ? n : n - 1); i++) {
         for (let j = 0; j + 1 < m; j++) {
           const [a, b, c, d] = [base + i * m + j, base + ((i + 1) % n) * m + j, base + ((i + 1) % n) * m + j + 1, base + i * m + j + 1];
@@ -283,7 +332,7 @@ const grid = (n: number, m: number, at: (s: number, t: number) => Point) =>
   Array.from({ length: n + 1 }, (_, i) => Array.from({ length: m + 1 }, (_, j) => at(i / n, j / m)));
 
 /** The seats, their end walls, and the wall under the first row. */
-function rake(b: Builder, f: Frame, length: number, v0: number, v1: number, y0: number, y1: number, rows: number, colors: string[], wall = STONE) {
+function rake(b: Builder, f: Frame, length: number, v0: number, v1: number, y0: number, y1: number, rows: number, colors: string[], wall = STONE, [starts, ends] = [true, true]) {
   const p = f.at;
   b.quad(p(0, v0, 0), p(length, v0, 0), p(length, v0, y0), p(0, v0, y0), minus(f.back), wall);
   for (let row = 0; row < rows; row++) {
@@ -292,8 +341,8 @@ function rake(b: Builder, f: Frame, length: number, v0: number, v1: number, y0: 
     const color = colors[row % colors.length];
     b.quad(p(0, va, ya), p(length, va, ya), p(length, va, yb), p(0, va, yb), minus(f.back), color);
     b.quad(p(0, va, yb), p(length, va, yb), p(length, vb, yb), p(0, vb, yb), UP, color);
-    b.quad(p(0, va, 0), p(0, vb, 0), p(0, vb, yb), p(0, va, yb), minus(f.along), wall);
-    b.quad(p(length, va, 0), p(length, vb, 0), p(length, vb, yb), p(length, va, yb), f.along, wall);
+    if (starts) b.quad(p(0, va, 0), p(0, vb, 0), p(0, vb, yb), p(0, va, yb), minus(f.along), wall);
+    if (ends) b.quad(p(length, va, 0), p(length, vb, 0), p(length, vb, yb), p(length, va, yb), f.along, wall);
   }
 }
 
@@ -377,13 +426,18 @@ function trussStand(b: Builder, f: Frame, length: number, depth: number) {
 }
 
 /** Open seats on scaffolding, put up for the race. */
-function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { seats = SEATS_BLUE, low, blocks = 1, flags, cloth }: Scaffold) {
+function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { seats = SEATS_BLUE, others, low, blocks = 1, flags, cloth, topM, firstM = 1.4 }: Scaffold) {
   const p = f.at;
   const rows = Math.max(3, Math.round(depth / 0.9));
-  const top = 1.4 + depth * 0.45;
+  const top = topM ?? firstM + depth * 0.45;
   const walk = Math.round(rows * 0.42);
-  const colors: string[] = Array.from({ length: rows }, (_, row) => (low && row < walk ? low : seats)[row % 2]);
-  rake(b, f, length, 0, depth, 1.4, top, rows, colors, cloth);
+  const isOther = (block: number) => !!others?.blocks.includes(block);
+  for (let from = 0, to = 1; from < blocks; from = to++) {
+    while (to < blocks && isOther(to) === isOther(from)) to++;
+    const [u0, u1] = [from, to].map((block) => (block / blocks) * length);
+    const colors: string[] = Array.from({ length: rows }, (_, row) => (isOther(from) ? others!.seats : low && row < walk ? low : seats)[row % 2]);
+    rake(b, { ...f, at: (u, v, y) => p(u0 + u, v, y) }, u1 - u0, 0, depth, firstM, top, rows, colors, cloth, [from === 0, to === blocks]);
+  }
   // A cloth all over the back, and the rail of the last row above it.
   b.quad(p(0, depth, 0), p(length, depth, 0), p(length, depth, top + 1.1), p(0, depth, top + 1.1), f.back, cloth ? SCAFFOLD : STEEL);
   b.quad(p(0, depth - 0.05, top), p(length, depth - 0.05, top), p(length, depth - 0.05, top + 1.1), p(0, depth - 0.05, top + 1.1), minus(f.back), STEEL);
@@ -396,7 +450,7 @@ function scaffoldStand(b: Builder, f: Frame, length: number, depth: number, { se
 
   const rowM = depth / rows;
   /** Over the edges of the steps, so nothing of them comes through. */
-  const over = (v: number) => 1.4 + ((v + rowM) / depth) * (top - 1.4) + 0.06;
+  const over = (v: number) => firstM + ((v + rowM) / depth) * (top - firstM) + 0.06;
   for (let block = 1; block < blocks; block++) {
     const u = (block / blocks) * length;
     b.quad(p(u - 0.7, 0, over(0)), p(u + 0.7, 0, over(0)), p(u + 0.7, depth - rowM, over(depth - rowM)), p(u - 0.7, depth - rowM, over(depth - rowM)), UP, STEEL);
@@ -561,7 +615,7 @@ function inset(ring: Vector2[], by: (side: number) => number): Vector2[] {
   });
 }
 
-function storeys(b: Builder, outline: Vector2[], courts: Vector2[][], base: number, options: Storeys) {
+function storeys(b: Builder, outline: Vector2[], courts: Vector2[][], base: number, options: Omit<Storeys, "piers">, piers?: Vector2[]) {
   const { floors, floorM = 3.3, stiltsM = 0, columnsM = 0, finsM = 0, awnings, blank = [], staggerM = 0 } = options;
   const { color = STEEL, glass = GLASS_PALE, roof = STONE } = options;
   const at = (p: Vector2, y: number): Point => [p.x, base + y, p.y];
@@ -597,7 +651,7 @@ function storeys(b: Builder, outline: Vector2[], courts: Vector2[][], base: numb
         if (isBlank(i)) return;
         b.quad(at(edge[i], low), at(edge[j], low), at(edge[j], high), at(edge[i], high), out, color);
         b.quad(at(edge[i], high), at(edge[j], high), at(wall[j], high), at(wall[i], high), UP, color);
-        b.quad(at(edge[i], low), at(edge[j], low), at(wall[j], low), at(wall[i], low), DOWN, STONE_SHADE);
+        if (floor) b.quad(at(edge[i], low), at(edge[j], low), at(wall[j], low), at(wall[i], low), DOWN, STONE_SHADE);
         // Where the balcony runs out at a plain wall.
         const across: Facing = [-out[2], 0, out[0]];
         for (const [corner, side, toward] of [[i, (i + n - 1) % n, minus(across)], [j, j, across]] as const) {
@@ -638,6 +692,10 @@ function storeys(b: Builder, outline: Vector2[], courts: Vector2[][], base: numb
   lid(walked.map(({ wall }) => wall), top + BALCONY.overM, UP, roof);
   if (!stiltsM && !columnsM) return;
   if (stiltsM) lid(walked.map(({ ring }) => ring), stiltsM, DOWN, color);
+  if (piers) {
+    for (const foot of piers) b.bar(at(foot, -1), at(foot, stiltsM), COLUMN.halfM * 1.6, color);
+    return;
+  }
   const [everyM, headM] = stiltsM ? [COLUMN.everyM, stiltsM] : [columnsM, top];
   for (const { ring, isBlank, each } of walked) {
     const feet = inset(ring, () => BALCONY.recessM);
@@ -877,11 +935,12 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       );
       continue;
     }
-    if (landmark.kind === "lattice-tree" || landmark.kind === "radio-mast") {
+    if (landmark.kind === "lattice-tree" || landmark.kind === "radio-mast" || landmark.kind === "race-tower") {
       const { x, z } = scene(landmark.centre);
       const base = groundAt(x, z);
       const frame: Frame = { at: (u, v, y) => [x + u, base + y, z + v], along: [1, 0, 0], back: [0, 0, 1] };
-      if (landmark.kind === "radio-mast") radioMast(b, frame, landmark.heightM, landmark.halfM);
+      if (landmark.kind === "radio-mast") radioMast(b, frame, landmark.heightM, landmark.halfM, landmark.bands);
+      else if (landmark.kind === "race-tower") raceTower(b, frame, landmark.radiusM, landmark.heightM);
       else latticeTree(b, frame, landmark.radiusM, landmark.heightM);
       continue;
     }
@@ -891,8 +950,33 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
         const base = groundAt(x, z);
         const bearing = (bearingDeg * Math.PI) / 180;
         const [sin, cos] = [Math.sin(bearing), Math.cos(bearing)];
-        lightMast(b, { at: (u, v, y) => [x + cos * u - sin * v, base + y, z + sin * u + cos * v], along: [cos, 0, sin], back: [-sin, 0, cos] }, heightM);
+        const frame: Frame = { at: (u, v, y) => [x + cos * u - sin * v, base + y, z + sin * u + cos * v], along: [cos, 0, sin], back: [-sin, 0, cos] };
+        (landmark.twin ? twinLamp : lightMast)(b, frame, heightM);
       }
+      continue;
+    }
+    if (landmark.kind === "bull") {
+      const { x, z } = scene(landmark.centre);
+      const base = groundAt(x, z);
+      const heading = (landmark.headingDeg * Math.PI) / 180;
+      const [sin, cos] = [Math.sin(heading), Math.cos(heading)];
+      bull(b, { at: (u, v, y) => [x + sin * u + cos * v, base + y, z - cos * u + sin * v], along: [sin, 0, -cos], back: [cos, 0, sin] });
+      continue;
+    }
+    if (landmark.kind === "deck-bridge") {
+      const line = landmark.line.map(scene);
+      const ground = line.map(({ x, z }) => groundAt(x, z));
+      deckBridge(b, { ...landmark, line, topsM: landmark.topsM.map((top) => ground[0] + top), legs: landmark.legs.map((at) => ({ at, groundM: ground[at] })) });
+      continue;
+    }
+    if (landmark.kind === "screen-tower" || landmark.kind === "pole") {
+      const { x, z } = scene(landmark.centre);
+      const base = groundAt(x, z);
+      const turn = landmark.kind === "pole" ? 0 : (landmark.bearingDeg * Math.PI) / 180;
+      const [sin, cos] = [Math.sin(turn), Math.cos(turn)];
+      const frame: Frame = { at: (u, v, y) => [x + cos * u - sin * v, base + y, z + sin * u + cos * v], along: [cos, 0, sin], back: [-sin, 0, cos] };
+      if (landmark.kind === "pole") pole(b, frame, landmark.heightM, landmark.radiusM, landmark.color);
+      else screenTower(b, frame, landmark.sides, landmark.radiusM, landmark.heightM);
       continue;
     }
     if (landmark.kind === "plinths") {
@@ -917,18 +1001,30 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       continue;
     }
     if (landmark.kind === "parasols") {
-      for (const { x, z } of landmark.at.map(scene)) parasol(b, x, z, landmark.baseM, landmark.color ?? STEEL);
+      for (const { x, z } of landmark.at.map(scene)) parasol(b, x, z, landmark.baseM ?? groundAt(x, z), landmark.color ?? STEEL);
       continue;
     }
     if (landmark.kind === "storeys") {
       const outline = landmark.outline.map(scene).map(({ x, z }) => new Vector2(x, z));
       const courts = (landmark.courts ?? []).map((court) => court.map(scene).map(({ x, z }) => new Vector2(x, z)));
-      storeys(b, outline, courts, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark);
+      storeys(b, outline, courts, landmark.baseM ?? Math.min(...outline.map(({ x, y }) => groundAt(x, y))) - 0.1, landmark, landmark.piers?.map(scene).map(({ x, z }) => new Vector2(x, z)));
       continue;
     }
     if (landmark.kind === "amphitheatre") {
       const { x, z } = scene(landmark.centre);
       amphitheatre(b, [x, groundAt(x, z), z], landmark.radiiM, landmark.bearings, landmark.heightM);
+      continue;
+    }
+    if (landmark.kind === "seat-bowl") {
+      const { x, z } = scene(landmark.centre);
+      seatBowl(b, x, z, landmark.tiers, landmark.color, landmark.shade);
+      continue;
+    }
+    if (landmark.kind === "biosphere" || landmark.kind === "finned-drum") {
+      const { x, z } = scene(landmark.centre);
+      const foot: Point = [x, groundAt(x, z), z];
+      if (landmark.kind === "biosphere") biosphere(b, foot, landmark.radiusM, landmark.topM);
+      else finnedDrum(b, foot, landmark.radiusM, landmark.heightM);
       continue;
     }
     if (landmark.kind === "air-dome") {
@@ -959,13 +1055,18 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
       return { x: from.x + ux * u - uz * v, z: from.z + uz * u + ux * v };
     };
     // Stands on the lowest ground under it, and a little in it.
-    const levels = [0, 0.5, 1].map((s) => Math.min(...[0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z))));
+    const levels = [0, 0.5, 1].map((s) => {
+      if (landmark.baseM !== undefined) return landmark.baseM + 0.1;
+      // Its back may reach over the water, where there is no ground.
+      const [front, back] = [0, 1].map((t) => at(s * length, t * depthM)).map(({ x, z }) => groundAt(x, z));
+      return Number.isNaN(back) ? front : Math.min(front, back);
+    });
     const base = Math.min(...levels) - 0.1;
     // These are too long to be level: their floor runs with the ground from end to end.
-    const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "long-stand"].includes(landmark.kind);
+    const isLong = ["wing", "canopy-stand", "pit-building", "terrace-pits", "balcony-pits", "long-stand", "roof-garden", "lattice-grove", "lettered-stand", "timber-pits"].includes(landmark.kind);
     const [start, climb] = isLong ? [levels[0] - 0.1, levels[2] - levels[0]] : [base, 0];
     /** The garages' floor is level with the pit lane, which is laid as high as the road. */
-    const floor = ["wing", "pit-building", "terrace-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
+    const floor = ["wing", "pit-building", "terrace-pits", "balcony-pits", "roof-garden", "timber-pits", "ring-pits", "tented-pits", "podium"].includes(landmark.kind) ? TRACK_SURFACE_RAISE + 0.1 : 0;
     const frame: Frame = {
       at: (u, v, y) => {
         const { x, z } = at(u, v);
@@ -979,8 +1080,28 @@ export function buildLandmarks(landmarks: Landmark[], plane: ScenePlane, groundA
     else if (landmark.kind === "scaffold-stand") scaffoldStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "folded-stand") foldedStand(b, frame, length);
     else if (landmark.kind === "terrace-pits") terracePits(b, frame, landmark.teams);
+    else if (landmark.kind === "balcony-pits") balconyPits(b, frame, length, landmark.teams);
+    else if (landmark.kind === "sail-stand") sailStand(b, frame, length);
+    else if (landmark.kind === "observation-tower") observationTower(b, frame);
     else if (landmark.kind === "marquee") marquee(b, frame, length, depthM, landmark);
     else if (landmark.kind === "canopy-stand") canopyStand(b, frame, length, depthM);
+    else if (landmark.kind === "roof-garden") roofGarden(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "lattice-grove") latticeGrove(b, frame, length, depthM, landmark.heightM, landmark.rows);
+    else if (landmark.kind === "lettered-stand") letteredStand(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "glass-hall") glassHall(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "suites") suites(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "pyramid-roof") pyramidRoof(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "timber-pits") timberPits(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "letters") standingLetters(b, frame, length, landmark.text, landmark.color);
+    else if (landmark.kind === "big-screen") bigScreen(b, frame, landmark);
+    else if (landmark.kind === "ring-pits") ringPits(b, frame, landmark.teams);
+    else if (landmark.kind === "beam-stand") beamStand(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "red-stand") redStand(b, frame, length, depthM, landmark.seatsM, landmark.eaveM);
+    else if (landmark.kind === "tented-pits") tentedPits(b, frame, length, landmark.teams);
+    else if (landmark.kind === "open-tent") openTent(b, frame, length, depthM, landmark.heightM, landmark.ridgeM);
+    else if (landmark.kind === "stage-towers") stageTowers(b, frame, length, depthM);
+    else if (landmark.kind === "timbered-house") timberedHouse(b, frame, length, depthM, landmark);
+    else if (landmark.kind === "pleated-stand") pleatedStand(b, frame, length, depthM, landmark);
     else if (landmark.kind === "wing") wing(b, frame, length, depthM);
     else if (landmark.kind === "pit-building") pitBuilding(b, frame, length, depthM, landmark.teams);
     else if (landmark.kind === "long-stand") longStand(b, frame, length, depthM, landmark.ramps);

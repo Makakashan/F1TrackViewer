@@ -20,6 +20,7 @@ import { createMesh, isEmpty, triangleCount, type Mesh } from "./mesh";
 import type { ScenePlane } from "./plane";
 import {
   applyAlbedo,
+  keepLights,
   applyAmbientOcclusion,
   buildGroundShade,
   clearShade,
@@ -172,9 +173,10 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     return Number.isNaN(surveyed) ? shoreDistance.at(plane.lon(x), plane.lat(z)) : surveyed;
   };
   // The town's own levels, from the street network the audit reads too.
+  const isPark = overrides?.terrain?.isPark;
   const streets = buildStreetGround(
-    streetWays,
-    coords,
+    isPark ? [] : streetWays,
+    isPark ? [] : coords,
     field,
     plane,
     breaklines,
@@ -321,6 +323,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   if (groundPaintFor(circuitId)) applyAlbedo(props.models, [1, 1, 1], 1);
   else applyAlbedo(props.models, MODEL_TONE);
   applyAlbedo(landmarks, [1, 1, 1], 1);
+  keepLights(landmarks);
   // The walls' own bands, over the occlusion that shares the array.
   for (const belt of BELT_ORDER) applyAlbedo(buildings.meshes[belt], [1, 1, 1], 1);
   // One reading of how steep the ground is, for every belt alike: the drawn
@@ -370,16 +373,20 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     .map(({ polygon }) => polygon.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })));
   const canopy = mnh ?? (paint && !paint.trees.length ? await guessCanopy(greenWays, inputs.bbox, plane) : null);
   // A guess knows nothing of what was cleared beside the lap.
-  const cleared = canopy === mnh ? [] : await surveyedRings(circuitId, plane);
-  const single = paint ? await surveyedTrees(circuitId, plane, standOn, (x, z) => corridor.distance(x, z)) : [];
+  const cleared = canopy === mnh
+    ? (overrides?.greens?.cleared ?? []).map((ring) => ring.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })))
+    : await surveyedRings(circuitId, plane);
+  const marked = (kind: "trees" | "palms") => (paint ? surveyedTrees(kind, circuitId, plane, standOn, (x, z) => corridor.distance(x, z)) : []);
+  const [single, palms] = [await marked("trees"), await marked("palms")];
   const found = paint && canopy
     ? await findTrees(
         canopy, plane, [...prepared.map(({ ring }) => ring), pitGround(circuitId, inputs.coords), ...tarmac, ...cleared], streetWays,
         occupied([landmarks, props.models]), standOn, (x, z) => corridor.distance(x, z), TREE_CLEARANCE_M,
-        canopy === mnh ? undefined : GUESS_SPACING_M,
+        canopy === mnh ? paint.farTreesM : GUESS_SPACING_M, paint.spruces,
       )
     : [];
-  const trees = [...single, ...found];
+  const spruces = found.filter(({ heightM }) => heightM >= (paint?.spruces?.fromM ?? Infinity));
+  const trees = [...single, ...found.filter((tree) => !spruces.includes(tree))];
   const bays = paint ? buildBays(await surveyedBays(circuitId), plane, standOn) : createMesh();
   const groundMap = paint
     ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, inputs.coords, {
@@ -394,12 +401,13 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     : undefined;
   const lamps = lampHeads(overrides?.landmarks ?? [], plane, standOn);
   if (groundMap && lamps.length) groundMap.lamps = lamps;
-  if (groundMap && trees.length) {
-    groundMap.trees = "trees.bin";
-    await writeFile(join(outDir, groundMap.trees), new Uint8Array(packTrees(trees).buffer));
+  for (const [kind, all] of [["trees", trees], ["palms", palms], ["spruces", spruces]] as const) {
+    if (!groundMap || !all.length) continue;
+    groundMap[kind] = `${kind}.bin`;
+    await writeFile(join(outDir, groundMap[kind]), new Uint8Array(packTrees(all).buffer));
   }
   if (paint && groundMap && !options.blockOnly) {
-    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0);
+    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0, overrides?.terrain?.waterLevelM);
   }
 
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {

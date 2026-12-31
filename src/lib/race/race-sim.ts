@@ -115,14 +115,19 @@ function pushTrace(trace: CarTrace, distance: number, time: number): void {
   if (trace.count < TRACE_CAPACITY) trace.count++;
 }
 
-/** When the traced car was at `distance`, or null if outside the window. */
-function timeAtDistance(trace: CarTrace, distance: number): number | null {
+/** When `car`, which is at its own distance `now`, was at `distance`; null if outside the window. */
+function timeAtDistance({ trace, distance: reached }: RaceCar, distance: number, now: number): number | null {
   if (trace.count < 2) return null;
   const at = (i: number) =>
     (trace.head - trace.count + 1 + i + TRACE_CAPACITY * 2) % TRACE_CAPACITY;
   if (distance <= trace.distance[at(0)]) return null;
   const newest = at(trace.count - 1);
-  if (distance >= trace.distance[newest]) return trace.time[newest];
+  if (distance >= trace.distance[newest]) {
+    // Between the newest sample and where the car is this moment.
+    const since = reached - trace.distance[newest];
+    if (!(since > 0)) return now;
+    return trace.time[newest] + (now - trace.time[newest]) * Math.min(1, (distance - trace.distance[newest]) / since);
+  }
 
   let low = 0;
   let high = trace.count - 1;
@@ -322,9 +327,11 @@ function advance(
   while (!car.finished && car.distance >= (car.laps + 1) * lapLengthMeters) {
     car.laps += 1;
 
+    // Timed at the line and not at the end of the step, which is a thirtieth of a second long.
+    const crossedAt = state.time - (car.distance - car.laps * lapLengthMeters) / car.speed;
     // Lap 1 includes the launch from the box, as the sport times it.
-    const lapTime = state.time - car.lapStartTime;
-    car.lapStartTime = state.time;
+    const lapTime = crossedAt - car.lapStartTime;
+    car.lapStartTime = crossedAt;
     if (car.bestLap == null || lapTime < car.bestLap) car.bestLap = lapTime;
     if (state.fastestLap == null || lapTime < state.fastestLap.time) {
       state.fastestLap = { index: car.index, time: lapTime };
@@ -334,7 +341,7 @@ function advance(
     if (car.laps >= lapTarget) state.flagged = true;
     if (state.flagged) {
       car.finished = true;
-      car.finishTime = state.time;
+      car.finishTime = crossedAt;
     }
   }
 }
@@ -421,22 +428,29 @@ export interface RaceStanding {
   /** Index into the caller's running order. */
   index: number;
   place: number;
-  /** Seconds behind the leader, or behind the car ahead. */
-  gapToLeader: number;
-  gapToAhead: number;
+  /** Seconds behind the leader, or behind the car ahead; null until there is something to time. */
+  gapToLeader: number | null;
+  gapToAhead: number | null;
   /** Whole laps behind the leader. When > 0 the tower shows laps, not time. */
   lapsDown: number;
   laps: number;
   speedKmh: number;
   bestLap: number | null;
   finished: boolean;
+  /** When it took the flag, in race seconds. */
+  finishTime: number | null;
 }
 
-/** How far `car` is behind `ahead`, in seconds: how long ago `ahead` stood where `car` stands now. */
-function gapSeconds(state: RaceSimState, car: RaceCar, ahead: RaceCar): number {
+/**
+ * How far `car` is behind `ahead`, in seconds: how long ago `ahead` stood where `car` stands now.
+ * Null off the grid, until `car` has reached the place `ahead` started from: there is nothing to time yet.
+ */
+function gapSeconds(state: RaceSimState, car: RaceCar, ahead: RaceCar): number | null {
   if (ahead === car) return 0;
-  const when = timeAtDistance(ahead.trace, car.distance);
+  const when = timeAtDistance(ahead, car.distance, state.time);
   if (when != null) return Math.max(0, state.time - when);
+  // A full trace has forgotten the place; one that is not never had it.
+  if (ahead.trace.count < TRACE_CAPACITY) return null;
   return (ahead.distance - car.distance) / Math.max(car.speed, 1);
 }
 
@@ -470,6 +484,7 @@ export function raceStandings(
       speedKmh: car.speed * 3.6,
       bestLap: car.bestLap,
       finished: car.finished,
+      finishTime: car.finishTime,
     };
   });
 }

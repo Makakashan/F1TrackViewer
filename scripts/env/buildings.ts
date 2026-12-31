@@ -10,6 +10,7 @@ import type { BuildingWay } from "./overpass";
 import type { KitResult } from "./kit";
 import type { PierDeck } from "./piers";
 import { baysAlong, dressWall, type Facade, facadeFor } from "./facades";
+import { addGable } from "./gables";
 import { type GalleryCut, type GalleryHollow, MOUTH_FRONT_M } from "./gallery";
 
 /** Ground the track corridor owns; a footprint inside it is pushed out. */
@@ -154,7 +155,7 @@ const TERRACE_ROUNDS = 4;
 /** Below this a half is a sliver, not a terrace. */
 const TERRACE_MIN_M2 = 4;
 
-function ringAreaM2(ring: { x: number; z: number }[]): number {
+export function ringAreaM2(ring: { x: number; z: number }[]): number {
   let twice = 0;
   for (let i = 0; i < ring.length; i++) {
     const a = ring[i];
@@ -493,15 +494,18 @@ export function bakeBuildings(
   tagOf: (id: string) => string = () => "yes",
 ): void {
   const meshes = result.meshes;
-  const tops = prepared.map((building) => building.base + building.heightM);
+  const gableOf = (building: PreparedBuilding) => colorsOf?.(building.id.split("#")[0]).gable;
+  const tops = prepared.map((building) => gableOf(building)?.eaveM ?? building.base + building.heightM);
   const walls = new WallIndex(prepared);
   for (const [index, building] of prepared.entries()) {
     if (taken.has(building.id)) continue;
-    const { wallRing, footAt, base, heightM, belt } = building;
-    // Every roof is flat: pitches from an oriented box put ridges on the wrong axis.
-    // The rim makes it read as a roof, and the far belt skips it.
-    const near = belt !== "far";
-    const top = base + heightM;
+    const { wallRing, footAt, base, belt } = building;
+    const top = tops[index];
+    const heightM = top - base;
+    // A roof is flat unless a survey says how it is pitched. The rim makes a flat one read as a
+    // roof, and the far belt skips it.
+    const gable = gableOf(building);
+    const near = belt !== "far" && !gable;
     const id = building.id.split("#")[0];
     // No rim where a neighbour's wall stands on the same edge and rises past this
     // roof: the rim's face lay in that wall and the two flickered. Nor where
@@ -523,6 +527,10 @@ export function bakeBuildings(
         !taken.has(prepared[other].id) &&
         (tops[other] > top + ROOF_SAME_M || (tops[other] > top - ROOF_SAME_M && other < index)))));
     extrude(meshes[belt], ring, footAt, top, near ? (heightM < CABIN_BELOW_M ? CABIN_RIM_M : PARAPET_M) : 0, roofTone, inside, colors, facade);
+    if (gable && building.id === id) {
+      const whole = prepared.filter((piece) => piece.id.split("#")[0] === id).flatMap((piece) => piece.wallRing);
+      addGable(meshes[belt], whole, gable, colors!, roofTone);
+    }
     result.built++;
   }
 }

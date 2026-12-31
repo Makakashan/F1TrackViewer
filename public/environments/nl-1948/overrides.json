@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "circuitId": "nl-1948",
- "note": "Barriers, stands and the pit building as themselves, off the 2026 aerial picture, the height model and photographs; docs/zandvoort-sources.md lists them.",
+ "note": "Barriers, stands and the pit building as themselves, off the 2026 aerial picture, the height model and photographs; docs/sources.md lists them.",
  "barriers": {
   "isWhole": true,
   "add": [

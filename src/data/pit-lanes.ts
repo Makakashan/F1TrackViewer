@@ -533,4 +533,398 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     grid: { poleSide: -1, boxes: 26, setbackM: 2.1 },
   },
+  // Metres off the aerial picture of 5 November 2025. The garages are off the FIA's own plan, scaled by its two lines:
+  // fia.com, 2024 United States Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing and Red Zones".
+  "us-2012": {
+    isLeft: true,
+    lane: [
+      { atM: -93, inner: 12.9, outer: 19.8 },
+      { atM: -88, inner: 12.9, outer: 18.4 },
+      { atM: -83, inner: 12.9, outer: 17 },
+      { atM: -75, inner: 12.9, outer: 16.3 },
+      { atM: -24, inner: 12.9, outer: 16.2 },
+      { atM: -23, inner: 12.9, outer: 29.6 },
+      { atM: 358, inner: 12.9, outer: 29.6 },
+      { atM: 359, inner: 12.9, outer: 19.7 },
+      { atM: 375, inner: 12.7, outer: 18.7 },
+      { atM: 390, inner: 12.4, outer: 17.6 },
+      { atM: 400, inner: 12.2, outer: 17 },
+      { atM: 420, inner: 11.4, outer: 15.6 },
+      { atM: 440, inner: 10, outer: 14.2 },
+      { atM: 450, inner: 8.8, outer: 13.5 },
+      { atM: 460, inner: 7.6, outer: 13 },
+      { atM: 465, inner: null, outer: 12.8 },
+      { atM: 480, inner: null, outer: 12.7 },
+      { atM: 562, inner: null, outer: 12.8 },
+      { atM: 570, inner: null, outer: 11.8 },
+      { atM: 577, inner: null, outer: null },
+    ],
+    roundM: 3,
+    // Its road leaves the back of the last corner, falls away inside it and comes out beside the straight.
+    entry: {
+      open: true,
+      mouth: [-228, -200],
+      widthM: 7.4,
+      points: [
+        [-231.6, 9.4, -0.1], [-222.6, 10, -0.2], [-217.1, 11.4, -0.25], [-212.1, 13.4, -0.3], [-206.6, 17.5, -0.28],
+        [-123.6, 38.8, -2.51], [-119.6, 31.9, -2], [-114.6, 25.7, -1.5], [-107.1, 20.1, -1.03], [-100.1, 17.5, -0.6], [-95.6, 16.4, -0.3], [-90.6, 15.8, 0],
+      ],
+    },
+    // Three garages a team, in sixes with the stairs between. The first three and the last are the FIA's and FOM's.
+    garages: {
+      offsetM: 33.4,
+      baysPerTeam: 3,
+      apronFromM: -23,
+      rows: [
+        { fromM: 57.8, toM: 79.2, teams: 1 },
+        { fromM: 89.3, toM: 130.9, teams: 2 },
+        { fromM: 140.3, toM: 182.6, teams: 2 },
+        { fromM: 192, toM: 233.2, teams: 2 },
+        { fromM: 243.7, toM: 284.9, teams: 2 },
+        { fromM: 295.5, toM: 315.8, teams: 1 },
+      ],
+    },
+    wall: { fromM: -93, toM: 425, clearanceM: 2.6 },
+    islandPaint: "#ce5549",
+    lines: [
+      // Entry: the broken line cars cross, the far edge, and the first safety car line.
+      { points: [[-403, 7.1], [-231, 7.1]], dashM: 1 },
+      { points: [[-403, 7.1], [-393, 7.9], [-383, 9.2], [-373, 10.9], [-363, 11.8], [-353, 12], [-231, 12]] },
+      { points: [[-229.5, -7], [-229.5, 12]] },
+      { points: [[-111.5, -7.3], [-111.5, 7.3]] },
+      { points: [[-57.5, -7.3], [-57.5, 7.3]] },
+      // Where the speed limit starts and ends.
+      { points: [[-92.5, 12.9], [-92.5, 19.8]] },
+      { points: [[-47, 12.9], [-47, 16.1]] },
+      { points: [[-23.5, 12.9], [-23.5, 20]] },
+      { points: [[320, 16.4], [369, 16.4]] },
+      { points: [[369, 12.7], [369, 19.1]] },
+      { points: [[389, 12.4], [389, 17.7]] },
+      // Exit: the solid line that keeps the two apart as far as the second safety car line.
+      { points: [[465, 7.3], [480, 6.9], [561, 6.9]] },
+      { points: [[561.3, -7], [561.3, 12.8]] },
+    ],
+    finish: { atM: 0, fromM: -7.4, toM: 7.4 },
+    // 24 m past the start line. The board carries the race of 2025 by its title sponsor.
+    gantry: {
+      atM: 321.4,
+      fromM: -10.4,
+      toM: 14.6,
+      color: "#c3c6ca",
+      banner: { on: "truss", text: "MSC CRUISES UNITED STATES GRAND PRIX", cloth: "#14204a", ink: "#f4f4f2" },
+    },
+    grid: { poleSide: 1, boxes: 40, setbackM: 2 },
+  },
+  // Measured on satellite pictures of January 2026. Whose garages are whose, off the FIA's own drawing:
+  // fia.com, 2024 Saudi Arabian Grand Prix, Event Notes, "Pit Lane Drawing V2".
+  "sa-2021": {
+    isLeft: true,
+    lane: [
+      { atM: -261, inner: null, outer: null },
+      { atM: -252, inner: null, outer: 8.6 },
+      { atM: -244, inner: null, outer: 9.6 },
+      { atM: -226, inner: null, outer: 10.2 },
+      { atM: -214, inner: null, outer: 10.9 },
+      { atM: -206, inner: 6, outer: 11.6 },
+      { atM: -190, inner: 7.4, outer: 13.1 },
+      { atM: -176, inner: 8.9, outer: 14.4 },
+      { atM: -156, inner: 11.8, outer: 16.6 },
+      { atM: -126, inner: 15.8, outer: 20.8 },
+      { atM: -106, inner: 18.6, outer: 23.6 },
+      { atM: -91, inner: 20.8, outer: 26 },
+      { atM: -81, inner: 21.8, outer: 27.4 },
+      { atM: -71, inner: 21.5, outer: 27.6 },
+      { atM: -64, inner: 20, outer: 26.8 },
+      { atM: -56, inner: 17, outer: 23.8 },
+      { atM: -46, inner: 13, outer: 18.6 },
+      { atM: -36, inner: 11, outer: 15.2 },
+      { atM: -26, inner: 10.3, outer: 14 },
+      { atM: -14, inner: 10.2, outer: 14 },
+      { atM: -10, inner: 10.2, outer: 15.5 },
+      { atM: -2, inner: 10.2, outer: 15.5 },
+      { atM: -1, inner: 10.2, outer: 21 },
+      { atM: 283, inner: 10.2, outer: 21 },
+      { atM: 284, inner: 10.2, outer: 15.6 },
+      { atM: 470, inner: 10, outer: 15.4 },
+    ],
+    roundM: 3,
+    // Round the back of the painted island inside turn 1, and in again before turn 2.
+    exit: {
+      open: true,
+      points: [
+        [470, 12.8], [474, 13.7], [478, 15.2], [482, 17.4], [486, 19.9], [490, 23.1], [494, 26.8], [498, 30.5],
+        [503, 32.9], [508, 31.7], [514, 29.9], [520, 30.1], [526, 32.7], [531, 36.8], [536, 35.8], [540, 29.1],
+        [544, 22.4], [548, 16.8], [552, 12.5], [556, 9.5], [560, 7.4], [565, 5.7], [571, 4.3], [577, 3.3],
+      ],
+      widthM: 5.4,
+    },
+    // Four garages a team. The first five are the FIA's and FOM's; the way through the building parts the teams four and six.
+    garages: {
+      offsetM: 22,
+      apronFromM: -1,
+      rows: [
+        { fromM: 49.8, toM: 137.1, teams: 4 },
+        { fromM: 152.2, toM: 283, teams: 6 },
+      ],
+    },
+    wall: { fromM: -66, toM: 470, clearanceM: 1.2 },
+    islandPaint: "#d8315f",
+    lines: [
+      // Entry: the broken line cars cross, the solid one that keeps the two apart, and the first safety car line.
+      { points: [[-252, 6], [-228, 5.8], [-216, 5.6]], dashM: 1 },
+      { points: [[-290, 1.6], [-256, 2.6], [-216, 5.2], [-206, 5.8]] },
+      { points: [[-216, -5.6], [-216, 10.8]] },
+      // Where the speed limit starts and ends.
+      { points: [[-25, 10.3], [-25, 14]] },
+      { points: [[0, 10.2], [0, 14]] },
+      { points: [[312, 10.2], [312, 15.6]] },
+      // Exit: the second safety car line.
+      { points: [[562.5, -7.6], [562.5, 7.2]] },
+    ],
+    finish: { atM: 0, fromM: -6.8, toM: 6.8 },
+    // 30 m past the start line. Its cloth carries the race of 2025 by its title sponsor.
+    gantry: {
+      atM: 280,
+      fromM: -8.6,
+      toM: 12.8,
+      color: "#c3c6ca",
+      banner: { on: "truss", text: "STC SAUDI ARABIAN GRAND PRIX", cloth: "#4a1b8c", ink: "#f4f4f2" },
+    },
+    grid: { poleSide: 1, boxes: 28, setbackM: 2 },
+  },
+  // Measured on Montréal's aerial picture and a satellite one of May 2025. Whose garages are whose, off the FIA's own drawing:
+  // fia.com, 2024 Canadian Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing and Red Zones".
+  "ca-1978": {
+    isLeft: true,
+    lane: [
+      { atM: -304, inner: 11.6, outer: 19 },
+      { atM: -299, inner: 10.6, outer: 20 },
+      { atM: -292, inner: 10.4, outer: 20.8 },
+      { atM: 6, inner: 10.4, outer: 20.8 },
+      { atM: 12, inner: 10.4, outer: 18.4 },
+      { atM: 40, inner: 10.2, outer: 17 },
+      { atM: 80, inner: 9.8, outer: 16.6 },
+    ],
+    roundM: 3,
+    // Straight on where the lap turns into the last chicane, then in between the paddock and the pit wall.
+    entry: {
+      open: true,
+      points: [
+        [-464.2, 0.7, 0.09], [-455.8, 1.3, 0.11], [-449.4, 5, 0.12], [-445.8, 11.4, 0.12], [-443.6, 18.8, 0.08], [-442.3, 26.5, 0.02],
+        [-394.8, 34.1, 0.17], [-386.9, 33.9, 0.14], [-377.6, 33.8, 0.2], [-368.4, 33.6, 0.14], [-360.1, 33.4, 0.2], [-352.4, 33, 0.17],
+        [-342.6, 32.1, 0.16], [-334.8, 29.7, 0.09], [-327.3, 26.1, 0], [-319.3, 21.5, 0], [-311.9, 17, 0], [-304, 14.2, 0],
+      ],
+      widthM: 6,
+      mouth: [-470, -438],
+    },
+    // Behind the grass inside turn 1, and in again on the way through turn 2.
+    exit: {
+      open: true,
+      points: [
+        [80, 13.2, 0.18], [93.3, 13.7, 0.27], [101.7, 14.5, 0.32], [110.1, 15.5, 0.36], [118.7, 16.7, 0.39], [127.1, 18, 0.37],
+        [135.6, 19.7, 0.35], [144.2, 21.6, 0.34], [151.3, 24.1, 0.31], [160.6, 26.9, 0.29], [168.9, 29.6, 0.26], [176.9, 32.4, 0.25],
+        [186.8, 35.1, 0.22], [193.9, 37.6, 0.21], [201.9, 40.3, 0.18], [209.9, 43, 0.21], [218.9, 45.7, 0.2], [293.4, 46.7, 0.05],
+        [298, 39.3, 0.07], [302.7, 31.9, 0.09], [307.2, 24.5, 0.11], [311.5, 17.4, 0.11], [316, 10.6, 0.12], [321.2, 4.9, 0.15],
+        [328.3, 1, 0.12], [336.9, 0.4, 0.1],
+      ],
+      widthM: 7,
+    },
+    // Forty-three doors: the FIA's and the guests' first, a way through after the thirteenth of the teams'.
+    garages: {
+      offsetM: 21.2,
+      rows: [
+        { fromM: -240.1, toM: -153.1, teams: 4 },
+        { fromM: -146.4, toM: -12.4, teams: 6 },
+      ],
+    },
+    wall: { fromM: -325, toM: 80, clearanceM: 1 },
+    islandPaint: "#8f8a82",
+    lines: [
+      // Where the speed limit starts and ends.
+      { points: [[-304, 11.6], [-304, 19]] },
+      { points: [[9, 10.4], [9, 19.4]] },
+      // Exit: the broken line first, the solid one that keeps the two apart, and the second safety car line.
+      { points: [[84, 7.4], [142, 7.6]], dashM: 1 },
+      { points: [[322, 7], [334, 3.4], [345, 0.6], [352, -2.6]] },
+    ],
+    // On the start line; the lights hang from the steel truss just past it.
+    finish: { atM: 0, fromM: -6.9, toM: 6.4 },
+    gantry: {
+      atM: 9.1,
+      fromM: -8.4,
+      toM: 9.6,
+      color: "#c3c6ca",
+      banner: { on: "truss", text: "PIRELLI GRAND PRIX DU CANADA", cloth: "#f2c318", ink: "#c1201f" },
+    },
+    grid: { poleSide: -1, boxes: 24, setbackM: 16.6 },
+  },
+  // Measured on the Austrian survey's picture of 2022 (basemap.at) and its laser scan. Whose garages are whose, off the FIA's
+  // own drawing: fia.com, 2024 Austrian Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing and Red Zones".
+  "at-1969": {
+    lane: [
+      { atM: -217, inner: 20.9, outer: 26.4 },
+      { atM: -207, inner: 19.4, outer: 25.2 },
+      { atM: -197, inner: 17.4, outer: 23.5 },
+      { atM: -187, inner: 15.6, outer: 21.2 },
+      { atM: -177, inner: 13.4, outer: 18.9 },
+      { atM: -167, inner: 11.4, outer: 16.9 },
+      { atM: -157, inner: 10.4, outer: 15.7 },
+      { atM: -147, inner: 10.3, outer: 15.3 },
+      { atM: -77, inner: 10.4, outer: 15.3 },
+      { atM: -67, inner: 11.2, outer: 17.2 },
+      { atM: -37, inner: 11.4, outer: 17.2 },
+      { atM: -35, inner: 11.4, outer: 18.6 },
+      { atM: 0, inner: 11.4, outer: 18.6 },
+      { atM: 42, inner: 11.4, outer: 20.4 },
+      { atM: 44, inner: 11.4, outer: 24 },
+      { atM: 238, inner: 11.9, outer: 24 },
+      { atM: 240, inner: 11.8, outer: 17.2 },
+      { atM: 263, inner: 11.2, outer: 16.9 },
+      { atM: 273, inner: 10.8, outer: 16.2 },
+      { atM: 283, inner: 9.9, outer: 14.9 },
+      { atM: 300, inner: 9.3, outer: 14.6 },
+      { atM: 423, inner: 9.3, outer: 14.8 },
+      { atM: 431, inner: 9.2, outer: 16.2 },
+      { atM: 439, inner: 10.8, outer: 21.5 },
+      { atM: 446, inner: 12.4, outer: 24.3 },
+      { atM: 454, inner: 12.8, outer: 24.4 },
+      { atM: 462, inner: 12.8, outer: 24.2 },
+      { atM: 467, inner: 12, outer: 21.6 },
+      { atM: 473, inner: 9.8, outer: 18.4 },
+      { atM: 482, inner: 8, outer: 15.8 },
+      { atM: 493, inner: null, outer: 14.3 },
+      { atM: 503, inner: null, outer: 13.1 },
+      { atM: 523, inner: null, outer: 11.9 },
+      { atM: 543, inner: null, outer: 9.6 },
+      { atM: 566, inner: null, outer: 6.8 },
+      { atM: 570, inner: null, outer: null },
+    ],
+    roundM: 3,
+    // Down behind the pit wall where the straight starts to climb, as much as the garages' floor stays level.
+    fall: [
+      [-219, 0], [-217, 0.7], [-165, 0.32], [-75, 0.33], [-45, 0.57], [-30, 0.6], [0, 0.37], [165, 0.43],
+      [195, 0.74], [240, 1.62], [255, 1.75], [270, 1.49], [300, 0.7], [315, 0.5], [375, 0.41], [420, 0.47],
+      [435, 0.22], [450, 0.63], [465, 1.67], [480, 0.85], [495, 0.47], [510, 0.35], [570, 0.14],
+    ],
+    // Straight on where the lap turns in from the last corner but one, and round inside both.
+    entry: {
+      open: true,
+      points: [
+        [-481, 5, -0.17], [-470, 5.9, -0.25], [-462, 6.8, -0.2], [-454, 8, -0.28], [-447, 9.4, -0.32], [-437.5, 10.5, -0.36],
+        [-427.5, 12.8, -0.49], [-418, 15.7, -0.72], [-408.5, 18.5, -1.18], [-399, 21.3, -1.71], [-389, 24.1, -2.1], [-379.5, 26.9, -2.55],
+        [-370, 29.7, -3], [-360.5, 32.9, -3.48], [-351.5, 37.4, -4.08], [-290, 38.8, -1.48], [-279.5, 34.3, -1.71], [-269, 30.5, -1.63],
+        [-258.5, 27.6, -1.46], [-247.5, 25.9, -1.23], [-236.5, 24.9, -0.95], [-226, 23.9, -0.78], [-217, 23.6, -0.04],
+      ],
+      widthM: 5.4,
+      mouth: [-486, -420],
+    },
+    // Four doors of the FIA's and a way through come first; another way through parts the teams.
+    garages: {
+      offsetM: 23.8,
+      baysPerTeam: 3,
+      rows: [
+        { fromM: 70.7, toM: 151.1, teams: 5 },
+        { fromM: 156.8, toM: 237.2, teams: 5 },
+      ],
+    },
+    wall: { fromM: -157, toM: 431, clearanceM: 2.7, color: "#c4c0b8" },
+    islandPaint: "#8b8c8d",
+    lines: [
+      // Entry: the broken line cars cross, the solid one that keeps the rest out, and the first safety car line.
+      { points: [[-472, 6.1], [-436, 6.1]], dashM: 1 },
+      { points: [[-506, -1.6], [-484, -2], [-465, -1], [-447, 1.4], [-432, 6.1]] },
+      { points: [[-432.3, -6.4], [-432.3, 16.4]] },
+      // Where the speed limit starts and ends.
+      { points: [[-75.6, 10.5], [-75.6, 15.2]] },
+      { points: [[282.4, 10], [282.4, 14.8]] },
+      // Exit: the solid line that keeps the two apart, and the second safety car line.
+      { points: [[493, 7], [503, 6.9], [523, 5.4], [543, 3.6], [566.5, 0.7]] },
+      { points: [[567, -6.6], [567, 5.7]] },
+    ],
+    boxes: { fromM: 28, toM: 243, nearM: 15, farM: 17.4, pitchM: 10.5, colors: ["#1fa35c", "#2f86c9"] },
+    // Races end where laps are timed, a hundred and twenty metres before the line they start on.
+    finish: { atM: 0, fromM: -6.4, toM: 6.2 },
+    gantry: {
+      atM: 146.7,
+      fromM: -11.6,
+      toM: 9.7,
+      color: "#dfe2e5",
+      banner: { on: "frame", text: "MSC CRUISES    MSC CRUISES    MSC CRUISES", cloth: "#1d2447", ink: "#f4f4f2", letterM: 1 },
+    },
+    grid: { poleSide: -1, boxes: 34, setbackM: 2 },
+  },
+  // Measured on Wallonia's aerial pictures of 2024 and 2025 (geoportail.wallonie.be) and its laser scan. Whose garages are
+  // whose, off the FIA's own drawing: fia.com, 2024 Belgian Grand Prix, Event Notes, "Circuit Map, Pit Lane Drawing and Red Zones".
+  "be-1925": {
+    lane: [
+      { atM: -25, inner: 12.8, outer: 17.4 },
+      { atM: -20, inner: 12.8, outer: 24.8 },
+      { atM: 272, inner: 12.8, outer: 24.8 },
+      { atM: 280, inner: 12.8, outer: 24.4 },
+      { atM: 290, inner: 12.8, outer: 22.4 },
+      { atM: 300, inner: 12.8, outer: 20.2 },
+      { atM: 305, inner: 12.8, outer: 19.2 },
+    ],
+    roundM: 3,
+    // How far under its place beside the road it lies.
+    fall: [
+      [-26, 0], [100, 0.01], [265, 1.91], [295, 2.35],
+    ],
+    // Off the outside of the way out of the last chicane, then along the back of its painted run-off.
+    entry: {
+      open: true,
+      points: [
+        [-212, 4.2, 0.15], [-207, 5.3, 0.25], [-203, 7, 0.32], [-199, 9.6, 0.36], [-195, 13.2, 0.24], [-191, 17.6, 0.2], [-187, 21.4, 0.2],
+        [-183, 23.7, 0.26], [-178, 24.7, 0.24], [-160, 25.1, 0.26], [-140, 26.2, 0.06], [-120, 27.4], [-100, 27.9, 0.21], [-85, 27.6, 0.58],
+        [-80, 27.3, 0.77], [-66, 24.5, 1.22], [-53, 21.5, 1.45], [-39, 18.2, 1.5], [-25, 15.1, 1.4],
+      ],
+      widthM: 5,
+      mouth: [-214, -188],
+    },
+    // Back inside La Source, and onto the road again on its far side.
+    exit: {
+      open: true,
+      points: [
+        [305, 15.9, -0.06], [312, 15.4, -2.41], [318, 15.3, -2.42], [324, 15.7, -2.47], [329, 17.1, -2.53], [333, 19.3, -2.54], [336, 21.8, -2.52],
+        [339.5, 26.4, -2.61], [449, 21.4, -1.01], [452, 16.3, -0.73], [456.5, 11.4, -0.57], [462, 8, -0.33], [468, 5.9, -0.25], [474, 5.2, -0.18],
+      ],
+      widthM: 5.8,
+    },
+    // Eight doors of the FIA's and the guests' come first, and a stairwell parts every six after them.
+    garages: {
+      offsetM: 24.8,
+      baysPerTeam: 3,
+      rows: [
+        { fromM: 33.9, toM: 72, teams: 2 },
+        { fromM: 76, toM: 121, teams: 2 },
+        { fromM: 125, toM: 164, teams: 2 },
+        { fromM: 168, toM: 206.5, teams: 2 },
+        { fromM: 210, toM: 248.5, teams: 2 },
+      ],
+    },
+    wall: { fromM: -26, toM: 305, clearanceM: 3, color: "#c4c0b8" },
+    islandPaint: "#4a644c",
+    lines: [
+      // Entry: the broken line cars cross and the first safety car line.
+      { points: [[-208, 6.1], [-199, 6.2]], dashM: 1 },
+      { points: [[-198.5, -5.9], [-198.5, 11]] },
+      // Where the speed limit starts and ends.
+      { points: [[-27, 12.9], [-27, 17.4]] },
+      { points: [[281, 12.9], [281, 24]] },
+      { points: [[300, 12.9], [300, 20]] },
+      // Exit: the solid line that keeps the two apart, and the second safety car line.
+      { points: [[456, 8.2], [460, 5.6], [465, 3.6], [470, 2.6], [490, 2.1], [512, 1.5]] },
+      { points: [[512.3, -6.4], [512.3, 6.4]] },
+    ],
+    // Races end where laps are timed, a hundred and twenty-two metres before the line they start on.
+    finish: { atM: 0, fromM: -7.1, toM: 7.1 },
+    gantry: {
+      atM: 144,
+      fromM: -11,
+      toM: 10.4,
+      color: "#dfe2e5",
+      banner: { on: "truss", text: "MOËT & CHANDON BELGIAN GRAND PRIX", cloth: "#a5182c", ink: "#f4f4f2" },
+    },
+    grid: { poleSide: 1, boxes: 30, setbackM: 2 },
+  },
 };

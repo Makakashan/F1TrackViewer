@@ -12,6 +12,7 @@ import { useCircuits } from "@/hooks/use-circuits";
 import { useTrackData } from "@/hooks/use-track-data";
 import { useCircuitScene } from "@/hooks/use-circuit-scene";
 import { useNight } from "@/hooks/use-night";
+import { useSceneSplash } from "@/hooks/use-scene-splash";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import type { TrackViewMode } from "@/lib/track/track-markers";
 import type { StartFinishPlacement } from "@/lib/track/start-finish";
@@ -72,6 +73,7 @@ export default function F1TrackApp({
   const { markers, widthProfile, environmentBundle, environmentAvailable, cityManifest } =
     useCircuitScene(selectedId, environmentEnabled);
   const night = useNight(selectedId, cityManifest);
+  useSceneSplash({ circuitId: selectedId, hasTrack: geojson?.features[0]?.properties.id === selectedId, cityManifest, error });
 
   // Where a city is baked, show the ground the bake drew; the elevation API is metres off in the
   // tunnel.
@@ -179,13 +181,6 @@ export default function F1TrackApp({
               properties={properties}
               elevations={panelElevations ?? null}
               markers={markers}
-              viewMode={viewMode ?? "normal"}
-              setViewMode={handleViewModeChange}
-              onCameraPreset={setUrlCameraPreset}
-              environmentAvailable={!!environmentAvailable}
-              environmentEnabled={environmentEnabled}
-              setEnvironmentEnabled={setUrlEnvironmentEnabled}
-              night={night}
               onRace={() => setUrlRaceMode(true)}
               onEarth={handleBackToGlobe}
               status={startFinishCalibration ? startFinishPlacement?.source : undefined}
@@ -218,20 +213,22 @@ export default function F1TrackApp({
                   setElevationEnabled={setUrlElevationEnabled}
                   trackWidth={trackWidth}
                   setTrackWidth={setUrlTrackWidth}
+                  cameraPreset={cameraPreset}
                   onCameraPreset={setUrlCameraPreset}
                   viewMode={viewMode ?? "normal"}
                   setViewMode={handleViewModeChange}
                   sectorsAvailable={sectorsAvailable}
                   environmentAvailable={!!environmentAvailable}
-                  environmentEnabled={environmentEnabled}
-                  setEnvironmentEnabled={setUrlEnvironmentEnabled}
-                  environmentTerrain={environmentTerrain}
-                  setEnvironmentTerrain={setUrlEnvironmentTerrain}
+                  night={night}
+                  isSceneShown={terrainModeActive}
+                  setSceneShown={(shown) => {
+                    setUrlEnvironmentEnabled(shown);
+                    setUrlEnvironmentTerrain(shown);
+                  }}
                   realWidthAvailable={realWidthAvailable}
                   realWidthEnabled={realWidthEnabled}
                   isPaved={!!cityManifest?.ground}
                   setRealWidthEnabled={handleRealWidthChange}
-                  meanWidthMeters={widthProfile?.meanWidthMeters ?? null}
                   minWidthMeters={widthProfile?.minWidthMeters ?? null}
                   maxWidthMeters={widthProfile?.maxWidthMeters ?? null}
                   qualityMode={qualityMode}
@@ -286,8 +283,9 @@ export default function F1TrackApp({
                 </span>{" "}
                 bacinger/f1-circuits (MIT) · Open-Meteo (CC-BY 4.0) · Jolpica
                 (AGPL-3.0) · TUMFTM/racetrack-database (LGPL-3.0) ·
-                OpenStreetMap (ODbL) · ESA WorldCover (CC-BY 4.0) ·
-                Copernicus Sentinel-2 · OpenF1 (CC BY-NC-SA 4.0)
+                OpenStreetMap (ODbL) · Microsoft Building Footprints (ODbL) ·
+                ESA WorldCover (CC-BY 4.0) · Copernicus Sentinel-2 · OpenF1
+                (CC BY-NC-SA 4.0)
               </span>
             </span>
             <button

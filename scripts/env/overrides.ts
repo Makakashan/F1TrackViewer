@@ -11,12 +11,21 @@ import type { Landmark } from "./landmarks";
 import type { ShoreWay } from "./overpass";
 import type { ScenePlane } from "./plane";
 import type { PropPlacement, Quay } from "./props";
+import type { Raster } from "./raster";
 import type { Underpass } from "./underpass";
 
 const REPO_ROOT = new URL("../..", import.meta.url).pathname;
 
 /** `bare` is pale ground no garden is guessed on. */
 export type MaskKind = "water" | "no-build" | "tunnel" | "paved" | "tarmac" | "bare";
+
+interface MadeGround {
+  polygon: [number, number][];
+  spots: [lon: number, lat: number, elevation: number][];
+  /** Laid before the road is burned in, where the lap itself runs over it. */
+  underLap?: boolean;
+  note?: string;
+}
 
 export interface CityOverrides {
   schemaVersion: 1;
@@ -32,12 +41,20 @@ export interface CityOverrides {
     add?: BuildingFeature[];
   };
   /** Lawns and courts of the map that are not there, by way id. */
-  greens?: { remove: string[] };
+  greens?: {
+    remove: string[];
+    /** Ground cleared since the survey flew: no tree of it is taken here. */
+    cleared?: [number, number][][];
+  };
   terrain?: {
+    /** Height of the open water over the sea, where it is a river or a lake: the scene counts its heights from there. */
+    waterLevelM?: number;
+    /** No town: the mounds and hollows between its streets are the real ones, and stay. */
+    isPark?: true;
     /** Pulls the ground to `elevation` within `radiusM`, easing out to the edge. */
     points?: { lon: number; lat: number; elevation: number; radiusM: number }[];
     /** Land won from the sea after the raster was flown: its outline, and heights between which the ground eases. */
-    made?: { polygon: [number, number][]; spots: [lon: number, lat: number, elevation: number][]; note?: string }[];
+    made?: MadeGround[];
   };
   masks?: { kind: MaskKind; polygon: [number, number][]; note?: string }[];
   barriers?: {
@@ -46,7 +63,7 @@ export interface CityOverrides {
     /** `add` is all there is: the map's own are left out. */
     isWhole?: true;
     /** Barriers the map lacks. */
-    add?: { kind: BarrierKind; fence?: boolean; rows?: number; color?: string; second?: string; points: [number, number][]; note?: string }[];
+    add?: { kind: BarrierKind; fence?: boolean; rows?: number; color?: string; second?: string; blockM?: number; points: [number, number][]; note?: string }[];
   };
   tunnels?: {
     /** Ways the matcher found that are not tunnels the circuit drives through. */
@@ -127,6 +144,53 @@ export function pointInPolygon(lon: number, lat: number, polygon: [number, numbe
 }
 
 // application
+interface Grid {
+  bbox: HeightField["bbox"];
+  width: number;
+  height: number;
+  data: Float32Array;
+}
+
+/** Made ground over a grid: each cell inside takes the heights of the spots, the near ones first. */
+function layMadeGround({ bbox, width, height, data }: Grid, { polygon, spots }: MadeGround, plane: ScenePlane): void {
+  const placed = spots.map(([lon, lat, y]) => ({ x: plane.x(lon), z: plane.z(lat), y }));
+  for (let row = 0; row < height; row++) {
+    const lat = bbox.maxLat - ((bbox.maxLat - bbox.minLat) * row) / (height - 1);
+    for (let col = 0; col < width; col++) {
+      const lon = bbox.minLon + ((bbox.maxLon - bbox.minLon) * col) / (width - 1);
+      if (!pointInPolygon(lon, lat, polygon)) continue;
+      const [x, z] = [plane.x(lon), plane.z(lat)];
+      let total = 0;
+      let sum = 0;
+      for (const spot of placed) {
+        const weight = 1 / (1 + Math.hypot(x - spot.x, z - spot.z)) ** 3;
+        total += weight;
+        sum += weight * spot.y;
+      }
+      data[row * width + col] = sum / total;
+    }
+  }
+}
+
+/** Dry land stays this far over the sheet of water. */
+const DRY_M = 0.3;
+
+/** Heights counted from the water; what lies lower than that somewhere else is held just clear of it. */
+export function overWater(dtm: Raster, waterLevelM = 0): Raster {
+  if (!waterLevelM) return dtm;
+  return { ...dtm, data: dtm.data.map((height) => (Number.isNaN(height) ? height : Math.max(DRY_M, height - waterLevelM))) };
+}
+
+/** The raster with the made ground that lies under the lap, so the road is burned into it. */
+export function withGroundUnderLap(dtm: Raster, overrides: CityOverrides | null, plane: ScenePlane, stats: OverrideStats): Raster {
+  const made = (overrides?.terrain?.made ?? []).filter(({ underLap }) => underLap);
+  if (made.length === 0) return dtm;
+  const data = new Float32Array(dtm.data);
+  for (const ground of made) layMadeGround({ ...dtm.header, data }, ground, plane);
+  stats.terrainPoints += made.length;
+  return { ...dtm, data };
+}
+
 /** Terrain edits applied after the track burn; a hand-set height wins over both. */
 export function applyTerrainOverrides(
   field: HeightField,
@@ -160,22 +224,9 @@ export function applyTerrainOverrides(
     stats.terrainPoints++;
   }
 
-  for (const { polygon, spots } of overrides.terrain?.made ?? []) {
-    for (let row = 0; row < field.height; row++) {
-      for (let col = 0; col < field.width; col++) {
-        const lon = field.bbox.minLon + ((field.bbox.maxLon - field.bbox.minLon) * col) / (field.width - 1);
-        const lat = field.bbox.maxLat - ((field.bbox.maxLat - field.bbox.minLat) * row) / (field.height - 1);
-        if (!pointInPolygon(lon, lat, polygon)) continue;
-        let total = 0;
-        let sum = 0;
-        for (const [spotLon, spotLat, elevation] of spots) {
-          const weight = 1 / (1 + Math.hypot(plane.x(lon) - plane.x(spotLon), plane.z(lat) - plane.z(spotLat)) ** 3);
-          total += weight;
-          sum += weight * elevation;
-        }
-        field.data[row * field.width + col] = sum / total;
-      }
-    }
+  for (const ground of overrides.terrain?.made ?? []) {
+    if (ground.underLap) continue;
+    layMadeGround(field, ground, plane);
     stats.terrainPoints++;
   }
 

@@ -59,7 +59,7 @@ export interface BeyondPaint {
   /** Metres past the rim over which the satellite's detail comes in: more where the block is plain. */
   easeM: number;
   /** The Sentinel-2 scene its detail is read from, a clear day picked by hand. */
-  scene: string;
+  scene: string | string[];
   houses: OutskirtsPaint;
   /** The satellite looks to the bed of its sea beside the shore. */
   hasShoals?: true;
@@ -79,7 +79,7 @@ export const beyondBox = (plane: ScenePlane): RasterBBox => ({
 async function coverSampler(plane: ScenePlane): Promise<(x: number, z: number) => Promise<number>> {
   const mapped = (x: number, z: number) => landCoverAt(plane.lon(x), plane.lat(z));
   const bbox = beyondBox(plane);
-  if (!providerFor(bbox)?.knowsWater) return mapped;
+  if (providerFor(bbox)?.knowsWater !== "as nodata") return mapped;
   const heights = await fetchElevationRaster({ kind: "dtm", bbox, width: TIDE.px, height: TIDE.px, supersample: 1, flatWater: false });
   const isTide = (x: number, z: number) => Number.isNaN(sampleRaster(heights, plane.lon(x), plane.lat(z)));
   const round = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4), Math.sin((i * Math.PI) / 4)].map((share) => share * TIDE.beachM));
@@ -143,6 +143,7 @@ export async function bakeBeyond(
   houses: BuildingWay[],
   isBlockWet: (x: number, z: number) => boolean,
   hasTrees: boolean,
+  waterLevelM = 0,
 ): Promise<BeyondMap> {
   const coverAt = await coverSampler(plane);
 
@@ -152,7 +153,7 @@ export async function bakeBeyond(
   const sea = new Uint8Array(side * side);
   for (let i = 0; i < heights.length; i++) {
     const [x, z] = [(i % side) * HEIGHT_CELL_M - REACH_M, Math.floor(i / side) * HEIGHT_CELL_M - REACH_M];
-    const height = await skadiHeightAt(plane.lon(x), plane.lat(z));
+    const height = (await skadiHeightAt(plane.lon(x), plane.lat(z))) - waterLevelM;
     if (!(height > SHORE_M * 2) && isSea(await coverAt(x, z))) sea[i] = 1;
     else heights[i] = Math.round(Math.max(SHORE_M, height || 0) * 10);
   }

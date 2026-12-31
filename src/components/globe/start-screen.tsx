@@ -17,12 +17,9 @@ const IDLE_SPIN = 0.25;
 /** Any of these, once past the start screen, means the visitor has taken over the globe. */
 const INTERACTIONS = ["pointerdown", "wheel", "keydown"] as const;
 /** How large the globe stands on the start screen, as a camera zoom. */
-const WAITING_ZOOM = 1.25;
-/** Below this width the circuit list is a sheet, not a panel beside the globe. */
-const PANEL_MIN_WIDTH = 768;
-
-/** The docked circuit list's width; `--picker-width` in globe-landing says the same in CSS. */
-export const pickerWidth = (screenWidth: number) => Math.min(720, Math.max(260, 0.32 * screenWidth));
+const WAITING_ZOOM = 0.9;
+/** How far above the middle the globe stands once started, as a share of the height: the capsule has the bottom. */
+const STARTED_LIFT = 0.04;
 
 const noSubscription = () => () => {};
 const seenThisSession = () => sessionStorage.getItem(SESSION_KEY) === "1";
@@ -42,7 +39,7 @@ export function useStarted(): [boolean | null, () => void] {
 
 /**
  * Lets the top of the globe rise from the bottom while the start screen is up, and
- * eases it into the space beside the circuit list when Start is pressed. A view
+ * eases it into the middle of the screen when Start is pressed. A view
  * offset rather than a moved camera, so the globe's own framing — which continent
  * it faces, how far it sits — is the same before and after.
  */
@@ -80,16 +77,13 @@ export function GlobeStage({ started }: { started: boolean | null }) {
     away.current = THREE.MathUtils.damp(away.current, target, SETTLE_RATE, delta);
     if (Math.abs(away.current - target) < 1e-3) away.current = target;
     const k = away.current;
-    // Waiting: centred past the bottom edge, so only the crown shows. Started: centred in what the list leaves.
-    const beside = size.width >= PANEL_MIN_WIDTH ? (pickerWidth(size.width) + 16) / 2 : 0;
-    const right = beside * (1 - k);
-    const down = (size.height > size.width ? 0.72 : 0.68) * size.height * k;
-    const key = `${size.width}x${size.height}:${right.toFixed(1)}:${down.toFixed(1)}`;
+    // Waiting: centred past the bottom edge, so only the crown shows. Started: a little above the middle.
+    const down = ((size.height > size.width ? 0.72 : 0.68) * k - STARTED_LIFT * (1 - k)) * size.height;
+    const key = `${size.width}x${size.height}:${down.toFixed(1)}`;
     if (key === applied.current) return;
     applied.current = key;
     camera.zoom = 1 - (1 - WAITING_ZOOM) * k;
-    if (right === 0 && down === 0) camera.clearViewOffset();
-    else camera.setViewOffset(size.width, size.height, -right, -down, size.width, size.height);
+    camera.setViewOffset(size.width, size.height, 0, -down, size.width, size.height);
     camera.updateProjectionMatrix();
   });
   return null;
@@ -113,6 +107,7 @@ export function StartScreen({
   const waiting = started === false;
   return (
     <div
+      inert={!waiting}
       className={`absolute inset-0 z-30 flex flex-col transition-opacity duration-700 ${
         waiting ? "opacity-100" : "pointer-events-none opacity-0"
       }`}

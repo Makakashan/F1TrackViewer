@@ -79,3 +79,8 @@ export function continentCentroid(
 export function isCurrentCalendar(circuitId: string): boolean {
   return CURRENT_CALENDAR_IDS.has(circuitId);
 }
+
+/** Rebuilt from surveys and pictures: the circuits worth showing first. */
+const REBUILT_IDS = new Set(["at-1969", "be-1925", "bh-2002", "ca-1978", "gb-1948", "mc-1929", "nl-1948", "qa-2004", "sa-2021", "us-2012"]);
+
+export const isRebuilt = (id: string) => REBUILT_IDS.has(id);
