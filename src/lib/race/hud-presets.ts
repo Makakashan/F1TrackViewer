@@ -11,10 +11,9 @@ export type TowerDensity = "full" | "compact" | "minimal";
 
 /** What each density leaves out of the tower. */
 const DENSITY_HIDES: Record<TowerDensity, readonly TowerPart[]> = {
-  // The broadcast tower carries no car numbers and no gap switch; both stay one click away in the editor.
-  full: ["number", "gapMode"],
-  compact: ["brand", "shuffle", "gapMode", "number"],
-  minimal: ["brand", "shuffle", "gapMode", "number", "tyres"],
+  full: [],
+  compact: ["brand"],
+  minimal: ["brand", "tyres"],
 };
 
 export const TOWER_DENSITIES: readonly TowerDensity[] = ["full", "compact", "minimal"];

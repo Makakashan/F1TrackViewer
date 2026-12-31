@@ -32,6 +32,8 @@ const en = {
   city: "City",
   day: "Day",
   night: "Night",
+  light: "Light",
+  globe: "Globe",
   close: "Close",
   loadingGlobe: "Preparing the globe",
   openCircuit: "Open circuit",
@@ -236,10 +238,6 @@ const en = {
   raceInterval: "Interval",
   /** The overflow menu a phone header and control bar fold down into. */
   raceMore: "More",
-  /** The series line under the mark. The banana is set after it as the one. */
-  brandSeries: "RUI Formula",
-  brandSanction: "World Championship",
-  /** The header of the overlay, which is what the tower is. */
   /** The leader's own gap column — the car everything else is measured from. */
   raceLeaderGap: "Leader",
   /** Suffix for a lapped car's gap: "+1 Lap". */
@@ -283,6 +281,8 @@ const ru: Dict = {
   city: "Город",
   day: "День",
   night: "Ночь",
+  light: "Свет",
+  globe: "Глобус",
   close: "Закрыть",
   loadingGlobe: "Готовим глобус",
   openCircuit: "Открыть трассу",
@@ -481,8 +481,6 @@ const ru: Dict = {
   hudScale: "Размер",
   raceInterval: "Интервал",
   raceMore: "Ещё",
-  brandSeries: "RUI Formula",
-  brandSanction: "Чемпионат мира",
   raceLeaderGap: "Лидер",
   raceLapsDown: "кр.",
   raceScene: "Сцена",

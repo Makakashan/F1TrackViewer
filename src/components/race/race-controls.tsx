@@ -7,6 +7,7 @@ import {
   Pause,
   Play,
   RotateCcw,
+  Shuffle,
   Video,
   Move3d,
 } from "lucide-react";
@@ -31,6 +32,8 @@ export interface RaceControlsProps {
   onStart: () => void;
   onTogglePause: () => void;
   onReset: () => void;
+  /** A new starting order, offered until the race has started. */
+  onShuffle: () => void;
   onSpeed: (speed: RaceSpeed) => void;
   /** Race running and skippable — shows the to-the-flag button. */
   canFinish: boolean;
@@ -48,6 +51,7 @@ export default function RaceControls({
   onStart,
   onTogglePause,
   onReset,
+  onShuffle,
   onSpeed,
   canFinish,
   onFinish,
@@ -146,11 +150,11 @@ export default function RaceControls({
           size="sm"
           variant="ghost"
           className="hidden shrink-0 gap-2 sm:inline-flex"
-          onClick={onReset}
-          title={t.raceReset}
-          aria-label={t.raceReset}
+          onClick={started ? onReset : onShuffle}
+          title={started ? t.raceReset : t.raceShuffle}
+          aria-label={started ? t.raceReset : t.raceShuffle}
         >
-          <RotateCcw className="h-3.5 w-3.5" />
+          {started ? <RotateCcw className="h-3.5 w-3.5" /> : <Shuffle className="h-3.5 w-3.5" />}
         </Button>
 
         {/* The two that end the race rather than run it, behind one button on
@@ -189,11 +193,12 @@ export default function RaceControls({
                 className="justify-start gap-2"
                 onClick={() => {
                   setMoreOpen(false);
-                  onReset();
+                  if (started) onReset();
+                  else onShuffle();
                 }}
               >
-                <RotateCcw className="h-3.5 w-3.5" />
-                {t.raceReset}
+                {started ? <RotateCcw className="h-3.5 w-3.5" /> : <Shuffle className="h-3.5 w-3.5" />}
+                {started ? t.raceReset : t.raceShuffle}
               </Button>
             </div>
           </PopoverContent>

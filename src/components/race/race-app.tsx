@@ -398,12 +398,10 @@ export default function RaceApp() {
               className={cn(isMobile && showResults && "hidden")}
             >
               <TimingTower
-                compact={isMobile}
                 order={order}
                 standings={race.standings}
                 selectedIndex={selectedDriver}
                 onSelect={selectDriver}
-                onShuffle={() => setGridNonce((nonce) => nonce + 1)}
                 fastestLapIndex={race.fastestLap?.index ?? null}
                 tyres={tyres}
                 lap={leaderLap}
@@ -474,6 +472,7 @@ export default function RaceApp() {
                 onStart={race.start}
                 onTogglePause={race.togglePause}
                 onReset={race.reset}
+                onShuffle={() => setGridNonce((nonce) => nonce + 1)}
                 onSpeed={race.setSpeed}
                 canFinish={race.racing}
                 onFinish={race.finish}

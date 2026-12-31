@@ -40,14 +40,11 @@ export interface Placement {
   y: number;
 }
 
-export type TowerPart = "brand" | "lap" | "gapMode" | "team" | "number" | "gap" | "tyres" | "shuffle";
+export type TowerPart = "brand" | "lap" | "team" | "gap" | "tyres";
 
 export const TOWER_PARTS: readonly TowerPart[] = [
   "brand",
   "lap",
-  "shuffle",
-  "gapMode",
-  "number",
   "team",
   "gap",
   "tyres",
@@ -90,12 +87,9 @@ export const HUD_DEFAULTS: HudLayout = {
   towerHidden: {
     brand: false,
     lap: false,
-    gapMode: true,
     team: false,
-    number: true,
     gap: false,
     tyres: false,
-    shuffle: false,
   },
 };
 

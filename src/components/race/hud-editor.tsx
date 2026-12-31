@@ -25,7 +25,7 @@ import {
   type Placement,
   type Rect,
 } from "@/lib/race/hud-layout";
-import { teamById } from "@/lib/race/f1-teams";
+import { TeamMark } from "@/components/race/team-mark";
 
 const SPRING = { type: "spring", stiffness: 420, damping: 32 } as const;
 
@@ -214,9 +214,9 @@ const OFF_ON = [false, false, true, true, false];
 
 const DEMO_ROWS = [
   { place: 1, code: "ANT", gap: null, team: "mercedes", tyre: "#ffd12e", compound: "M" },
-  { place: 2, code: "COL", gap: "+0.8", team: "alpine", tyre: "#f2f2f2", compound: "H" },
-  { place: 3, code: "SAI", gap: "+1.4", team: "williams", tyre: "#ff3b3b", compound: "S" },
-].map((row) => ({ ...row, colour: teamById(row.team)?.timingColour ?? "#ffffff" }));
+  { place: 2, code: "COL", gap: "+0.812", team: "alpine", tyre: "#f2f2f2", compound: "H" },
+  { place: 3, code: "SAI", gap: "+1.437", team: "williams", tyre: "#ff3b3b", compound: "S" },
+];
 
 /** Where the cursor clicks: the tyre cell of the second row, in the demo tower's pixels. */
 const CLICK_X = 131;
@@ -228,10 +228,10 @@ function HintDemo() {
   return (
     <div className="mb-4 flex h-36 items-center justify-center overflow-hidden rounded-lg bg-[#2b2f36]">
       <div
-        className="relative w-[144px] scale-[1.5] rounded-[3px] bg-[#15151e] text-white shadow-lg"
+        className="relative w-[144px] scale-[1.5] rounded-[3px] bg-[#181b25] text-white shadow-lg"
         style={{ fontFamily: "var(--font-timing), system-ui, sans-serif" }}
       >
-        <div className="flex h-[18px] items-baseline justify-center gap-1 border-b border-white/10 bg-[#1a1a24] pt-0.5">
+        <div className="flex h-[18px] items-baseline justify-center gap-1 border-b border-white/10 bg-[#171a26] pt-0.5">
           <span className="text-[10px] font-normal uppercase tracking-[0.4px] text-white/90">{t.raceLap}</span>
           <span className="text-[12px] font-bold">1</span>
           <span className="text-[10px] font-normal text-white/80">/ 78</span>
@@ -241,13 +241,13 @@ function HintDemo() {
             <span
               className={cn(
                 "flex h-[calc(100%-4px)] w-5 shrink-0 items-center justify-center text-[11px] font-black",
-                index === 0 && "bg-[#e10600]",
+                index === 0 && "bg-[#ea1502]",
               )}
             >
               {row.place}
             </span>
             <span className="flex w-[18px] shrink-0 justify-center">
-              <span className="h-[10px] w-[8px] -skew-x-[18deg] rounded-[1px]" style={{ backgroundColor: row.colour }} />
+              <TeamMark teamId={row.team} className="w-[16px]" />
             </span>
             <span className="w-[34px] shrink-0 pl-1 text-[11px] font-bold tracking-[0.3px]">{row.code}</span>
             <span
