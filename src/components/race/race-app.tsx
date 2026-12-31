@@ -145,9 +145,7 @@ export default function RaceApp() {
   );
 
   useUrlSync({
-    circuits,
     selectedId,
-    onSelect,
     environmentAvailable: !!environmentAvailable,
     widthProfileAvailable: !!widthProfile,
   });
