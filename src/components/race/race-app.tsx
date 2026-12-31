@@ -13,7 +13,7 @@ import { useNight } from "@/hooks/use-night";
 import { useSceneSplash } from "@/hooks/use-scene-splash";
 import { useUrlSync } from "@/hooks/use-url-sync";
 import { useRaceSimulation } from "@/hooks/use-race-simulation";
-import { raceGridOrder, raceLapCount, raceTyreChoices } from "@/lib/race/race-session";
+import { raceField, raceGridOrder, raceLapCount } from "@/lib/race/race-session";
 import { useUrlState } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 import RaceBetaNotice from "@/components/race/race-beta-notice";
@@ -125,13 +125,7 @@ export default function RaceApp() {
     [order],
   );
 
-  const tyres = useMemo(
-    () =>
-      selectedId
-        ? raceTyreChoices(selectedId, gridNonce, order.length)
-        : undefined,
-    [selectedId, gridNonce, order.length],
-  );
+  const field = useMemo(() => raceField(order), [order]);
 
   // Gaps only mean something once the cars are moving.
   const gapsLive = race.phase === "racing" || race.phase === "finished";
@@ -271,6 +265,7 @@ export default function RaceApp() {
             gridEntries={gridEntries}
             raceSim={race.controller}
             raceLaps={totalLaps || 1}
+            raceField={field}
             raceSeed={`${selectedId ?? "circuit"}:${gridNonce}`}
             cameraFollow={cameraFollow}
             onCameraDetach={detachCamera}
@@ -327,7 +322,6 @@ export default function RaceApp() {
                 selectedIndex={selectedDriver}
                 onSelect={selectDriver}
                 fastestLapIndex={race.fastestLap?.index ?? null}
-                tyres={tyres}
                 lap={leaderLap}
                 totalLaps={totalLaps}
                 started={gapsLive}
@@ -439,7 +433,6 @@ export default function RaceApp() {
             order={order}
             standings={race.standings}
             fastestLap={race.fastestLap}
-            tyres={tyres}
             onClose={() => setShowResults(false)}
           />
 

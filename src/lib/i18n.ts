@@ -183,7 +183,7 @@ const en = {
   raceBeta: "BETA",
   raceBetaTitle: "Race mode is brand new",
   raceBetaBody:
-    "The cars now drive a lap: pace, braking and traffic come from the circuit's own geometry, not from recorded telemetry. Only one lap runs so far, and there is no wheel-to-wheel racing. Expect rough edges — placement is derived from circuit geometry, so a few layouts still look off.",
+    "A full race distance is simulated, not replayed: 2025 car pace, fuel, tyre wear, pit stops, DRS and passing. There are no crashes, safety cars or rain yet, and circuits that are not rebuilt have a plain pit lane.",
   raceBetaAck: "Got it",
   raceLap: "Lap",
   raceLaps: "Laps",
@@ -425,7 +425,7 @@ const ru: Dict = {
   raceBeta: "БЕТА",
   raceBetaTitle: "Гоночный режим совсем новый",
   raceBetaBody:
-    "Машины теперь едут круг: темп, торможение и трафик считаются из геометрии трассы, а не из записанной телеметрии. Пока проезжается только один круг, борьбы колесо в колесо нет. Возможны шероховатости: расстановка выводится из геометрии трассы, поэтому кое-где она пока выглядит криво.",
+    "Гонка на полную дистанцию считается, а не воспроизводится по записи: темп машин 2025 года, топливо, износ шин, пит-стопы, DRS и обгоны. Аварий, машины безопасности и дождя пока нет, а на непеределанных трассах пит-лейн упрощённый.",
   raceBetaAck: "Понятно",
   raceLap: "Круг",
   raceLaps: "Кругов",

@@ -30,7 +30,7 @@ import {
   type ApronClearance,
 } from "@/lib/track/track-apron";
 import { startGridSlots } from "@/lib/race/start-grid";
-import StartGridCars, { type StandCar } from "@/components/three/start-grid-cars";
+import StartGridCars, { type PlaceCar, type StandCar } from "@/components/three/start-grid-cars";
 import RaceCameraRig from "@/components/three/race-camera-rig";
 import RoadHoarding from "@/components/three/road-hoarding";
 import type { GridEntry } from "@/lib/race/f1-teams";
@@ -46,6 +46,11 @@ import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
 import { besidePitLane, leavesFor, opensToPitLane, pitSide } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
+import { plainPitLane } from "@/lib/track/plain-pit-lane";
+import { buildPitRoute, pitLimitFor, turn } from "@/lib/race/pit-route";
+import { interpolateCarPose, interpolatePitPose } from "@/lib/race/race-sim";
+import type { RaceEntry } from "@/lib/race/race-session";
+import { tyreStress } from "@/lib/race/tyres";
 import { TRAFFIC } from "@/data/traffic";
 import { HOARDINGS } from "@/data/hoardings";
 import { RUN_OFFS } from "@/data/run-offs";
@@ -153,6 +158,7 @@ export interface TrackMeshProps {
   raceSim?: RaceController | null;
   /** Seeds the race. */
   raceSeed?: string;
+  raceField?: RaceEntry[];
   /** Race view only: race distance in laps. */
   raceLaps?: number;
   /** Race view only: chase camera on, or free camera. */
@@ -194,6 +200,7 @@ export default function TrackMesh({
   gridEntries,
   raceSim,
   raceSeed,
+  raceField,
   raceLaps = 1,
   cameraFollow,
   onCameraDetach,
@@ -379,7 +386,23 @@ export default function TrackMesh({
   );
 
   const traffic = TRAFFIC[feature.properties.id];
-  const pitLane = paved ? PIT_LANES[feature.properties.id] : undefined;
+  const startFinishPlacement = useMemo(
+    () =>
+      resolveStartFinishPlacement(
+        feature.properties.id,
+        curve,
+        samples,
+        calibratedStartFinishS,
+      ),
+    [feature.properties.id, curve, samples, calibratedStartFinishS],
+  );
+
+  const measuredPits = paved ? PIT_LANES[feature.properties.id] : undefined;
+  // A race needs somewhere to stop, measured or not.
+  const pitLane = useMemo(
+    () => measuredPits ?? (raceView && paved ? plainPitLane(curve, halfWidth, startFinishPlacement.s) : undefined),
+    [measuredPits, raceView, paved, curve, halfWidth, startFinishPlacement.s],
+  );
   // Always sampled, even with nothing to bump into. The editor's barriers move its edge.
   const apronRoom = useMemo(() => {
     const room = withBarrierOverrides(
@@ -526,17 +549,6 @@ export default function TrackMesh({
     return ground ? drapeUv(geometry, ground) : geometry;
   }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView, lay]);
 
-  const startFinishPlacement = useMemo(
-    () =>
-      resolveStartFinishPlacement(
-        feature.properties.id,
-        curve,
-        samples,
-        calibratedStartFinishS,
-      ),
-    [feature.properties.id, curve, samples, calibratedStartFinishS],
-  );
-
   useEffect(() => {
     onStartFinishResolved?.(startFinishPlacement.s);
     onStartFinishPlacement?.(startFinishPlacement);
@@ -551,25 +563,39 @@ export default function TrackMesh({
             startFinishPlacement.s,
             halfWidth,
             directionSign,
-            pitLane?.grid,
+            measuredPits?.grid,
           )
         : [],
-    [raceView, curve, startFinishPlacement.s, halfWidth, directionSign, pitLane],
+    [raceView, curve, startFinishPlacement.s, halfWidth, directionSign, measuredPits],
   );
 
   // `raceEnabled` rather than the simulation object itself.
   const raceEnabled = !!raceSim;
 
+  const pitRoute = useMemo(
+    () =>
+      raceView && pitLane
+        ? buildPitRoute({
+            pit: pitLane, curve, halfWidth, startS: startFinishPlacement.s,
+            limitMs: pitLimitFor(feature.properties.id), raise: 0, lay,
+          })
+        : null,
+    [raceView, pitLane, curve, halfWidth, startFinishPlacement.s, feature.properties.id, lay],
+  );
+
   // Hand the simulation the track it runs on.
   const raceSetup = useMemo(() => {
-    if (!raceView || !raceEnabled || gridSlots.length === 0) return null;
+    if (!raceView || !raceEnabled || !raceField || gridSlots.length === 0) return null;
     const speedProfile = buildSpeedProfile(curve, samples);
     const racingLine = buildRacingLine(curve, samples, halfWidth);
     if (!speedProfile || !racingLine) return null;
     return {
       slots: gridSlots,
+      field: raceField,
       speedProfile,
       racingLine,
+      pits: pitRoute,
+      tyreStress: tyreStress(feature.properties.id),
       halfWidthAtS: (s: number) => halfWidthAt(halfWidth, s),
       lapLengthMeters: curve.getLength(),
       seed: raceSeed ?? String(feature.properties.id ?? "circuit"),
@@ -585,6 +611,8 @@ export default function TrackMesh({
     halfWidth,
     feature,
     raceSeed,
+    raceField,
+    pitRoute,
   ]);
 
   const attachRace = raceSim?.attach;
@@ -618,7 +646,37 @@ export default function TrackMesh({
     [curve, directionSign, camber],
   );
 
-  /** Where a car waits in its grid box. */
+  /** Where a car of the race is drawn, on the lap or in the pits. */
+  const placeCar = useCallback<PlaceCar>(
+    (car, alpha, position, quaternion) => {
+      if (!car.pit || !pitRoute) {
+        const { s, lateral, heading } = interpolateCarPose(car, alpha);
+        poseAt(s, lateral, position, quaternion, heading);
+        return;
+      }
+      const { u, shift, heading } = interpolatePitPose(car.pit, alpha);
+      const { points, ups, yaw } = pitRoute;
+      const last = yaw.length - 1;
+      const i = Math.min(last - 1, Math.max(0, Math.floor(u)));
+      position.fromArray(points, i * 3).lerp(poseAcross.fromArray(points, (i + 1) * 3), u - i);
+      const bearing = yaw[i] + turn(yaw[i], yaw[i + 1]) * Math.min(1, Math.max(0, u - i));
+      const [x, z] = [Math.sin(bearing), Math.cos(bearing)];
+      // From axle to axle.
+      const [rear, front] = [Math.max(0, i - 2), Math.min(last, i + 2)];
+      const ahead = (points[front * 3 + 1] - points[rear * 3 + 1]) / (front - rear);
+      poseUp.fromArray(ups, i * 3);
+      poseUp.set(poseUp.x / poseUp.y - x * ahead, 1, poseUp.z / poseUp.y - z * ahead);
+      // Right of the way it points, and as high as the lane is there.
+      position.x -= z * shift;
+      position.z += x * shift;
+      position.y += (poseUp.x * z - poseUp.z * x) * shift;
+      quaternion.setFromAxisAngle(UP, bearing - heading);
+      quaternion.premultiply(poseTilt.setFromUnitVectors(UP, poseUp.normalize()));
+    },
+    [poseAt, pitRoute],
+  );
+
+  /** The same for one waiting in its grid box. */
   const standCar = useCallback<StandCar>(
     (slot, position, quaternion) => poseAt(slot.s, slot.lateralOffset, position, quaternion),
     [poseAt],
@@ -837,7 +895,7 @@ export default function TrackMesh({
       )}
 
       {pitLane && (
-        <PitLaneMesh pitLane={pitLane} curve={curve} halfWidth={halfWidth} theme={resolvedTheme} newLook={newLook} ground={ground} groundMaterial={vergeMaterial} lay={lay} />
+        <PitLaneMesh isPlain={!measuredPits} pitLane={pitLane} curve={curve} halfWidth={halfWidth} theme={resolvedTheme} newLook={newLook} ground={ground} groundMaterial={vergeMaterial} lay={lay} />
       )}
 
       {paved && kerbGeometry && (
@@ -893,7 +951,7 @@ export default function TrackMesh({
             surfaceRaise={TRACK_SURFACE_RAISE}
             entries={gridEntries}
             raceSim={raceSim ?? null}
-            poseAt={poseAt}
+            placeCar={placeCar}
             standCar={standCar}
           />
           <RaceCameraRig
@@ -901,7 +959,7 @@ export default function TrackMesh({
             slots={gridSlots}
             focusIndex={focusIndex}
             raceSim={raceSim ?? null}
-            poseAt={poseAt}
+            placeCar={placeCar}
             follow={cameraFollow}
             onDetach={onCameraDetach}
           />
@@ -914,7 +972,7 @@ export default function TrackMesh({
         halfWidth={halfWidth}
         markerHalfWidth={markerHalfWidth}
         directionSign={directionSign}
-        pitLane={pitLane}
+        pitLane={measuredPits}
         isPaved={paved}
         isRace={raceView}
         lit={startLightsLit}

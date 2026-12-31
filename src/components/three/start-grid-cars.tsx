@@ -12,18 +12,11 @@ import {
 import { TRACK_PROP_RENDER_ORDER } from "@/lib/scene-config";
 import type { GridSlot } from "@/lib/race/start-grid";
 import type { GridEntry } from "@/lib/race/f1-teams";
-import { interpolateCarPose } from "@/lib/race/race-sim";
+import type { RaceCar } from "@/lib/race/race-sim";
 import type { RaceController } from "@/hooks/use-race-simulation";
 
-/** Places a car on the track: how far round it is, how far off the centerline. */
-export type PoseAt = (
-  s: number,
-  lateral: number,
-  position: THREE.Vector3,
-  quaternion: THREE.Quaternion,
-  /** Off the road's own direction, in radians, + toward +lateral. */
-  heading?: number,
-) => void;
+/** Where a car is drawn, `alpha` of the way into the simulation's next step. */
+export type PlaceCar = (car: RaceCar, alpha: number, position: THREE.Vector3, quaternion: THREE.Quaternion) => void;
 export type StandCar = (slot: GridSlot, position: THREE.Vector3, quaternion: THREE.Quaternion) => void;
 
 export interface StartGridCarsProps {
@@ -35,7 +28,7 @@ export interface StartGridCarsProps {
   entries?: GridEntry[];
   /** The running race, if there is one. Without it the cars just stand. */
   raceSim?: RaceController | null;
-  poseAt?: PoseAt;
+  placeCar?: PlaceCar;
   standCar: StandCar;
 }
 
@@ -54,7 +47,7 @@ function GridFleet({
   surfaceRaise,
   entries,
   raceSim,
-  poseAt,
+  placeCar,
   standCar,
 }: {
   url: string;
@@ -62,7 +55,7 @@ function GridFleet({
   surfaceRaise: number;
   entries?: GridEntry[];
   raceSim?: RaceController | null;
-  poseAt?: PoseAt;
+  placeCar?: PlaceCar;
   standCar: StandCar;
 }) {
   const fleet = useRef<CarFleetHandle | null>(null);
@@ -96,7 +89,7 @@ function GridFleet({
 
   // The race runs from here because this is where the frame clock is.
   useFrame((_, delta) => {
-    if (!raceSim || !poseAt) return;
+    if (!raceSim || !placeCar) return;
     raceSim.step(delta);
 
     const handle = fleet.current;
@@ -108,8 +101,7 @@ function GridFleet({
     const { position, quaternion } = scratch.current;
     for (const car of state.cars) {
       if (car.index >= handle.count) continue;
-      const pose = interpolateCarPose(car, alpha);
-      poseAt(pose.s, pose.lateral, position, quaternion, pose.heading);
+      placeCar(car, alpha, position, quaternion);
       position.y += surfaceRaise;
       handle.setCar(car.index, position, quaternion);
     }
@@ -132,7 +124,7 @@ export default function StartGridCars({
   surfaceRaise,
   entries,
   raceSim,
-  poseAt,
+  placeCar,
   standCar,
 }: StartGridCarsProps) {
   const [url, setUrl] = useState<string | null>(null);
@@ -162,7 +154,7 @@ export default function StartGridCars({
         surfaceRaise={surfaceRaise}
         entries={entries}
         raceSim={raceSim}
-        poseAt={poseAt}
+        placeCar={placeCar}
         standCar={standCar}
       />
     </Suspense>

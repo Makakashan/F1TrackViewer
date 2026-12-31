@@ -1,13 +1,6 @@
 /** Do the intervals hold still when the cars do? */
-import { readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
-import { readCircuitGeoJson } from "./circuit-geojson";
-import { buildTrackCurve, computeBounds } from "../src/lib/geo-utils";
-import { PIT_LANES } from "../src/data/pit-lanes";
-import { buildSpeedProfile } from "../src/lib/race/speed-profile";
-import { buildRacingLine } from "../src/lib/track/racing-line";
-import { startGridSlots } from "../src/lib/race/start-grid";
-import { createRaceSim, stepRace, raceStandings } from "../src/lib/race/race-sim";
+import { createRaceSim, raceStandings, stepRace } from "../src/lib/race/race-sim";
+import { circuitIds, raceSetup } from "./race-setup";
 
 const STEP_HZ = 30;
 const SAMPLE_S = 0.5;
@@ -16,58 +9,18 @@ const HOLDING_STATION_SHARE = 0.12;
 /** Pairs closer than this are nose-to-tail, where both formulas agree anyway. */
 const MIN_SEPARATION_M = 20;
 
-async function readMarkers(id: string) {
-  const path = `public/track-markers/${id}.json`;
-  if (!existsSync(path)) return null;
-  return JSON.parse(await readFile(path, "utf8"));
-}
-
 function spread(values: number[]): number {
   return Math.max(...values) - Math.min(...values);
 }
 
 const only = process.argv[2];
-const index = JSON.parse(await readFile("public/circuits-index.json", "utf8")) as {
-  circuits: { id: string; name: string }[];
-};
-
 let worstTimed = 0;
 let worstEstimate = 0;
 
-for (const circuit of index.circuits) {
-  if (only && circuit.id !== only) continue;
-
-  const geojson = await readCircuitGeoJson(circuit.id);
-  if (!geojson) continue;
-  const feature = geojson.features[0];
-  const coords = feature.geometry.coordinates as [number, number][];
-  const bounds = computeBounds(coords);
-  const curve = buildTrackCurve(coords, bounds);
-  const lapLength = feature.properties.length ?? curve.getLength();
-  const samples = Math.max(400, Math.min(2000, Math.round(lapLength / 4)));
-
-  const markers = await readMarkers(circuit.id);
-  const halfWidth = 7;
-  const speedProfile = buildSpeedProfile(curve, samples);
-  const racingLine = buildRacingLine(curve, samples, halfWidth);
-  if (!speedProfile || !racingLine) continue;
-
-  const slots = startGridSlots(
-    curve,
-    markers?.startFinish?.s ?? 0,
-    halfWidth,
-    (markers?.directionSign ?? 1) as 1 | -1,
-    PIT_LANES[circuit.id]?.grid,
-  );
-  const setup = {
-    slots,
-    speedProfile,
-    racingLine,
-    halfWidthAtS: () => halfWidth,
-    lapLengthMeters: lapLength,
-    seed: `${circuit.id}:0`,
-    laps: 3,
-  };
+for (const id of await circuitIds(only)) {
+  const setup = await raceSetup(id, 3);
+  if (!setup) continue;
+  const lapLength = setup.lapLengthMeters;
 
   const state = createRaceSim(setup);
   const dt = 1 / STEP_HZ;
@@ -132,7 +85,7 @@ for (const circuit of index.circuits) {
   worstTimed = Math.max(worstTimed, timedWorst);
   worstEstimate = Math.max(worstEstimate, estimateWorst);
   console.log(
-    `${circuit.id.padEnd(9)} windows ${String(pairs).padStart(4)}  ` +
+    `${id.padEnd(9)} windows ${String(pairs).padStart(4)}  ` +
       `timed swing ${timedWorst.toFixed(2)}s  estimate swing ${estimateWorst.toFixed(2)}s`,
   );
 }

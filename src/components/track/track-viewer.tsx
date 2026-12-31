@@ -13,6 +13,7 @@ import type { CityManifest } from "@/lib/env/city-loader";
 import type { EnvironmentBundle } from "@/lib/env/environment-types";
 import type { QualityMode } from "@/lib/url-state";
 import type { GridEntry } from "@/lib/race/f1-teams";
+import type { RaceEntry } from "@/lib/race/race-session";
 import type { RaceController } from "@/hooks/use-race-simulation";
 import type { TrackOverrides } from "@/lib/track/track-overrides";
 import { forgiveDeadPointers } from "@/lib/pointer-capture";
@@ -73,6 +74,8 @@ export interface TrackViewerProps {
   raceSim?: RaceController | null;
   /** Race view only: seed shared with the grid order. */
   raceSeed?: string;
+  /** Race view only: what each slot's car is capable of. */
+  raceField?: RaceEntry[];
   raceLaps?: number;
   cameraFollow?: boolean;
   onCameraDetach?: () => void;
@@ -114,6 +117,7 @@ export default function TrackViewer({
   gridEntries,
   raceSim,
   raceSeed,
+  raceField,
   raceLaps,
   cameraFollow,
   onCameraDetach,
@@ -265,6 +269,7 @@ export default function TrackViewer({
               gridEntries={gridEntries}
               raceSim={raceSim}
               raceSeed={raceSeed}
+              raceField={raceField}
               raceLaps={raceLaps}
               cameraFollow={cameraFollow}
               onCameraDetach={onCameraDetach}

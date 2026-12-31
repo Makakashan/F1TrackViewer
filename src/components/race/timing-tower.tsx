@@ -9,7 +9,7 @@ import { TeamMark } from "@/components/race/team-mark";
 import { useAppPref } from "@/components/app-pref-provider";
 import type { DriverWithTeam } from "@/lib/race/f1-drivers";
 import type { RaceStanding } from "@/lib/race/race-sim";
-import type { TyreCompound } from "@/lib/race/race-session";
+import type { TyreCompound } from "@/lib/race/tyres";
 import type { TowerPart } from "@/lib/race/hud-layout";
 import { formatGap } from "@/lib/race/format-time";
 import { towerFit } from "@/lib/race/tower-fit";

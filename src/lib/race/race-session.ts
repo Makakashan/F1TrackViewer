@@ -1,4 +1,5 @@
 import { driversWithTeams, type DriverWithTeam } from "@/lib/race/f1-drivers";
+import { PIT_ORDER } from "@/lib/race/f1-teams";
 
 /** The parts of a race that exist before there is a simulation. */
 
@@ -38,36 +39,39 @@ export function randomFrom(seed: number): () => number {
   };
 }
 
-/** The starting order. */
+/** What the simulation knows of a car. */
+export interface RaceEntry {
+  /** How far off the fastest car a lap of it is, as a share. */
+  offPace: number;
+  /** Its team's garage, from the pit entry on. */
+  garage: number;
+  /** A clean stop by its crew, in seconds. */
+  stopS: number;
+}
+
+/** A qualifying lap is this much better or worse than the car, either way. */
+const QUALIFYING_SPREAD = 0.004;
+
+/** The starting order: a qualifying of its own for each `nonce`. */
 export function raceGridOrder(
   circuitId: string,
   nonce = 0,
 ): DriverWithTeam[] {
-  const drivers = driversWithTeams();
   const random = randomFrom(seedFrom(`${circuitId}:${nonce}`));
-  for (let i = drivers.length - 1; i > 0; i--) {
-    const j = Math.floor(random() * (i + 1));
-    [drivers[i], drivers[j]] = [drivers[j], drivers[i]];
-  }
-  return drivers;
+  return driversWithTeams()
+    .map((driver) => ({ driver, lap: offPace(driver) + (random() + random() - 1) * QUALIFYING_SPREAD }))
+    .sort((a, b) => a.lap - b.lap)
+    .map(({ driver }) => driver);
 }
 
-/** The three dry compounds, by the letter timing screens print. */
-export type TyreCompound = "S" | "M" | "H";
+const offPace = (driver: DriverWithTeam) => (driver.team.offPacePct + driver.offPacePct) / 100;
 
-const COMPOUNDS: TyreCompound[] = ["S", "M", "H"];
-
-/** What each car starts on. */
-export function raceTyreChoices(
-  circuitId: string,
-  nonce = 0,
-  count = 20,
-): TyreCompound[] {
-  const random = randomFrom(seedFrom(`${circuitId}:${nonce}:tyres`));
-  return Array.from(
-    { length: count },
-    () => COMPOUNDS[Math.floor(random() * COMPOUNDS.length)],
-  );
+export function raceField(order: DriverWithTeam[]): RaceEntry[] {
+  return order.map((driver) => ({
+    offPace: offPace(driver),
+    garage: PIT_ORDER.indexOf(driver.team),
+    stopS: driver.team.stopS,
+  }));
 }
 
 /** How a race progresses. The simulation will drive this; the HUD reads it. */

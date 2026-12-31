@@ -10,7 +10,7 @@ import { TYRE_COLOUR } from "@/components/race/timing-tower";
 import type { DriverWithTeam } from "@/lib/race/f1-drivers";
 import { formatGap, formatTime } from "@/lib/race/format-time";
 import type { RaceStanding } from "@/lib/race/race-sim";
-import type { TyreCompound } from "@/lib/race/race-session";
+import type { TyreCompound } from "@/lib/race/tyres";
 import { cn } from "@/lib/utils";
 
 export interface RaceResultsProps {

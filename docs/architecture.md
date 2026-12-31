@@ -64,6 +64,10 @@ These were tried and look worse, so do not bring them back:
 
 `lib/race/race-sim.ts` is deterministic: a fixed step, a seed per circuit, no allocation per
 step. Gaps are timed, not divided out of distance: how long ago the car ahead was where this one is.
+A car's speed is the lap's own limit less what fuel, tyres (`tyres.ts`), the air behind another car and
+its 2025 form take off it. Passing is tuned livelier than 2025 was: some 55 a race against 31. `strategy.ts` plans the stops. `pit-route.ts` turns the pit lane's drawing into the
+way a car drives, so what a stop costs comes out of the lane itself. A circuit with no entry in `pit-lanes.ts`
+gets a plain strip (`lib/track/plain-pit-lane.ts`), in a race only.
 `hooks/use-race-simulation.ts` steps it inside the canvas and hands out a ref the scene reads
 every frame and a snapshot the HUD draws five times a second.
 

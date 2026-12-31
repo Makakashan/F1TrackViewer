@@ -65,6 +65,8 @@ export interface PitLane {
   /** One colour for the island's paint, where it is not banded red and white. */
   islandPaint?: string;
   grassIsland?: true;
+  /** Where the speed limit starts and ends. */
+  limit: [number, number];
   /** Paint that is not an edge of the lane. */
   lines: { points: LanePoint[]; dashM?: number; color?: string }[];
   /** A woven strip painted along the straight. */
@@ -288,6 +290,39 @@ function edgesAt(pit: PitLane, atM: number, roadEdge: number) {
   return { inner, outer: Math.max(inner, outer), joined };
 }
 
+/** How the lane lies against the road beside it. Past open grass it is as low. */
+function riseOff(pit: PitLane, atM: number, offset: number, road: number): number {
+  const clearanceM = pit.wall.clearanceM ?? WALL_CLEARANCE_M;
+  const drop = pit.fall ? fallAt(pit.fall, atM) * THREE.MathUtils.clamp((offset - road - clearanceM) / FALL_WIDTH_M, 0, 1) : 0;
+  return Math.max(0, offset - road) * (pit.grassIsland ? 0 : CROSSFALL) - drop;
+}
+
+/** A point of the lane in the scene, `offset` from the lap's middle toward the pits. */
+export function lanePlace(
+  pit: PitLane, curve: THREE.CatmullRomCurve3, halfWidth: HalfWidth, raise: number, atM: number, offset: number, lift = 0,
+): THREE.Vector3 {
+  const s = (((atM / curve.getLength()) % 1) + 1) % 1;
+  const side = curve.getTangentAt(s).setY(0).normalize().cross(new THREE.Vector3(0, 1, 0)).multiplyScalar(pitSide(pit));
+  const point = curve.getPointAt(s).addScaledVector(side, offset);
+  return point.setY(point.y + raise + riseOff(pit, atM, offset, halfWidthAt(halfWidth, s)) + lift);
+}
+
+/** Where cars drive in the lane: the middle of the fast lane, or the road's edge while the two are one. */
+export function fastLaneMiddle(pit: PitLane, atM: number, road: number): number {
+  const edges = edgesAt(pit, atM, road);
+  if (!edges) return road - FAST_LANE_M / 2;
+  const far = edges.outer - FAST_LANE_M / 2;
+  return pit.garages.facesAway ? far : Math.min(edges.inner + FAST_LANE_M / 2, far);
+}
+
+/** Each team's stretch of the garages, from the pit entry on. */
+export function garagePlaces({ garages }: PitLane): { from: number; teamM: number; first: boolean }[] {
+  return garages.rows.flatMap((row) => {
+    const teamM = (row.toM - row.fromM) / row.teams;
+    return Array.from({ length: row.teams }, (_, i) => ({ from: row.fromM + i * teamM, teamM, first: i === 0 }));
+  });
+}
+
 export function buildPitLaneGeometry(
   pit: PitLane,
   curve: THREE.CatmullRomCurve3,
@@ -320,15 +355,11 @@ export function buildPitLaneGeometry(
     }
     return found;
   };
-  // A lane past open grass lies as low as the road.
-  const crossfall = pit.grassIsland ? 0 : CROSSFALL;
   const clearanceM = pit.wall.clearanceM ?? WALL_CLEARANCE_M;
   /** A point on the lane, or `lift` over it. */
   const at = (atM: number, offset: number, lift = 0) => {
     const { p, side, road } = frame(atM);
-    const drop = pit.fall ? fallAt(pit.fall, atM) * THREE.MathUtils.clamp((offset - road - clearanceM) / FALL_WIDTH_M, 0, 1) : 0;
-    const y = p.y + raise + Math.max(0, offset - road) * crossfall - drop + lift;
-    return new THREE.Vector3(p.x + side.x * offset, y, p.z + side.z * offset);
+    return new THREE.Vector3(p.x + side.x * offset, p.y + raise + riseOff(pit, atM, offset, road) + lift, p.z + side.z * offset);
   };
 
   const from = pit.lane[0].atM;
@@ -758,10 +789,7 @@ export function buildPitLaneGeometry(
   }
 
   const baysPerTeam = garages.baysPerTeam ?? GARAGE.baysPerTeam;
-  const places = garages.rows.flatMap((row) => {
-    const teamM = (row.toM - row.fromM) / row.teams;
-    return Array.from({ length: row.teams }, (_, i) => ({ from: row.fromM + i * teamM, teamM, first: i === 0 }));
-  });
+  const places = garagePlaces(pit);
   teams.forEach((team, index) => {
     const { from, teamM, first } = places[index];
     const bayM = teamM / baysPerTeam;

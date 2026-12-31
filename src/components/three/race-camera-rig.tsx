@@ -4,9 +4,8 @@ import { useEffect, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import type { GridSlot } from "@/lib/race/start-grid";
-import type { PoseAt } from "@/components/three/start-grid-cars";
+import type { PlaceCar } from "@/components/three/start-grid-cars";
 import type { RaceController } from "@/hooks/use-race-simulation";
-import { interpolateCarPose } from "@/lib/race/race-sim";
 import { useLookLab } from "@/lib/look-lab";
 import { CAMERA_FOV_DEG } from "@/lib/scene-config";
 
@@ -15,7 +14,7 @@ export interface RaceCameraRigProps {
   /** Index into `slots` — which car the camera is on. */
   focusIndex: number;
   raceSim?: RaceController | null;
-  poseAt?: PoseAt;
+  placeCar?: PlaceCar;
   /** Whether the rig owns the camera. The HUD owns this state, not the rig. */
   follow?: boolean;
   /** The user took the camera — a drag, or a movement key. */
@@ -82,7 +81,7 @@ export default function RaceCameraRig({
   slots,
   focusIndex,
   raceSim,
-  poseAt,
+  placeCar,
   follow = true,
   onDetach,
   circuitId,
@@ -324,13 +323,12 @@ export default function RaceCameraRig({
 
     // Follow.
     if (!follow || !racing) return;
-    if (!raceSim || !poseAt) return;
+    if (!raceSim || !placeCar) return;
     const state = raceSim.stateRef.current;
     const car = state?.cars[focusIndex];
     if (!car) return;
 
-    const pose = interpolateCarPose(car, raceSim.alphaRef.current);
-    poseAt(pose.s, pose.lateral, s.position, s.quaternion, pose.heading);
+    placeCar(car, raceSim.alphaRef.current, s.position, s.quaternion);
     s.target.copy(s.position).addScaledVector(UP, TARGET_HEIGHT_M);
 
     // Level, or the view would nod with every rise of the road.
