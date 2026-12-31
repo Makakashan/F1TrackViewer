@@ -1,4 +1,4 @@
-/** What stands at the Red Bull Ring and nowhere else. Where each size is from: docs/spielberg-sources.md. */
+/** What stands at the Red Bull Ring and nowhere else. Sources: docs/sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
 import { podium as podiumSet } from "./podiums";

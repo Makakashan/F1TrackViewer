@@ -1,4 +1,4 @@
-/** Where the first three stand after the race. Each circuit's own, dressed as in 2025; docs/podium-sources.md names the photographs. */
+/** Where the first three stand after the race. Each circuit's own, dressed as in 2025; docs/sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
 

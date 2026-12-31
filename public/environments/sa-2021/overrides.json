@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "circuitId": "sa-2021",
-  "note": "Barriers and buildings as themselves, off satellite pictures of January 2026 and photographs of the 2025 race; docs/jeddah-sources.md lists them.",
+  "note": "Barriers and buildings as themselves, off satellite pictures of January 2026 and photographs of the 2025 race; docs/sources.md lists them.",
   "barriers": {
     "isWhole": true,
     "add": [

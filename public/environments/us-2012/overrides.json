@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "circuitId": "us-2012",
-  "note": "Barriers, stands, the tower and the buildings as themselves, off the 2025 aerial picture, the 2017 laser survey and photographs; docs/austin-sources.md lists them.",
+  "note": "Barriers, stands, the tower and the buildings as themselves, off the 2025 aerial picture, the 2017 laser survey and photographs; docs/sources.md lists them.",
   "barriers": {
     "isWhole": true,
     "add": [

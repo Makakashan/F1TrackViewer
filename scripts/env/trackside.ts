@@ -29,7 +29,7 @@ const CHEQUERS = ["#2c2f36", "#3a3e47"];
 
 /**
  * The front edge of the Wing's roof from the pit entry on: metres along it, and over the garages' floor. The folds are
- * off the architects' exploded drawing and two photographs; docs/silverstone-sources.md names them.
+ * off the architects' exploded drawing and two photographs; docs/sources.md names them.
  */
 const FOLDS = [
   [12, 16.5], [51, 17], [65, 13.6], [117, 18.4], [152, 12.4], [195, 10.4], [202, 9.6], [212, 11.9], [268, 10.2], [277, 9.4], [287, 11.6], [343, 9.8],

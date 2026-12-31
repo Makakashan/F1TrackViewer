@@ -57,7 +57,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 <div align="center">
     <sub>
       Built from height surveys, pictures from above and the FIA's own plans. Where the details
-      come from is in the <code>*-sources.md</code> files in <a href="./docs">docs</a>.
+      come from is in <a href="./docs/sources.md">docs/sources.md</a>.
     </sub>
 </div>
 
@@ -171,7 +171,7 @@ public/
   whats-new/                 screenshots for the what's-new panel
 docs/
   architecture.md            how the app runs
-  *-sources.md               where each circuit's details come from
+  sources.md                 where each circuit's details come from
 ```
 
 ## AI policy
