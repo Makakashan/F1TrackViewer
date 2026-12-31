@@ -9,6 +9,7 @@ import GlobeMarkers, {
   markerPositionForCircuit,
   type GlobeCircuit,
 } from "./globe-marker";
+import { CircuitHologram } from "./circuit-hologram";
 import { CountryOutline, GlobeHalo } from "./globe-overlays";
 import {
   EARTH_DAY_URL,
@@ -443,6 +444,9 @@ export default function GlobeEarth({
             onSelect={onSelectCircuit}
             onBlur={onClearHover}
           />
+        )}
+        {loadedMaps && selectedCircuit && circuits.includes(selectedCircuit) && (
+          <CircuitHologram id={selectedCircuit.id} position={markerPositions[circuits.indexOf(selectedCircuit)]} />
         )}
       </group>
       <OrbitControls
