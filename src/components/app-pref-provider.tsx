@@ -2,6 +2,7 @@
 
 import {
   createContext,
+  startTransition,
   useContext,
   useEffect,
   useMemo,
@@ -56,10 +57,14 @@ export function AppPrefProvider({ children }: { children: ReactNode }) {
 
   // Hydrate from localStorage / navigator on mount.
   useEffect(() => {
-    setLangState(resolveInitialLang());
     const storedT = (localStorage.getItem(STORAGE_THEME) as Theme | null) ?? "system";
-    setThemeState(storedT);
-    setResolvedTheme(applyTheme(storedT));
+    const resolved = applyTheme(storedT);
+    // In a transition, so that what is still hydrating finishes in the server's words first.
+    startTransition(() => {
+      setLangState(resolveInitialLang());
+      setThemeState(storedT);
+      setResolvedTheme(resolved);
+    });
   }, []);
 
   // React to system theme changes when in "system" mode.
@@ -69,11 +74,6 @@ export function AppPrefProvider({ children }: { children: ReactNode }) {
     const handler = () => setResolvedTheme(applyTheme("system"));
     mq.addEventListener("change", handler);
     return () => mq.removeEventListener("change", handler);
-  }, [theme]);
-
-  // Re-apply whenever theme changes.
-  useEffect(() => {
-    setResolvedTheme(applyTheme(theme));
   }, [theme]);
 
   const setLang = (l: Lang) => {
@@ -87,6 +87,7 @@ export function AppPrefProvider({ children }: { children: ReactNode }) {
 
   const setTheme = (t: Theme) => {
     setThemeState(t);
+    setResolvedTheme(applyTheme(t));
     try {
       localStorage.setItem(STORAGE_THEME, t);
     } catch {
