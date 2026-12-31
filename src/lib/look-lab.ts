@@ -17,7 +17,6 @@ export interface LookSettings {
   heliLateralM: number;
   heliFovDeg: number;
   asphalt: boolean;
-  rubber: boolean;
   barriers: boolean;
   fences: boolean;
   ground: boolean;
@@ -39,7 +38,6 @@ export const LOOK_DEFAULTS: LookSettings = {
   heliLateralM: 22,
   heliFovDeg: 30,
   asphalt: true,
-  rubber: true,
   barriers: true,
   fences: true,
   ground: true,

@@ -24,7 +24,6 @@ const SLIDERS: { key: KeysOf<number>; label: string; min: number; max: number; s
 
 const TOGGLES: { key: KeysOf<boolean>; label: string }[] = [
   { key: "asphalt", label: "Asphalt texture" },
-  { key: "rubber", label: "Rubber" },
   { key: "barriers", label: "Barriers" },
   { key: "fences", label: "Fences" },
   { key: "ground", label: "Ground plane" },

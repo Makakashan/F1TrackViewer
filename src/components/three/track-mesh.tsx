@@ -41,7 +41,6 @@ import {
 } from "@/lib/track/start-finish";
 import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
-import { buildRubberGeometry } from "@/lib/track/track-rubber";
 import { buildCamberLay, riseAt } from "@/lib/track/track-camber";
 import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
@@ -224,7 +223,6 @@ export default function TrackMesh({
   // The scene-look spike, switched from the look lab.
   const lookEnabled = useLookLab((s) => s.enabled);
   const lookAsphalt = useLookLab((s) => s.asphalt);
-  const lookRubber = useLookLab((s) => s.rubber);
   const lookBarriers = useLookLab((s) => s.barriers);
   const lookFences = useLookLab((s) => s.fences);
   const lookGround = useLookLab((s) => s.ground);
@@ -528,21 +526,6 @@ export default function TrackMesh({
     return ground ? drapeUv(geometry, ground) : geometry;
   }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView, lay]);
 
-  const rubberGeometry = useMemo(() => {
-    if (!newLook || !lookRubber) return null;
-    const line = buildRacingLine(curve, samples, halfWidth);
-    if (!line) return null;
-    const geometry = buildRubberGeometry(
-      curve,
-      samples,
-      line,
-      TRACK_SURFACE_RAISE + 0.03,
-      directionSign,
-    );
-    lay?.(geometry);
-    return geometry;
-  }, [newLook, lookRubber, curve, samples, halfWidth, directionSign, lay]);
-
   const startFinishPlacement = useMemo(
     () =>
       resolveStartFinishPlacement(
@@ -641,7 +624,6 @@ export default function TrackMesh({
   useDisposed(edgeLineGeometry);
   useDisposed(runOffPaint);
   useDisposed(bankGeometry);
-  useDisposed(rubberGeometry);
 
   /** Undefined unless the calibration tool is open. */
   const calibrateOnPointerDown = useMemo(() => {
@@ -866,20 +848,6 @@ export default function TrackMesh({
           raise={TRACK_OVERLAY_RAISE}
           points={overrides.points}
         />
-      )}
-
-      {rubberGeometry && (
-        <mesh geometry={rubberGeometry} renderOrder={TRACK_RENDER_ORDER}>
-          <meshBasicMaterial
-            vertexColors
-            transparent
-            depthWrite={false}
-            polygonOffset
-            polygonOffsetFactor={-1}
-            polygonOffsetUnits={-2}
-            toneMapped={false}
-          />
-        </mesh>
       )}
 
       {barrierGeometry && (
