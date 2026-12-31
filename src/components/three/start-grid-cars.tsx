@@ -24,6 +24,7 @@ export type PoseAt = (
   /** Off the road's own direction, in radians, + toward +lateral. */
   heading?: number,
 ) => void;
+export type StandCar = (slot: GridSlot, position: THREE.Vector3, quaternion: THREE.Quaternion) => void;
 
 export interface StartGridCarsProps {
   /** Where each car stands. */
@@ -35,16 +36,7 @@ export interface StartGridCarsProps {
   /** The running race, if there is one. Without it the cars just stand. */
   raceSim?: RaceController | null;
   poseAt?: PoseAt;
-}
-
-const UP = new THREE.Vector3(0, 1, 0);
-
-/** Point a car along `forward`. */
-function headingQuaternion(
-  forward: THREE.Vector3,
-  target: THREE.Quaternion,
-): THREE.Quaternion {
-  return target.setFromAxisAngle(UP, Math.atan2(forward.x, forward.z));
+  standCar: StandCar;
 }
 
 /** Pick the model the fleet is drawn from. */
@@ -63,6 +55,7 @@ function GridFleet({
   entries,
   raceSim,
   poseAt,
+  standCar,
 }: {
   url: string;
   slots: GridSlot[];
@@ -70,6 +63,7 @@ function GridFleet({
   entries?: GridEntry[];
   raceSim?: RaceController | null;
   poseAt?: PoseAt;
+  standCar: StandCar;
 }) {
   const fleet = useRef<CarFleetHandle | null>(null);
   const invalidate = useThree((state) => state.invalidate);
@@ -91,14 +85,14 @@ function GridFleet({
 
     slots.forEach((slot, index) => {
       if (index >= handle.count) return;
-      position.copy(slot.position);
+      standCar(slot, position, quaternion);
       // buildCarMesh puts the wheels at y=0, so the model sits on whatever Y it is given.
       position.y += surfaceRaise;
-      handle.setCar(index, position, headingQuaternion(slot.forward, quaternion));
+      handle.setCar(index, position, quaternion);
     });
     // Placing cars writes instance matrices directly, which r3f cannot see.
     invalidate();
-  }, [slots, surfaceRaise, url, invalidate, phase]);
+  }, [slots, surfaceRaise, url, invalidate, phase, standCar]);
 
   // The race runs from here because this is where the frame clock is.
   useFrame((_, delta) => {
@@ -139,6 +133,7 @@ export default function StartGridCars({
   entries,
   raceSim,
   poseAt,
+  standCar,
 }: StartGridCarsProps) {
   const [url, setUrl] = useState<string | null>(null);
 
@@ -168,6 +163,7 @@ export default function StartGridCars({
         entries={entries}
         raceSim={raceSim}
         poseAt={poseAt}
+        standCar={standCar}
       />
     </Suspense>
   );

@@ -30,7 +30,7 @@ import {
   type ApronClearance,
 } from "@/lib/track/track-apron";
 import { startGridSlots } from "@/lib/race/start-grid";
-import StartGridCars from "@/components/three/start-grid-cars";
+import StartGridCars, { type StandCar } from "@/components/three/start-grid-cars";
 import RaceCameraRig from "@/components/three/race-camera-rig";
 import RoadHoarding from "@/components/three/road-hoarding";
 import type { GridEntry } from "@/lib/race/f1-teams";
@@ -605,14 +605,23 @@ export default function TrackMesh({
       const tangent = curve.getTangentAt(wrapped, poseTangent).multiplyScalar(directionSign);
       curve.getPointAt(wrapped, position).addScaledVector(poseAcross.crossVectors(tangent, UP).normalize(), lateral);
       quaternion.setFromAxisAngle(UP, Math.atan2(tangent.x, tangent.z) - heading);
-      if (!camber) return;
-      // The camber knows right of the line, the car right of its way.
-      const [left, right] = [lateral - HALF_CAR_M, lateral + HALF_CAR_M].map((m) => riseAt(camber, wrapped, m * directionSign));
-      position.y += (left + right) / 2;
-      poseUp.copy(poseAcross).multiplyScalar((left - right) / (2 * HALF_CAR_M)).add(UP).normalize();
-      quaternion.premultiply(poseTilt.setFromUnitVectors(UP, poseUp));
+      // All four wheels on the road: uphill, and across it where it is banked.
+      poseUp.set(-tangent.x, 0, -tangent.z).multiplyScalar(tangent.y / (tangent.x ** 2 + tangent.z ** 2)).add(UP);
+      if (camber) {
+        // The camber knows right of the line, the car right of its way.
+        const [left, right] = [lateral - HALF_CAR_M, lateral + HALF_CAR_M].map((m) => riseAt(camber, wrapped, m * directionSign));
+        position.y += (left + right) / 2;
+        poseUp.addScaledVector(poseAcross, (left - right) / (2 * HALF_CAR_M));
+      }
+      quaternion.premultiply(poseTilt.setFromUnitVectors(UP, poseUp.normalize()));
     },
     [curve, directionSign, camber],
+  );
+
+  /** Where a car waits in its grid box. */
+  const standCar = useCallback<StandCar>(
+    (slot, position, quaternion) => poseAt(slot.s, slot.lateralOffset, position, quaternion),
+    [poseAt],
   );
 
   const showSectors = viewMode === "sectors" && markers?.sectors?.length;
@@ -885,6 +894,7 @@ export default function TrackMesh({
             entries={gridEntries}
             raceSim={raceSim ?? null}
             poseAt={poseAt}
+            standCar={standCar}
           />
           <RaceCameraRig
             circuitId={String(feature.properties.id ?? "")}
