@@ -179,13 +179,6 @@ export default function F1TrackApp({
               properties={properties}
               elevations={panelElevations ?? null}
               markers={markers}
-              viewMode={viewMode ?? "normal"}
-              setViewMode={handleViewModeChange}
-              onCameraPreset={setUrlCameraPreset}
-              environmentAvailable={!!environmentAvailable}
-              environmentEnabled={environmentEnabled}
-              setEnvironmentEnabled={setUrlEnvironmentEnabled}
-              night={night}
               onRace={() => setUrlRaceMode(true)}
               onEarth={handleBackToGlobe}
               status={startFinishCalibration ? startFinishPlacement?.source : undefined}
@@ -218,20 +211,22 @@ export default function F1TrackApp({
                   setElevationEnabled={setUrlElevationEnabled}
                   trackWidth={trackWidth}
                   setTrackWidth={setUrlTrackWidth}
+                  cameraPreset={cameraPreset}
                   onCameraPreset={setUrlCameraPreset}
                   viewMode={viewMode ?? "normal"}
                   setViewMode={handleViewModeChange}
                   sectorsAvailable={sectorsAvailable}
                   environmentAvailable={!!environmentAvailable}
-                  environmentEnabled={environmentEnabled}
-                  setEnvironmentEnabled={setUrlEnvironmentEnabled}
-                  environmentTerrain={environmentTerrain}
-                  setEnvironmentTerrain={setUrlEnvironmentTerrain}
+                  night={night}
+                  isSceneShown={terrainModeActive}
+                  setSceneShown={(shown) => {
+                    setUrlEnvironmentEnabled(shown);
+                    setUrlEnvironmentTerrain(shown);
+                  }}
                   realWidthAvailable={realWidthAvailable}
                   realWidthEnabled={realWidthEnabled}
                   isPaved={!!cityManifest?.ground}
                   setRealWidthEnabled={handleRealWidthChange}
-                  meanWidthMeters={widthProfile?.meanWidthMeters ?? null}
                   minWidthMeters={widthProfile?.minWidthMeters ?? null}
                   maxWidthMeters={widthProfile?.maxWidthMeters ?? null}
                   qualityMode={qualityMode}
