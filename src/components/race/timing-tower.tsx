@@ -63,7 +63,7 @@ const PART_GHOST = "opacity-25 outline-dashed outline-1 -outline-offset-1 outlin
 const PART_HOVER = "cursor-pointer hover:outline hover:outline-1 hover:-outline-offset-1 hover:outline-white/60";
 
 /** Compound letters in the colours the broadcast sets them in. */
-const TYRE_COLOUR: Record<TyreCompound, string> = {
+export const TYRE_COLOUR: Record<TyreCompound, string> = {
   S: "#ff3b3b",
   M: "#f5d42a",
   H: "#f2f2f2",

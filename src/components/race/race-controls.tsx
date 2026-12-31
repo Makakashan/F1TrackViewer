@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useState, type ReactNode } from "react";
-import { Flag, ListOrdered, MoreHorizontal, Move3d, Pause, Play, RotateCcw, Shuffle, Video } from "lucide-react";
+import { Flag, ListOrdered, MoreHorizontal, Move3d, Pause, Play, RotateCcw, Shuffle, Trophy, Video } from "lucide-react";
 import { useAppPref } from "@/components/app-pref-provider";
 import { BarButton, ControlBar } from "@/components/control-bar";
 import { RACE_SPEED_OPTIONS, type RaceSpeed } from "@/hooks/use-race-simulation";
@@ -26,6 +26,8 @@ export interface RaceControlsProps {
   onToggleCamera: () => void;
   isTowerShown: boolean;
   onToggleTower: () => void;
+  isResultShown: boolean;
+  onToggleResult: () => void;
   /** Everything rarer, behind the last button. */
   menu: (close: () => void) => ReactNode;
 }
@@ -47,6 +49,8 @@ export default function RaceControls({
   onToggleCamera,
   isTowerShown,
   onToggleTower,
+  isResultShown,
+  onToggleResult,
   menu,
 }: RaceControlsProps) {
   const { t } = useAppPref();
@@ -55,7 +59,7 @@ export default function RaceControls({
   const main = !started
     ? { label: t.raceStart, icon: <Play />, text: t.raceStart, onClick: onStart }
     : finished
-      ? { label: t.raceReset, icon: <RotateCcw />, onClick: onReset }
+      ? { label: t.raceAgain, icon: <RotateCcw />, text: t.raceAgain, onClick: onReset }
       : paused
         ? { label: t.raceResume, icon: <Play />, onClick: onTogglePause }
         : { label: t.racePause, icon: <Pause />, onClick: onTogglePause };
@@ -97,6 +101,7 @@ export default function RaceControls({
             onClick={onToggleCamera}
           />
           <BarButton label={t.hudTowerStyle} icon={<ListOrdered />} active={isTowerShown} aria-pressed={isTowerShown} onClick={onToggleTower} />
+          {finished && <BarButton label={t.raceResults} icon={<Trophy />} active={isResultShown} aria-pressed={isResultShown} onClick={onToggleResult} />}
           {canFinish && <BarButton label={t.raceFinishNow} icon={<Flag />} onClick={onFinish} />}
           <BarButton
             label={t.raceMore}

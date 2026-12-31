@@ -185,6 +185,10 @@ export default function RaceApp() {
           hudState.cancel();
           return;
         }
+        if (showResults) {
+          setShowResults(false);
+          return;
+        }
         exitRace();
         return;
       }
@@ -218,7 +222,7 @@ export default function RaceApp() {
       window.removeEventListener("keydown", onKeyDown);
       window.removeEventListener("keyup", onKeyUp);
     };
-  }, [exitRace, order.length, racePhase, startRace, toggleRacePause]);
+  }, [exitRace, order.length, racePhase, showResults, startRace, toggleRacePause]);
 
   const handleBackToGlobe = useCallback(() => {
     window.location.href = window.location.pathname || "/";
@@ -314,8 +318,8 @@ export default function RaceApp() {
               draggable={hudVisual}
               hidden={hud.hidden.tower}
               partsClickable={hudVisual}
-              // A phone has no room for both; the classification is what the race was building toward.
-              className={cn(isMobile && showResults && "hidden")}
+              // The result says all the tower does.
+              className={cn(showResults && !hudEditing && "hidden")}
             >
               <TimingTower
                 order={order}
@@ -387,8 +391,14 @@ export default function RaceApp() {
                 onFinish={race.finish}
                 cameraFollow={cameraFollow}
                 onToggleCamera={() => setCameraFollow((value) => !value)}
-                isTowerShown={!hud.hidden.tower}
-                onToggleTower={() => toggleHudItem("tower")}
+                isTowerShown={!hud.hidden.tower && !showResults}
+                onToggleTower={() => {
+                  // Behind the result there is no telling whether it is on: asked for, it is.
+                  if (showResults) setShowResults(false);
+                  if (!showResults || hud.hidden.tower) toggleHudItem("tower");
+                }}
+                isResultShown={showResults}
+                onToggleResult={() => setShowResults((shown) => !shown)}
                 menu={(close) => (
                   <RaceMenu
                     circuits={circuits}
@@ -422,24 +432,16 @@ export default function RaceApp() {
             )}
           </div>
 
-          {showResults && !hudEditing && (
-            <button
-              type="button"
-              aria-label={t.raceClose}
-              onClick={() => setShowResults(false)}
-              className="pointer-events-auto absolute inset-0 z-10 bg-black/55 backdrop-blur-[2px] sm:hidden"
-            />
-          )}
-
-          {showResults && !hudEditing && (
-            <RaceResults
-              className="absolute left-1/2 top-1/2 z-20 -translate-x-1/2 -translate-y-1/2"
-              order={order}
-              standings={race.standings}
-              fastestLap={race.fastestLap}
-              onClose={() => setShowResults(false)}
-            />
-          )}
+          <RaceResults
+            isShown={showResults && !hudEditing}
+            circuitName={geojson?.features[0]?.properties.Name ?? ""}
+            laps={totalLaps}
+            order={order}
+            standings={race.standings}
+            fastestLap={race.fastestLap}
+            tyres={tyres}
+            onClose={() => setShowResults(false)}
+          />
 
           {hudEditing && hudView === "list" && <HudListPanel form={hudForm} />}
 

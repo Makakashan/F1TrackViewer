@@ -437,6 +437,8 @@ export interface RaceStanding {
   speedKmh: number;
   bestLap: number | null;
   finished: boolean;
+  /** When it took the flag, in race seconds. */
+  finishTime: number | null;
 }
 
 /** How far `car` is behind `ahead`, in seconds: how long ago `ahead` stood where `car` stands now. */
@@ -477,6 +479,7 @@ export function raceStandings(
       speedKmh: car.speed * 3.6,
       bestLap: car.bestLap,
       finished: car.finished,
+      finishTime: car.finishTime,
     };
   });
 }
