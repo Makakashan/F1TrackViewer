@@ -353,13 +353,10 @@ export default function RaceApp() {
               <RaceFastestLapPopup
                 persistent={hudEditing}
                 fastestLap={
-                  race.fastestLap
-                    ? {
-                        code: order[race.fastestLap.index]?.code ?? "",
-                        time: race.fastestLap.time,
-                      }
-                    : hudEditing
-                      ? { code: order[0]?.code ?? "VER", time: 83.456 }
+                  race.fastestLap && order[race.fastestLap.index]
+                    ? { driver: order[race.fastestLap.index], time: race.fastestLap.time }
+                    : hudEditing && order[0]
+                      ? { driver: order[0], time: 83.456 }
                       : null
                 }
               />
