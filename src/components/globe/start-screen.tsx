@@ -17,12 +17,12 @@ const IDLE_SPIN = 0.25;
 /** Any of these, once past the start screen, means the visitor has taken over the globe. */
 const INTERACTIONS = ["pointerdown", "wheel", "keydown"] as const;
 /** How large the globe stands on the start screen, as a camera zoom. */
-const WAITING_ZOOM = 1.25;
 /** Below this width the circuit list is a sheet, not a panel beside the globe. */
 const PANEL_MIN_WIDTH = 768;
 
 /** The docked circuit list's width; `--picker-width` in globe-landing says the same in CSS. */
 export const pickerWidth = (screenWidth: number) => Math.min(720, Math.max(260, 0.32 * screenWidth));
+const WAITING_ZOOM = 0.9;
 
 const noSubscription = () => () => {};
 const seenThisSession = () => sessionStorage.getItem(SESSION_KEY) === "1";

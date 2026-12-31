@@ -130,7 +130,7 @@ export default function GlobeLanding() {
 			</div>
 
 			<Canvas
-				camera={{ position: [0, 0.8, 6.5], fov: 42 }}
+				camera={{ position: [0, 0.6, 4.9], fov: 42 }}
 				dpr={[1, 2]}
 				frameloop="demand"
 				gl={{ antialias: true, alpha: true }}

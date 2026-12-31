@@ -450,7 +450,7 @@ export default function GlobeEarth({
         enablePan={false}
         enableRotate
         enableZoom
-        minDistance={3.1}
+        minDistance={2.7}
         maxDistance={6.8}
         rotateSpeed={0.55}
         zoomSpeed={0.7}
