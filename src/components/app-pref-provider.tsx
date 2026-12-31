@@ -1,14 +1,7 @@
 "use client";
 
-import {
-  createContext,
-  startTransition,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  type ReactNode,
-} from "react";
+import { useEffect, type ReactNode } from "react";
+import { create } from "zustand";
 import {
   DICTS,
   resolveInitialLang,
@@ -28,10 +21,16 @@ interface AppPrefs {
   t: Dict;
 }
 
-const AppPrefCtx = createContext<AppPrefs | null>(null);
-
 const STORAGE_LANG = "f1tv:lang";
 const STORAGE_THEME = "f1tv:theme";
+
+function store(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value);
+  } catch {
+    // ignore
+  }
+}
 
 function applyTheme(theme: Theme): "light" | "dark" {
   const root = document.documentElement;
@@ -49,70 +48,45 @@ function applyTheme(theme: Theme): "light" | "dark" {
   return resolved;
 }
 
-export function AppPrefProvider({ children }: { children: ReactNode }) {
-  // Lazy init — only runs on client.
-  const [lang, setLangState] = useState<Lang>("en");
-  const [theme, setThemeState] = useState<Theme>("system");
-  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
+/**
+ * A store and not a context: whatever part of the page is still hydrating reads these first values,
+ * the server's own, however early the visitor's are known. A context hands it the new ones, and the
+ * page no longer matches its HTML.
+ */
+const usePrefs = create<Pick<AppPrefs, "lang" | "theme" | "resolvedTheme">>(() => ({
+  lang: "en",
+  theme: "system",
+  resolvedTheme: "dark",
+}));
 
-  // Hydrate from localStorage / navigator on mount.
+const setLang = (lang: Lang) => {
+  usePrefs.setState({ lang });
+  store(STORAGE_LANG, lang);
+};
+
+const setTheme = (theme: Theme) => {
+  usePrefs.setState({ theme, resolvedTheme: applyTheme(theme) });
+  store(STORAGE_THEME, theme);
+};
+
+/** Reads what the visitor chose, or their system, and follows the system while it is left to it. */
+export function AppPrefProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
-    const storedT = (localStorage.getItem(STORAGE_THEME) as Theme | null) ?? "system";
-    const resolved = applyTheme(storedT);
-    // In a transition, so that what is still hydrating finishes in the server's words first.
-    startTransition(() => {
-      setLangState(resolveInitialLang());
-      setThemeState(storedT);
-      setResolvedTheme(resolved);
-    });
+    const theme = (localStorage.getItem(STORAGE_THEME) as Theme | null) ?? "system";
+    usePrefs.setState({ lang: resolveInitialLang(), theme, resolvedTheme: applyTheme(theme) });
+
+    const system = window.matchMedia("(prefers-color-scheme: dark)");
+    const follow = () => {
+      if (usePrefs.getState().theme === "system") usePrefs.setState({ resolvedTheme: applyTheme("system") });
+    };
+    system.addEventListener("change", follow);
+    return () => system.removeEventListener("change", follow);
   }, []);
 
-  // React to system theme changes when in "system" mode.
-  useEffect(() => {
-    if (theme !== "system") return;
-    const mq = window.matchMedia("(prefers-color-scheme: dark)");
-    const handler = () => setResolvedTheme(applyTheme("system"));
-    mq.addEventListener("change", handler);
-    return () => mq.removeEventListener("change", handler);
-  }, [theme]);
-
-  const setLang = (l: Lang) => {
-    setLangState(l);
-    try {
-      localStorage.setItem(STORAGE_LANG, l);
-    } catch {
-      // ignore
-    }
-  };
-
-  const setTheme = (t: Theme) => {
-    setThemeState(t);
-    setResolvedTheme(applyTheme(t));
-    try {
-      localStorage.setItem(STORAGE_THEME, t);
-    } catch {
-      // ignore
-    }
-  };
-
-  const value = useMemo<AppPrefs>(
-    () => ({
-      lang,
-      setLang,
-      theme,
-      setTheme,
-      resolvedTheme,
-      t: DICTS[lang],
-    }),
-    [lang, theme, resolvedTheme],
-  );
-
-  return <AppPrefCtx.Provider value={value}>{children}</AppPrefCtx.Provider>;
+  return children;
 }
 
-export function useAppPref() {
-  const ctx = useContext(AppPrefCtx);
-  if (!ctx)
-    throw new Error("useAppPref must be used inside <AppPrefProvider>");
-  return ctx;
+export function useAppPref(): AppPrefs {
+  const prefs = usePrefs();
+  return { ...prefs, setLang, setTheme, t: DICTS[prefs.lang] };
 }
