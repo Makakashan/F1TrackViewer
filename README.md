@@ -145,7 +145,7 @@ src/
   components/
     globe/                   start screen, Earth, markers, circuit preview, what's new
     track/                   viewer UI — the scene's floating cards and dock, settings
-    race/                    race HUD — timing tower, controls, results, lights
+    race/                    race HUD — timing tower, capsule and its menu, results, start lights
     three/                   every R3F component: track mesh, cars, camera rig,
                              baked city, environment layer, studio stage
     admin/                   model and fleet inspection tools
