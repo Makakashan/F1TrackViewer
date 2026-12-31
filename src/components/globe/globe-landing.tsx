@@ -13,6 +13,7 @@ import type { GlobeCircuit } from "./globe-marker";
 import { useAppPref } from "@/components/app-pref-provider";
 import { BrandMark } from "@/components/brand";
 import { SiteHeader, buttons } from "@/components/site-header";
+import { globeLookFor, useGlobeLook } from "@/lib/globe-look";
 import { continentCentroid, type Continent } from "@/lib/circuit-meta";
 
 const DEFAULT_CAMERA_CONTINENT: Continent = "europe";
@@ -41,6 +42,9 @@ function openCircuitSearch(circuit: GlobeCircuit) {
 export default function GlobeLanding() {
 	const { resolvedTheme, t } = useAppPref();
 	const [started, start] = useStarted();
+	const look = globeLookFor(useGlobeLook((s) => s.choice), resolvedTheme);
+	const loadLook = useGlobeLook((s) => s.load);
+	useEffect(loadLook, [loadLook]);
 	const whatsNew = useWhatsNew();
 	const [circuits, setCircuits] = useState<GlobeCircuit[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -144,6 +148,7 @@ export default function GlobeLanding() {
 					focusRegion={focusRegion}
 					cardTopPx={effectiveCardTop}
 					theme={resolvedTheme}
+					look={look}
 					onHoverCircuit={setHoveredCircuit}
 					onSelectCircuit={handleSelectCircuit}
 					onClearHover={() => setHoveredCircuit(null)}

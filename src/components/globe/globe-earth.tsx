@@ -13,11 +13,15 @@ import { CountryOutline, GlobeHalo } from "./globe-overlays";
 import {
   EARTH_DAY_URL,
   EARTH_RADIUS,
+  EARTH_DEPTH_URL,
+  EARTH_LIGHTS_URL,
   EARTH_RELIEF_URL,
   ReliefSampler,
   createEarthMaterial,
   latLonToVector3,
+  type EarthTextures,
 } from "./globe-surface";
+import type { GlobeLook } from "@/lib/globe-look";
 
 interface GlobeEarthProps {
   circuits: GlobeCircuit[];
@@ -29,6 +33,7 @@ interface GlobeEarthProps {
   cardTopPx?: number;
   /** App light/dark theme — the backdrop, stars and halo follow it. */
   theme: "light" | "dark";
+  look: GlobeLook;
   onHoverCircuit: (circuit: GlobeCircuit) => void;
   onSelectCircuit: (circuit: GlobeCircuit | null) => void;
   onClearHover: () => void;
@@ -46,9 +51,7 @@ const CLOSE_MARKER_THRESHOLD_RADIANS = 0.018;
 const SEGMENTS_DESKTOP = 768;
 const SEGMENTS_MOBILE = 384;
 
-interface EarthMaps {
-  day: THREE.Texture;
-  relief: THREE.Texture;
+interface EarthMaps extends EarthTextures {
   sampler: ReliefSampler;
 }
 
@@ -62,21 +65,22 @@ function useEarthMaps() {
     Promise.all([
       loader.loadAsync(EARTH_DAY_URL),
       loader.loadAsync(EARTH_RELIEF_URL),
-    ]).then(([day, relief]) => {
+      loader.loadAsync(EARTH_DEPTH_URL),
+      loader.loadAsync(EARTH_LIGHTS_URL),
+    ]).then(([day, relief, depth, lights]) => {
       if (cancelled) {
-        day.dispose();
-        relief.dispose();
+        for (const texture of [day, relief, depth, lights]) texture.dispose();
         return;
       }
       day.colorSpace = THREE.SRGBColorSpace;
       day.anisotropy = 8;
       relief.colorSpace = THREE.NoColorSpace;
       relief.anisotropy = 8;
-      for (const texture of [day, relief]) {
+      for (const texture of [day, relief, depth, lights]) {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.ClampToEdgeWrapping;
       }
-      setMaps({ day, relief, sampler: new ReliefSampler(relief.image) });
+      setMaps({ day, relief, depth, lights, sampler: new ReliefSampler(relief.image) });
     }, () => {
       if (!cancelled) setMaps("failed");
     });
@@ -88,17 +92,17 @@ function useEarthMaps() {
   return maps;
 }
 
-function EarthSphere({ maps }: { maps: EarthMaps }) {
+function EarthSphere({ maps, look, theme }: { maps: EarthMaps; look: GlobeLook; theme: "light" | "dark" }) {
   const { size } = useThree();
   const segments = size.width < 768 ? SEGMENTS_MOBILE : SEGMENTS_DESKTOP;
   const material = useMemo(
-    () => createEarthMaterial(maps.day, maps.relief),
-    [maps],
+    () => createEarthMaterial(maps, look, theme === "dark"),
+    [maps, look, theme],
   );
   useEffect(() => () => material.dispose(), [material]);
 
   return (
-    <mesh material={material}>
+    <mesh key={material.uuid} material={material}>
       <sphereGeometry args={[EARTH_RADIUS, segments, segments / 2]} />
     </mesh>
   );
@@ -182,6 +186,7 @@ export default function GlobeEarth({
   focusRegion,
   cardTopPx,
   theme,
+  look,
   onHoverCircuit,
   onSelectCircuit,
   onClearHover,
@@ -420,11 +425,11 @@ export default function GlobeEarth({
           speed={0.22}
         />
       )}
-      <GlobeHalo theme={theme} />
+      <GlobeHalo theme={theme} look={look} />
       <group rotation={[0, GLOBE_ROTATION_Y, 0]}>
         {maps && (
           <>
-            <EarthSphere maps={maps} />
+            <EarthSphere maps={maps} look={look} theme={theme} />
             <CountryOutline country={activeCircuit?.country ?? null} sampler={maps.sampler} />
           </>
         )}

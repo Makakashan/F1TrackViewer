@@ -9,6 +9,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { useAppPref } from "@/components/app-pref-provider";
+import GlobeLookField from "@/components/globe/globe-look-field";
 import { PreferenceFields } from "@/components/panel-fields";
 
 export default function SettingsMenu() {
@@ -32,6 +33,7 @@ export default function SettingsMenu() {
         className="w-[min(22rem,calc(100vw-1.5rem))] rounded-2xl px-4 py-2"
       >
         <PreferenceFields />
+        <GlobeLookField />
       </PopoverContent>
     </Popover>
   );

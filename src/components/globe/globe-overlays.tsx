@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useFrame } from "@react-three/fiber";
 import * as THREE from "three";
 import { EARTH_RADIUS, latLonToVector3, type ReliefSampler } from "./globe-surface";
+import type { GlobeLook } from "@/lib/globe-look";
 
 const HALO_LOOK = {
   // A thin blue limb of atmosphere against space.
@@ -12,14 +13,22 @@ const HALO_LOOK = {
   light: { rim: new THREE.Color("#8fbaff"), rimStrength: 0.55, rimFalloff: 6, shadowStrength: 0.4 },
 } as const;
 
+/** The colour of the air over each look on the dark page, and how much of it is left on the side the sun is not on. */
+const AIR: Record<GlobeLook, { rim: THREE.Color; shade: number }> = {
+  night: { rim: new THREE.Color("#5aa2ff"), shade: 0.12 },
+  day: { rim: new THREE.Color("#6fb0ff"), shade: 0.55 },
+  graphite: { rim: new THREE.Color("#ffffff"), shade: 0.05 },
+};
+
 /** Atmosphere rim and drop shadow on one camera-facing quad behind the globe. */
-export function GlobeHalo({ theme }: { theme: "light" | "dark" }) {
+export function GlobeHalo({ theme, look }: { theme: "light" | "dark"; look: GlobeLook }) {
   const meshRef = useRef<THREE.Mesh>(null);
   const material = useMemo(
     () =>
       new THREE.ShaderMaterial({
         uniforms: {
-          rim: { value: HALO_LOOK[theme].rim },
+          rim: { value: theme === "dark" ? AIR[look].rim : HALO_LOOK.light.rim },
+          shade: { value: theme === "dark" ? AIR[look].shade : 0.6 },
           rimStrength: { value: HALO_LOOK[theme].rimStrength },
           rimFalloff: { value: HALO_LOOK[theme].rimFalloff },
           shadowStrength: { value: HALO_LOOK[theme].shadowStrength },
@@ -36,12 +45,15 @@ export function GlobeHalo({ theme }: { theme: "light" | "dark" }) {
         fragmentShader: /* glsl */ `
           uniform vec3 rim;
           uniform float rimStrength;
+          uniform float shade;
           uniform float rimFalloff;
           uniform float shadowStrength;
           varying vec2 vPoint;
           void main() {
             float r = length(vPoint);
             float glow = r < 1.0 ? 0.0 : exp(-(r - 1.0) * rimFalloff) * rimStrength;
+            // Brightest over the edge the sun comes from.
+            glow *= mix(shade, 1.35, smoothstep(-0.5, 1.0, dot(normalize(vPoint), normalize(vec2(-0.75, 0.65)))));
             // A flat soft ellipse under the globe, as if it hovered above a floor.
             vec2 e = (vPoint - vec2(0.04, -1.12)) / vec2(0.82, 0.13);
             float shadow = (1.0 - smoothstep(0.15, 1.0, length(e))) * shadowStrength;
@@ -51,7 +63,7 @@ export function GlobeHalo({ theme }: { theme: "light" | "dark" }) {
           }
         `,
       }),
-    [theme],
+    [theme, look],
   );
   useEffect(() => () => material.dispose(), [material]);
 
