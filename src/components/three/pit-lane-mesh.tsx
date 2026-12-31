@@ -23,7 +23,7 @@ export default function PitLaneMesh({
   curve,
   halfWidth,
   theme,
-  newLook,
+  raceView,
   ground,
   groundMaterial,
   lay,
@@ -34,7 +34,7 @@ export default function PitLaneMesh({
   curve: THREE.CatmullRomCurve3;
   halfWidth: HalfWidth;
   theme: "light" | "dark";
-  newLook: boolean;
+  raceView: boolean;
   ground: GroundMap | undefined;
   groundMaterial: THREE.Material | null;
   lay: CamberLay | null;
@@ -63,14 +63,14 @@ export default function PitLaneMesh({
   return (
     <>
       {!isPlain && pitGeometry.banks && groundMaterial && (
-        <mesh geometry={pitGeometry.banks} material={groundMaterial} renderOrder={TRACK_APRON_RENDER_ORDER} receiveShadow={newLook} />
+        <mesh geometry={pitGeometry.banks} material={groundMaterial} renderOrder={TRACK_APRON_RENDER_ORDER} receiveShadow={raceView} />
       )}
       <mesh
         geometry={pitGeometry.surface}
         renderOrder={TRACK_RENDER_ORDER}
-        receiveShadow={newLook}
+        receiveShadow={raceView}
       >
-        <RoadMaterial lit={newLook || !!ground} vertexColors color={asGround("#ffffff", theme)} />
+        <RoadMaterial lit={raceView || !!ground} vertexColors color={asGround("#ffffff", theme)} />
       </mesh>
       {!isPlain && (
         <mesh

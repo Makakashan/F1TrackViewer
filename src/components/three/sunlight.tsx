@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef } from "react";
 import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { useLookLab } from "@/lib/look-lab";
 import type { Daylight } from "@/lib/env/city-loader";
 import { useSceneTone } from "@/hooks/use-scene-tone";
 
@@ -31,44 +30,45 @@ THREE.ShaderChunk.shadowmap_pars_fragment = THREE.ShaderChunk.shadowmap_pars_fra
 			return mix( 1.0, shadow, shadowIntensity * whole );`,
 );
 
+/** Where the sun stands: the compass and the horizon. */
+const AZIMUTH_RAD = THREE.MathUtils.degToRad(225);
+const ELEVATION_RAD = THREE.MathUtils.degToRad(42);
+const SUN_INTENSITY = 3.2;
+const SKY_INTENSITY = 1.3;
+const SHADOW_SOFTNESS = 2;
+/** For the least box; a larger one has larger texels, and needs more. */
+const SHADOW_NORMAL_BIAS = 0.1;
+
 type Targeted = { target: THREE.Vector3 };
 
-interface LookSunProps {
+interface SunlightProps {
   /** The sun crosses the south of the sky north of the equator, and the north of it south of that. */
   latitude: number;
-  /** The place's own light, which the knobs then turn up and down. */
+  /** The place's own light. */
   daylight?: Daylight;
   /** Shadows are drawn; the light settings go without. */
   casts: boolean;
 }
 
 /**
- * The spike's light: sky fill and one sun whose shadow box rides along with what the camera
+ * Daylight: sky fill and one sun whose shadow box rides along with what the camera
  * is looking at and grows as it backs off, so one map is as sharp as the frame needs.
  */
-export default function LookSun({ latitude, daylight, casts }: LookSunProps) {
+export default function Sunlight({ latitude, daylight, casts }: SunlightProps) {
   const light = useRef<THREE.DirectionalLight>(null);
   const controls = useThree((state) => state.controls) as Targeted | null;
   const invalidate = useThree((state) => state.invalidate);
-  const azimuth = useLookLab((s) => s.sunAzimuthDeg);
-  const elevation = useLookLab((s) => s.sunElevationDeg);
-  const sunIntensity = useLookLab((s) => s.sunIntensity);
-  const skyIntensity = useLookLab((s) => s.skyIntensity);
-  const exposure = useLookLab((s) => s.exposure);
-  const softness = useLookLab((s) => s.shadowSoftness);
-  const normalBias = useLookLab((s) => s.shadowNormalBias);
 
-  const direction = useMemo(() => {
-    const az = THREE.MathUtils.degToRad(azimuth);
-    const el = THREE.MathUtils.degToRad(elevation);
-    return new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), -Math.cos(az) * Math.cos(el) * (latitude < 0 ? -1 : 1));
-  }, [azimuth, elevation, latitude]);
+  const direction = useMemo(
+    () => new THREE.Vector3().setFromSphericalCoords(1, Math.PI / 2 - ELEVATION_RAD, Math.PI - AZIMUTH_RAD).multiply({ x: 1, y: 1, z: latitude < 0 ? -1 : 1 }),
+    [latitude],
+  );
 
-  useSceneTone(exposure * (daylight?.exposure ?? 1), !!daylight);
+  useSceneTone(daylight?.exposure ?? 1, !!daylight);
 
   useEffect(() => {
     invalidate();
-  }, [direction, sunIntensity, skyIntensity, softness, normalBias, invalidate]);
+  }, [direction, invalidate]);
 
   /** The shadow map's own axes on the ground: the target moves along them a whole texel at a time. */
   const axes = useMemo(() => {
@@ -89,7 +89,7 @@ export default function LookSun({ latitude, daylight, casts }: LookSunProps) {
       [box.left, box.right, box.top, box.bottom] = [-extent, extent, extent, -extent];
       [box.near, box.far] = [1, extent * SUN_EXTENTS * 2];
       box.updateProjectionMatrix();
-      sun.shadow.normalBias = (normalBias * extent) / SHADOW_EXTENT_M.least;
+      sun.shadow.normalBias = (SHADOW_NORMAL_BIAS * extent) / SHADOW_EXTENT_M.least;
     }
     const texel = (extent * 2) / SHADOW_MAP_SIZE;
     sun.target.position.copy(controls.target);
@@ -103,17 +103,17 @@ export default function LookSun({ latitude, daylight, casts }: LookSunProps) {
 
   return (
     <>
-      <hemisphereLight args={[daylight?.sky ?? "#d6e6ff", daylight?.bounce ?? "#5d564c", skyIntensity * (daylight?.fill ?? 1)]} />
+      <hemisphereLight args={[daylight?.sky ?? "#d6e6ff", daylight?.bounce ?? "#5d564c", SKY_INTENSITY * (daylight?.fill ?? 1)]} />
       <directionalLight
         ref={light}
         castShadow={casts}
         color={daylight?.sun ?? "#fff3e0"}
-        intensity={sunIntensity}
+        intensity={SUN_INTENSITY}
         shadow-mapSize={[SHADOW_MAP_SIZE, SHADOW_MAP_SIZE]}
-        shadow-radius={softness}
+        shadow-radius={SHADOW_SOFTNESS}
         shadow-intensity={SHADE}
         shadow-bias={-0.0002}
-        shadow-normalBias={normalBias}
+        shadow-normalBias={SHADOW_NORMAL_BIAS}
       />
     </>
   );

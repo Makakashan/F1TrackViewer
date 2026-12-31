@@ -23,8 +23,6 @@ import RaceMenu from "@/components/race/race-menu";
 import StartLights from "@/components/race/start-lights";
 import RaceResults from "@/components/race/race-results";
 import TimingTower from "@/components/race/timing-tower";
-import LookLabPanel from "@/components/race/look-lab-panel";
-import { useLookLab } from "@/lib/look-lab";
 import TrackEditorPanel from "@/components/race/track-editor-panel";
 import { useTrackEditor } from "@/lib/track/track-editor-store";
 import { TRACK_OVERRIDES } from "@/data/track-overrides";
@@ -74,7 +72,6 @@ export default function RaceApp() {
     setCameraFollow(true);
   }, []);
   const race = useRaceSimulation();
-  const lookCity = useLookLab((s) => s.city);
 
   const hud = useHudLayout((s) => s.layout);
   const hudEditing = useHudLayout((s) => s.before !== null);
@@ -251,7 +248,7 @@ export default function RaceApp() {
             viewMode="realistic"
             markers={markers}
             environmentBundle={terrainModeActive ? environmentBundle ?? null : null}
-            cityManifest={lookCity ? (cityManifest ?? null) : null}
+            cityManifest={cityManifest ?? null}
             overrides={overrides}
             onStartFinishPlacement={editing ? (placement) => setEditorStartS(placement.s) : undefined}
             onTrackPick={editing ? addEditorPoint : undefined}
@@ -438,11 +435,9 @@ export default function RaceApp() {
 
           {hudEditing && hudView === "list" && <HudListPanel form={hudForm} />}
 
-          {/* One column for the development panels, so the editor's Save is never under the look lab. */}
-          {process.env.NODE_ENV === "development" && !hudEditing && (
-            <div className="absolute bottom-24 right-4 top-16 hidden w-72 flex-col gap-2 sm:flex">
-              <LookLabPanel className="min-h-0 w-full shrink overflow-y-auto" />
-              {editing && <TrackEditorPanel className="min-h-0 w-full shrink-0 overflow-y-auto" />}
+          {editing && !hudEditing && (
+            <div className="absolute bottom-24 right-4 top-16 hidden w-72 flex-col sm:flex">
+              <TrackEditorPanel className="max-h-full w-full overflow-y-auto" />
             </div>
           )}
         </div>

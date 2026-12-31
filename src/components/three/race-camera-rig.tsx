@@ -6,7 +6,6 @@ import * as THREE from "three";
 import type { GridSlot } from "@/lib/race/start-grid";
 import type { PlaceCar } from "@/components/three/start-grid-cars";
 import type { RaceController } from "@/hooks/use-race-simulation";
-import { useLookLab } from "@/lib/look-lab";
 import { CAMERA_FOV_DEG } from "@/lib/scene-config";
 
 export interface RaceCameraRigProps {
@@ -23,11 +22,8 @@ export interface RaceCameraRigProps {
   circuitId?: string;
 }
 
-/** How far ahead of the car the camera sits on the grid, and how high. */
-const DISTANCE_M = 35;
-const HEIGHT_M = 16;
-/** Sideways offset, for a three-quarter view rather than a head-on one. */
-const LATERAL_M = 13;
+/** A helicopter's shot through a long lens: how far it hangs over the car, behind it and aside. */
+const HELICOPTER = { heightM: 70, backM: 40, asideM: 22, fovDeg: 30 };
 
 /** Aim a little above the floor — the car's body, not the tarmac under it. */
 const TARGET_HEIGHT_M = 0.9;
@@ -90,12 +86,6 @@ export default function RaceCameraRig({
   const controls = useThree((state) => state.controls) as OrbitLike | null;
   const invalidate = useThree((state) => state.invalidate);
   const getState = useThree((state) => state.get);
-  // The look spike's helicopter camera replaces the chase shot while it is on.
-  const heli = useLookLab((s) => s.enabled);
-  const heliHeight = useLookLab((s) => s.heliHeightM);
-  const heliBack = useLookLab((s) => s.heliBackM);
-  const heliLateral = useLookLab((s) => s.heliLateralM);
-  const heliFov = useLookLab((s) => s.heliFovDeg);
   const lastKey = useRef<string | null>(null);
   const pressed = useRef<Set<string>>(new Set());
   // Set when the rig owes the camera a framing.
@@ -128,9 +118,9 @@ export default function RaceCameraRig({
     out: THREE.Vector3,
   ) {
     const offset = localOffset.current;
-    const ox = offset ? offset.x : -framedSide.current * (heli ? heliLateral : LATERAL_M);
-    const oy = offset ? offset.y : heli ? heliHeight : HEIGHT_M;
-    const oz = offset ? offset.z : heli ? -heliBack : DISTANCE_M;
+    const ox = offset ? offset.x : -framedSide.current * HELICOPTER.asideM;
+    const oy = offset ? offset.y : HELICOPTER.heightM;
+    const oz = offset ? offset.z : -HELICOPTER.backM;
     out
       .copy(origin)
       .addScaledVector(across, ox)
@@ -205,25 +195,17 @@ export default function RaceCameraRig({
     if (follow) needsFraming.current = true;
   }, [follow, focusIndex, racing]);
 
-  // New knobs drop whatever the user had orbited to, so the frame shows what they set.
-  useEffect(() => {
-    localOffset.current = null;
-    lastKey.current = null;
-    needsFraming.current = true;
-    invalidate();
-  }, [heli, heliHeight, heliBack, heliLateral, invalidate]);
-
   useEffect(() => {
     const lens = getState().camera;
     if (!(lens instanceof THREE.PerspectiveCamera)) return;
-    lens.fov = heli ? heliFov : CAMERA_FOV_DEG;
+    lens.fov = HELICOPTER.fovDeg;
     lens.updateProjectionMatrix();
     invalidate();
     return () => {
       lens.fov = CAMERA_FOV_DEG;
       lens.updateProjectionMatrix();
     };
-  }, [getState, heli, heliFov, invalidate]);
+  }, [getState, invalidate]);
 
   // Parked framing on the grid.
   useEffect(() => {
@@ -264,10 +246,6 @@ export default function RaceCameraRig({
     invalidate,
     racing,
     follow,
-    heli,
-    heliHeight,
-    heliBack,
-    heliLateral,
   ]);
 
   useFrame((_, delta) => {
