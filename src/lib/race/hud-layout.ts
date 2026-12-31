@@ -2,14 +2,13 @@ import { create } from "zustand";
 import { readPref, writePref } from "@/lib/local-pref";
 
 /** The race HUD's movable pieces. The classification is a modal and stays where it is. */
-export type HudItem = "tower" | "status" | "fastestLap" | "controls";
+export type HudItem = "tower" | "fastestLap" | "controls";
 
-export const HUD_ITEMS: readonly HudItem[] = ["tower", "status", "fastestLap", "controls"];
+export const HUD_ITEMS: readonly HudItem[] = ["tower", "fastestLap", "controls"];
 
 /** The controls start and stop the race, so there is no hiding them. */
 export const HUD_HIDEABLE: Record<HudItem, boolean> = {
   tower: true,
-  status: true,
   fastestLap: true,
   controls: false,
 };
@@ -21,13 +20,11 @@ export type Anchor = "tl" | "tc" | "tr" | "ml" | "mc" | "mr" | "bl" | "bc" | "br
 export const ALLOWED_ANCHORS: Record<FormFactor, Record<HudItem, readonly Anchor[]>> = {
   desktop: {
     tower: ["ml", "mr"],
-    status: ["tl", "tc", "tr", "bl", "bc", "br"],
     fastestLap: ["tl", "tc", "tr", "bl", "bc", "br"],
     controls: ["bl", "bc", "br"],
   },
   mobile: {
     tower: ["tl", "tr"],
-    status: ["tl", "tc", "tr", "bl", "bc", "br"],
     fastestLap: ["tl", "tc", "tr", "bl", "bc", "br"],
     controls: ["bl", "bc", "br"],
   },
@@ -71,18 +68,16 @@ export const HUD_DEFAULTS: HudLayout = {
     desktop: {
       // Set in from the edge, where the broadcast hangs its tower.
       tower: { anchor: "ml", x: 40, y: 0 },
-      status: { anchor: "tc", x: 0, y: 0 },
-      fastestLap: { anchor: "tc", x: 0, y: 64 },
+      fastestLap: { anchor: "tc", x: 0, y: 16 },
       controls: { anchor: "bc", x: 0, y: 8 },
     },
     mobile: {
       tower: { anchor: "tl", x: 0, y: 0 },
-      status: { anchor: "tr", x: 0, y: 0 },
-      fastestLap: { anchor: "tr", x: 0, y: 48 },
+      fastestLap: { anchor: "tr", x: 0, y: 0 },
       controls: { anchor: "bc", x: 0, y: 8 },
     },
   },
-  hidden: { tower: false, status: false, fastestLap: false, controls: false },
+  hidden: { tower: false, fastestLap: false, controls: false },
   towerScale: 1,
   towerHidden: {
     brand: false,

@@ -55,7 +55,7 @@ export const HUD_PRESET_IDS: readonly HudPresetId[] = [
   "cinema",
 ];
 
-const SHOWN = { tower: false, status: false, fastestLap: false, controls: false };
+const SHOWN = { tower: false, fastestLap: false, controls: false };
 
 /** Whole screens, each one look rather than a set of knobs. */
 export const HUD_PRESETS: Record<HudPresetId, HudLayout> = {
@@ -66,8 +66,7 @@ export const HUD_PRESETS: Record<HudPresetId, HudLayout> = {
       desktop: { ...HUD_DEFAULTS.placement.desktop, tower: { anchor: "mr", x: 40, y: 0 } },
       mobile: {
         tower: { anchor: "tr", x: 0, y: 0 },
-        status: { anchor: "tl", x: 0, y: 0 },
-        fastestLap: { anchor: "tl", x: 0, y: 48 },
+        fastestLap: { anchor: "tl", x: 0, y: 0 },
         controls: { anchor: "bc", x: 0, y: 8 },
       },
     },
@@ -76,14 +75,12 @@ export const HUD_PRESETS: Record<HudPresetId, HudLayout> = {
     placement: {
       desktop: {
         tower: { anchor: "ml", x: 40, y: 0 },
-        status: { anchor: "tr", x: 0, y: 0 },
-        fastestLap: { anchor: "tr", x: 0, y: 64 },
+        fastestLap: { anchor: "tr", x: 0, y: 16 },
         controls: { anchor: "br", x: 0, y: 8 },
       },
       mobile: {
         tower: { anchor: "tl", x: 0, y: 0 },
-        status: { anchor: "tr", x: 0, y: 0 },
-        fastestLap: { anchor: "tr", x: 0, y: 48 },
+        fastestLap: { anchor: "tr", x: 0, y: 0 },
         controls: { anchor: "br", x: 0, y: 8 },
       },
     },
@@ -93,16 +90,16 @@ export const HUD_PRESETS: Record<HudPresetId, HudLayout> = {
   },
   minimal: {
     placement: {
-      desktop: { ...HUD_DEFAULTS.placement.desktop, fastestLap: { anchor: "tc", x: 0, y: 0 } },
-      mobile: { ...HUD_DEFAULTS.placement.mobile, fastestLap: { anchor: "tr", x: 0, y: 0 } },
+      desktop: HUD_DEFAULTS.placement.desktop,
+      mobile: HUD_DEFAULTS.placement.mobile,
     },
-    hidden: { ...SHOWN, status: true },
+    hidden: SHOWN,
     towerScale: TOWER_SIZES.s,
     towerHidden: towerPartsFor("minimal"),
   },
   cinema: {
     ...HUD_DEFAULTS,
-    hidden: { tower: true, status: true, fastestLap: true, controls: false },
+    hidden: { tower: true, fastestLap: true, controls: false },
   },
 };
 

@@ -198,9 +198,9 @@ const MINI_SCREEN: Record<FormFactor, { width: number; height: number; margin: n
 };
 
 /** Sizes of the small pieces on the miniature, in percent of it. */
-const MINI_PIECE: Record<FormFactor, Record<"status" | "fastestLap" | "controls", [number, number]>> = {
-  desktop: { status: [21, 9], fastestLap: [14, 7.5], controls: [36, 9] },
-  mobile: { status: [34, 4], fastestLap: [26, 4], controls: [70, 5] },
+const MINI_PIECE: Record<FormFactor, Record<"fastestLap" | "controls", [number, number]>> = {
+  desktop: { fastestLap: [28, 12], controls: [24, 8] },
+  mobile: { fastestLap: [57, 8], controls: [74, 7] },
 };
 
 function miniPosition({ anchor, x, y }: Placement, form: FormFactor): CSSProperties {
@@ -232,7 +232,7 @@ function MiniScreen({ layout, form }: { layout: HudLayout; form: FormFactor }) {
   const towerWidth =
     (towerUnits(layout.towerHidden) / FULL_UNITS) * (form === "desktop" ? 15 : 40) * layout.towerScale;
   const towerHeight = (form === "desktop" ? 88 : 56) * Math.min(layout.towerScale, 1.05);
-  const box = (item: "status" | "fastestLap" | "controls"): CSSProperties => ({
+  const box = (item: "fastestLap" | "controls"): CSSProperties => ({
     ...miniPosition(placements[item], form),
     width: `${piece[item][0]}%`,
     height: `${piece[item][1]}%`,
@@ -258,19 +258,6 @@ function MiniScreen({ layout, form }: { layout: HudLayout; form: FormFactor }) {
           }}
         >
           <MiniTower hidden={layout.towerHidden} />
-        </div>
-      )}
-      {!layout.hidden.status && (
-        <div
-          style={box("status")}
-          className="flex items-center justify-center gap-[6%] rounded-[3px] bg-white/85 px-[6%] shadow"
-        >
-          <span className="flex h-[52%] flex-1 items-center justify-around rounded-[2px] bg-[#3a3d44] px-[4%]">
-            {Array.from({ length: 5 }, (_, index) => (
-              <span key={index} className="aspect-square h-[55%] rounded-full bg-[#7a1a1a]" />
-            ))}
-          </span>
-          <span className="h-[30%] w-[38%] rounded-[1px] bg-[#c9ccd2]" />
         </div>
       )}
       {!layout.hidden.fastestLap && (

@@ -19,7 +19,7 @@ import RaceBetaNotice from "@/components/race/race-beta-notice";
 import RaceControls from "@/components/race/race-controls";
 import RaceFastestLapPopup from "@/components/race/race-fastest-lap-popup";
 import RaceMenu from "@/components/race/race-menu";
-import RaceStatusBar from "@/components/race/race-status-bar";
+import StartLights from "@/components/race/start-lights";
 import RaceResults from "@/components/race/race-results";
 import TimingTower from "@/components/race/timing-tower";
 import LookLabPanel from "@/components/race/look-lab-panel";
@@ -335,21 +335,11 @@ export default function RaceApp() {
               />
             </HudSlot>
 
-            <HudSlot
-              item="status"
-              form={hudForm}
-              placement={hudPlacement.status}
-              stage={hudStage}
-              editing={hudEditing}
-              draggable={hudVisual}
-              hidden={hud.hidden.status}
-            >
-              <RaceStatusBar lit={race.lit} phase={race.phase} />
-            </HudSlot>
-
-            {/* Under the lights by default, where the eye already is when
-                something has just happened on track. While the HUD is edited it
-                stays up with a sample, so there is something to place. */}
+            {/* On a phone the tower has the left of the screen. */}
+            <div className="absolute right-0 top-0 sm:right-auto sm:left-1/2 sm:top-[12%] sm:-translate-x-1/2">
+              <StartLights lit={race.lit} isShown={race.phase === "lights"} />
+            </div>
+            {/* While the HUD is edited it stays up with a sample, so there is something to place. */}
             <HudSlot
               item="fastestLap"
               form={hudForm}
