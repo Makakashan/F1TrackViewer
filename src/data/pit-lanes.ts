@@ -869,6 +869,8 @@ export const PIT_LANES: Record<string, PitLane> = {
     // How far under its place beside the road it lies.
     fall: [
       [-26, 0], [100, 0.01], [265, 1.91], [295, 2.35],
+      // The way out carries its own from here.
+      [305, 2.35], [306, 0],
     ],
     // Off the outside of the way out of the last chicane, then along the back of its painted run-off.
     entry: {
