@@ -1,4 +1,4 @@
-/** What stands beside Jeddah's lap and nowhere else. Where each size is from: docs/jeddah-sources.md. */
+/** What stands beside Jeddah's lap and nowhere else. Sources: docs/sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
 

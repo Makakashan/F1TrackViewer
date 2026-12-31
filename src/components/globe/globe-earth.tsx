@@ -9,15 +9,20 @@ import GlobeMarkers, {
   markerPositionForCircuit,
   type GlobeCircuit,
 } from "./globe-marker";
+import { CircuitHologram } from "./circuit-hologram";
 import { CountryOutline, GlobeHalo } from "./globe-overlays";
 import {
   EARTH_DAY_URL,
   EARTH_RADIUS,
+  EARTH_DEPTH_URL,
+  EARTH_LIGHTS_URL,
   EARTH_RELIEF_URL,
   ReliefSampler,
   createEarthMaterial,
   latLonToVector3,
+  type EarthTextures,
 } from "./globe-surface";
+import type { GlobeLook } from "@/lib/globe-look";
 
 interface GlobeEarthProps {
   circuits: GlobeCircuit[];
@@ -29,6 +34,7 @@ interface GlobeEarthProps {
   cardTopPx?: number;
   /** App light/dark theme — the backdrop, stars and halo follow it. */
   theme: "light" | "dark";
+  look: GlobeLook;
   onHoverCircuit: (circuit: GlobeCircuit) => void;
   onSelectCircuit: (circuit: GlobeCircuit | null) => void;
   onClearHover: () => void;
@@ -46,9 +52,14 @@ const CLOSE_MARKER_THRESHOLD_RADIANS = 0.018;
 const SEGMENTS_DESKTOP = 768;
 const SEGMENTS_MOBILE = 384;
 
-interface EarthMaps {
-  day: THREE.Texture;
-  relief: THREE.Texture;
+/** A flight's length in seconds, next door and to the far side, and how far it draws back on the way there. */
+const FLIGHT_S = { near: 0.9, far: 2.4 };
+const FLIGHT_CLIMB = 1.5;
+/** An idle canvas hands its first frame all the time it slept. */
+const MAX_FRAME_S = 1 / 30;
+const PLACE = { start: new THREE.Spherical(), end: new THREE.Spherical() };
+
+interface EarthMaps extends EarthTextures {
   sampler: ReliefSampler;
 }
 
@@ -62,21 +73,22 @@ function useEarthMaps() {
     Promise.all([
       loader.loadAsync(EARTH_DAY_URL),
       loader.loadAsync(EARTH_RELIEF_URL),
-    ]).then(([day, relief]) => {
+      loader.loadAsync(EARTH_DEPTH_URL),
+      loader.loadAsync(EARTH_LIGHTS_URL),
+    ]).then(([day, relief, depth, lights]) => {
       if (cancelled) {
-        day.dispose();
-        relief.dispose();
+        for (const texture of [day, relief, depth, lights]) texture.dispose();
         return;
       }
       day.colorSpace = THREE.SRGBColorSpace;
       day.anisotropy = 8;
       relief.colorSpace = THREE.NoColorSpace;
       relief.anisotropy = 8;
-      for (const texture of [day, relief]) {
+      for (const texture of [day, relief, depth, lights]) {
         texture.wrapS = THREE.RepeatWrapping;
         texture.wrapT = THREE.ClampToEdgeWrapping;
       }
-      setMaps({ day, relief, sampler: new ReliefSampler(relief.image) });
+      setMaps({ day, relief, depth, lights, sampler: new ReliefSampler(relief.image) });
     }, () => {
       if (!cancelled) setMaps("failed");
     });
@@ -88,17 +100,17 @@ function useEarthMaps() {
   return maps;
 }
 
-function EarthSphere({ maps }: { maps: EarthMaps }) {
+function EarthSphere({ maps, look, theme }: { maps: EarthMaps; look: GlobeLook; theme: "light" | "dark" }) {
   const { size } = useThree();
   const segments = size.width < 768 ? SEGMENTS_MOBILE : SEGMENTS_DESKTOP;
   const material = useMemo(
-    () => createEarthMaterial(maps.day, maps.relief),
-    [maps],
+    () => createEarthMaterial(maps, look, theme === "dark"),
+    [maps, look, theme],
   );
   useEffect(() => () => material.dispose(), [material]);
 
   return (
-    <mesh material={material}>
+    <mesh key={material.uuid} material={material}>
       <sphereGeometry args={[EARTH_RADIUS, segments, segments / 2]} />
     </mesh>
   );
@@ -182,6 +194,7 @@ export default function GlobeEarth({
   focusRegion,
   cardTopPx,
   theme,
+  look,
   onHoverCircuit,
   onSelectCircuit,
   onClearHover,
@@ -194,6 +207,7 @@ export default function GlobeEarth({
   const focusStartRef = useRef<THREE.Vector3 | null>(null);
   const focusProgressRef = useRef(0);
   const focusDistanceRef = useRef(5);
+  const focusStartDistanceRef = useRef(5);
   const focusFovRef = useRef(42);
   const focusStartFovRef = useRef(42);
   const fovProgressRef = useRef(0);
@@ -237,6 +251,7 @@ export default function GlobeEarth({
       userInteractedRef.current = false;
       lastFocusCircuitIdRef.current = focusCircuit.id;
       focusStartRef.current = camera.position.clone().normalize();
+      focusStartDistanceRef.current = camera.position.length();
       focusStartFovRef.current = (camera as THREE.PerspectiveCamera).fov;
       focusProgressRef.current = 0;
       focusFovRef.current = 30;
@@ -248,10 +263,10 @@ export default function GlobeEarth({
     const direction = latLonToVector3(focusCircuit.lat, focusCircuit.lon, 1)
       .applyAxisAngle(new THREE.Vector3(0, 1, 0), GLOBE_ROTATION_Y)
       .normalize();
-    const distance = THREE.MathUtils.clamp(camera.position.length(), 3.7, 6.5);
+    const distance = THREE.MathUtils.clamp(focusStartDistanceRef.current, 3.9, 4.6);
     const target = direction.clone().multiplyScalar(distance);
 
-    const isMobileViewport = size.width < 768;
+    const isMobileViewport = size.width < 768 || size.height < 520;
     if (
       isMobileViewport &&
       cardTopPx &&
@@ -310,35 +325,28 @@ export default function GlobeEarth({
     }
 
     focusStartRef.current = camera.position.clone().normalize();
+    focusStartDistanceRef.current = distance;
     focusDistanceRef.current = distance;
     focusTargetRef.current = direction.clone().multiplyScalar(distance);
     focusProgressRef.current = 0;
   }, [camera, focusRegion]);
 
-  useFrame(() => {
+  useFrame((_, frameS) => {
+    const delta = Math.min(frameS, MAX_FRAME_S);
     if (focusTargetRef.current || fovAnimatingRef.current) invalidate();
     if (focusTargetRef.current && focusStartRef.current) {
-      focusProgressRef.current = Math.min(focusProgressRef.current + 0.03, 1);
-      const t = focusProgressRef.current;
-
-      const startDir = focusStartRef.current;
-      const endDir = focusTargetRef.current.clone().normalize();
-
-      const axis = new THREE.Vector3().crossVectors(startDir, endDir);
-      const sinAngle = axis.length();
-      const cosAngle = startDir.dot(endDir);
-
-      let currentDir: THREE.Vector3;
-      if (sinAngle < 0.001) {
-        currentDir = startDir.clone().lerp(endDir, t).normalize();
-      } else {
-        axis.normalize();
-        const angle = Math.atan2(sinAngle, cosAngle);
-        const q = new THREE.Quaternion().setFromAxisAngle(axis, angle * t);
-        currentDir = startDir.clone().applyQuaternion(q).normalize();
-      }
-
-      camera.position.copy(currentDir.multiplyScalar(focusDistanceRef.current));
+      // Along the map and never over a pole, where north would swing round: longitude the short way, latitude beside it.
+      const from = PLACE.start.setFromVector3(focusStartRef.current);
+      const to = PLACE.end.setFromVector3(focusTargetRef.current);
+      const turn = THREE.MathUtils.euclideanModulo(to.theta - from.theta + Math.PI, 2 * Math.PI) - Math.PI;
+      const apart = Math.min(1, Math.hypot(turn * Math.sin((from.phi + to.phi) / 2), to.phi - from.phi) / Math.PI);
+      const flightS = THREE.MathUtils.lerp(FLIGHT_S.near, FLIGHT_S.far, Math.sqrt(apart));
+      focusProgressRef.current = Math.min(focusProgressRef.current + delta / flightS, 1);
+      // Sets off and arrives gently.
+      const t = THREE.MathUtils.smootherstep(focusProgressRef.current, 0, 1);
+      const currentDir = new THREE.Vector3().setFromSphericalCoords(1, THREE.MathUtils.lerp(from.phi, to.phi, t), from.theta + turn * t);
+      const climb = Math.sin(t * Math.PI) * apart * FLIGHT_CLIMB;
+      camera.position.copy(currentDir.multiplyScalar(THREE.MathUtils.lerp(focusStartDistanceRef.current, focusDistanceRef.current, t) + climb));
       camera.lookAt(0, 0, 0);
       controlsRef.current?.target.set(0, 0, 0);
       controlsRef.current?.update();
@@ -350,8 +358,8 @@ export default function GlobeEarth({
     }
 
     if (fovAnimatingRef.current) {
-      fovProgressRef.current = Math.min(fovProgressRef.current + 0.03, 1);
-      const t = fovProgressRef.current;
+      fovProgressRef.current = Math.min(fovProgressRef.current + delta / FLIGHT_S.near, 1);
+      const t = THREE.MathUtils.smootherstep(fovProgressRef.current, 0, 1);
       const persp = camera as THREE.PerspectiveCamera;
       const fov =
         focusStartFovRef.current +
@@ -420,11 +428,11 @@ export default function GlobeEarth({
           speed={0.22}
         />
       )}
-      <GlobeHalo theme={theme} />
+      <GlobeHalo theme={theme} look={look} />
       <group rotation={[0, GLOBE_ROTATION_Y, 0]}>
         {maps && (
           <>
-            <EarthSphere maps={maps} />
+            <EarthSphere maps={maps} look={look} theme={theme} />
             <CountryOutline country={activeCircuit?.country ?? null} sampler={maps.sampler} />
           </>
         )}
@@ -439,13 +447,16 @@ export default function GlobeEarth({
             onBlur={onClearHover}
           />
         )}
+        {loadedMaps && selectedCircuit && circuits.includes(selectedCircuit) && (
+          <CircuitHologram id={selectedCircuit.id} position={markerPositions[circuits.indexOf(selectedCircuit)]} />
+        )}
       </group>
       <OrbitControls
         ref={controlsRef}
         enablePan={false}
         enableRotate
         enableZoom
-        minDistance={3.1}
+        minDistance={2.7}
         maxDistance={6.8}
         rotateSpeed={0.55}
         zoomSpeed={0.7}

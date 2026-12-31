@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "circuitId": "ca-1978",
-  "note": "Where each of these comes from: docs/montreal-sources.md.",
+  "note": "Where each of these comes from: docs/sources.md.",
   "terrain": {
     "waterLevelM": 8.5,
     "isPark": true

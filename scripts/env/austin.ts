@@ -1,4 +1,4 @@
-/** What stands beside Austin's lap and nowhere else, as in a race week. Where each size is from: docs/austin-sources.md. */
+/** What stands beside Austin's lap and nowhere else, as in a race week. Sources: docs/sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
 

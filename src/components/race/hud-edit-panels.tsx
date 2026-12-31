@@ -115,7 +115,7 @@ const MINI_TEAMS = TEAMS_2025.map((team) => team.timingColour);
 const MINI_TYRES = ["#ffd12e", "#f2f2f2", "#ff3b3b"];
 
 /** How wide each column of the tower is, in the miniature's own units. */
-const COLUMN_UNITS = { place: 14, team: 9, number: 11, code: 24, gap: 24, tyres: 9 };
+const COLUMN_UNITS = { place: 12, team: 12, code: 20, gap: 27, tyres: 9 };
 /** The width of the full tower, which every other is drawn against. */
 const FULL_UNITS = 80;
 
@@ -124,7 +124,6 @@ function towerUnits(hidden: HudLayout["towerHidden"]): number {
     COLUMN_UNITS.place +
     COLUMN_UNITS.code +
     (hidden.team ? 0 : COLUMN_UNITS.team) +
-    (hidden.number ? 0 : COLUMN_UNITS.number) +
     (hidden.gap ? 0 : COLUMN_UNITS.gap) +
     (hidden.tyres ? 0 : COLUMN_UNITS.tyres)
   );
@@ -135,22 +134,20 @@ function MiniTower({ hidden, rows = 10 }: { hidden: HudLayout["towerHidden"]; ro
   const units = towerUnits(hidden);
   const share = (value: number) => `${(value / units) * 100}%`;
   return (
-    <div className="flex h-full w-full flex-col overflow-hidden rounded-[2px] bg-[#15151e] shadow-md">
+    <div className="flex h-full w-full flex-col overflow-hidden rounded-[2px] bg-[#181b25] shadow-md">
       {!hidden.brand && (
-        <div className="flex h-[11%] shrink-0 flex-col items-center justify-center gap-[12%] bg-[#22222c]">
+        <div className="flex h-[11%] shrink-0 flex-col items-center justify-center gap-[12%] bg-[#171a26]">
           <span className="flex h-[38%] w-full items-center justify-center gap-[5%]">
             <span className="aspect-square h-full rounded-[1px] bg-white" />
             <span className="h-[70%] w-[36%] rounded-[1px] bg-white/85" />
           </span>
-          <span className="h-[14%] w-[46%] rounded-[1px] bg-white/40" />
         </div>
       )}
       {!hidden.lap && (
-        <div className="flex h-[6%] shrink-0 items-center justify-center border-t border-white/10 bg-[#1a1a24]">
+        <div className="flex h-[6%] shrink-0 items-center justify-center border-t border-white/10 bg-[#171a26]">
           <span className="h-[44%] w-[34%] rounded-[1px] bg-white/70" />
         </div>
       )}
-      {!hidden.gapMode && <div className="h-[3%] shrink-0 border-t border-white/10" />}
       <div className="flex min-h-0 flex-1 flex-col justify-between py-[3%]">
         {Array.from({ length: rows }, (_, index) => (
           <div key={index} className="flex h-[7%] items-center">
@@ -158,22 +155,11 @@ function MiniTower({ hidden, rows = 10 }: { hidden: HudLayout["towerHidden"]; ro
               className="flex h-full shrink-0 items-center justify-center"
               style={{ width: share(COLUMN_UNITS.place) }}
             >
-              <span className={cn("h-full", index === 0 ? "w-full bg-[#e10600]" : "w-[40%] bg-white/80")} />
+              <span className={cn("h-full", index === 0 ? "w-full bg-[#ea1502]" : "w-[40%] bg-white/80")} />
             </span>
             {!hidden.team && (
               <span className="flex h-full shrink-0 items-center justify-center" style={{ width: share(COLUMN_UNITS.team) }}>
-                <span
-                  className="h-[80%] w-[45%] -skew-x-[18deg]"
-                  style={{ backgroundColor: MINI_TEAMS[index] }}
-                />
-              </span>
-            )}
-            {!hidden.number && (
-              <span
-                className="flex h-full shrink-0 items-center justify-end"
-                style={{ width: share(COLUMN_UNITS.number) }}
-              >
-                <span className="h-[55%] w-[60%] rounded-[1px]" style={{ backgroundColor: MINI_TEAMS[index] }} />
+                <span className="h-[70%] w-[60%] rounded-[1px]" style={{ backgroundColor: MINI_TEAMS[index] }} />
               </span>
             )}
             <span className="flex h-full shrink-0 items-center pl-[3%]" style={{ width: share(COLUMN_UNITS.code) }}>
@@ -212,9 +198,9 @@ const MINI_SCREEN: Record<FormFactor, { width: number; height: number; margin: n
 };
 
 /** Sizes of the small pieces on the miniature, in percent of it. */
-const MINI_PIECE: Record<FormFactor, Record<"status" | "fastestLap" | "controls", [number, number]>> = {
-  desktop: { status: [21, 9], fastestLap: [14, 7.5], controls: [36, 9] },
-  mobile: { status: [34, 4], fastestLap: [26, 4], controls: [70, 5] },
+const MINI_PIECE: Record<FormFactor, Record<"fastestLap" | "controls", [number, number]>> = {
+  desktop: { fastestLap: [28, 12], controls: [24, 8] },
+  mobile: { fastestLap: [57, 8], controls: [74, 7] },
 };
 
 function miniPosition({ anchor, x, y }: Placement, form: FormFactor): CSSProperties {
@@ -246,7 +232,7 @@ function MiniScreen({ layout, form }: { layout: HudLayout; form: FormFactor }) {
   const towerWidth =
     (towerUnits(layout.towerHidden) / FULL_UNITS) * (form === "desktop" ? 15 : 40) * layout.towerScale;
   const towerHeight = (form === "desktop" ? 88 : 56) * Math.min(layout.towerScale, 1.05);
-  const box = (item: "status" | "fastestLap" | "controls"): CSSProperties => ({
+  const box = (item: "fastestLap" | "controls"): CSSProperties => ({
     ...miniPosition(placements[item], form),
     width: `${piece[item][0]}%`,
     height: `${piece[item][1]}%`,
@@ -272,19 +258,6 @@ function MiniScreen({ layout, form }: { layout: HudLayout; form: FormFactor }) {
           }}
         >
           <MiniTower hidden={layout.towerHidden} />
-        </div>
-      )}
-      {!layout.hidden.status && (
-        <div
-          style={box("status")}
-          className="flex items-center justify-center gap-[6%] rounded-[3px] bg-white/85 px-[6%] shadow"
-        >
-          <span className="flex h-[52%] flex-1 items-center justify-around rounded-[2px] bg-[#3a3d44] px-[4%]">
-            {Array.from({ length: 5 }, (_, index) => (
-              <span key={index} className="aspect-square h-[55%] rounded-full bg-[#7a1a1a]" />
-            ))}
-          </span>
-          <span className="h-[30%] w-[38%] rounded-[1px] bg-[#c9ccd2]" />
         </div>
       )}
       {!layout.hidden.fastestLap && (

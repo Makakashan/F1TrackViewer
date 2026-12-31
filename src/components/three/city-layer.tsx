@@ -8,6 +8,7 @@ import { useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.js";
 
+import { useSplash } from "@/lib/splash";
 import { BAKED_MESH_COLORS, WATER_ROUGHNESS, type BakedMeshKind } from "@/lib/env/diorama-palette";
 import { paintBays } from "@/lib/env/bay-paint";
 import { paintFacades, paintLights } from "@/lib/env/facade-paint";
@@ -334,6 +335,7 @@ export default function CityLayer({
       meetLight?.(root.getObjectsByProperty("name", "terrain").filter((node) => node instanceof THREE.Mesh));
       if (ground) onGroundLoaded?.(ground);
       onLoaded?.();
+      useSplash.getState().finish();
       // frameloop is "demand": a city that arrives outside a render is a change nothing would otherwise draw.
       invalidate();
     })();
@@ -401,7 +403,9 @@ export default function CityLayer({
   }, [skies, isNight, get, invalidate]);
 
   useEffect(() => {
-    if (error) console.warn(`city layer: ${error}`);
+    if (!error) return;
+    console.warn(`city layer: ${error}`);
+    useSplash.getState().finish();
   }, [error]);
 
   return <group ref={rootRef} name="city" />;

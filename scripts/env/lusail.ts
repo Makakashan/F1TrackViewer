@@ -1,4 +1,4 @@
-/** What stands beside Lusail's lap and nowhere else. Where each size is from: docs/lusail-sources.md. */
+/** What stands beside Lusail's lap and nowhere else. Sources: docs/sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
 

@@ -1,4 +1,4 @@
-/** What stands on Montreal's two islands and nowhere else. Where each size is from: docs/montreal-sources.md. */
+/** What stands on Montreal's two islands and nowhere else. Sources: docs/sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
 

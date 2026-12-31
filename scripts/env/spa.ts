@@ -1,4 +1,4 @@
-/** What stands at Spa-Francorchamps and nowhere else. Where each size is from: docs/spa-sources.md. */
+/** What stands at Spa-Francorchamps and nowhere else. Sources: docs/sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
 import { podium as podiumSet } from "./podiums";

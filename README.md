@@ -57,7 +57,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 <div align="center">
     <sub>
       Built from height surveys, pictures from above and the FIA's own plans. Where the details
-      come from is in the <code>*-sources.md</code> files in <a href="./docs">docs</a>.
+      come from is in <a href="./docs/sources.md">docs/sources.md</a>.
     </sub>
 </div>
 
@@ -143,9 +143,9 @@ The generators need Python with `fastf1` and `pandas` for the telemetry-derived 
 src/
   app/                       Next.js routes: / and /admin
   components/
-    globe/                   start screen, Earth, markers, circuit preview, what's new
-    track/                   viewer UI — the scene's floating cards and dock, settings
-    race/                    race HUD — timing tower, controls, results, lights
+    globe/                   start screen, Earth, markers, the capsule with every circuit, what's new
+    track/                   viewer UI — the circuit's capsule of controls, its numbers and settings
+    race/                    race HUD — timing tower, capsule and its menu, results, start lights
     three/                   every R3F component: track mesh, cars, camera rig,
                              baked city, environment layer, studio stage
     admin/                   model and fleet inspection tools
@@ -171,7 +171,7 @@ public/
   whats-new/                 screenshots for the what's-new panel
 docs/
   architecture.md            how the app runs
-  *-sources.md               where each circuit's details come from
+  sources.md                 where each circuit's details come from
 ```
 
 ## AI policy
@@ -205,7 +205,8 @@ the audits before it lands. Issues and pull requests should be written by a pers
 | [Global ML Building Footprints](https://github.com/microsoft/GlobalMLBuildingFootprints) | Houses round Jeddah, where the map has few. © Microsoft | ODbL |
 | [ESA WorldCover 2021](https://esa-worldcover.org/) | Woods, towns and coast round a painted circuit. © ESA WorldCover project / Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium | CC-BY 4.0 |
 | [Copernicus Sentinel-2](https://registry.opendata.aws/sentinel-2-l2a-cogs/) | Fields, roofs and bare ground round a painted circuit. Contains modified Copernicus Sentinel data (2023, 2025, 2026) | [Free, full and open](https://sentinels.copernicus.eu/documents/247904/690755/Sentinel_Data_Legal_Notice) |
-| [NASA Visible Earth](https://visibleearth.nasa.gov/collection/1484/blue) | Globe colour (Blue Marble), elevation and land mask (GEBCO) | Public domain |
+| [NASA Visible Earth](https://visibleearth.nasa.gov/collection/1484/blue) | Globe colour (Blue Marble), elevation, sea depth and land mask (GEBCO) | Public domain |
+| [NASA Earth Observatory, Black Marble 2016](https://commons.wikimedia.org/wiki/File:BlackMarble20161km.jpg) | The lights of towns on the globe (Joshua Stevens, Suomi NPP VIIRS data from Miguel Román) | Public domain |
 | [Jolpica](https://github.com/jolpica/jolpica-f1) | Driver and team data | AGPL-3.0 |
 
 ## License

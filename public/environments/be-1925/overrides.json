@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "circuitId": "be-1925",
-  "note": "Spa-Francorchamps as raced on 27 July 2025. Sources in docs/spa-sources.md.",
+  "note": "Spa-Francorchamps as raced on 27 July 2025. Sources in docs/sources.md.",
   "terrain": {
     "isPark": true
   },

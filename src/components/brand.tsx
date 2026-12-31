@@ -1,6 +1,7 @@
 /** The brand: the Boxlane mark, and the repository it links to. */
 
 import { useId } from "react";
+import { cn } from "@/lib/utils";
 
 export const REPO_URL = "https://github.com/Makakashan/F1TrackViewer";
 
@@ -50,3 +51,19 @@ export function GithubMark({ className = "h-4 w-4" }: { className?: string }) {
   );
 }
 
+
+/** Our name in the corner of a scene, in the same dark as the capsule of controls. */
+export function BrandButton({ onClick, className }: { onClick: () => void; className?: string }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={cn(
+        "dark flex h-11 items-center gap-2 rounded-full bg-[#111113] pl-2.5 pr-4 text-[15px] font-semibold tracking-[-0.02em] text-foreground outline-none hover:bg-[#1d1d20] focus-visible:ring-2 focus-visible:ring-white",
+        className,
+      )}
+    >
+      <BrandMark tile={false} className="size-6" /> Boxlane
+    </button>
+  );
+}

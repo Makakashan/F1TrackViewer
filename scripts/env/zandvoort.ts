@@ -1,4 +1,4 @@
-/** What stands beside Zandvoort's lap and nowhere else, as in a race week. Where each size is from: docs/zandvoort-sources.md. */
+/** What stands beside Zandvoort's lap and nowhere else, as in a race week. Sources: docs/sources.md. */
 
 import type { Builder, Frame } from "./landmarks";
 

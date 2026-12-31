@@ -17,3 +17,6 @@ export const useIsMobile = () => useMediaQuery("(max-width: 767px)");
 
 /** A phone or a tablet whichever way it is held: what the scene's weight goes by. */
 export const useIsTouch = () => useMediaQuery("(pointer: coarse)");
+
+/** A phone held sideways: too little height for anything to stand over the controls. */
+export const useIsShort = () => useMediaQuery("(max-height: 519px)");
