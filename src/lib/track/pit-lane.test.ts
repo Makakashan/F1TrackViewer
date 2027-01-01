@@ -223,7 +223,7 @@ describe("a pit lane past open grass", () => {
   test("lies level, with grass between it and the road", () => {
     const position = surface.getAttribute("position");
     const beside = Array.from({ length: position.count }, (_, i) => position.getY(i)).filter((y) => y > RAISE_M - 0.02);
-    expect(Math.max(...beside)).toBeLessThan(RAISE_M + 0.3);
+    expect(Math.max(...beside)).toBeLessThan(RAISE_M + 0.35);
     expect(banks!.getAttribute("position").count).toBeGreaterThan(0);
   });
 

@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { BRAKING_G } from "@/lib/race/speed-profile";
-import { fastLaneMiddle, garagePlaces, lanePlace, pitSide, type PitLane } from "@/lib/track/pit-lane";
+import { boxShift, fastLaneMiddle, garagePlaces, lanePlace, pitSide, type PitLane } from "@/lib/track/pit-lane";
 import type { CamberLay } from "@/lib/track/track-camber";
 import { halfWidthAt, type HalfWidth } from "@/lib/track/track-geometry";
 
@@ -18,10 +18,8 @@ export interface PitRoute {
   atM: Float32Array;
   /** The most a car does there, in m/s. */
   speeds: Float32Array;
-  /** The way right of a lap's travel is to a box, or left. */
-  boxShiftM: number;
-  /** Where each team's box is along the route, from the pit entry on. */
-  boxes: number[];
+  /** Each team's box, from the pit entry on: how far along the route, and off it to the right of travel. */
+  boxes: { u: number; shiftM: number }[];
   /** Off the lap's middle, right of travel, where it leaves the lap and where it is back on it. */
   startLateral: number;
   endLateral: number;
@@ -49,8 +47,6 @@ const LATERAL_G = 2.6;
 const LEAVING_G = 1.2;
 const TOP_MS = 85;
 const G = 9.81;
-/** From the middle of the fast lane to the middle of a box. */
-const BOX_SHIFT_M = 4.35;
 /** Bends are read over this far either way, or every measured point is one. */
 const BEND_REACH_M = 6;
 const SMOOTH_M = 7;
@@ -65,6 +61,7 @@ export function buildPitRoute({ pit, curve, halfWidth, startS, limitMs, raise, l
   limitMs: number;
   /** Height of the driving surface over the curve. */
   raise: number;
+  /** What was done to the lane's geometry once it was built, for the way along it to keep to it. */
   lay?: CamberLay | null;
 }): PitRoute {
   const lapM = curve.getLength();
@@ -158,9 +155,9 @@ export function buildPitRoute({ pit, curve, halfWidth, startS, limitMs, raise, l
   for (let i = 1; i < count; i++) speeds[i] = Math.min(speeds[i], Math.sqrt(speeds[i - 1] ** 2 + 2 * LEAVING_G * G));
 
   const boxes = garagePlaces(pit).map(({ from: m, teamM }) => {
-    const mid = pastLine(m + teamM / 2);
-    const found = atM.findIndex((at) => at >= mid);
-    return found < 0 ? lengthM / 2 : found;
+    const mid = m + teamM / 2;
+    const found = atM.findIndex((at) => at >= pastLine(mid));
+    return { u: found < 0 ? lengthM / 2 : found, shiftM: hand * boxShift(pit, mid, roadAt(mid)) };
   });
   const headingAt = (i: number, m: number) => {
     const along = curve.getTangentAt(shareOf(m));
@@ -169,7 +166,6 @@ export function buildPitRoute({ pit, curve, halfWidth, startS, limitMs, raise, l
   const lastWay = way[way.length - 1];
   return {
     lengthM, points, ups, yaw, atM, speeds, boxes,
-    boxShiftM: hand * (pit.garages.facesAway ? -1 : 1) * BOX_SHIFT_M,
     startLateral: hand * way[0][1],
     endLateral: hand * Math.min(lastWay[1], roadAt(lastWay[0]) - EDGE_M),
     startHeading: headingAt(0, way[0][0]),
