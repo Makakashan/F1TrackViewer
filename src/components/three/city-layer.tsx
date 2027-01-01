@@ -44,8 +44,8 @@ export interface CityLayerProps {
   /** Admin only: draw the ground and nothing else, so its shading is its own. */
   terrainOnly?: boolean;
   shadows?: CityShadows;
-  /** The pit lane's own level: the baked ground keeps under it. */
-  pitFloor?: HeightGrid | null;
+  /** The level of the pit lane, and of the lap in a plain town: the baked ground keeps under it. */
+  roadFloor?: HeightGrid | null;
 }
 
 /** Repaint a belt for the theme by mesh name; the GLB carries only the light palette. */
@@ -72,16 +72,16 @@ async function loadGround(circuitId: string, map: GroundMap): Promise<GroundText
 }
 
 /** Ground, and the roof of a way under the pits; a parapet over this much stands there for good. */
-const PIT_GROUND = new Set(["terrain", "portal", "pier", "park"]);
-const PIT_CLEAR_M = 0.08;
+const GROUND_MESHES = new Set(["terrain", "portal", "pier", "park"]);
+const ROAD_CLEAR_M = 0.08;
 const PARAPET_M = 0.6;
 
-function layUnderPits(group: THREE.Object3D, floor: HeightGrid) {
+function layUnderRoads(group: THREE.Object3D, floor: HeightGrid) {
   group.updateMatrixWorld(true);
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     const name = node.name.replace(/_\d+$/, "");
-    if (PIT_GROUND.has(name)) sinkUnder(floor, node.geometry, PIT_CLEAR_M, node.matrixWorld, name === "terrain" ? Infinity : PARAPET_M);
+    if (GROUND_MESHES.has(name)) sinkUnder(floor, node.geometry, ROAD_CLEAR_M, node.matrixWorld, name === "terrain" ? Infinity : PARAPET_M);
   });
 }
 
@@ -257,7 +257,7 @@ export default function CityLayer({
   hideBarrier = false,
   terrainOnly = false,
   shadows = "none",
-  pitFloor = null,
+  roadFloor = null,
 }: CityLayerProps) {
   const invalidate = useThree((state) => state.invalidate);
   const gl = useThree((state) => state.gl);
@@ -268,7 +268,7 @@ export default function CityLayer({
   const hideBarrierRef = useRef(hideBarrier);
   const terrainOnlyRef = useRef(terrainOnly);
   const shadowsRef = useRef(shadows);
-  const pitFloorRef = useRef(pitFloor);
+  const roadFloorRef = useRef(roadFloor);
   const [error, setError] = useState<string | null>(null);
   const daylight = manifest.ground?.daylight;
 
@@ -321,7 +321,7 @@ export default function CityLayer({
       for (const texture of [...(ground?.layers ?? []), ground?.art, ground?.detail, beyond?.paint, beyond?.nearPaint, beyond?.nearRoads]) if (texture) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
       let meetLight: ReturnType<typeof openHorizon> = null;
       for (const group of groups) {
-        if (pitFloorRef.current) layUnderPits(group, pitFloorRef.current);
+        if (roadFloorRef.current) layUnderRoads(group, roadFloorRef.current);
         if (map && ground) drapeGround(group, map, ground);
         if (map?.beyond && beyond) {
           meetLight = openHorizon(group, map, map.beyond, beyond) ?? meetLight;
@@ -409,10 +409,10 @@ export default function CityLayer({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    pitFloorRef.current = pitFloor;
-    if (pitFloor) layUnderPits(root, pitFloor);
+    roadFloorRef.current = roadFloor;
+    if (roadFloor) layUnderRoads(root, roadFloor);
     invalidate();
-  }, [pitFloor, invalidate]);
+  }, [roadFloor, invalidate]);
 
   const skies = manifest.ground?.sky;
   useEffect(() => {
