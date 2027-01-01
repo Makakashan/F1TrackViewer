@@ -40,6 +40,15 @@ export class HeightGrid {
     return crossed;
   }
 
+  /** Both grids in one; `pick` decides where both have a height. */
+  join(other: HeightGrid, pick: (own: number, others: number) => number): HeightGrid {
+    for (const [key, y] of other.cells) {
+      const own = this.cells.get(key);
+      this.cells.set(key, own === undefined ? y : pick(own, y));
+    }
+    return this;
+  }
+
   /** Lets nothing fall away from a height faster than this, for so many metres round it. */
   spread(reachM: number, slope: number) {
     let edge = [...this.cells.keys()];

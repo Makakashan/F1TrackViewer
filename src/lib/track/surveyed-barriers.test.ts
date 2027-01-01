@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import * as THREE from "three";
-import { buildSurveyedBarriers, type SurveyedBarrier } from "@/lib/track/surveyed-barriers";
+import { HeightGrid } from "@/lib/track/height-grid";
+import { buildSurveyedBarriers, partBarriers, type SurveyedBarrier } from "@/lib/track/surveyed-barriers";
 
 const LINE: SurveyedBarrier["points"] = [
   [0, 5, 0],
@@ -71,4 +72,16 @@ describe("buildSurveyedBarriers", () => {
     expect(wires({ kind: "guardrail" })).toBe(0);
     expect(wires({ kind: "concrete", fence: true })).toBeGreaterThan(0);
   });
+});
+
+test("a wall is cut where a pit lane crosses it, and left alone elsewhere", () => {
+  const lane = new HeightGrid(1);
+  for (let x = 8; x <= 12; x++) for (let z = -3; z <= 3; z++) lane.set(x, z, 0, Math.min);
+  const wall: SurveyedBarrier = { kind: "concrete", points: [[0, 0, 0], [20, 0, 0]] };
+  const clear: SurveyedBarrier = { kind: "fence", points: [[0, 0, 9], [20, 0, 9]] };
+  const parted = partBarriers([wall, clear], lane);
+  expect(parted).toHaveLength(3);
+  expect(parted[0].points.at(-1)![0]).toBeLessThan(8);
+  expect(parted[1].points[0][0]).toBeGreaterThan(12);
+  expect(parted[2]).toBe(clear);
 });

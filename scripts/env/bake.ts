@@ -5,6 +5,7 @@
 
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isNightRace } from "../../src/data/night-races";
 import { DIORAMA_COLORS } from "../../src/lib/env/diorama-palette";
 import { ENVIRONMENT_ATTRIBUTION } from "../../src/lib/env/environment-types";
 import {
@@ -205,7 +206,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const terrain = bakeTerrain(
     field, ground, plane, corridor, terrainLand, coast.corners, hollow, breaklines, ribbon, underpass.cuts, benches,
   );
-  const water = bakeWater(field, plane);
+  // Under a town that stands high over the sea it would show as a sheet hung below the block.
+  const water = terrain.floorM < 0 ? bakeWater(field, plane) : createMesh();
 
   const buildingsFile = applyBuildingOverrides(
     fromOverpass(buildingWays),
@@ -407,7 +409,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     await writeFile(join(outDir, groundMap[kind]), new Uint8Array(packTrees(all).buffer));
   }
   if (paint && groundMap && !options.blockOnly) {
-    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0, overrides?.terrain?.waterLevelM);
+    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0, isNightRace(circuitId), overrides?.terrain?.waterLevelM);
   }
 
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {

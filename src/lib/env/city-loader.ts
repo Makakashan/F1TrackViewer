@@ -28,6 +28,8 @@ export interface BeyondMap {
   heights: string;
   /** Its colour from above; the sea is what it does not show. */
   paint: string;
+  /** Where it is lit after dark, for a night race: its roads in red, its houses in green. */
+  lamps?: string;
   /** In open country it shows the block's unmapped land too: fields run on under the rim. */
   hasFields?: true;
   /** Metres from the centre to the edge. */
@@ -168,9 +170,9 @@ export function treesUrl(circuitId: string, file: string): string {
   return `${cityBaseUrl(circuitId)}/${file}`;
 }
 
-export function beyondUrls(circuitId: string, { heights, paint, outskirts }: BeyondMap) {
+export function beyondUrls(circuitId: string, { heights, paint, lamps, outskirts }: BeyondMap) {
   const url = (file: string) => `${cityBaseUrl(circuitId)}/${file}`;
-  return { heights: url(heights), paint: url(paint), nearPaint: url(outskirts.paint), nearRoads: url(outskirts.roads), houses: url(outskirts.houses), trees: outskirts.trees && url(outskirts.trees) };
+  return { heights: url(heights), paint: url(paint), lamps: lamps && url(lamps), nearPaint: url(outskirts.paint), nearRoads: url(outskirts.roads), houses: url(outskirts.houses), trees: outskirts.trees && url(outskirts.trees) };
 }
 
 /** A circuit with a manifest takes the baked path; without one, the runtime diorama. */

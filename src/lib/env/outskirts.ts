@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { BeyondMap, GroundMap, Outskirts } from "@/lib/env/city-loader";
+import { LAMPS_PARS, lightHouses, townLamps } from "@/lib/env/town-lamps";
 
 /**
  * The town past the block. The satellite's picture is for the horizon: near the rim its ten
@@ -17,6 +18,9 @@ const FOOT_M = 9;
 const STRIDE = 7;
 
 const PARS = /* glsl */ `#include <map_pars_fragment>
+#ifdef HAS_LAMPS
+uniform sampler2D farLamps;
+#endif
 uniform sampler2D nearMap;
 uniform sampler2D nearRoads;
 uniform vec2 nearFrom;
@@ -26,6 +30,7 @@ uniform vec2 blockFrom;
 uniform vec2 blockSize;
 uniform float edgeRange;
 uniform float reach;
+${LAMPS_PARS}
 
 float treeAt(vec2 cell) {
   return fract(sin(dot(mod(cell, 911.0), vec2(12.9898, 78.233))) * 43758.5453);
@@ -43,7 +48,9 @@ float seen = 0.5 * max(length(dFdx(onGround)), length(dFdy(onGround)));
 float pixel = clamp(seen, 0.05, edgeRange);
 vec2 nearUv = onGround / nearSize;
 vec3 near = vec3(texture2D(nearMap, nearUv).rg, texture2D(nearRoads, nearUv).r);
-near = smoothstep(-pixel, pixel, (near * 2.0 - 1.0) * edgeRange);
+near = (near * 2.0 - 1.0) * edgeRange;
+float toStreet = near.b;
+near = smoothstep(-pixel, pixel, near);
 vec2 fromEdge = min(onGround, nearSize - onGround);
 float drawn = smoothstep(0.0, ${GIVE_WAY_M.toFixed(1)}, min(fromEdge.x, fromEdge.y));
 #ifndef HAS_FIELDS
@@ -62,7 +69,12 @@ vec3 wooded = mix(nearColors[2] * diffuse, diffuseColor.rgb, smoothstep(0.0, ${T
 vec3 ground = mix(mix(nearColors[0] * diffuse, wooded, near.r), nearColors[1] * diffuse, near.b);
 #endif
 diffuseColor.rgb = mix(diffuseColor.rgb, ground, drawn);
-diffuseColor.a = mix(diffuseColor.a, near.g, drawn);`;
+diffuseColor.a = mix(diffuseColor.a, near.g, drawn);
+totalEmissiveRadiance += diffuseColor.rgb * drawn * streetLight(onGround, toStreet, (textureLod(nearRoads, nearUv, 4.0).r * 2.0 - 1.0) * edgeRange, seen);
+#ifdef HAS_LAMPS
+// Past the drawn ground the picture has a map of its own lamps, coarser.
+totalEmissiveRadiance += diffuseColor.rgb * (1.0 - drawn) * farLight(onGround, texture2D(farLamps, vMapUv).rg, textureLod(farLamps, vMapUv, 3.0).r);
+#endif`;
 
 /** Lays the drawn ground over the middle of the picture the material shows. */
 export function paintOutskirts(
@@ -71,11 +83,14 @@ export function paintOutskirts(
   { reachM, outskirts, hasFields }: BeyondMap,
   paint: THREE.Texture,
   roads: THREE.Texture,
+  lamps: THREE.Texture | null,
 ) {
   const { minX, minZ, widthM, depthM, rangeM } = outskirts;
   const colors = [ground.base, ground.layers[1].colors[1], ground.layers[0].colors[2]].map((color) => new THREE.Color(color));
-  if (hasFields) material.defines = { ...material.defines, HAS_FIELDS: "" };
+  material.defines = { ...material.defines, ...(hasFields && { HAS_FIELDS: "" }), ...(lamps && { HAS_LAMPS: "" }) };
   material.onBeforeCompile = (shader) => {
+    shader.uniforms.townLamps = townLamps;
+    if (lamps) shader.uniforms.farLamps = { value: lamps };
     shader.uniforms.nearMap = { value: paint };
     shader.uniforms.nearRoads = { value: roads };
     shader.uniforms.nearFrom = { value: new THREE.Vector2(minX + reachM, reachM - minZ - depthM) };
@@ -100,6 +115,8 @@ export function buildOutskirts(
   const count = houses.length / STRIDE;
   // Standing on nought and a metre each way; the lid is the roof's, and nobody sees the floor.
   const box = new THREE.BoxGeometry().translate(0, 0.5, 0);
+  // By its uv a wall is taken for one of the block's, with windows of its own.
+  box.deleteAttribute("uv");
   const sides = box.clone();
   sides.setIndex([...box.getIndex()!.array].filter((_, i) => i < 12 || i >= 24));
   const lid = box.clone();
@@ -113,6 +130,7 @@ export function buildOutskirts(
     mesh.name = "building";
     return mesh;
   });
+  lightHouses(meshes[0].material);
   const place = new THREE.Object3D();
   for (let i = 0; i < count; i++) {
     const [x, z, across, deep, tall, turn, colors] = houses.subarray(i * STRIDE, (i + 1) * STRIDE);

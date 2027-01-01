@@ -42,11 +42,11 @@ import {
 import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildCamberLay, riseAt } from "@/lib/track/track-camber";
-import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
+import { buildSurveyedBarriers, partBarriers } from "@/lib/track/surveyed-barriers";
 import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
 import { besidePitLane, buildPitLaneGeometry, leavesFor, opensToPitLane, pitSide } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
-import { heightsOf, meetAt, sinkUnder } from "@/lib/track/height-grid";
+import { HeightGrid, heightsOf, meetAt, sinkUnder } from "@/lib/track/height-grid";
 import { plainPitLane } from "@/lib/track/plain-pit-lane";
 import { buildPitRoute, pitLimitFor, turn } from "@/lib/race/pit-route";
 import { interpolateCarPose, interpolatePitPose } from "@/lib/race/race-sim";
@@ -101,7 +101,7 @@ import {
 } from "@/lib/scene-config";
 
 /** How far past the pit lane's edges what was baked stays under it, whose triangles are about as long, and the verges, which hang on the lap. */
-const PIT_FLOOR = { cellM: 0.5, reachM: 4, besideM: 0.5, clearM: 0.05, underLapM: 0.08 };
+const PIT_FLOOR = { cellM: 0.5, reachM: 4, besideM: 0.5, lapM: 2, clearM: 0.05, underLapM: 0.08 };
 const RUN_OFF_PAINT_COLOR = "#e9e6df";
 /** Lit asphalt where no ground map says what colour it is; the texture carries the variation. */
 const ASPHALT_COLOR = "#5c5c60";
@@ -391,8 +391,8 @@ export default function TrackMesh({
   const measuredPits = paved ? PIT_LANES[feature.properties.id] : undefined;
   // A race needs somewhere to stop, measured or not.
   const pitLane = useMemo(
-    () => measuredPits ?? (raceView && paved ? plainPitLane(curve, halfWidth, startFinishPlacement.s) : undefined),
-    [measuredPits, raceView, paved, curve, halfWidth, startFinishPlacement.s],
+    () => measuredPits ?? (raceView && paved ? plainPitLane(feature.properties.id, curve, halfWidth, startFinishPlacement.s) : undefined),
+    [measuredPits, raceView, paved, feature.properties.id, curve, halfWidth, startFinishPlacement.s],
   );
   const pitGeometry = useMemo(() => {
     if (!pitLane) return null;
@@ -411,6 +411,16 @@ export default function TrackMesh({
     if (pitGeometry.banks) sinkUnder(verge, pitGeometry.banks, PIT_FLOOR.clearM);
     return [floor, verge];
   }, [pitGeometry]);
+  // A plain town's ground met a road of one width, and comes up through the real one here and there.
+  const lapTop = useMemo(
+    () => (cityActive && paved && !ground ? heightsOf(trackGeometry, PIT_FLOOR.cellM, Math.max) : null),
+    [cityActive, paved, ground, trackGeometry],
+  );
+  const cityFloor = useMemo(() => {
+    if (!lapTop) return pitFloor;
+    const floor = new HeightGrid(PIT_FLOOR.cellM).join(lapTop, Math.max).widen(PIT_FLOOR.lapM);
+    return pitFloor ? floor.join(pitFloor, Math.min) : floor;
+  }, [lapTop, pitFloor]);
   // Kerbs and lines lie right beside it as well: only what it covers goes under.
   const pitCover = useMemo(() => pitGeometry && heightsOf(pitGeometry.surface, PIT_FLOOR.cellM, Math.min, { vertices: pitGeometry.laneVertices }), [pitGeometry]);
   // Always sampled, even with nothing to bump into. The editor's barriers move its edge.
@@ -493,7 +503,8 @@ export default function TrackMesh({
   const runOffs = RUN_OFFS[feature.properties.id];
   const barrierGeometry = useMemo(
     () => {
-      if (surveyedBarriers) return buildSurveyedBarriers(surveyedBarriers);
+      // A plain pit lane lies where nobody cleared the walls away for it.
+      if (surveyedBarriers) return buildSurveyedBarriers(!measuredPits && pitVerge ? partBarriers(surveyedBarriers, pitVerge) : surveyedBarriers);
       if (!walled || !raceView) return null;
       return buildBarrierGeometry(
         curve,
@@ -511,6 +522,8 @@ export default function TrackMesh({
     },
     [
       surveyedBarriers,
+      measuredPits,
+      pitVerge,
       walled,
       raceView,
       curve,
@@ -557,9 +570,11 @@ export default function TrackMesh({
         ])
       : bank;
     lay?.(geometry);
+    // Where a lap crosses itself, one leg's bank would cover the other.
+    if (lapTop && geometry) sinkUnder(lapTop, geometry, PIT_FLOOR.clearM);
     if (pitVerge && geometry) sinkUnder(pitVerge, geometry, PIT_FLOOR.clearM);
     return ground ? drapeUv(geometry, ground) : geometry;
-  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView, lay, pitVerge]);
+  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView, lay, pitVerge, lapTop]);
 
   useEffect(() => {
     onStartFinishResolved?.(startFinishPlacement.s);
@@ -748,7 +763,7 @@ export default function TrackMesh({
   return (
     <group>
       {!raceView && (
-        <MapCamera radius={radius} peakY={peakY} hasEnvironment={hasEnvironment} preset={cameraPreset} />
+        <MapCamera radius={radius} peakY={peakY} levelY={cityActive && !ground ? minY : 0} hasEnvironment={hasEnvironment} preset={cameraPreset} />
       )}
 
       {!hasEnvironment && (
@@ -781,7 +796,7 @@ export default function TrackMesh({
             onGroundLoaded={setGroundTextures}
             // A paved road buries the baked barrier, bar the odd stretch of its top coming through.
             hideBarrier={paved}
-            pitFloor={pitFloor}
+            roadFloor={cityFloor}
             terrainOnly={terrainOnly}
             shadows={!raceView ? "none" : lowDetail ? "takes" : "casts"}
           />
