@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import type { GroundMap } from "@/lib/env/city-loader";
+import { LAMPS_PARS, townLamps } from "@/lib/env/town-lamps";
 
 /**
  * Paint cut out of the distance maps, over bare land. The distance is compared with the size
@@ -46,7 +47,7 @@ uniform vec3 baseColor;
 uniform vec3 lowerColors[3];
 uniform vec3 upperColors[3];
 uniform vec2 groundSize;
-uniform float edgeRange;`;
+uniform float edgeRange;${LAMPS_PARS}`;
 
 // The lower layer travels as the material's own map, which is what gives the shader its uv.
 const PAINT = /* glsl */ `
@@ -54,6 +55,8 @@ vec2 onGround = vMapUv * groundSize;
 float pixel = max(0.05, 0.5 * max(length(dFdx(onGround)), length(dFdy(onGround))));
 vec3 lower = (texture2D(map, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
 vec3 upper = (texture2D(upperMap, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
+// Off the broad map: the near tiles know no more than two metres round an edge.
+vec3 lamplight = streetLight(onGround, max(upper[1], upper[2]), (max(textureLod(upperMap, vMapUv, 5.0).g, textureLod(upperMap, vMapUv, 5.0).b) * 2.0 - 1.0) * edgeRange, pixel);
 #ifdef HAS_NEAR
 // From farther off the two grids agree to a pixel.
 if (pixel < 0.6) {
@@ -107,6 +110,10 @@ for (int i = 0; i < DETAIL_PLACES; i++) {
 #endif
 diffuseColor.rgb *= ground;`;
 
+// The circuit's own lamps drown a street's.
+const LAMPLIGHT = /* glsl */ `#include <lights_fragment_end>
+totalEmissiveRadiance += diffuseColor.rgb * lamplight * (1.0 - smoothstep(0.0, 0.12, reflectedLight.directDiffuse.g));`;
+
 /** Which tile lies on each square of the map: its number in two bytes, and whether there is one. */
 function indexTiles({ cells, cols, tileM }: NonNullable<GroundMap["near"]>, depthM: number): THREE.DataTexture {
   const rows = Math.ceil(depthM / tileM);
@@ -147,6 +154,7 @@ export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap
   }
   material.onBeforeCompile = (shader) => {
     shader.uniforms.upperMap = { value: layers[1] };
+    shader.uniforms.townLamps = townLamps;
     if (art) {
       shader.uniforms.artMap = { value: textures.art };
       shader.uniforms.artFrom = {
@@ -180,7 +188,8 @@ export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap
     shader.uniforms.edgeRange = { value: map.rangeM };
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <map_pars_fragment>", PARS)
-      .replace("#include <map_fragment>", PAINT);
+      .replace("#include <map_fragment>", PAINT)
+      .replace("#include <lights_fragment_end>", LAMPLIGHT);
   };
   material.needsUpdate = true;
 }

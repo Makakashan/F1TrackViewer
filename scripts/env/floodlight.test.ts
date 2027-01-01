@@ -12,14 +12,15 @@ const LAP = [
 const MASTS = [{ x: 60, z: 40 }];
 
 test("the lap is fully lit, the country round it is dark, a mast lights its own ground", () => {
-  expect(lampLight(0, -500, LAP, MASTS)).toBe(1);
-  expect(lampLight(0, -2000, LAP, MASTS)).toBe(0);
-  expect(lampLight(60, 40, LAP, [])).toBe(0);
-  expect(lampLight(60, 40, LAP, MASTS)).toBeGreaterThan(0.4);
+  const lightAt = lampLight(LAP, MASTS);
+  expect(lightAt(0, -500)).toBe(1);
+  expect(lightAt(0, -2000)).toBe(0);
+  expect(lampLight(LAP, [])(60, 40)).toBe(0);
+  expect(lightAt(60, 40)).toBeGreaterThan(0.4);
 });
 
 test("a light's picture lands where the light throws it", () => {
-  const { position, target, angle, pools } = floodlight(LAP, [], 20, 35, 52);
+  const { position, target, angle, pools } = floodlight(LAP, lampLight(LAP, []), 20, 35, 52);
   const { data, width } = pools.image as { data: Uint8Array; width: number };
   // The middle of the picture is what the light is aimed at: the infield, out of reach of the lap's lamps.
   expect(target.toArray()).toEqual([50, 20, 50]);

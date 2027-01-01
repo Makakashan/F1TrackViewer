@@ -198,6 +198,7 @@ the audits before it lands. Issues and pull requests should be written by a pers
 | [Orthophotos 2024 and 2025](https://geoportail.wallonie.be/), © Service public de Wallonie | Spa's lap, ground, paint and roof colours, traced off them | CC BY 4.0 |
 | [Luchtfoto, Beeldmateriaal Nederland](https://www.pdok.nl/introductie/-/article/pdok-luchtfoto-rgb-open-) | Zandvoort's lap, ground and roof colours, traced off it | CC-BY 4.0 |
 | [BGT](https://www.pdok.nl/introductie/-/article/basisregistratie-grootschalige-topografie-bgt-) | Zandvoort's roads and paths | CC0 |
+| [Terrain Tiles](https://registry.opendata.aws/terrain-tiles/), Mapzen. Global SRTM and GMTED2010 and United States 3DEP terrain data courtesy of the U.S. Geological Survey; Europe terrain data produced using Copernicus data and information funded by the European Union - EU-DEM layers; Australia terrain data © Commonwealth of Australia (Geoscience Australia) 2017; Mexico terrain data source: INEGI, Continental relief, 2016 | The ground of the towns with no survey of their own, on a 30 m grid | [By source](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) |
 | [Open-Meteo](https://open-meteo.com/en/docs#elevation-api) | Elevation data | CC-BY 4.0 |
 | [OpenTopoData](https://opentopodata.org/) | Elevation fallback | CC-BY 4.0 |
 | [TUMFTM/racetrack-database](https://github.com/TUMFTM/racetrack-database) | Real per-point track width | LGPL-3.0 |

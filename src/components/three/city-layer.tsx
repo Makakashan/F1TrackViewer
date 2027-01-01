@@ -2,7 +2,7 @@
 
 /** Mounts the baked city, in one piece once all of it is here. */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -44,8 +44,8 @@ export interface CityLayerProps {
   /** Admin only: draw the ground and nothing else, so its shading is its own. */
   terrainOnly?: boolean;
   shadows?: CityShadows;
-  /** The pit lane's own level: the baked ground keeps under it. */
-  pitFloor?: HeightGrid | null;
+  /** The level of the pit lane, and of the lap in a plain town: the baked ground keeps under it. */
+  roadFloor?: HeightGrid | null;
 }
 
 /** Repaint a belt for the theme by mesh name; the GLB carries only the light palette. */
@@ -72,16 +72,16 @@ async function loadGround(circuitId: string, map: GroundMap): Promise<GroundText
 }
 
 /** Ground, and the roof of a way under the pits; a parapet over this much stands there for good. */
-const PIT_GROUND = new Set(["terrain", "portal", "pier", "park"]);
-const PIT_CLEAR_M = 0.08;
+const GROUND_MESHES = new Set(["terrain", "portal", "pier", "park"]);
+const ROAD_CLEAR_M = 0.08;
 const PARAPET_M = 0.6;
 
-function layUnderPits(group: THREE.Object3D, floor: HeightGrid) {
+function layUnderRoads(group: THREE.Object3D, floor: HeightGrid) {
   group.updateMatrixWorld(true);
   group.traverse((node) => {
     if (!(node instanceof THREE.Mesh)) return;
     const name = node.name.replace(/_\d+$/, "");
-    if (PIT_GROUND.has(name)) sinkUnder(floor, node.geometry, PIT_CLEAR_M, node.matrixWorld, name === "terrain" ? Infinity : PARAPET_M);
+    if (GROUND_MESHES.has(name)) sinkUnder(floor, node.geometry, ROAD_CLEAR_M, node.matrixWorld, name === "terrain" ? Infinity : PARAPET_M);
   });
 }
 
@@ -101,6 +101,7 @@ function drapeGround(group: THREE.Group, map: GroundMap, textures: GroundTexture
 interface Beyond {
   heights: Int16Array;
   paint: THREE.Texture;
+  lamps: THREE.Texture | null;
   nearPaint: THREE.Texture;
   nearRoads: THREE.Texture;
   houses: Int16Array;
@@ -116,33 +117,35 @@ async function numbers(url: string): Promise<Int16Array> {
 async function loadBeyond(circuitId: string, beyond: BeyondMap): Promise<Beyond> {
   const urls = beyondUrls(circuitId, beyond);
   const loader = new THREE.TextureLoader();
-  const [heights, houses, trees, paint, nearPaint, nearRoads] = await Promise.all([
+  const [heights, houses, trees, paint, lamps, nearPaint, nearRoads] = await Promise.all([
     numbers(urls.heights),
     numbers(urls.houses),
     urls.trees ? numbers(urls.trees) : null,
     loader.loadAsync(urls.paint),
+    urls.lamps ? loader.loadAsync(urls.lamps) : null,
     loader.loadAsync(urls.nearPaint),
     loader.loadAsync(urls.nearRoads),
   ]);
   paint.colorSpace = THREE.SRGBColorSpace;
   // One channel, or a map this fine is four times the memory.
   nearRoads.format = THREE.RedFormat;
-  return { heights, houses, trees, paint, nearPaint, nearRoads };
+  return { heights, houses, trees, paint, lamps, nearPaint, nearRoads };
 }
 
 function disposeBeyond(beyond: Beyond | null) {
   beyond?.paint.dispose();
+  beyond?.lamps?.dispose();
   beyond?.nearPaint.dispose();
   beyond?.nearRoads.dispose();
 }
 
 /** On painted ground the block has no cut face: the country goes on from where the wall stood. */
-function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, nearPaint, nearRoads, houses, trees }: Beyond) {
+function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, lamps, nearPaint, nearRoads, houses, trees }: Beyond) {
   const plinth = group.getObjectByName("plinth");
   if (!(plinth instanceof THREE.Mesh)) return null;
   const { land, sea, groundAt, meetLight } = buildHorizon(plinth, heights, map);
   const material = new THREE.MeshStandardMaterial({ map: paint, vertexColors: true, transparent: true, roughness: 0.95 });
-  paintOutskirts(material, ground, map, nearPaint, nearRoads);
+  paintOutskirts(material, ground, map, nearPaint, nearRoads, lamps);
   const horizon = new THREE.Mesh(land, material);
   horizon.name = "horizon";
   // Over the sea, which runs on under it.
@@ -257,7 +260,7 @@ export default function CityLayer({
   hideBarrier = false,
   terrainOnly = false,
   shadows = "none",
-  pitFloor = null,
+  roadFloor = null,
 }: CityLayerProps) {
   const invalidate = useThree((state) => state.invalidate);
   const gl = useThree((state) => state.gl);
@@ -268,7 +271,7 @@ export default function CityLayer({
   const hideBarrierRef = useRef(hideBarrier);
   const terrainOnlyRef = useRef(terrainOnly);
   const shadowsRef = useRef(shadows);
-  const pitFloorRef = useRef(pitFloor);
+  const roadFloorRef = useRef(roadFloor);
   const [error, setError] = useState<string | null>(null);
   const daylight = manifest.ground?.daylight;
 
@@ -318,10 +321,10 @@ export default function CityLayer({
       [loaded, ground, beyond] = [groups, groundTextures, country];
 
       if (ground && map?.beyond?.hasFields) ground.fields = beyond?.paint;
-      for (const texture of [...(ground?.layers ?? []), ground?.art, ground?.detail, beyond?.paint, beyond?.nearPaint, beyond?.nearRoads]) if (texture) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+      for (const texture of [...(ground?.layers ?? []), ground?.art, ground?.detail, beyond?.paint, beyond?.lamps, beyond?.nearPaint, beyond?.nearRoads]) if (texture) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
       let meetLight: ReturnType<typeof openHorizon> = null;
       for (const group of groups) {
-        if (pitFloorRef.current) layUnderPits(group, pitFloorRef.current);
+        if (roadFloorRef.current) layUnderRoads(group, roadFloorRef.current);
         if (map && ground) drapeGround(group, map, ground);
         if (map?.beyond && beyond) {
           meetLight = openHorizon(group, map, map.beyond, beyond) ?? meetLight;
@@ -409,13 +412,13 @@ export default function CityLayer({
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    pitFloorRef.current = pitFloor;
-    if (pitFloor) layUnderPits(root, pitFloor);
+    roadFloorRef.current = roadFloor;
+    if (roadFloor) layUnderRoads(root, roadFloor);
     invalidate();
-  }, [pitFloor, invalidate]);
+  }, [roadFloor, invalidate]);
 
   const skies = manifest.ground?.sky;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!skies) return;
     const colors = skies[isNight ? "dark" : "light"];
     setSeaSky(colors);

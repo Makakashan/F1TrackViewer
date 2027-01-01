@@ -9,6 +9,7 @@ import {
   type Buffers,
 } from "@/lib/track/track-barriers";
 import { TRACK_SURFACE_RAISE } from "@/lib/scene-config";
+import type { HeightGrid } from "@/lib/track/height-grid";
 import { FENCE_TILE_M, TYRE_M, TYRE_TILE } from "@/lib/track/surface-textures";
 
 export type BarrierKind = "concrete" | "guardrail" | "tyres" | "fence";
@@ -26,6 +27,27 @@ export interface SurveyedBarrier {
   second?: string;
   /** x, the height it stands at, z; the road is on the right as the points run. */
   points: [number, number, number][];
+}
+
+/** Cut where they would stand on what `floor` covers. */
+export function partBarriers(barriers: SurveyedBarrier[], floor: HeightGrid): SurveyedBarrier[] {
+  return barriers.flatMap((barrier) => {
+    const runs: SurveyedBarrier["points"][] = [[]];
+    let isCut = false;
+    barrier.points.forEach((to, i) => {
+      const from = barrier.points[Math.max(0, i - 1)];
+      const steps = Math.max(1, Math.ceil(Math.hypot(to[0] - from[0], to[2] - from[2])));
+      for (let k = i ? 1 : steps; k <= steps; k++) {
+        const at = from.map((v, axis) => v + ((to[axis] - v) * k) / steps) as [number, number, number];
+        if (floor.at(at[0], at[2]) === undefined) runs[runs.length - 1].push(at);
+        else {
+          isCut = true;
+          if (runs[runs.length - 1].length) runs.push([]);
+        }
+      }
+    });
+    return isCut ? runs.filter((points) => points.length > 1).map((points) => ({ ...barrier, points })) : [barrier];
+  });
 }
 
 const CONCRETE = new THREE.Color("#c9ccd0");

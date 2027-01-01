@@ -5,6 +5,8 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useAppPref } from "@/components/app-pref-provider";
 import { BrandButton } from "@/components/brand";
 import { BarButton, ControlBar } from "@/components/control-bar";
+import { MarkerDot } from "@/components/globe/marker-dot";
+import { isRebuilt } from "@/lib/circuit-meta";
 import { cn } from "@/lib/utils";
 import { raceLapCount } from "@/lib/race/race-session";
 import { elevationStats } from "@/lib/track/elevation";
@@ -90,6 +92,11 @@ export function TrackScene({ properties, elevations, markers, onRace, onEarth, a
   return (
     <>
       <BrandButton onClick={onEarth} className="absolute left-[calc(1rem+env(safe-area-inset-left))] top-[calc(1rem+env(safe-area-inset-top))] z-20 md:left-7 md:top-6" />
+      {!isRebuilt(properties.id) && !actions && (
+        <p className="pointer-events-none absolute left-[calc(1rem+env(safe-area-inset-left))] top-[calc(4.25rem+env(safe-area-inset-top))] z-20 flex h-8 items-center gap-2 rounded-full bg-[#0c0c0f]/85 px-3 text-[13px] text-white md:left-7 md:top-20">
+          <MarkerDot isRebuilt={false} /> {t.whiteModel}
+        </p>
+      )}
 
       <div className="absolute bottom-[calc(1rem+env(safe-area-inset-bottom))] left-1/2 z-20 -translate-x-1/2 md:bottom-7">
         <ControlBar

@@ -24,7 +24,7 @@
     },
     "city": {
       "file": "city.glb",
-      "bytes": 1742896,
+      "bytes": 1742924,
       "triangles": 158078,
       "drawCalls": 6,
       "radiusM": 600,
@@ -6979,6 +6979,7 @@
     "beyond": {
       "heights": "beyond.bin",
       "paint": "beyond.webp",
+      "lamps": "beyond-lamps.webp",
       "reachM": 9000,
       "cellM": 100,
       "outskirts": {
@@ -21543,5 +21544,5 @@
     "centreline": "bacinger/f1-circuits"
   },
   "attribution": "© OpenStreetMap contributors",
-  "generatedAt": "2026-12-30"
+  "generatedAt": "2027-01-01"
 }

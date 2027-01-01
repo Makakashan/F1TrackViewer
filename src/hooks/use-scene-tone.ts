@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { DEFAULT_EXPOSURE } from "@/lib/scene-config";
@@ -7,7 +7,7 @@ import { DEFAULT_EXPOSURE } from "@/lib/scene-config";
 export function useSceneTone(exposure: number, isNeutral: boolean) {
   const get = useThree((state) => state.get);
   const invalidate = useThree((state) => state.invalidate);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const { gl } = get();
     gl.toneMappingExposure = exposure;
     if (isNeutral) gl.toneMapping = THREE.NeutralToneMapping;

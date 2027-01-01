@@ -24,8 +24,8 @@
     },
     "city": {
       "file": "city.glb",
-      "bytes": 1202528,
-      "triangles": 155830,
+      "bytes": 1202232,
+      "triangles": 155822,
       "drawCalls": 4,
       "radiusM": 600,
       "cellM": 8
@@ -41,7 +41,7 @@
   },
   "counts": {
     "buildings": 232,
-    "triangles": 440795,
+    "triangles": 440787,
     "drawCalls": 14
   },
   "track": {
@@ -3990,6 +3990,7 @@
     "beyond": {
       "heights": "beyond.bin",
       "paint": "beyond.webp",
+      "lamps": "beyond-lamps.webp",
       "reachM": 9000,
       "cellM": 100,
       "outskirts": {
@@ -22313,5 +22314,5 @@
     "centreline": "bacinger/f1-circuits"
   },
   "attribution": "© OpenStreetMap contributors",
-  "generatedAt": "2026-12-27"
+  "generatedAt": "2027-01-01"
 }
