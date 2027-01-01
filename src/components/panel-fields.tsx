@@ -8,7 +8,7 @@ import { LANGS, THEMES } from "@/lib/i18n";
 import type { QualityMode } from "@/lib/url-state";
 import { cn } from "@/lib/utils";
 
-/** One of a few answers, all of them in sight. */
+/** One of a few answers, all of them in sight. Marked at once, with no fade: what it sets may hold the page for a moment. */
 export function Choice<T extends string>({
   label,
   value,
@@ -32,7 +32,7 @@ export function Choice<T extends string>({
             aria-pressed={option === value}
             onClick={() => onChange(option)}
             className={cn(
-              "h-9 rounded-full px-3.5 text-sm outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
+              "h-9 rounded-full px-3.5 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
               option === value ? "bg-foreground font-medium text-background" : "text-muted-foreground hover:text-foreground",
             )}
           >

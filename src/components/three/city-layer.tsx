@@ -2,7 +2,7 @@
 
 /** Mounts the baked city, in one piece once all of it is here. */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { useThree } from "@react-three/fiber";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
@@ -418,7 +418,7 @@ export default function CityLayer({
   }, [roadFloor, invalidate]);
 
   const skies = manifest.ground?.sky;
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!skies) return;
     const colors = skies[isNight ? "dark" : "light"];
     setSeaSky(colors);

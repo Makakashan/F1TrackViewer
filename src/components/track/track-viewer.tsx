@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useDeferredValue, useEffect, useRef, useState } from "react";
 import { useSplash } from "@/lib/splash";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls } from "@react-three/drei";
@@ -140,7 +140,8 @@ export default function TrackViewer({
   const [ratioWatch] = useState(watchPixelRatio);
   const circuitId = geojson.features[0]?.properties.id;
   const daylight = cityManifest?.ground?.daylight;
-  const isNight = wantsNight && !!daylight;
+  // After the switch itself has been drawn: new lights are new shaders, which take a moment.
+  const isNight = useDeferredValue(wantsNight && !!daylight);
   const sceneTheme = daylight ? "light" : resolvedTheme;
   const calibrationEnabled = startFinishCalibration;
   const { t } = useAppPref();
