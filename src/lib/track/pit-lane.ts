@@ -186,6 +186,8 @@ const GARAGE_LAMP = new THREE.Color("#ffffff");
 export interface PitLaneGeometry {
   /** The lane and its paint, drawn as the road is, and after them the paving between it and the lap. */
   surface: THREE.BufferGeometry;
+  /** How many of its vertices are the lane's own. */
+  laneVertices: number;
   /** What stands beside it: the island, the wall, the teams' stands and the garages. */
   solids: THREE.BufferGeometry;
   /** Ground sloping down from the lane's edges, painted as the ground is; none where a rail closes it off. */
@@ -919,8 +921,9 @@ export function buildPitLaneGeometry(
   boardGeometry.setAttribute("uv", new THREE.Float32BufferAttribute(boards.uvs, 2));
   boardGeometry.setIndex(boards.indices);
   boardGeometry.computeVertexNormals();
+  const laneVertices = surface.count;
   surface.append(beside);
-  return { surface: surface.build(), solids: solids.build(), banks: pit.outerRail ? null : banks.build("above"), boards: boardGeometry };
+  return { laneVertices, surface: surface.build(), solids: solids.build(), banks: pit.outerRail ? null : banks.build("above"), boards: boardGeometry };
 }
 
 /** The picture the boards read: a team's name on its colour, one row each. */

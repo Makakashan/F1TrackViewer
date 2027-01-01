@@ -44,8 +44,9 @@ import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildCamberLay, riseAt } from "@/lib/track/track-camber";
 import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
 import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
-import { besidePitLane, leavesFor, opensToPitLane, pitSide } from "@/lib/track/pit-lane";
+import { besidePitLane, buildPitLaneGeometry, leavesFor, opensToPitLane, pitSide } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
+import { heightsOf, meetAt, sinkUnder } from "@/lib/track/height-grid";
 import { plainPitLane } from "@/lib/track/plain-pit-lane";
 import { buildPitRoute, pitLimitFor, turn } from "@/lib/race/pit-route";
 import { interpolateCarPose, interpolatePitPose } from "@/lib/race/race-sim";
@@ -78,7 +79,7 @@ import EnvironmentLayer from "@/components/three/environment-layer";
 import MapCamera from "@/components/three/map-camera";
 import RoadMaterial from "@/components/three/road-material";
 import SectorBands from "@/components/three/sector-bands";
-import PitLaneMesh from "@/components/three/pit-lane-mesh";
+import PitLaneMesh, { PIT_TEAMS } from "@/components/three/pit-lane-mesh";
 import BarrierMeshes from "@/components/three/barrier-meshes";
 import StartLine from "@/components/three/start-line";
 import { useSurveyedCurve } from "@/hooks/use-surveyed-curve";
@@ -99,6 +100,8 @@ import {
   getSceneColors,
 } from "@/lib/scene-config";
 
+/** How far past the pit lane's edges the ground stays under it: a triangle of the ground is about as long. */
+const PIT_FLOOR = { cellM: 0.5, reachM: 4, clearM: 0.05, underLapM: 0.08 };
 const RUN_OFF_PAINT_COLOR = "#e9e6df";
 /** Lit asphalt where no ground map says what colour it is; the texture carries the variation. */
 const ASPHALT_COLOR = "#5c5c60";
@@ -391,6 +394,25 @@ export default function TrackMesh({
     () => measuredPits ?? (raceView && paved ? plainPitLane(curve, halfWidth, startFinishPlacement.s) : undefined),
     [measuredPits, raceView, paved, curve, halfWidth, startFinishPlacement.s],
   );
+  const pitGeometry = useMemo(() => {
+    if (!pitLane) return null;
+    const built = buildPitLaneGeometry(pitLane, curve, halfWidth, TRACK_SURFACE_RAISE, PIT_TEAMS);
+    if (lay) [built.surface, built.solids, built.banks, built.boards].forEach(lay);
+    // Its roads in and out come up to the lap's edge and go on under it. A car goes on over it.
+    const meetLap = (clearM: number) => meetAt(built.surface, trackGeometry, PIT_FLOOR.cellM, clearM, built.laneVertices);
+    const [layRoads, layRoute] = [meetLap(-PIT_FLOOR.underLapM), meetLap(0)];
+    layRoads(built.surface);
+    return { ...built, layRoute };
+  }, [pitLane, curve, halfWidth, lay, trackGeometry]);
+  // The bake knows nothing of the pits: what it, and the verges, have under them is brought down.
+  const pitFloor = useMemo(() => {
+    if (!pitGeometry) return null;
+    const floor = heightsOf(pitGeometry.surface, PIT_FLOOR.cellM, Math.min).widen(PIT_FLOOR.reachM);
+    if (pitGeometry.banks) sinkUnder(floor, pitGeometry.banks, PIT_FLOOR.clearM);
+    return floor;
+  }, [pitGeometry]);
+  // Kerbs and lines lie right beside it as well: only what it covers goes under.
+  const pitCover = useMemo(() => pitGeometry && heightsOf(pitGeometry.surface, PIT_FLOOR.cellM, Math.min, { vertices: pitGeometry.laneVertices }), [pitGeometry]);
   // Always sampled, even with nothing to bump into. The editor's barriers move its edge.
   const apronRoom = useMemo(() => {
     const room = withBarrierOverrides(
@@ -417,8 +439,9 @@ export default function TrackMesh({
       hiddenAt,
     );
     lay?.(geometry);
+    if (pitFloor && geometry) sinkUnder(pitFloor, geometry, PIT_FLOOR.clearM);
     return geometry && (ground ? drapeUv(geometry, ground) : addTopDownUv(geometry, ASPHALT_TILE_M));
-  }, [curve, halfWidth, samples, apronRoom, hiddenAt, ground, lay]);
+  }, [curve, halfWidth, samples, apronRoom, hiddenAt, ground, lay, pitFloor]);
 
   // Kerbs sit a couple of centimetres above the surface and are drawn after it.
   const kerbGeometry = useMemo(
@@ -437,9 +460,10 @@ export default function TrackMesh({
         },
       );
       lay?.(geometry);
+      if (pitCover && geometry) sinkUnder(pitCover, geometry, PIT_FLOOR.clearM);
       return geometry;
     },
-    [curve, halfWidth, samples, apronRoom, overrides, lay],
+    [curve, halfWidth, samples, apronRoom, overrides, lay, pitCover],
   );
 
   const edgeLineGeometry = useMemo(() => {
@@ -454,8 +478,9 @@ export default function TrackMesh({
       (s, sign) => !!pitLane && sign === pitSide(pitLane) && opensToPitLane(pitLane, s, lapLengthM),
     );
     lay?.(geometry);
+    if (pitCover && geometry) sinkUnder(pitCover, geometry, PIT_FLOOR.clearM);
     return geometry;
-  }, [curve, halfWidth, samples, pitLane, lay]);
+  }, [curve, halfWidth, samples, pitLane, lay, pitCover]);
 
   const gl = useThree((state) => state.gl);
   const surveyedBarriers = paved ? cityManifest?.barriers : undefined;
@@ -503,9 +528,10 @@ export default function TrackMesh({
     () => {
       const geometry = paved && runOffs ? buildRunOffPaint(curve, runOffs, TRACK_SURFACE_RAISE) : null;
       lay?.(geometry);
+      if (pitFloor && geometry) sinkUnder(pitFloor, geometry, PIT_FLOOR.clearM);
       return geometry;
     },
-    [paved, runOffs, curve, lay],
+    [paved, runOffs, curve, lay, pitFloor],
   );
 
   const banked = cityActive && paved && (!walled || !!ground);
@@ -531,8 +557,9 @@ export default function TrackMesh({
         ])
       : bank;
     lay?.(geometry);
+    if (pitFloor && geometry) sinkUnder(pitFloor, geometry, PIT_FLOOR.clearM);
     return ground ? drapeUv(geometry, ground) : geometry;
-  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView, lay]);
+  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView, lay, pitFloor]);
 
   useEffect(() => {
     onStartFinishResolved?.(startFinishPlacement.s);
@@ -562,10 +589,14 @@ export default function TrackMesh({
       raceView && pitLane
         ? buildPitRoute({
             pit: pitLane, curve, halfWidth, startS: startFinishPlacement.s,
-            limitMs: pitLimitFor(feature.properties.id), raise: 0, lay,
+            limitMs: pitLimitFor(feature.properties.id), raise: 0,
+            lay: (geometry) => {
+              lay?.(geometry);
+              if (geometry) pitGeometry?.layRoute(geometry);
+            },
           })
         : null,
-    [raceView, pitLane, curve, halfWidth, startFinishPlacement.s, feature.properties.id, lay],
+    [raceView, pitLane, curve, halfWidth, startFinishPlacement.s, feature.properties.id, lay, pitGeometry],
   );
 
   // Hand the simulation the track it runs on.
@@ -750,6 +781,7 @@ export default function TrackMesh({
             onGroundLoaded={setGroundTextures}
             // A paved road buries the baked barrier, bar the odd stretch of its top coming through.
             hideBarrier={paved}
+            pitFloor={pitFloor}
             terrainOnly={terrainOnly}
             shadows={!raceView ? "none" : lowDetail ? "takes" : "casts"}
           />
@@ -869,8 +901,8 @@ export default function TrackMesh({
         </mesh>
       )}
 
-      {pitLane && (
-        <PitLaneMesh isPlain={!measuredPits} pitLane={pitLane} curve={curve} halfWidth={halfWidth} theme={resolvedTheme} raceView={raceView} ground={ground} groundMaterial={vergeMaterial} lay={lay} />
+      {pitGeometry && (
+        <PitLaneMesh geometry={pitGeometry} isPlain={!measuredPits} theme={resolvedTheme} raceView={raceView} ground={ground} groundMaterial={vergeMaterial} />
       )}
 
       {paved && kerbGeometry && (
