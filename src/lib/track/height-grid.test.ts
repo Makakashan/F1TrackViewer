@@ -21,6 +21,18 @@ test("ground goes under a floor, and a triangle wider than the floor with it", (
   for (const x of [-2, 0, 2]) expect(over.at(x, 0)!).toBeLessThan(1);
 });
 
+test("ground that goes down does not tear along its joints", () => {
+  const ground = sheet(60, 60, 1.4, 0, 9);
+  sinkUnder(heightsOf(sheet(6, 40, 1, 3), CELL_M, Math.min), ground, 0.05);
+  const position = ground.getAttribute("position");
+  const corners = new Map<string, number>();
+  for (let i = 0; i < position.count; i++) {
+    const at = `${position.getX(i).toFixed(3)} ${position.getZ(i).toFixed(3)}`;
+    expect(position.getY(i)).toBeCloseTo(corners.get(at) ?? position.getY(i), 5);
+    corners.set(at, position.getY(i));
+  }
+});
+
 test("what stands well over a floor is left there", () => {
   const roof = sheet(4, 4, 6);
   sinkUnder(heightsOf(sheet(6, 40, 1), CELL_M, Math.min), roof, 0.05, undefined, 0.6);

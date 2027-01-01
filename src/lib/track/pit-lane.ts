@@ -549,6 +549,15 @@ export function buildPitLaneGeometry(
     ledge(m0, m1, [near0, near0 + WALL_THICKNESS_M], [near1, near1 + WALL_THICKNESS_M], WALL_HEIGHT_M, wallColor);
   }
 
+  // The outer bank runs out past both ends of the lane, or it stops there as a step.
+  if (!pit.outerRail) {
+    for (const [m, way] of [[from, -1], [to, 1]]) {
+      const { outer } = edgesAt(pit, m, frame(m).road)!;
+      const [top, foot] = [at(m, outer, -BANK.sinkM), at(m, outer + BANK.widthM, -BANK.dropM)];
+      const beyond = at(m, outer, -BANK.dropM).addScaledVector(frame(m).along, way * BANK.widthM);
+      banks.quad([top, beyond, foot, foot], WHITE, up);
+    }
+  }
   // Where the island begins it comes up out of the ground, too.
   if (pit.grassIsland) {
     const foot = from - BANK.widthM;
@@ -754,7 +763,8 @@ export function buildPitLaneGeometry(
     const slices = left.map((far, i) => {
       const m = first + ((last - first) * i) / (left.length - 1);
       const along = island ? THREE.MathUtils.clamp((m - island.fromM) / (island.toM - island.fromM), 0, 1) : 0;
-      const near = at(m, frame(m).road, -PAINT_RAISE_M / 2);
+      // Under the kerb that lies along it.
+      const near = at(m, frame(m).road, -JOIN_RAISE_M - PAINT_RAISE_M / 2);
       const middle = near.clone().lerp(far, (island?.reach ?? 0) * Math.sqrt(Math.sin(Math.PI * along)));
       return { near, middle, far };
     });
