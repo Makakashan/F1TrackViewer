@@ -1,4 +1,5 @@
 import type * as THREE from "three";
+import { townLamps } from "@/lib/env/town-lamps";
 
 /**
  * Windows, shutters and balconies drawn on the town's walls by their shader, so they cost no
@@ -27,12 +28,9 @@ export interface FacadeDress {
 export const facadeCode = ({ kind, shade, hasShops }: FacadeDress) =>
   FACADE_KINDS[kind] + KINDS_MAX * (shade + FACADE_SHADES * Number(hasShops));
 
-/** 1 after dark, when some of the windows are lit. */
-export const facadeLamps = { value: 0 };
-
 const PARS = /* glsl */ `#include <common>
 varying vec3 vFacade;
-uniform float facadeLamps;
+uniform float townLamps;
 
 // Counted from its own cell, or the rounding of a long wall's far end shows as grain.
 float facadeUpTo(float x, float cell, float from, float to) {
@@ -78,7 +76,9 @@ if (facadeDress > 0.5) {
   vec3 glass = mix(vec3(0.150, 0.195, 0.235), vec3(0.290, 0.360, 0.420), mix(0.5, fract(at.y), near));
   glass *= mix(1.0, 0.75 + 0.5 * chance, near);
   glass = mix(glass, vec3(0.62, 0.58, 0.50), 0.7 * near * step(0.84, chance));
-  float lamplit = facadeLamps * mix(0.4, step(0.6, chance), near);
+  float lamplit = townLamps * mix(0.4, step(0.6, chance), near);
+  // A tower's floors: most have gone home.
+  float isLate = mix(0.45, step(0.82, chance), near);
 
   // Nothing opens below a third of a storey: that much of one more is the roof's parapet.
   if (kind < 1.5) {
@@ -98,6 +98,7 @@ if (facadeDress > 0.5) {
     float deep = facadeShare(at.y, px.y, 0.34, 0.94);
     float shadow = facadeShare(at.y, px.y, 0.74, 0.94);
     float doors = facadeShare(at.x, px.x, 0.18, 0.82);
+    lamplit *= 0.6 * isLate * deep * doors;
     float party = facadeShare(at.x * 0.5, px.x * 0.5, 0.0, 0.04);
     vec3 back = mix(bare * 0.42, glass * 0.6, doors);
     back *= 1.0 - 0.45 * shadow;
@@ -116,14 +117,18 @@ if (facadeDress > 0.5) {
     float surround = facadeShare(at.x, px.x, 0.18, 0.82) * facadeShare(at.y, px.y, 0.32, 0.91);
     wall *= 1.0 + 0.10 * max(surround, facadeShare(at.y, px.y, 0.0, 0.08)) - 0.30 * facadeShare(at.y, px.y, 0.92, 1.0);
     wall = mix(wall, glass * 0.55, tall * opening * mix(1.0, arch, near));
+    lamplit *= tall * opening * mix(1.0, arch, near);
     wall = mix(wall, bare * 0.35, 0.7 * near * facadeShare(at.x, px.x, 0.20, 0.80) * facadeShare(at.y, px.y, 0.33, 0.45));
   } else if (kind > 4.5) {
     // Piers from the street to the roof, and dark glass between them.
     vec3 dark = mix(bare * 0.35, glass * 0.5, facadeShare(at.y, px.y, 0.30, 0.95));
-    wall = mix(wall, dark, facadeShare(at.x, px.x, 0.30, 0.95));
+    float pier = facadeShare(at.x, px.x, 0.30, 0.95);
+    wall = mix(wall, dark, pier);
+    lamplit *= 0.6 * isLate * pier * facadeShare(at.y, px.y, 0.30, 0.80);
   } else if (kind > 3.5) {
     // One long balcony to a storey: a light parapet, and the shade behind it.
     float deep = facadeShare(at.y, px.y, 0.38, 0.95);
+    lamplit *= 0.6 * isLate * deep * facadeShare(at.x, px.x, 0.12, 0.88);
     vec3 back = mix(bare * 0.30, glass * 0.5, facadeShare(at.x, px.x, 0.12, 0.88));
     back *= 1.0 - 0.4 * facadeShare(at.y, px.y, 0.72, 0.95);
     wall = mix(wall * 1.04, back, deep);
@@ -149,13 +154,15 @@ if (facadeDress > 0.5) {
     wall = mix(wall, shop, street);
   }
   diffuseColor.rgb = wall;
-  if (kind < 1.5 || (kind > 2.5 && kind < 3.5)) totalEmissiveRadiance += lamplit * vec3(0.95, 0.66, 0.34);
+  totalEmissiveRadiance += lamplit * vec3(0.95, 0.66, 0.34);
+  // The street's light on the lower storeys.
+  totalEmissiveRadiance += townLamps * wall * vec3(1.0, 0.78, 0.54) * 0.5 * exp(-max(0.0, at.y) / 2.2);
 }`;
 
 /** Dresses the walls of a mesh that says where its bays and storeys are. */
 export function paintFacades(material: THREE.MeshStandardMaterial) {
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.facadeLamps = facadeLamps;
+    shader.uniforms.townLamps = townLamps;
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vFacade;")
       .replace("#include <begin_vertex>", `#include <begin_vertex>
@@ -171,11 +178,11 @@ vFacade = vec3(uv.x - ${FACADE_SPAN}.0 * facadeDress, uv.y, facadeDress);`);
 /** Models' pure white is light, letters and strips that shine after dark, and white with a hair of yellow a roof the lamps do not reach. The bake keeps both for them alone (`keepLights`). */
 export function paintLights(material: THREE.MeshStandardMaterial) {
   material.onBeforeCompile = (shader) => {
-    shader.uniforms.facadeLamps = facadeLamps;
+    shader.uniforms.townLamps = townLamps;
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", "#include <common>\nuniform float facadeLamps;")
+      .replace("#include <common>", "#include <common>\nuniform float townLamps;")
       .replace("#include <color_fragment>", `#include <color_fragment>
-        float isKept = facadeLamps * step(0.995, min(vColor.r, vColor.g));
+        float isKept = townLamps * step(0.995, min(vColor.r, vColor.g));
         float isLight = isKept * step(0.995, vColor.b);
         diffuseColor.rgb *= 1.0 - 0.93 * (isKept - isLight);`)
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += isLight;");

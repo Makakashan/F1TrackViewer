@@ -4836,6 +4836,7 @@
     "beyond": {
       "heights": "beyond.bin",
       "paint": "beyond.webp",
+      "lamps": "beyond-lamps.webp",
       "reachM": 9000,
       "cellM": 100,
       "outskirts": {
@@ -18200,5 +18201,5 @@
     "centreline": "bacinger/f1-circuits"
   },
   "attribution": "© OpenStreetMap contributors",
-  "generatedAt": "2026-12-27"
+  "generatedAt": "2027-01-01"
 }

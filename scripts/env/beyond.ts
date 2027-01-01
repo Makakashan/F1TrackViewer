@@ -143,6 +143,8 @@ export async function bakeBeyond(
   houses: BuildingWay[],
   isBlockWet: (x: number, z: number) => boolean,
   hasTrees: boolean,
+  /** Raced after dark. */
+  isNight: boolean,
   waterLevelM = 0,
 ): Promise<BeyondMap> {
   const coverAt = await coverSampler(plane);
@@ -259,10 +261,21 @@ export async function bakeBeyond(
     .webp({ quality: 75, alphaQuality: 60 })
     .toFile(join(outDir, "beyond.webp"));
 
+  if (isNight) {
+    // After dark the same roads are its lamps, and where the town is built up there are windows.
+    const white = drawn.toString().replaceAll(paint.roads, "#fff");
+    const lit = await sharp(Buffer.from(white), { unlimited: true }).flatten({ background: "#000" }).extractChannel(0).raw().toBuffer();
+    const town = Buffer.from(kind.map((of, i) => (shown[i] && of === 1 ? 255 : 0)));
+    const rooms = await sharp(town, { raw: { ...raw, channels: 1 } }).blur(2).extractChannel(0).raw().toBuffer();
+    const lamps = Buffer.alloc(count * 3);
+    for (let i = 0; i < count; i++) lamps.set([lit[i], rooms[i], 0], i * 3);
+    await sharp(lamps, rgb).webp({ quality: 55 }).toFile(join(outDir, "beyond-lamps.webp"));
+  }
+
   const outskirts = await bakeOutskirts(outDir, plane, paint.houses, block, roads, houses, coverAt, {
     ...(paint.hasShoals && { shoals: { seenAt, isBlockWet } }),
     hasTrees,
     isCountry: paint.hasFields,
   });
-  return { heights: "beyond.bin", paint: "beyond.webp", ...(paint.hasFields && { hasFields: true }), reachM: REACH_M, cellM: HEIGHT_CELL_M, outskirts };
+  return { heights: "beyond.bin", paint: "beyond.webp", ...(isNight && { lamps: "beyond-lamps.webp" }), ...(paint.hasFields && { hasFields: true }), reachM: REACH_M, cellM: HEIGHT_CELL_M, outskirts };
 }

@@ -101,6 +101,7 @@ function drapeGround(group: THREE.Group, map: GroundMap, textures: GroundTexture
 interface Beyond {
   heights: Int16Array;
   paint: THREE.Texture;
+  lamps: THREE.Texture | null;
   nearPaint: THREE.Texture;
   nearRoads: THREE.Texture;
   houses: Int16Array;
@@ -116,33 +117,35 @@ async function numbers(url: string): Promise<Int16Array> {
 async function loadBeyond(circuitId: string, beyond: BeyondMap): Promise<Beyond> {
   const urls = beyondUrls(circuitId, beyond);
   const loader = new THREE.TextureLoader();
-  const [heights, houses, trees, paint, nearPaint, nearRoads] = await Promise.all([
+  const [heights, houses, trees, paint, lamps, nearPaint, nearRoads] = await Promise.all([
     numbers(urls.heights),
     numbers(urls.houses),
     urls.trees ? numbers(urls.trees) : null,
     loader.loadAsync(urls.paint),
+    urls.lamps ? loader.loadAsync(urls.lamps) : null,
     loader.loadAsync(urls.nearPaint),
     loader.loadAsync(urls.nearRoads),
   ]);
   paint.colorSpace = THREE.SRGBColorSpace;
   // One channel, or a map this fine is four times the memory.
   nearRoads.format = THREE.RedFormat;
-  return { heights, houses, trees, paint, nearPaint, nearRoads };
+  return { heights, houses, trees, paint, lamps, nearPaint, nearRoads };
 }
 
 function disposeBeyond(beyond: Beyond | null) {
   beyond?.paint.dispose();
+  beyond?.lamps?.dispose();
   beyond?.nearPaint.dispose();
   beyond?.nearRoads.dispose();
 }
 
 /** On painted ground the block has no cut face: the country goes on from where the wall stood. */
-function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, nearPaint, nearRoads, houses, trees }: Beyond) {
+function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, lamps, nearPaint, nearRoads, houses, trees }: Beyond) {
   const plinth = group.getObjectByName("plinth");
   if (!(plinth instanceof THREE.Mesh)) return null;
   const { land, sea, groundAt, meetLight } = buildHorizon(plinth, heights, map);
   const material = new THREE.MeshStandardMaterial({ map: paint, vertexColors: true, transparent: true, roughness: 0.95 });
-  paintOutskirts(material, ground, map, nearPaint, nearRoads);
+  paintOutskirts(material, ground, map, nearPaint, nearRoads, lamps);
   const horizon = new THREE.Mesh(land, material);
   horizon.name = "horizon";
   // Over the sea, which runs on under it.
@@ -318,7 +321,7 @@ export default function CityLayer({
       [loaded, ground, beyond] = [groups, groundTextures, country];
 
       if (ground && map?.beyond?.hasFields) ground.fields = beyond?.paint;
-      for (const texture of [...(ground?.layers ?? []), ground?.art, ground?.detail, beyond?.paint, beyond?.nearPaint, beyond?.nearRoads]) if (texture) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+      for (const texture of [...(ground?.layers ?? []), ground?.art, ground?.detail, beyond?.paint, beyond?.lamps, beyond?.nearPaint, beyond?.nearRoads]) if (texture) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
       let meetLight: ReturnType<typeof openHorizon> = null;
       for (const group of groups) {
         if (roadFloorRef.current) layUnderRoads(group, roadFloorRef.current);
