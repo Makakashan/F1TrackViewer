@@ -125,6 +125,22 @@ export function meetAt(surface: THREE.BufferGeometry, other: THREE.BufferGeometr
   };
 }
 
+/** For each vertex the next one at the same place on the plan, round in a ring: triangles that share a corner each keep a copy of it. */
+function twinsOf(count: number, place: (i: number) => THREE.Vector3): Uint32Array {
+  const next = new Uint32Array(count);
+  const heads = new Map<number, number>();
+  for (let i = 0; i < count; i++) {
+    const { x, z } = place(i);
+    const key = Math.round(x * TWIN.perM) * TWIN.row + Math.round(z * TWIN.perM);
+    const head = heads.get(key);
+    next[i] = head === undefined ? i : next[head];
+    if (head === undefined) heads.set(key, i);
+    else next[head] = i;
+  }
+  return next;
+}
+const TWIN = { perM: 1000, row: 2 ** 26, heightM: 0.01 };
+
 /** Brings what comes through a floor down under it. What stands `standsM` over it is meant to. */
 export function sinkUnder(floor: HeightGrid, geometry: THREE.BufferGeometry, clearM: number, matrix = new THREE.Matrix4(), standsM = Infinity) {
   const position = geometry.getAttribute("position");
@@ -132,9 +148,18 @@ export function sinkUnder(floor: HeightGrid, geometry: THREE.BufferGeometry, cle
   const back = matrix.clone().invert();
   const [a, b, c, middle, moved] = Array.from({ length: 5 }, () => new THREE.Vector3());
   const place = (i: number, into: THREE.Vector3) => into.fromBufferAttribute(position, i).applyMatrix4(matrix);
+  const twins = twinsOf(position.count, (i) => place(i, moved));
+  // All copies of a corner go down together, or the ground tears open along the joint.
   const lower = (i: number, by: number) => {
-    place(i, moved).y -= by;
-    position.setY(i, moved.applyMatrix4(back).y);
+    const level = place(i, moved).y;
+    let twin = i;
+    do {
+      if (Math.abs(place(twin, moved).y - level) < TWIN.heightM) {
+        moved.y -= by;
+        position.setY(twin, moved.applyMatrix4(back).y);
+      }
+      twin = twins[twin];
+    } while (twin !== i);
     position.needsUpdate = true;
   };
   /** How far a point is through the floor. */
@@ -159,14 +184,22 @@ export function sinkUnder(floor: HeightGrid, geometry: THREE.BufferGeometry, cle
     middle.copy(a).add(b).add(c).divideScalar(3);
     if (![a, b, c, middle].some(({ x, z }) => floor.at(x, z) !== undefined)) continue;
     const steps = stepsOver(a, b, c, floor.cellM);
-    let by = 0;
+    const was = [a.y, b.y, c.y];
     for (let u = 0; u <= steps; u++) {
       for (let v = 0; v <= steps - u; v++) {
         const [p, q] = [u / steps, v / steps];
         const r = 1 - p - q;
-        by = Math.max(by, through(a.x * r + b.x * p + c.x * q, a.y * r + b.y * p + c.y * q, a.z * r + b.z * p + c.z * q));
+        const by = through(a.x * r + b.x * p + c.x * q, a.y * r + b.y * p + c.y * q, a.z * r + b.z * p + c.z * q);
+        if (!by) continue;
+        // Each corner by its share in the point, or the far one is pulled off what it lies against.
+        const share = by / (r * r + p * p + q * q);
+        a.y -= share * r;
+        b.y -= share * p;
+        c.y -= share * q;
       }
     }
-    if (by > 1e-3) for (const k of corners) lower(k, by);
+    [a, b, c].forEach(({ y }, k) => {
+      if (was[k] - y > 1e-3) lower(corners[k], was[k] - y);
+    });
   }
 }

@@ -100,8 +100,8 @@ import {
   getSceneColors,
 } from "@/lib/scene-config";
 
-/** How far past the pit lane's edges the ground stays under it: a triangle of the ground is about as long. */
-const PIT_FLOOR = { cellM: 0.5, reachM: 4, clearM: 0.05, underLapM: 0.08 };
+/** How far past the pit lane's edges what was baked stays under it, whose triangles are about as long, and the verges, which hang on the lap. */
+const PIT_FLOOR = { cellM: 0.5, reachM: 4, besideM: 0.5, clearM: 0.05, underLapM: 0.08 };
 const RUN_OFF_PAINT_COLOR = "#e9e6df";
 /** Lit asphalt where no ground map says what colour it is; the texture carries the variation. */
 const ASPHALT_COLOR = "#5c5c60";
@@ -405,11 +405,11 @@ export default function TrackMesh({
     return { ...built, layRoute };
   }, [pitLane, curve, halfWidth, lay, trackGeometry]);
   // The bake knows nothing of the pits: what it, and the verges, have under them is brought down.
-  const pitFloor = useMemo(() => {
-    if (!pitGeometry) return null;
-    const floor = heightsOf(pitGeometry.surface, PIT_FLOOR.cellM, Math.min).widen(PIT_FLOOR.reachM);
-    if (pitGeometry.banks) sinkUnder(floor, pitGeometry.banks, PIT_FLOOR.clearM);
-    return floor;
+  const [pitFloor, pitVerge] = useMemo(() => {
+    if (!pitGeometry) return [null, null];
+    const [floor, verge] = [PIT_FLOOR.reachM, PIT_FLOOR.besideM].map((reachM) => heightsOf(pitGeometry.surface, PIT_FLOOR.cellM, Math.min).widen(reachM));
+    if (pitGeometry.banks) sinkUnder(verge, pitGeometry.banks, PIT_FLOOR.clearM);
+    return [floor, verge];
   }, [pitGeometry]);
   // Kerbs and lines lie right beside it as well: only what it covers goes under.
   const pitCover = useMemo(() => pitGeometry && heightsOf(pitGeometry.surface, PIT_FLOOR.cellM, Math.min, { vertices: pitGeometry.laneVertices }), [pitGeometry]);
@@ -439,9 +439,9 @@ export default function TrackMesh({
       hiddenAt,
     );
     lay?.(geometry);
-    if (pitFloor && geometry) sinkUnder(pitFloor, geometry, PIT_FLOOR.clearM);
+    if (pitVerge && geometry) sinkUnder(pitVerge, geometry, PIT_FLOOR.clearM);
     return geometry && (ground ? drapeUv(geometry, ground) : addTopDownUv(geometry, ASPHALT_TILE_M));
-  }, [curve, halfWidth, samples, apronRoom, hiddenAt, ground, lay, pitFloor]);
+  }, [curve, halfWidth, samples, apronRoom, hiddenAt, ground, lay, pitVerge]);
 
   // Kerbs sit a couple of centimetres above the surface and are drawn after it.
   const kerbGeometry = useMemo(
@@ -528,10 +528,10 @@ export default function TrackMesh({
     () => {
       const geometry = paved && runOffs ? buildRunOffPaint(curve, runOffs, TRACK_SURFACE_RAISE) : null;
       lay?.(geometry);
-      if (pitFloor && geometry) sinkUnder(pitFloor, geometry, PIT_FLOOR.clearM);
+      if (pitVerge && geometry) sinkUnder(pitVerge, geometry, PIT_FLOOR.clearM);
       return geometry;
     },
-    [paved, runOffs, curve, lay, pitFloor],
+    [paved, runOffs, curve, lay, pitVerge],
   );
 
   const banked = cityActive && paved && (!walled || !!ground);
@@ -557,9 +557,9 @@ export default function TrackMesh({
         ])
       : bank;
     lay?.(geometry);
-    if (pitFloor && geometry) sinkUnder(pitFloor, geometry, PIT_FLOOR.clearM);
+    if (pitVerge && geometry) sinkUnder(pitVerge, geometry, PIT_FLOOR.clearM);
     return ground ? drapeUv(geometry, ground) : geometry;
-  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView, lay, pitFloor]);
+  }, [banked, curve, halfWidth, samples, apronRoom, vergeLimit, hiddenAt, pitLane, ground, runOffs, raceView, lay, pitVerge]);
 
   useEffect(() => {
     onStartFinishResolved?.(startFinishPlacement.s);
