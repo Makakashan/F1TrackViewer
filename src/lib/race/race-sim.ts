@@ -616,7 +616,7 @@ function enterPits(car: RaceCar, next: TyreCompound, wayIn: number, pits: PitRou
 
 function stepPits(car: RaceCar, pit: PitVisit, state: RaceSimState, setup: RaceSimSetup, dt: number): void {
   const pits = setup.pits!;
-  const box = pits.boxes[car.entry.garage % pits.boxes.length];
+  const { u: box, shiftM } = pits.boxes[car.entry.garage % pits.boxes.length];
   let target = routeAt(pits.speeds, pit.u);
   const stopBy = (u: number) => {
     target = Math.min(target, Math.sqrt(2 * PIT_BRAKE_G * G * Math.max(0, u - pit.u)));
@@ -658,7 +658,7 @@ function stepPits(car: RaceCar, pit: PitVisit, state: RaceSimState, setup: RaceS
   const stepM = car.speed * dt;
   pit.u += stepM;
   const share = pit.isServed ? 1 - ease((pit.u - box) / BOX_OUT_M) : ease((pit.u - box + BOX_IN_M + 3) / BOX_IN_M);
-  pit.shift = pits.boxShiftM * share;
+  pit.shift = shiftM * share;
   wearTyres(car, setup, stepM);
   const lapM = setup.lapLengthMeters;
   advance(car, Math.max(car.distance, pit.baseM + routeAt(pits.atM, pit.u) + Math.max(0, pit.u - pits.lengthM)), state, setup);
