@@ -205,7 +205,8 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const terrain = bakeTerrain(
     field, ground, plane, corridor, terrainLand, coast.corners, hollow, breaklines, ribbon, underpass.cuts, benches,
   );
-  const water = bakeWater(field, plane);
+  // Under a town that stands high over the sea it would show as a sheet hung below the block.
+  const water = terrain.floorM < 0 ? bakeWater(field, plane) : createMesh();
 
   const buildingsFile = applyBuildingOverrides(
     fromOverpass(buildingWays),

@@ -748,7 +748,7 @@ export default function TrackMesh({
   return (
     <group>
       {!raceView && (
-        <MapCamera radius={radius} peakY={peakY} hasEnvironment={hasEnvironment} preset={cameraPreset} />
+        <MapCamera radius={radius} peakY={peakY} levelY={cityActive && !ground ? minY : 0} hasEnvironment={hasEnvironment} preset={cameraPreset} />
       )}
 
       {!hasEnvironment && (

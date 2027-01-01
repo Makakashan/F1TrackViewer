@@ -24,7 +24,7 @@ const SKIRT_M = 3;
 
 /**
  * Bottom of the block the landscape is cut from. A thin skirt under a tall hill
- * reads as paper, so the rim drops to one flat floor instead.
+ * reads as paper, so the rim drops to one flat floor instead: this far under the sea, or under the lowest ground of a high town.
  */
 const PLINTH_FLOOR_M = -60;
 
@@ -68,6 +68,8 @@ export interface TerrainResult {
   blocks: BeltBlocks;
   /** The block's sides and its floor, cut from the far belt's own rim. */
   plinth: Mesh;
+  /** The level its walls go down to. */
+  floorM: number;
   cellsByBelt: Record<Belt, number>;
   /** Cells of water that never reached the sea and were filled as holes. */
   holesFilled: number;
@@ -1067,11 +1069,13 @@ export function bakeTerrain(
     meshes[belt] = mesh;
   }
   smoothLight(BELT_ORDER.map((belt) => [meshes[belt], litByBelt[belt]]));
+  const floorM = raisePlinthFloor(plinth, Object.values(meshes));
 
   return {
     meshes,
     blocks,
     plinth,
+    floorM,
     cellsByBelt,
     holesFilled,
     inletsFilled,
@@ -1149,6 +1153,15 @@ function addPlinthFloor(mesh: Mesh, minX: number, minZ: number, maxX: number, ma
     maxX, PLINTH_FLOOR_M, maxZ,
     minX, PLINTH_FLOOR_M, maxZ,
   );
+}
+
+/** A town two kilometres up would stand on a tower. */
+function raisePlinthFloor(plinth: Mesh, ground: Mesh[]): number {
+  let lowest = Infinity;
+  for (const { positions } of ground) for (let i = 1; i < positions.length; i += 3) lowest = Math.min(lowest, positions[i]);
+  const floorM = Math.max(PLINTH_FLOOR_M, lowest + PLINTH_FLOOR_M);
+  for (let i = 1; i < plinth.positions.length; i += 3) if (plinth.positions[i] === PLINTH_FLOOR_M) plinth.positions[i] = floorM;
+  return floorM;
 }
 
 /** A vertical drop on every edge whose neighbour belongs to another belt or lies past the bbox. */
