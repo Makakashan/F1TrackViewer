@@ -40,7 +40,7 @@ export async function raceSetup(id: string, laps?: number, nonce = 0): Promise<R
     speedProfile,
     racingLine,
     pits: buildPitRoute({
-      pit: PIT_LANES[id] ?? plainPitLane(curve, HALF_WIDTH_M, startS),
+      pit: PIT_LANES[id] ?? plainPitLane(id, curve, HALF_WIDTH_M, startS),
       curve, halfWidth: HALF_WIDTH_M, startS, limitMs: pitLimitFor(id), raise: 0,
     }),
     tyreStress: tyreStress(id),

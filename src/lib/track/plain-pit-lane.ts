@@ -11,13 +11,25 @@ const STEP_M = 10;
 const STRAIGHT_RADIUS_M = 220;
 /** The lane parts from the road and joins it over this much. */
 const TAPER_M = 60;
-const GAP_M = 4;
-const LANE_M = 5;
-const APRON_M = 11;
+const LANE_M = 4.5;
+/** Off the road's edge, and how wide it is by the boxes: as they would be, and squeezed in before a house. */
+const GAP_M = { most: 3, least: 0.6 };
+const APRON_M = { most: 9, least: 7.5 };
 const TEAMS = 10;
 const TEAM_M = 20;
 
-export function plainPitLane(curve: THREE.CatmullRomCurve3, halfWidth: HalfWidth, startS: number): PitLane {
+/** Where the town leaves less than that, or only the other side is free. `roomM` is from the middle of the road to the nearest house. */
+const TIGHT: Record<string, { roomM: number; isLeft?: boolean }> = {
+  "ae-2009": { roomM: 17.5 },
+  "au-1953": { roomM: 17.5 },
+  "az-2016": { roomM: 17.5 },
+  "br-1940": { roomM: 15 },
+  "de-1927": { roomM: 15.5 },
+  "it-1922": { roomM: 17.5 },
+  "sg-2008": { roomM: 14 },
+};
+
+export function plainPitLane(circuitId: string, curve: THREE.CatmullRomCurve3, halfWidth: HalfWidth, startS: number): PitLane {
   const lapM = curve.getLength();
   const startM = startS * lapM;
   const share = (m: number) => (((m / lapM) % 1) + 1) % 1;
@@ -43,26 +55,29 @@ export function plainPitLane(curve: THREE.CatmullRomCurve3, halfWidth: HalfWidth
 
   let road = 0;
   for (let m = from; m <= to; m += STEP_M) road = Math.max(road, halfWidthAt(halfWidth, share(m)));
-  const inner = road + GAP_M;
+  const tight = TIGHT[circuitId];
+  const room = (tight?.roomM ?? Infinity) - road;
+  const apron = THREE.MathUtils.clamp(room - GAP_M.least, APRON_M.least, APRON_M.most);
+  const inner = road + THREE.MathUtils.clamp(room - apron, GAP_M.least, GAP_M.most);
   const [open, shut] = [from + TAPER_M, to - TAPER_M];
   const half = Math.min((TEAMS * TEAM_M) / 2, (shut - open) / 2 - STEP_M);
   const mid = (open + shut) / 2;
   return {
     // In the scene x runs right and z towards the viewer, so a lap driven clockwise has a positive area.
-    ...(area < 0 && { isLeft: true as const }),
+    ...((tight?.isLeft ?? area < 0) && { isLeft: true as const }),
     lane: [
       { atM: from, inner: null, outer: null },
       { atM: open - 1, inner: null, outer: inner + LANE_M },
       { atM: open, inner, outer: inner + LANE_M },
       { atM: mid - half - 1, inner, outer: inner + LANE_M },
-      { atM: mid - half, inner, outer: inner + APRON_M },
-      { atM: mid + half, inner, outer: inner + APRON_M },
+      { atM: mid - half, inner, outer: inner + apron },
+      { atM: mid + half, inner, outer: inner + apron },
       { atM: mid + half + 1, inner, outer: inner + LANE_M },
       { atM: shut, inner, outer: inner + LANE_M },
       { atM: shut + 1, inner: null, outer: inner + LANE_M },
       { atM: to, inner: null, outer: null },
     ],
-    garages: { offsetM: inner + APRON_M, rows: [{ fromM: mid - half, toM: mid + half, teams: TEAMS }] },
+    garages: { offsetM: inner + apron, rows: [{ fromM: mid - half, toM: mid + half, teams: TEAMS }] },
     grassIsland: true,
     wall: { fromM: 0, toM: 0 },
     limit: [open, shut],

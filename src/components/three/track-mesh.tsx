@@ -42,7 +42,7 @@ import {
 import { buildSpeedProfile } from "@/lib/race/speed-profile";
 import { buildRacingLine } from "@/lib/track/racing-line";
 import { buildCamberLay, riseAt } from "@/lib/track/track-camber";
-import { buildSurveyedBarriers } from "@/lib/track/surveyed-barriers";
+import { buildSurveyedBarriers, partBarriers } from "@/lib/track/surveyed-barriers";
 import { besideRunOff, buildBarrierGeometry, buildRunOffFloor, buildRunOffPaint } from "@/lib/track/track-barriers";
 import { besidePitLane, buildPitLaneGeometry, leavesFor, opensToPitLane, pitSide } from "@/lib/track/pit-lane";
 import { PIT_LANES } from "@/data/pit-lanes";
@@ -391,8 +391,8 @@ export default function TrackMesh({
   const measuredPits = paved ? PIT_LANES[feature.properties.id] : undefined;
   // A race needs somewhere to stop, measured or not.
   const pitLane = useMemo(
-    () => measuredPits ?? (raceView && paved ? plainPitLane(curve, halfWidth, startFinishPlacement.s) : undefined),
-    [measuredPits, raceView, paved, curve, halfWidth, startFinishPlacement.s],
+    () => measuredPits ?? (raceView && paved ? plainPitLane(feature.properties.id, curve, halfWidth, startFinishPlacement.s) : undefined),
+    [measuredPits, raceView, paved, feature.properties.id, curve, halfWidth, startFinishPlacement.s],
   );
   const pitGeometry = useMemo(() => {
     if (!pitLane) return null;
@@ -503,7 +503,8 @@ export default function TrackMesh({
   const runOffs = RUN_OFFS[feature.properties.id];
   const barrierGeometry = useMemo(
     () => {
-      if (surveyedBarriers) return buildSurveyedBarriers(surveyedBarriers);
+      // A plain pit lane lies where nobody cleared the walls away for it.
+      if (surveyedBarriers) return buildSurveyedBarriers(!measuredPits && pitVerge ? partBarriers(surveyedBarriers, pitVerge) : surveyedBarriers);
       if (!walled || !raceView) return null;
       return buildBarrierGeometry(
         curve,
@@ -521,6 +522,8 @@ export default function TrackMesh({
     },
     [
       surveyedBarriers,
+      measuredPits,
+      pitVerge,
       walled,
       raceView,
       curve,

@@ -21,7 +21,7 @@ function oval(laps = 2) {
     speedProfile: buildSpeedProfile(curve, 600)!,
     racingLine: buildRacingLine(curve, 600, 7)!,
     field: raceField(raceGridOrder("oval")),
-    pits: buildPitRoute({ pit: plainPitLane(curve, 7, 0), curve, halfWidth: 7, startS: 0, limitMs: PIT_LIMIT_MS, raise: 0 }),
+    pits: buildPitRoute({ pit: plainPitLane("", curve, 7, 0), curve, halfWidth: 7, startS: 0, limitMs: PIT_LIMIT_MS, raise: 0 }),
     tyreStress: 1,
     halfWidthAtS: () => 7,
     lapLengthMeters: curve.getLength(),
