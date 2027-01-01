@@ -24,6 +24,8 @@ const OUT_M = 0.6;
 const IN_M = 5;
 /** A passage this short is one box from end to end. */
 const PASSAGE_M = 30;
+/** Its roof stays this far off the middle of the lap it runs in under, or it lies across the road. */
+const LAP_M = 10;
 /** The dark lies this far behind the frame's face. */
 const RECESS_M = 0.5;
 /** Dug this far into the lowest ground under it. */
@@ -110,8 +112,11 @@ export function buildStreetMouths(
       const flank = (facing: 1 | -1, across: number, high: number, to: number) =>
         quad(frame, [facing, 0, 0], [[across, foot, -OUT_M], [across, high, -OUT_M], [across, high, to], [across, foot, to]]);
 
-      const inM = lengthM < PASSAGE_M ? lengthM / 2 : IN_M;
-      const footings = [-half - FRAME_M, half + FRAME_M].flatMap((across) => [0, inM / 2, inM].map((along) =>
+      const fullM = lengthM < PASSAGE_M ? lengthM / 2 : IN_M;
+      const sides = [-half - FRAME_M, half + FRAME_M];
+      let inM = fullM;
+      while (inM > RECESS_M && sides.some((across) => corridor.distance(x + ux * inM - uz * across, z + uz * inM + ux * across) < LAP_M)) inM -= RECESS_M;
+      const footings = sides.flatMap((across) => [0, inM / 2, inM].map((along) =>
         groundAt(x + ux * along - uz * across, z + uz * along + ux * across)));
       const foot = Math.min(0, ...footings.map((y) => y - floor).filter((y) => !Number.isNaN(y))) - DIG_M;
       const [wide, top] = [half + FRAME_M, height + FRAME_M];
@@ -126,7 +131,7 @@ export function buildStreetMouths(
       flank(-1, -wide, top, inM);
       flank(1, wide, top, inM);
       level(1, wide, top, inM);
-      if (lengthM >= PASSAGE_M) upright(frame, -wide, wide, foot, top, inM, 1);
+      if (lengthM >= PASSAGE_M || inM < fullM) upright(frame, -wide, wide, foot, top, inM, 1);
     }
   }
   frame.colors = Array.from({ length: frame.positions.length }, (_, i) => CONCRETE[i % 3]);

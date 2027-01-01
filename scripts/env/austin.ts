@@ -175,7 +175,9 @@ export function sailStand(b: Builder, f: Frame, length: number) {
     const u = Math.min(length - 0.4, (i * bay) / 2);
     b.box(f, [u, u + 0.4], [2.4, 2.8], [low.y[1], hy[0]], STEEL);
   }
-  b.quad(p(0, hv[1], hy[1]), p(length, hv[1], hy[1]), p(length, hv[1], suites.floorM), p(0, hv[1], suites.floorM), front, RED);
+  // A touch off the rooms behind, or the two walls flicker.
+  const redV = hv[1] - 0.05;
+  b.quad(p(0, redV, hy[1]), p(length, redV, hy[1]), p(length, redV, suites.floorM), p(0, redV, suites.floorM), front, RED);
 
   const { floorM, ceilingM, frontV, wallV } = suites;
   b.box(f, [3, length - 3], [frontV, hv[1]], [floorM - 0.5, floorM], WHITE, CONCRETE);

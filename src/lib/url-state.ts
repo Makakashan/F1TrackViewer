@@ -52,7 +52,6 @@ function readUrlParams() {
   if (typeof window === "undefined") return null;
   const p = new URLSearchParams(window.location.search);
   return {
-    track: p.get("track"),
     width: parseWidthParam(p.get("width")),
     elevation: p.get("elevation"),
     camera: p.get("camera"),
@@ -96,7 +95,7 @@ interface UrlState {
   setRealWidthEnabled: (v: boolean) => void;
   setQualityMode: (m: QualityMode) => void;
   setLight: (light: Light) => void;
-  hydrate: (circuits: { id: string }[]) => void;
+  hydrate: () => void;
   /** Write the current state to the URL (replaceState). */
   syncUrl: (opts: {
     environmentBundleAvailable: boolean;
@@ -154,7 +153,7 @@ export const useUrlState = create<UrlState>((set, get) => ({
   // Not persisted: one circuit seen by day is no wish to see them all so.
   setLight: (light) => set({ light }),
 
-  hydrate: (circuits) => {
+  hydrate: () => {
     const s = get();
     if (s.hydrated) return;
 
@@ -165,11 +164,6 @@ export const useUrlState = create<UrlState>((set, get) => ({
     if (!url) {
       set(patch);
       return;
-    }
-
-    // Track
-    if (url.track && circuits.some((c) => c.id === url.track)) {
-      patch.track = url.track;
     }
 
     // Width

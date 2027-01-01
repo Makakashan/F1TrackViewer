@@ -75,7 +75,7 @@ Pick a circuit on the globe and look around it on its real ground — all in the
 - **Ten circuits rebuilt as they really are** — Monaco, Bahrain, Silverstone, Lusail, Zandvoort, Austin, Jeddah,
   Montreal, Spielberg and Spa: the road's own edges, kerbs and run-offs, barriers, buildings, and the country round them out to the horizon
 - **Pit lanes** with garages and pit wall stands in team colours, a painted grid, a start gantry and a podium
-- **Race mode** (beta): kerbs, painted grid, start lights and twenty cars on a deterministic simulation
+- **Race mode** (beta): kerbs, painted grid, start lights and twenty cars over a full distance: 2025 pace, fuel, tyre wear, pit stops, DRS and passing, on a deterministic simulation
 - **A timing tower** with the running order, gaps, laps and fastest lap; 1x to 16x, or straight to the flag
 - **Everything is a URL** — the same link shows the same circuit, the same camera and the same race
 - Light and dark themes, English and Russian, and a quality setting that keeps phones at frame rate
@@ -131,7 +131,7 @@ Everything the app reads is committed under `public/`, so running it never touch
 | `bun run cars:lods` | Reduced-triangle car models |
 | `bun run cars:generate` | Car manifest |
 | `bun run race:laptimes` | Compare the speed model's ideal lap against real pole laps |
-| `bun run race:audit` | Headless race, checking the field stays sane |
+| `bun run race:audit` | Full race distances without the picture: finishers, stops, tyres, passes, cars inside each other |
 | `bun run race:kerbs` | Corner detection coverage across the calendar |
 | `bun run race:gaps` | Timing-tower gaps against a headless race |
 

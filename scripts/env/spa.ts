@@ -156,7 +156,7 @@ export function tentedPits(b: Builder, f: Frame, length: number, teams: Span[]) 
   // The first floor by its three fronts: glass over the yellow band, sheet over the glass.
   const fronts: [Span, number][] = [[[open[0], bow.u[0]], 0], [bow.u, bow.v], [[bow.u[1], length], 0]];
   for (const [[u0, u1], v] of fronts) {
-    b.box(f, [u0, u1], [v, 4.6], [bandM[0], floorM], SHEET);
+    b.box(f, [u0, u1], [v, 4.6], [bandM[0], floorM], SHEET, CONCRETE_SHADE);
     face([u0 + 0.4, u1 - 0.4], v - 0.05, bandM, "#f0a818");
     for (let u = u0 + 3; u + 5 < u1; u += 8) face([u, u + 5], v - 0.09, [bandM[0] + 0.3, bandM[1] - 0.3], "#c1201f");
     face([u0 + 2, u1 - 2], v - 0.06, [bandM[1] + 0.3, bandM[1] + 2], GLASS);
@@ -164,7 +164,8 @@ export function tentedPits(b: Builder, f: Frame, length: number, teams: Span[]) 
     b.box(f, [u0, u1], [v, v + 0.15], [floorM, parapetM], SHEET);
     b.bar(p(u0, v + 0.1, parapetM + 0.25), p(u1, v + 0.1, parapetM + 0.25), 0.05, BEAM);
   }
-  b.quad(p(open[0], bow.v, floorM), p(length, bow.v, floorM), p(length, backV, floorM), p(open[0], backV, floorM), UP, CONCRETE_SHADE);
+  // The terrace goes on behind the fronts' own tops.
+  b.quad(p(open[0], 4.6, floorM), p(length, 4.6, floorM), p(length, backV, floorM), p(open[0], backV, floorM), UP, CONCRETE_SHADE);
   podiumSet(b, { ...f, at: (u, v, y) => p(podium[0] + u, bow.v + v, y) }, podium[1] - podium[0], backV, "bay");
 
   // By the pit entry a deck of dark steel, then a storey of offices on the terrace and a sail behind it.
@@ -196,7 +197,8 @@ export function tentedPits(b: Builder, f: Frame, length: number, teams: Span[]) 
       b.quad(p(u, lip + 5, floorM), p(u, backV, floorM), p(u, backV, eaveM + 0.4), p(u, lip + 5, eaveM), side, TENT_SHADE);
       b.quad(p(u, lip, eaveM - 0.45), p(u, backV + 0.5, eaveM), p(u, ridgeV, ridgeM), p(u, lip, eaveM), side, TENT);
     }
-    for (let k = 0, n = Math.round((u1 - u0) / 6.4); k <= n; k++) b.bar(p(mix(u0 + 0.1, u1 - 0.1, k / n), lip + 0.3, floorM), p(mix(u0 + 0.1, u1 - 0.1, k / n), lip + 0.3, eaveM - 0.4), 0.09, BEAM);
+    // Posts behind the parapet.
+    for (let k = 0, n = Math.round((u1 - u0) / 6.4); k <= n; k++) b.bar(p(mix(u0 + 0.1, u1 - 0.1, k / n), lip + 0.75, floorM), p(mix(u0 + 0.1, u1 - 0.1, k / n), lip + 0.75, eaveM - 0.4), 0.09, BEAM);
   }
   // The stairwells come up through the tents behind.
   for (const u of cores) b.box(f, [u, u + 4], [8.4, backV + 3], [FOOT_M, ridgeM - 0.4], "#4a5056", "#33383d");

@@ -17,6 +17,7 @@ import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts } from "@/lib/env/outskirts";
 import { buildPalms, buildSpruces, buildTrees, standTrees } from "@/lib/env/trees";
 import { paintSea, setSeaSky } from "@/lib/env/water";
+import { sinkUnder, type HeightGrid } from "@/lib/track/height-grid";
 import {
   beyondUrls,
   CITY_BELTS,
@@ -38,11 +39,13 @@ export interface CityLayerProps {
   onLoaded?: () => void;
   /** The ground's paint, for what lies on it outside the bake. Null once it is gone. */
   onGroundLoaded?: (textures: GroundTextures | null) => void;
-  /** The look spike draws its own barrier along the track. */
+  /** A paved road has its own barrier along it. */
   hideBarrier?: boolean;
   /** Admin only: draw the ground and nothing else, so its shading is its own. */
   terrainOnly?: boolean;
   shadows?: CityShadows;
+  /** The pit lane's own level: the baked ground keeps under it. */
+  pitFloor?: HeightGrid | null;
 }
 
 /** Repaint a belt for the theme by mesh name; the GLB carries only the light palette. */
@@ -66,6 +69,20 @@ async function loadGround(circuitId: string, map: GroundMap): Promise<GroundText
   const all = (group: string[]) => Promise.all(group.map((url) => loader.loadAsync(url)));
   const [art, detail, layers, near] = await Promise.all([load(urls.art), load(urls.detail), all(urls.layers), all(urls.near)]);
   return { layers, art, detail, near };
+}
+
+/** Ground, and the roof of a way under the pits; a parapet over this much stands there for good. */
+const PIT_GROUND = new Set(["terrain", "portal", "pier", "park"]);
+const PIT_CLEAR_M = 0.08;
+const PARAPET_M = 0.6;
+
+function layUnderPits(group: THREE.Object3D, floor: HeightGrid) {
+  group.updateMatrixWorld(true);
+  group.traverse((node) => {
+    if (!(node instanceof THREE.Mesh)) return;
+    const name = node.name.replace(/_\d+$/, "");
+    if (PIT_GROUND.has(name)) sinkUnder(floor, node.geometry, PIT_CLEAR_M, node.matrixWorld, name === "terrain" ? Infinity : PARAPET_M);
+  });
 }
 
 /** What the paint lies on: the ground, and a road that dives under it. */
@@ -173,7 +190,7 @@ function liftDecals(group: THREE.Group) {
   });
 }
 
-/** The look spike draws its own barrier along the track; the baked one would stand beside it. */
+/** A paved road has its own barrier along it; the baked one would stand beside it. */
 function setBarrierVisible(group: THREE.Object3D, visible: boolean) {
   group.traverse((node) => {
     if (node instanceof THREE.Mesh && node.name === "barrier") node.visible = visible;
@@ -240,6 +257,7 @@ export default function CityLayer({
   hideBarrier = false,
   terrainOnly = false,
   shadows = "none",
+  pitFloor = null,
 }: CityLayerProps) {
   const invalidate = useThree((state) => state.invalidate);
   const gl = useThree((state) => state.gl);
@@ -250,6 +268,7 @@ export default function CityLayer({
   const hideBarrierRef = useRef(hideBarrier);
   const terrainOnlyRef = useRef(terrainOnly);
   const shadowsRef = useRef(shadows);
+  const pitFloorRef = useRef(pitFloor);
   const [error, setError] = useState<string | null>(null);
   const daylight = manifest.ground?.daylight;
 
@@ -302,6 +321,7 @@ export default function CityLayer({
       for (const texture of [...(ground?.layers ?? []), ground?.art, ground?.detail, beyond?.paint, beyond?.nearPaint, beyond?.nearRoads]) if (texture) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
       let meetLight: ReturnType<typeof openHorizon> = null;
       for (const group of groups) {
+        if (pitFloorRef.current) layUnderPits(group, pitFloorRef.current);
         if (map && ground) drapeGround(group, map, ground);
         if (map?.beyond && beyond) {
           meetLight = openHorizon(group, map, map.beyond, beyond) ?? meetLight;
@@ -385,6 +405,14 @@ export default function CityLayer({
     setShadows(root, shadows);
     invalidate();
   }, [shadows, invalidate]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    pitFloorRef.current = pitFloor;
+    if (pitFloor) layUnderPits(root, pitFloor);
+    invalidate();
+  }, [pitFloor, invalidate]);
 
   const skies = manifest.ground?.sky;
   useEffect(() => {

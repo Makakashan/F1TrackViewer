@@ -1,124 +1,80 @@
-/** Does the race simulation behave? */
-import { readFile } from "node:fs/promises";
-import { existsSync } from "node:fs";
-import { readCircuitGeoJson } from "./circuit-geojson";
-import { buildTrackCurve, computeBounds } from "../src/lib/geo-utils";
-import { PIT_LANES } from "../src/data/pit-lanes";
-import { buildSpeedProfile } from "../src/lib/race/speed-profile";
-import { buildRacingLine } from "../src/lib/track/racing-line";
-import { startGridSlots } from "../src/lib/race/start-grid";
-import { createRaceSim, stepRace, raceStandings } from "../src/lib/race/race-sim";
-import { fetchTrackMarkers } from "../src/lib/track/track-markers";
+/** Does the race simulation behave, over a full distance? */
+import { createRaceSim, raceStandings, stepRace } from "../src/lib/race/race-sim";
+import { idealLapTime } from "../src/lib/race/speed-profile";
+import { circuitIds, HALF_WIDTH_M, raceSetup } from "./race-setup";
 
-const STEP_HZ = 30;
-const MAX_SIM_SECONDS = 400;
+const STEP_S = 1 / 30;
+const MAX_SIM_S = 4 * 3600;
 /** Two cars closer than this, side by side, are inside each other. */
 const CAR_LENGTH_M = 5.6;
 const CAR_WIDTH_M = 2;
+/** `<circuit> <share>`: one circuit, or every `share`-th of them from the nth, as `2/4`. */
+const [only, nonce = "0"] = process.argv.slice(2);
+const [part, parts] = only?.includes("/") ? only.split("/").map(Number) : [1, 1];
 
-async function readMarkers(id: string) {
-  const path = `public/track-markers/${id}.json`;
-  if (!existsSync(path)) return null;
-  return JSON.parse(await readFile(path, "utf8"));
-}
+const mean = (values: number[]) => values.reduce((a, b) => a + b, 0) / Math.max(1, values.length);
 
-void fetchTrackMarkers;
-
-const only = process.argv[2];
-const index = JSON.parse(await readFile("public/circuits-index.json", "utf8")) as {
-  circuits: { id: string; name: string }[];
-};
-
-let worstOverlap = 0;
 let failures = 0;
-
-for (const circuit of index.circuits) {
-  if (only && circuit.id !== only) continue;
-
-  const geojson = await readCircuitGeoJson(circuit.id);
-  if (!geojson) continue;
-  const feature = geojson.features[0];
-  const coords = feature.geometry.coordinates as [number, number][];
-  const bounds = computeBounds(coords);
-  const curve = buildTrackCurve(coords, bounds);
-  const lapLength = feature.properties.length ?? curve.getLength();
-  const samples = Math.max(400, Math.min(2000, Math.round(lapLength / 4)));
-
-  const markers = await readMarkers(circuit.id);
-  const startFinishS = markers?.startFinish?.s ?? 0;
-  const directionSign = (markers?.directionSign ?? 1) as 1 | -1;
-
-  // The audit runs the flat-width path; real width profiles are fetched at runtime.
-  const halfWidth = 7;
-  const speedProfile = buildSpeedProfile(curve, samples);
-  const racingLine = buildRacingLine(curve, samples, halfWidth);
-  if (!speedProfile || !racingLine) {
-    console.log(`${circuit.id.padEnd(9)} no profile`);
+const ids = (await circuitIds(only?.includes("/") ? undefined : only)).filter((_, i) => i % parts === part - 1);
+for (const id of ids) {
+  const setup = await raceSetup(id, undefined, Number(nonce));
+  if (!setup) {
+    console.log(`${id.padEnd(9)} no profile`);
     continue;
   }
-
-  const slots = startGridSlots(curve, startFinishS, halfWidth, directionSign, PIT_LANES[circuit.id]?.grid);
-  const setup = {
-    slots,
-    speedProfile,
-    racingLine,
-    halfWidthAtS: () => halfWidth,
-    lapLengthMeters: lapLength,
-    seed: `${circuit.id}:0`,
-    laps: 1,
-  };
-
   const state = createRaceSim(setup);
-  const dt = 1 / STEP_HZ;
-  let overlap = 0;
-  let maxLateral = 0;
-  let steps = 0;
+  const lapM = setup.lapLengthMeters;
+  let [steps, overlapSteps, maxLateral, passes] = [0, 0, 0, 0];
+  const losses: number[] = [];
+  const entered = new Map<number, number>();
+  const ahead = new Map<string, boolean>();
+  const began = performance.now();
 
-  while (!state.complete && steps * dt < MAX_SIM_SECONDS) {
-    stepRace(state, setup, dt);
+  while (!state.complete && steps * STEP_S < MAX_SIM_S) {
+    stepRace(state, setup, STEP_S);
     steps++;
     for (const car of state.cars) {
-      maxLateral = Math.max(maxLateral, Math.abs(car.lateral));
+      if (!car.pit) maxLateral = Math.max(maxLateral, Math.abs(car.lateral));
+      if (car.pit && !entered.has(car.index)) entered.set(car.index, state.time);
+      if (!car.pit && entered.has(car.index)) {
+        losses.push(state.time - entered.get(car.index)!);
+        entered.delete(car.index);
+      }
     }
-    for (let a = 0; a < state.cars.length; a++) {
-      for (let b = a + 1; b < state.cars.length; b++) {
-        const ca = state.cars[a];
-        const cb = state.cars[b];
-        const dl = Math.abs(ca.distance - cb.distance);
-        const dw = Math.abs(ca.lateral - cb.lateral);
-        if (dl < CAR_LENGTH_M && dw < CAR_WIDTH_M) {
-          overlap = Math.max(overlap, CAR_LENGTH_M - dl);
-        }
+    for (let a = 0; a < 20; a++) {
+      for (let b = a + 1; b < 20; b++) {
+        const [ca, cb] = [state.cars[a], state.cars[b]];
+        if (ca.stopped || cb.stopped) continue;
+        const key = `${a}:${b}`;
+        // By a car's length, or two running abreast would pass each other all the way down the straight.
+        const leads = Math.abs(ca.distance - cb.distance) < CAR_LENGTH_M ? ahead.get(key) : ca.distance > cb.distance;
+        if (leads === undefined) continue;
+        if (ahead.get(key) !== undefined && ahead.get(key) !== leads && !ca.pit && !cb.pit && ca.laps > 0 && !ca.finished) passes++;
+        ahead.set(key, leads);
+        const [gap, side] = ca.pit && cb.pit
+          ? [Math.abs(ca.pit.u - cb.pit.u), Math.abs(ca.pit.shift - cb.pit.shift)]
+          : [Math.abs((((ca.s - cb.s) % 1) + 1.5) % 1 - 0.5) * lapM, Math.abs(ca.lateral - cb.lateral)];
+        if (!ca.pit === !cb.pit && gap < CAR_LENGTH_M - 0.3 && side < CAR_WIDTH_M - 0.1) overlapSteps++;
       }
     }
   }
 
-  const standings = raceStandings(state, lapLength);
-  const winner = standings[0];
-  const lapTimes = state.cars
-    .map((c) => c.bestLap)
-    .filter((t): t is number => t != null);
-  const finished = lapTimes.length;
-  const positionsChanged = standings.filter(
-    (row, i) => row.index !== i,
-  ).length;
-  const edgeLimit = halfWidth - CAR_WIDTH_M / 2;
-
-  const bad =
-    finished !== 20 || overlap > 0.01 || maxLateral > edgeLimit + 0.01;
-  if (bad) failures++;
-  worstOverlap = Math.max(worstOverlap, overlap);
-
+  const rows = raceStandings(state, lapM);
+  const finished = rows.filter((row) => row.finished).length;
+  const stops = rows.map((row) => row.stints.length - 1);
+  const isRuled = rows.every((row) => new Set(row.stints).size > 1);
+  const isBad = finished !== 20 || !isRuled || overlapSteps > steps * 0.002 || maxLateral > HALF_WIDTH_M - CAR_WIDTH_M / 2 + 0.01;
+  if (isBad) failures++;
+  const kinds = new Map<string, number>();
+  for (const row of rows) kinds.set(row.stints.join(""), (kinds.get(row.stints.join("")) ?? 0) + 1);
+  const winner = rows[0];
   console.log(
-    `${circuit.id.padEnd(9)} finished ${String(finished).padStart(2)}/20  ` +
-      `win ${winner ? winner.index + 1 : "-"}  ` +
-      `lap ${lapTimes.length ? Math.min(...lapTimes).toFixed(1) : "-"}-` +
-      `${lapTimes.length ? Math.max(...lapTimes).toFixed(1) : "-"}s  ` +
-      `moved ${String(positionsChanged).padStart(2)}  ` +
-      `lat ${maxLateral.toFixed(2)}/${edgeLimit.toFixed(1)}m  ` +
-      `overlap ${overlap.toFixed(2)}m  ` +
-      `sim ${(steps * dt).toFixed(0)}s  ${bad ? "FAIL" : "ok"}`,
+    `${id.padEnd(9)} home ${finished}/20  laps ${setup.laps}  win ${(winner.finishTime! / 60).toFixed(1)} min from P${winner.index + 1}  ` +
+      `best ${state.fastestLap!.time.toFixed(1)} (ideal ${idealLapTime(setup.speedProfile).toFixed(1)}) s  ` +
+      `last +${(rows[19].gapToLeader ?? 0).toFixed(0)} s, ${rows.filter((row) => setup.laps > row.laps).length} lapped  ` +
+      `passes ${passes}  stops ${mean(stops).toFixed(2)} (${Math.min(...stops)}-${Math.max(...stops)})  in pits ${mean(losses).toFixed(1)} s  ` +
+      `${[...kinds].sort((p, q) => q[1] - p[1]).slice(0, 4).map(([kind, n]) => `${kind}×${n}`).join(" ")}  ` +
+      `overlap ${(overlapSteps * STEP_S).toFixed(1)} s  ${(performance.now() - began).toFixed(0)} ms  ${isBad ? "FAIL" : "ok"}`,
   );
 }
-
-console.log(`\n${failures} failing circuits, worst overlap ${worstOverlap.toFixed(2)} m`);
+console.log(`\n${failures} failing circuits`);

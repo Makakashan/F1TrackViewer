@@ -24,8 +24,8 @@
     },
     "city": {
       "file": "city.glb",
-      "bytes": 1159628,
-      "triangles": 160674,
+      "bytes": 1159184,
+      "triangles": 160650,
       "drawCalls": 3,
       "radiusM": 600,
       "cellM": 8
@@ -41,7 +41,7 @@
   },
   "counts": {
     "buildings": 992,
-    "triangles": 460758,
+    "triangles": 460734,
     "drawCalls": 14
   },
   "track": {
@@ -17895,5 +17895,5 @@
     "centreline": "bacinger/f1-circuits"
   },
   "attribution": "© OpenStreetMap contributors",
-  "generatedAt": "2026-12-30"
+  "generatedAt": "2027-01-01"
 }

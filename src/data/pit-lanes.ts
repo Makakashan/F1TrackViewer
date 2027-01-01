@@ -32,6 +32,7 @@ export const PIT_LANES: Record<string, PitLane> = {
     ],
     garages: { offsetM: 24.8, rows: [{ fromM: -108, toM: 189, teams: 10 }], apronFromM: -206 },
     wall: { fromM: -212, toM: 238 },
+    limit: [-212, 208],
     lines: [
       // Entry: the broken line cars cross, and the solid one that keeps the rest out.
       { points: [[-400, 6.4], [-283, 6.7]], dashM: 1 },
@@ -165,6 +166,7 @@ export const PIT_LANES: Record<string, PitLane> = {
     // No stands on it: they are inside, a floor over the garages, and look out on the lane.
     // williamsf1.com, "Five things to know ahead of the Monaco Grand Prix".
     wall: { fromM: monaco(-281), toM: monaco(5) },
+    limit: [monaco(-289), monaco(0)],
     lines: [
       // Where the speed limit starts and ends.
       { points: [[monaco(-289), 31], [monaco(-290), 41]] },
@@ -302,6 +304,7 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     wall: { fromM: -124, toM: 251, clearanceM: 2.3 },
     grassIsland: true,
+    limit: [-479.5, 245.4],
     lines: [
       // Entry: broken where cars cross it, then the safety car line.
       { points: [[-694, 7.33], [-684, 7.11], [-676, 6.96], [-670, 6.97]], dashM: 1 },
@@ -419,6 +422,7 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     wall: { fromM: -52, toM: 240, clearanceM: 0.9 },
     islandPaint: "#56525c",
+    limit: [-29, 239],
     lines: [
       // Entry: the line that keeps the rest out, the broken one cars cross, and the first safety car line.
       { points: [[-206, 1.05], [-195, 2.1], [-167, 4.6], [-161, 5.4], [-149, 6.3]] },
@@ -508,6 +512,7 @@ export const PIT_LANES: Record<string, PitLane> = {
       pitchM: 8.82,
       barsM: [136.9, 188.5, 240.5],
     },
+    limit: [-431, 139],
     lines: [
       // Entry: the first safety car line, and the line that keeps the rest out.
       { points: [[-583, -6], [-583, 6]] },
@@ -586,6 +591,7 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     wall: { fromM: -93, toM: 425, clearanceM: 2.6 },
     islandPaint: "#ce5549",
+    limit: [-92.5, 369],
     lines: [
       // Entry: the broken line cars cross, the far edge, and the first safety car line.
       { points: [[-403, 7.1], [-231, 7.1]], dashM: 1 },
@@ -669,6 +675,7 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     wall: { fromM: -66, toM: 470, clearanceM: 1.2 },
     islandPaint: "#d8315f",
+    limit: [-25, 312],
     lines: [
       // Entry: the broken line cars cross, the solid one that keeps the two apart, and the first safety car line.
       { points: [[-252, 6], [-228, 5.8], [-216, 5.6]], dashM: 1 },
@@ -739,6 +746,7 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     wall: { fromM: -325, toM: 80, clearanceM: 1 },
     islandPaint: "#8f8a82",
+    limit: [-304, 9],
     lines: [
       // Where the speed limit starts and ends.
       { points: [[-304, 11.6], [-304, 19]] },
@@ -785,12 +793,13 @@ export const PIT_LANES: Record<string, PitLane> = {
       { atM: 300, inner: 9.3, outer: 14.6 },
       { atM: 423, inner: 9.3, outer: 14.8 },
       { atM: 431, inner: 9.2, outer: 16.2 },
-      { atM: 439, inner: 10.8, outer: 21.5 },
-      { atM: 446, inner: 12.4, outer: 24.3 },
-      { atM: 454, inner: 12.8, outer: 24.4 },
-      { atM: 462, inner: 12.8, outer: 24.2 },
-      { atM: 467, inner: 12, outer: 21.6 },
-      { atM: 473, inner: 9.8, outer: 18.4 },
+      // Wider by the first corner, but the lap's own cross-sections meet 17 m in, and the edge would tie a knot there.
+      { atM: 439, inner: 10.8, outer: 16.2 },
+      { atM: 446, inner: 12.4, outer: 16.2 },
+      { atM: 454, inner: 12.8, outer: 16.3 },
+      { atM: 462, inner: 12.8, outer: 16.3 },
+      { atM: 467, inner: 12, outer: 16.2 },
+      { atM: 473, inner: 9.8, outer: 16 },
       { atM: 482, inner: 8, outer: 15.8 },
       { atM: 493, inner: null, outer: 14.3 },
       { atM: 503, inner: null, outer: 13.1 },
@@ -829,6 +838,7 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     wall: { fromM: -157, toM: 431, clearanceM: 2.7, color: "#c4c0b8" },
     islandPaint: "#8b8c8d",
+    limit: [-75.6, 282.4],
     lines: [
       // Entry: the broken line cars cross, the solid one that keeps the rest out, and the first safety car line.
       { points: [[-472, 6.1], [-436, 6.1]], dashM: 1 },
@@ -869,6 +879,8 @@ export const PIT_LANES: Record<string, PitLane> = {
     // How far under its place beside the road it lies.
     fall: [
       [-26, 0], [100, 0.01], [265, 1.91], [295, 2.35],
+      // The way out carries its own from here.
+      [305, 2.35], [306, 0],
     ],
     // Off the outside of the way out of the last chicane, then along the back of its painted run-off.
     entry: {
@@ -904,6 +916,7 @@ export const PIT_LANES: Record<string, PitLane> = {
     },
     wall: { fromM: -26, toM: 305, clearanceM: 3, color: "#c4c0b8" },
     islandPaint: "#4a644c",
+    limit: [-27, 300],
     lines: [
       // Entry: the broken line cars cross and the first safety car line.
       { points: [[-208, 6.1], [-199, 6.2]], dashM: 1 },

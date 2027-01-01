@@ -13,6 +13,7 @@ import type { CityManifest } from "@/lib/env/city-loader";
 import type { EnvironmentBundle } from "@/lib/env/environment-types";
 import type { QualityMode } from "@/lib/url-state";
 import type { GridEntry } from "@/lib/race/f1-teams";
+import type { RaceEntry } from "@/lib/race/race-session";
 import type { RaceController } from "@/hooks/use-race-simulation";
 import type { TrackOverrides } from "@/lib/track/track-overrides";
 import { forgiveDeadPointers } from "@/lib/pointer-capture";
@@ -32,9 +33,8 @@ import CalibrationPanel from "@/components/three/calibration-panel";
 import CameraTargetReadout from "@/components/three/camera-target-readout";
 import { useAppPref } from "@/components/app-pref-provider";
 import SceneDebugHandle from "@/components/three/scene-debug-handle";
-import LookSun from "@/components/three/look-sun";
+import Sunlight from "@/components/three/sunlight";
 import NightLights from "@/components/three/night-lights";
-import { useLookLab } from "@/lib/look-lab";
 
 forgiveDeadPointers();
 
@@ -73,6 +73,8 @@ export interface TrackViewerProps {
   raceSim?: RaceController | null;
   /** Race view only: seed shared with the grid order. */
   raceSeed?: string;
+  /** Race view only: what each slot's car is capable of. */
+  raceField?: RaceEntry[];
   raceLaps?: number;
   cameraFollow?: boolean;
   onCameraDetach?: () => void;
@@ -114,6 +116,7 @@ export default function TrackViewer({
   gridEntries,
   raceSim,
   raceSeed,
+  raceField,
   raceLaps,
   cameraFollow,
   onCameraDetach,
@@ -122,7 +125,6 @@ export default function TrackViewer({
   editing,
 }: TrackViewerProps) {
   const raceMode = viewMode === "realistic";
-  const newLook = useLookLab((s) => s.enabled) && raceMode;
   const [canvasEventSource, setCanvasEventSource] =
     useState<HTMLDivElement | null>(null);
   const isMobile = useIsMobile();
@@ -196,7 +198,7 @@ export default function TrackViewer({
       ) : canvasEventSource ? (
         <Canvas
           eventSource={canvasEventSource}
-          // Only the look spike's sun casts; a shadow map with no caster is never drawn.
+          // Only the race view's sun casts; a shadow map with no caster is never drawn.
           shadows={raceMode ? "percentage" : false}
           // What moves by itself, a sea and its boats, asks for its own frames: see `SeaTraffic`.
           frameloop={isAlwaysMoving ? "always" : "demand"}
@@ -224,8 +226,8 @@ export default function TrackViewer({
         >
           {isNight ? (
             <NightLights coords={geojson.features[0].geometry.coordinates} elevations={cityManifest!.track.elevations} lamps={cityManifest!.ground!.lamps ?? NO_LAMPS} />
-          ) : newLook || daylight ? (
-            <LookSun latitude={geojson.features[0]?.geometry.coordinates[0]?.[1] ?? 0} daylight={daylight} casts={!frugal} />
+          ) : raceMode || daylight ? (
+            <Sunlight latitude={geojson.features[0]?.geometry.coordinates[0]?.[1] ?? 0} daylight={daylight} casts={!frugal} />
           ) : (
             <>
               <ambientLight intensity={resolvedTheme === "dark" ? 0.42 : 0.55} />
@@ -265,6 +267,7 @@ export default function TrackViewer({
               gridEntries={gridEntries}
               raceSim={raceSim}
               raceSeed={raceSeed}
+              raceField={raceField}
               raceLaps={raceLaps}
               cameraFollow={cameraFollow}
               onCameraDetach={onCameraDetach}

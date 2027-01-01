@@ -17,8 +17,8 @@ import { buildGrid, GRID_SIZE, type GridEntry } from "@/lib/race/f1-teams";
 
 /** Instances are placed, never resized; one shared vector avoids the churn. */
 const UNIT_SCALE = new THREE.Vector3(1, 1, 1);
-/** The dark under a floor that nearly touches the road: the sun's map is too coarse for it, and night has none. */
-const UNDERBODY = { darkness: 0.8, margin: 0.3, fade: 0.55, lift: 0.015, texelsPerMetre: 12 };
+/** The dark under a floor that nearly touches the road: the sun's map is too coarse for it, and night has none. It lies over paint. */
+const UNDERBODY = { darkness: 0.8, margin: 0.3, fade: 0.55, lift: 0.065, texelsPerMetre: 12 };
 
 function buildUnderbody(car: THREE.Vector3) {
   const { darkness, margin, fade, lift, texelsPerMetre } = UNDERBODY;
