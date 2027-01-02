@@ -24,7 +24,7 @@ const DESCRIPTION =
   "Every Formula 1 circuit in 3D in the browser: real terrain, the city around the track, and a race on top. Unofficial, non-commercial.";
 
 export const metadata: Metadata = {
-  // Link previews (Telegram, Discord, X) need absolute URLs; src/app/opengraph-image.png is the picture.
+  // Link previews (Telegram, Discord, X) need absolute URLs; src/app/opengraph-image.jpg is the picture.
   metadataBase: new URL("https://boxlane.pages.dev"),
   title: "Boxlane — every F1 circuit in 3D",
   description: DESCRIPTION,
