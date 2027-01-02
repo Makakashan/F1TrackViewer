@@ -20,6 +20,11 @@ float lampDrift(vec2 x) {
   vec2 t = smoothstep(0.0, 1.0, fract(x));
   return mix(mix(lampChance(cell), lampChance(cell + vec2(1, 0)), t.x), mix(lampChance(cell + vec2(0, 1)), lampChance(cell + 1.0), t.x), t.y);
 }
+/** The same off a picture of where each lamp stands, where the town has one: amber streets and white car parks. */
+vec3 lampsAt(sampler2D lamps, vec2 at) {
+  vec3 lit = texture2D(lamps, at).rgb;
+  return townLamps * 2.3 * (vec3(1.0, 0.72, 0.42) * lit.r + vec3(0.80, 0.86, 1.0) * lit.g);
+}
 /**
  * What falls on the ground from a town's lamps. 'insideM' is how far in from a street's edge the point is, and
  * 'aboutM' the same blurred over a block: the glow between the houses. Metres.
