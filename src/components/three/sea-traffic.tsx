@@ -2,16 +2,15 @@
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import { useFrame, useThree } from "@react-three/fiber";
+import { useFrame } from "@react-three/fiber";
 
+import { useSteadyFrames } from "@/hooks/use-steady-frames";
 import type { BoatKind, BoatRoute, HelicopterRoute, Traffic } from "@/data/traffic";
 import {
   BOAT_LENGTH_M, ROTOR, boatGeometry, gullGeometry, gullMaterial, helicopterGeometry, rotorGeometry, trailGeometry, trailMaterial,
 } from "@/lib/env/traffic-models";
 import { passSeaTime, seaClock } from "@/lib/env/water";
 
-/** Smooth enough for waves and boats, at half the work of a screen's own rate. */
-const FRAME_MS = 1000 / 30;
 const ROTOR_TURN = 38;
 
 interface Afloat {
@@ -187,7 +186,6 @@ function buildTraffic(traffic: Traffic) {
 
 /** Everything under way round the circuit, and the clock its sea moves by. */
 export default function SeaTraffic({ traffic, isStill }: { traffic: Traffic; isStill: boolean }) {
-  const invalidate = useThree((state) => state.invalidate);
   const { group, move } = useMemo(() => buildTraffic(traffic), [traffic]);
 
   useEffect(() => () => {
@@ -199,19 +197,7 @@ export default function SeaTraffic({ traffic, isStill }: { traffic: Traffic; isS
     });
   }, [group]);
 
-  // The canvas draws on demand, so somebody has to ask. A hidden tab gets no animation frames.
-  useEffect(() => {
-    if (isStill || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let [frame, last] = [0, 0];
-    const ask = (now: number) => {
-      frame = requestAnimationFrame(ask);
-      if (now - last < FRAME_MS - 2) return;
-      last = now;
-      invalidate();
-    };
-    frame = requestAnimationFrame(ask);
-    return () => cancelAnimationFrame(frame);
-  }, [isStill, invalidate]);
+  useSteadyFrames(isStill);
 
   useFrame((_, deltaS) => {
     passSeaTime(deltaS);
