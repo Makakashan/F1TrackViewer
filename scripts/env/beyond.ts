@@ -12,6 +12,7 @@ import type { BeyondMap } from "../../src/lib/env/city-loader";
 import { COVER, isSea, landCoverAt } from "./land-cover";
 import { bakeOutskirts, type OutskirtsPaint } from "./outskirts";
 import type { BuildingWay, StreetWay } from "./overpass";
+import type { OutskirtsSurvey } from "./ground-map";
 import type { ScenePlane } from "./plane";
 import { fetchElevationRaster, providerFor, sampleRaster, type RasterBBox } from "./raster";
 import { loadSatellite } from "./satellite";
@@ -146,6 +147,7 @@ export async function bakeBeyond(
   /** Raced after dark. */
   isNight: boolean,
   waterLevelM = 0,
+  town?: OutskirtsSurvey,
 ): Promise<BeyondMap> {
   const coverAt = await coverSampler(plane);
 
@@ -276,6 +278,7 @@ export async function bakeBeyond(
     ...(paint.hasShoals && { shoals: { seenAt, isBlockWet } }),
     hasTrees,
     isCountry: paint.hasFields,
+    town,
   });
   return { heights: "beyond.bin", paint: "beyond.webp", ...(isNight && { lamps: "beyond-lamps.webp" }), ...(paint.hasFields && { hasFields: true }), reachM: REACH_M, cellM: HEIGHT_CELL_M, outskirts };
 }

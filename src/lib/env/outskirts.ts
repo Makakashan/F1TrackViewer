@@ -30,6 +30,12 @@ uniform vec2 blockFrom;
 uniform vec2 blockSize;
 uniform float edgeRange;
 uniform float reach;
+#ifdef HAS_PLOTS
+uniform sampler2D plotsMap;
+uniform sampler2D lampLight;
+uniform vec3 plotColors[3];
+uniform float walk;
+#endif
 ${LAMPS_PARS}
 
 float treeAt(vec2 cell) {
@@ -59,6 +65,7 @@ float drawn = smoothstep(0.0, ${GIVE_WAY_M.toFixed(1)}, min(fromEdge.x, fromEdge
 float rough = (canopy(onGround / 7.0) - 0.5) * (1.0 - smoothstep(2.0, 5.0, seen)) + (canopy(onGround / 29.0) - 0.5) * (1.0 - smoothstep(8.0, 20.0, seen));
 diffuseColor.rgb *= 1.0 + 0.55 * rough * near.r;
 #endif
+#ifndef HAS_PLOTS
 // At the block's edge the green is the block's own, or the picture starts on a line.
 vec2 pastBlock = max(max(blockFrom - onGround, onGround - blockFrom - blockSize), 0.0);
 #ifdef HAS_FIELDS
@@ -68,9 +75,22 @@ vec3 ground = mix(diffuseColor.rgb, nearColors[1] * diffuse, near.b);
 vec3 wooded = mix(nearColors[2] * diffuse, diffuseColor.rgb, smoothstep(0.0, ${TO_PICTURE_M.toFixed(1)}, length(pastBlock)));
 vec3 ground = mix(mix(nearColors[0] * diffuse, wooded, near.r), nearColors[1] * diffuse, near.b);
 #endif
+#else
+// As the block's own ground is, or the town would end at its rim.
+vec3 plots = smoothstep(-pixel, pixel, (texture2D(plotsMap, nearUv).rgb * 2.0 - 1.0) * edgeRange);
+vec3 ground = mix(nearColors[0], plotColors[0], plots.r);
+ground = mix(ground, plotColors[1], plots.g);
+ground = mix(ground, plotColors[1], smoothstep(-pixel, pixel, toStreet + walk));
+ground = mix(ground, plotColors[2], plots.b);
+ground = mix(ground, nearColors[1], near.b) * diffuse;
+#endif
 diffuseColor.rgb = mix(diffuseColor.rgb, ground, drawn);
 diffuseColor.a = mix(diffuseColor.a, near.g, drawn);
+#ifdef HAS_PLOTS
+totalEmissiveRadiance += diffuseColor.rgb * drawn * lampsAt(lampLight, nearUv);
+#else
 totalEmissiveRadiance += diffuseColor.rgb * drawn * streetLight(onGround, toStreet, (textureLod(nearRoads, nearUv, 4.0).r * 2.0 - 1.0) * edgeRange, seen);
+#endif
 #ifdef HAS_LAMPS
 // Past the drawn ground the picture has a map of its own lamps, coarser.
 totalEmissiveRadiance += diffuseColor.rgb * (1.0 - drawn) * farLight(onGround, texture2D(farLamps, vMapUv).rg, textureLod(farLamps, vMapUv, 3.0).r);
@@ -84,13 +104,21 @@ export function paintOutskirts(
   paint: THREE.Texture,
   roads: THREE.Texture,
   lamps: THREE.Texture | null,
+  /** In a town: its plots, and the light of its lamps. */
+  town: { plots: THREE.Texture; lampLight: THREE.Texture } | null,
 ) {
   const { minX, minZ, widthM, depthM, rangeM } = outskirts;
   const colors = [ground.base, ground.layers[1].colors[1], ground.layers[0].colors[2]].map((color) => new THREE.Color(color));
-  material.defines = { ...material.defines, ...(hasFields && { HAS_FIELDS: "" }), ...(lamps && { HAS_LAMPS: "" }) };
+  material.defines = { ...material.defines, ...(hasFields && { HAS_FIELDS: "" }), ...(lamps && { HAS_LAMPS: "" }), ...(town && { HAS_PLOTS: "" }) };
   material.onBeforeCompile = (shader) => {
     shader.uniforms.townLamps = townLamps;
     if (lamps) shader.uniforms.farLamps = { value: lamps };
+    if (town) {
+      shader.uniforms.plotsMap = { value: town.plots };
+      shader.uniforms.lampLight = { value: town.lampLight };
+      shader.uniforms.plotColors = { value: ground.layers[0].colors.map((color) => new THREE.Color(color)) };
+      shader.uniforms.walk = { value: ground.walkM ?? 0 };
+    }
     shader.uniforms.nearMap = { value: paint };
     shader.uniforms.nearRoads = { value: roads };
     shader.uniforms.nearFrom = { value: new THREE.Vector2(minX + reachM, reachM - minZ - depthM) };

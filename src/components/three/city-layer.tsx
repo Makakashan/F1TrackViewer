@@ -15,7 +15,10 @@ import { paintFacades, paintLights } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts } from "@/lib/env/outskirts";
-import { buildPalms, buildSpruces, buildTrees, standTrees } from "@/lib/env/trees";
+import { buildStreetLamps, LAMP_STRIDE } from "@/lib/env/street-lamps";
+import { buildTownBoxes } from "@/lib/env/town-boxes";
+import { standPastRim, type GroundAt } from "@/lib/env/past-rim";
+import { buildPalms, buildSpruces, buildTrees, standTrees, TREE_STRIDE } from "@/lib/env/trees";
 import { paintSea, setSeaSky } from "@/lib/env/water";
 import { sinkUnder, type HeightGrid } from "@/lib/track/height-grid";
 import {
@@ -23,7 +26,7 @@ import {
   CITY_BELTS,
   cityBeltUrl,
   groundUrls,
-  treesUrl,
+  cityFileUrl,
   type BeyondMap,
   type CityManifest,
   type Daylight,
@@ -39,6 +42,8 @@ export interface CityLayerProps {
   onLoaded?: () => void;
   /** The ground's paint, for what lies on it outside the bake. Null once it is gone. */
   onGroundLoaded?: (textures: GroundTextures | null) => void;
+  /** How high the land past the block lies, once it is known. */
+  onPastRim?: (groundAt: GroundAt | null) => void;
   /** A paved road has its own barrier along it. */
   hideBarrier?: boolean;
   /** Admin only: draw the ground and nothing else, so its shading is its own. */
@@ -67,8 +72,8 @@ async function loadGround(circuitId: string, map: GroundMap): Promise<GroundText
   const urls = groundUrls(circuitId, map);
   const load = (url?: string) => (url ? loader.loadAsync(url) : undefined);
   const all = (group: string[]) => Promise.all(group.map((url) => loader.loadAsync(url)));
-  const [art, detail, layers, near] = await Promise.all([load(urls.art), load(urls.detail), all(urls.layers), all(urls.near)]);
-  return { layers, art, detail, near };
+  const [art, detail, lampLight, layers, near] = await Promise.all([load(urls.art), load(urls.detail), load(urls.lampLight), all(urls.layers), all(urls.near)]);
+  return { layers, art, detail, lampLight, near };
 }
 
 /** Ground, and the roof of a way under the pits; a parapet over this much stands there for good. */
@@ -104,6 +109,7 @@ interface Beyond {
   lamps: THREE.Texture | null;
   nearPaint: THREE.Texture;
   nearRoads: THREE.Texture;
+  plots: THREE.Texture | null;
   houses: Int16Array;
   trees: Int16Array | null;
 }
@@ -117,7 +123,7 @@ async function numbers(url: string): Promise<Int16Array> {
 async function loadBeyond(circuitId: string, beyond: BeyondMap): Promise<Beyond> {
   const urls = beyondUrls(circuitId, beyond);
   const loader = new THREE.TextureLoader();
-  const [heights, houses, trees, paint, lamps, nearPaint, nearRoads] = await Promise.all([
+  const [heights, houses, trees, paint, lamps, nearPaint, nearRoads, plots] = await Promise.all([
     numbers(urls.heights),
     numbers(urls.houses),
     urls.trees ? numbers(urls.trees) : null,
@@ -125,11 +131,12 @@ async function loadBeyond(circuitId: string, beyond: BeyondMap): Promise<Beyond>
     urls.lamps ? loader.loadAsync(urls.lamps) : null,
     loader.loadAsync(urls.nearPaint),
     loader.loadAsync(urls.nearRoads),
+    urls.plots ? loader.loadAsync(urls.plots) : null,
   ]);
   paint.colorSpace = THREE.SRGBColorSpace;
   // One channel, or a map this fine is four times the memory.
   nearRoads.format = THREE.RedFormat;
-  return { heights, houses, trees, paint, lamps, nearPaint, nearRoads };
+  return { heights, houses, trees, paint, lamps, nearPaint, nearRoads, plots };
 }
 
 function disposeBeyond(beyond: Beyond | null) {
@@ -137,15 +144,16 @@ function disposeBeyond(beyond: Beyond | null) {
   beyond?.lamps?.dispose();
   beyond?.nearPaint.dispose();
   beyond?.nearRoads.dispose();
+  beyond?.plots?.dispose();
 }
 
 /** On painted ground the block has no cut face: the country goes on from where the wall stood. */
-function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, lamps, nearPaint, nearRoads, houses, trees }: Beyond) {
+function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { heights, paint, lamps, nearPaint, nearRoads, plots, houses, trees }: Beyond, lampLight?: THREE.Texture) {
   const plinth = group.getObjectByName("plinth");
   if (!(plinth instanceof THREE.Mesh)) return null;
   const { land, sea, groundAt, meetLight } = buildHorizon(plinth, heights, map);
   const material = new THREE.MeshStandardMaterial({ map: paint, vertexColors: true, transparent: true, roughness: 0.95 });
-  paintOutskirts(material, ground, map, nearPaint, nearRoads, lamps);
+  paintOutskirts(material, ground, map, nearPaint, nearRoads, lamps, plots && lampLight ? { plots, lampLight } : null);
   const horizon = new THREE.Mesh(land, material);
   horizon.name = "horizon";
   // Over the sea, which runs on under it.
@@ -162,7 +170,7 @@ function openHorizon(group: THREE.Group, ground: GroundMap, map: BeyondMap, { he
   plinth.removeFromParent();
   plinth.geometry.dispose();
   (plinth.material as THREE.Material).dispose();
-  return meetLight;
+  return { meetLight, groundAt };
 }
 
 /**
@@ -237,8 +245,9 @@ function setTerrainOnly(group: THREE.Object3D, only: boolean) {
 
 function disposeGroup(group: THREE.Group) {
   group.traverse((node) => {
-    if (!(node instanceof THREE.Mesh)) return;
+    if (!(node instanceof THREE.Mesh || node instanceof THREE.Points)) return;
     if (node instanceof THREE.InstancedMesh) node.dispose();
+    if (node instanceof THREE.Points) (node.material as THREE.PointsMaterial).map?.dispose();
     node.geometry.dispose();
     const material = node.material;
     if (Array.isArray(material)) material.forEach((m) => m.dispose());
@@ -248,7 +257,7 @@ function disposeGroup(group: THREE.Group) {
 
 function disposeGround(ground: GroundTextures | null) {
   // The fields are the country's own picture, and go with it.
-  for (const texture of ground ? [...ground.layers, ...ground.near, ground.art, ground.detail] : []) texture?.dispose();
+  for (const texture of ground ? [...ground.layers, ...ground.near, ground.art, ground.detail, ground.lampLight] : []) texture?.dispose();
 }
 
 export default function CityLayer({
@@ -257,6 +266,7 @@ export default function CityLayer({
   isNight = false,
   onLoaded,
   onGroundLoaded,
+  onPastRim,
   hideBarrier = false,
   terrainOnly = false,
   shadows = "none",
@@ -297,9 +307,11 @@ export default function CityLayer({
       const pictures = Promise.all([
         orNothing("ground map", map && loadGround(circuitId, map)),
         orNothing("country past the block", map?.beyond && loadBeyond(circuitId, map.beyond)),
-        orNothing("trees", map?.trees ? numbers(treesUrl(circuitId, map.trees)) : undefined),
-        orNothing("palms", map?.palms ? numbers(treesUrl(circuitId, map.palms)) : undefined),
-        orNothing("spruces", map?.spruces ? numbers(treesUrl(circuitId, map.spruces)) : undefined),
+        orNothing("trees", map?.trees ? numbers(cityFileUrl(circuitId, map.trees)) : undefined),
+        orNothing("palms", map?.palms ? numbers(cityFileUrl(circuitId, map.palms)) : undefined),
+        orNothing("street lamps", map?.streetLamps ? numbers(cityFileUrl(circuitId, map.streetLamps)) : undefined),
+        orNothing("roofs and yards", map?.boxes ? numbers(cityFileUrl(circuitId, map.boxes)) : undefined),
+        orNothing("spruces", map?.spruces ? numbers(cityFileUrl(circuitId, map.spruces)) : undefined),
       ]);
       const belts = await Promise.allSettled(
         CITY_BELTS.map(async (belt) => {
@@ -308,7 +320,7 @@ export default function CityLayer({
           return scene;
         }),
       );
-      const [groundTextures, country, trees, palms, spruces] = await pictures;
+      const [groundTextures, country, trees, palms, streetLamps, boxes, spruces] = await pictures;
       const groups = belts.flatMap((belt) => (belt.status === "fulfilled" ? [belt.value] : []));
       const failed = belts.find((belt) => belt.status === "rejected");
       if (cancelled || failed) {
@@ -321,13 +333,13 @@ export default function CityLayer({
       [loaded, ground, beyond] = [groups, groundTextures, country];
 
       if (ground && map?.beyond?.hasFields) ground.fields = beyond?.paint;
-      for (const texture of [...(ground?.layers ?? []), ground?.art, ground?.detail, beyond?.paint, beyond?.lamps, beyond?.nearPaint, beyond?.nearRoads]) if (texture) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
-      let meetLight: ReturnType<typeof openHorizon> = null;
+      for (const texture of [...(ground?.layers ?? []), ground?.art, ground?.detail, beyond?.paint, beyond?.lamps, beyond?.nearPaint, beyond?.nearRoads, beyond?.plots]) if (texture) texture.anisotropy = gl.capabilities.getMaxAnisotropy();
+      let horizon: ReturnType<typeof openHorizon> = null;
       for (const group of groups) {
         if (roadFloorRef.current) layUnderRoads(group, roadFloorRef.current);
         if (map && ground) drapeGround(group, map, ground);
         if (map?.beyond && beyond) {
-          meetLight = openHorizon(group, map, map.beyond, beyond) ?? meetLight;
+          horizon = openHorizon(group, map, map.beyond, beyond, ground?.lampLight) ?? horizon;
           const { beyond: around, daylight } = map;
           const { nearPaint } = beyond;
           group.traverse((node) => {
@@ -345,8 +357,10 @@ export default function CityLayer({
         // After it: the call above turns every mesh back on.
         if (!terrainOnlyRef.current) setBarrierVisible(group, !hideBarrierRef.current);
       }
-      if (trees || palms || spruces) {
-        const group = new THREE.Group().add(...(trees ? buildTrees(trees) : []), ...(palms ? buildPalms(palms) : []), ...(spruces ? buildSpruces(spruces) : []));
+      const groundAt = (horizon as ReturnType<typeof openHorizon>)?.groundAt ?? null;
+      onPastRim?.(groundAt);
+      if (trees || palms || spruces || streetLamps || boxes) {
+        const group = new THREE.Group().add(...(trees ? buildTrees(standPastRim(trees, TREE_STRIDE, groundAt)) : []), ...(palms ? buildPalms(standPastRim(palms, TREE_STRIDE, groundAt)) : []), ...(spruces ? buildSpruces(spruces) : []), ...(streetLamps ? buildStreetLamps(standPastRim(streetLamps, LAMP_STRIDE, groundAt)) : []), ...(boxes ? [buildTownBoxes(boxes)] : []));
         group.name = "trees";
         paintForTheme(group, themeRef.current);
         setTerrainOnly(group, terrainOnlyRef.current);
@@ -355,7 +369,7 @@ export default function CityLayer({
       for (const group of groups) setShadows(group, shadowsRef.current);
       // All at once: the sea lies under the whole block, and shows wherever a belt is not in yet.
       root.add(...groups);
-      meetLight?.(root.getObjectsByProperty("name", "terrain").filter((node) => node instanceof THREE.Mesh));
+      horizon?.meetLight(root.getObjectsByProperty("name", "terrain").filter((node) => node instanceof THREE.Mesh));
       if (ground) onGroundLoaded?.(ground);
       onLoaded?.();
       useSplash.getState().finish();
@@ -370,11 +384,12 @@ export default function CityLayer({
         disposeGroup(group);
       }
       onGroundLoaded?.(null);
+      onPastRim?.(null);
       disposeGround(ground);
       disposeBeyond(beyond);
       invalidate();
     };
-  }, [manifest, gl, invalidate, onLoaded, onGroundLoaded]);
+  }, [manifest, gl, invalidate, onLoaded, onGroundLoaded, onPastRim]);
 
   useEffect(() => {
     const root = rootRef.current;

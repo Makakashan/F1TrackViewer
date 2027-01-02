@@ -7,6 +7,7 @@ import { buildCorridor } from "./belts";
 import { buildHeightField, DEFAULT_TRACK_HALF_WIDTH_M, type HeightField } from "./heightfield";
 import { scenePlaneFor, type ScenePlane } from "./plane";
 import {
+  fetchAisles,
   fetchBarrierWays,
   fetchBuildingWays,
   fetchStreetWays,
@@ -14,6 +15,7 @@ import {
   fetchBreaklineWays,
   fetchShoreWays,
   fetchCountryWays,
+  fetchOneWays,
   fetchSurfaceWays,
   fetchStructureWays,
   type BarrierWay,
@@ -87,6 +89,9 @@ export interface BakeInputs {
   kitBoats: string[];
   /** Sand, car parks and other racing tarmac, for circuits whose ground is painted. */
   surfaceWays: SurfaceWay[];
+  /** The lanes of car parks, and the ids of streets driven one way, for the same circuits. */
+  aisles: { id: string; points: [number, number][] }[];
+  oneWays: string[];
   /** Roads and airfields for kilometres round, for the same circuits. */
   countryWays: StreetWay[];
   /** The town's houses past the block, for the same circuits. */
@@ -156,6 +161,8 @@ export async function loadBakeInputs(circuitId: string, refresh = false): Promis
     breaklineWays: await fetchBreaklineWays(circuitId, bbox, refresh),
     streetWays: await fetchStreetWays(circuitId, bbox, refresh),
     surfaceWays: paint ? await fetchSurfaceWays(circuitId, bbox, refresh) : [],
+    aisles: paint ? await fetchAisles(circuitId, bbox, refresh) : [],
+    oneWays: paint ? await fetchOneWays(circuitId, beyondBox(scenePlaneFor(coords)), refresh) : [],
     countryWays: paint ? await fetchCountryWays(circuitId, beyondBox(scenePlaneFor(coords)), refresh) : [],
     countryHouses: [...mapped, ...traced],
     barrierWays: await fetchBarrierWays(circuitId, circuitBBox(coords, BARRIER_REACH_M), refresh),

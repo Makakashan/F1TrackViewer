@@ -19,6 +19,8 @@ export class DistanceField {
     private readonly texelM: number,
     /** Distances are exact this far each side of an edge, and flat beyond. */
     readonly rangeM: number,
+    /** Its other side: a map a whole number of texels each way has none quite square, and over four kilometres that is metres. */
+    private readonly downM = texelM,
   ) {
     this.values = new Float32Array(width * height).fill(-rangeM);
   }
@@ -26,7 +28,7 @@ export class DistanceField {
   /** Visit the texels within `reach` metres of the segment. */
   private near(a: Point, b: Point, reach: number, visit: (i: number, distance: number) => void) {
     const column = (x: number) => (x - this.origin.x) / this.texelM - 0.5;
-    const row = (z: number) => (z - this.origin.z) / this.texelM - 0.5;
+    const row = (z: number) => (z - this.origin.z) / this.downM - 0.5;
     const x0 = Math.max(0, Math.ceil(column(Math.min(a.x, b.x) - reach)));
     const x1 = Math.min(this.width - 1, Math.floor(column(Math.max(a.x, b.x) + reach)));
     const z0 = Math.max(0, Math.ceil(row(Math.min(a.z, b.z) - reach)));
@@ -34,7 +36,7 @@ export class DistanceField {
     const [dx, dz] = [b.x - a.x, b.z - a.z];
     const square = dx * dx + dz * dz;
     for (let r = z0; r <= z1; r++) {
-      const pz = this.origin.z + (r + 0.5) * this.texelM - a.z;
+      const pz = this.origin.z + (r + 0.5) * this.downM - a.z;
       for (let c = x0; c <= x1; c++) {
         const px = this.origin.x + (c + 0.5) * this.texelM - a.x;
         const t = square > 0 ? Math.min(1, Math.max(0, (px * dx + pz * dz) / square)) : 0;
@@ -57,7 +59,7 @@ export class DistanceField {
         let inside = widthM / 2 - distance;
         if (length > 0 && ((square.from && k === 1) || (square.to && k === points.length - 1))) {
           const x = this.origin.x + ((i % this.width) + 0.5) * this.texelM - a.x;
-          const z = this.origin.z + (Math.floor(i / this.width) + 0.5) * this.texelM - a.z;
+          const z = this.origin.z + (Math.floor(i / this.width) + 0.5) * this.downM - a.z;
           const along = (x * (b.x - a.x) + z * (b.z - a.z)) / length;
           if (square.from && k === 1) inside = Math.min(inside, along);
           if (square.to && k === points.length - 1) inside = Math.min(inside, length - along);
@@ -77,7 +79,7 @@ export class DistanceField {
       });
     }
     for (let r = 0; r < this.height; r++) {
-      const z = this.origin.z + (r + 0.5) * this.texelM;
+      const z = this.origin.z + (r + 0.5) * this.downM;
       const crossings: number[] = [];
       for (const [a, b] of sides) {
         if (a.z > z !== b.z > z) crossings.push(a.x + ((z - a.z) / (b.z - a.z)) * (b.x - a.x));
