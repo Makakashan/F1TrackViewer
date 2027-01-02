@@ -600,10 +600,37 @@ out geom tags;`);
   });
 }
 
+/** The lanes of car parks, which have bays either side. */
+export async function fetchAisles(circuitId: string, bbox: RasterBBox, refresh = false): Promise<{ id: string; points: [number, number][] }[]> {
+  return cachedLayer(`${circuitId}-aisles`, refresh, async () => {
+    const response = await run(`[out:json][timeout:60];
+way["highway"="service"]["service"="parking_aisle"](${boxOf(bbox)});
+out geom;`);
+    return (response?.elements ?? []).filter(({ geometry }) => geometry?.length).map(({ id, geometry }) => ({ id: `way/${id}`, points: lineOf(geometry!) }));
+  });
+}
+
+/** Which streets are driven one way only, along their points. */
+export async function fetchOneWays(circuitId: string, bbox: RasterBBox, refresh = false): Promise<string[]> {
+  return cachedLayer(`${circuitId}-one-ways`, refresh, async () => {
+    const response = await run(`[out:json][timeout:60];
+way["highway"]["oneway"="yes"](${boxOf(bbox)});
+out ids;`);
+    return (response?.elements ?? []).map(({ id }) => `way/${id}`);
+  });
+}
+
 /** Lanes of a car park and drives to a door: from past the rim they are blots. */
 const YARD_WAYS = "parking_aisle|driveway|drive-through|emergency_access";
 /** One direction of a road nobody counted the lanes of, against the whole of it. */
 const ONE_WAY = 0.6;
+
+/** The country's halves of a road as wide as the block draws its own, where a town goes on past the rim. */
+export const asInTown = (ways: StreetWay[], oneWays: Set<string>): StreetWay[] =>
+  ways.map((way) => {
+    const usualM = STREET_WIDTH_M[way.highway.replace(/_link$/, "")] ?? 0;
+    return oneWays.has(way.id) && Math.abs(way.lanes - usualM * ONE_WAY) < 0.01 ? { ...way, lanes: usualM } : way;
+  });
 
 /** The roads and airfields of the country round the block. A bridge counts as ground there, and a tunnel is left out. */
 export async function fetchCountryWays(circuitId: string, bbox: RasterBBox, refresh = false): Promise<StreetWay[]> {

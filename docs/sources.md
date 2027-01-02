@@ -13,7 +13,7 @@ photograph shows them.
 | Circuit | Lap and heights | Ground and buildings | By eye |
 |---|---|---|---|
 | Austin | Aerial picture of November 2025; USGS lidar | The same picture; heights off the 2017 point cloud | Heights of halls and the hotel |
-| Jeddah | Satellite pictures of 2025 and 2026; heights off the cars (OpenF1) | The same; Microsoft's footprints where the map has no houses | House heights in the town, terraces, tents |
+| Jeddah | Satellite pictures of 2025 and 2026; heights off the cars (OpenF1) | The same; Microsoft's footprints where the map has no houses | House heights in the town, terraces, tents; where its lamps, plot walls and roof plant stand, its traffic and boats |
 | Lusail | Satellite picture of 24 September 2025; heights off the cars | The same; masts as tall as their shadows are long | Floor heights, how deep the underpasses go, the lamps' light |
 | Monaco | Satellite pictures; IGN's height model | IGN surface model; fronts by the port, Larvotto and Fontvieille off photographs | Run-off walls to 2 m, stands, the other fronts, Mareterra's levels |
 | Montreal | City's aerial and a satellite picture of May 2025; HRDEM lidar | HRDEM; the city's land cover | Stand heights; the river stands 3 m too high |

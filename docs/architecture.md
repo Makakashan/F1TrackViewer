@@ -41,6 +41,12 @@ loads it. A circuit without a bake gets the older diorama (`environment-layer.ts
 - **Ground** is painted from distances to edges, not from a picture, so an edge stays one pixel
   wide at any zoom (`scripts/env/ground-map.ts`, `lib/env/ground-paint.ts`). A circuit joins with an
   entry in `CIRCUIT_PAINT` and a traced survey in `scripts/ground-surveys/`.
+- **A town** (`town` in its palette; Jeddah so far) also gets pavements, lane dashes, street lamps with
+  their light as a picture (`street-lamps.ts`), plot walls and roof clutter (`yards.ts`), and moving
+  traffic: the bake joins streets into lanes (`traffic-lanes.ts`), the browser drives them
+  (`lib/env/town-traffic.ts`). It goes on past the block in the same manner: plots from
+  `ground-surveys/<id>-outskirts.json`, one picture of lamplight for both, and heights of `PAST_RIM`
+  that the viewer fills in.
 - **Buildings** are OpenStreetMap's outlines at measured heights. Roofs and fronts come from
   `scripts/roof-surveys/` and `scripts/facade-surveys/`; windows are drawn by the shader and cost
   no triangles.
@@ -58,6 +64,8 @@ These were tried and look worse, so do not bring them back:
 - Ending the ground at the shoreline: the sea shows through slits. It carries on as a seabed.
 - Giving each belt its own quantisation box: seams open by up to 0.23 m.
 - A plain repeating wave texture: from above it is a comb across the bay.
+- A town's ground traced by the picture's colours: shadows turn into asphalt and every edge melts.
+  Plots are cut out of the blocks between streets instead.
 - One light per floodlight. Their light is painted into a picture once and projected.
 
 ## The race

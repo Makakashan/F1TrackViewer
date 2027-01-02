@@ -88,7 +88,9 @@ import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-pain
 import CityLayer from "@/components/three/city-layer";
 import CameraGroundClamp from "@/components/three/camera-ground-clamp";
 import SeaTraffic from "@/components/three/sea-traffic";
-import type { CityManifest } from "@/lib/env/city-loader";
+import TownTraffic from "@/components/three/town-traffic";
+import type { GroundAt } from "@/lib/env/past-rim";
+import { cityFileUrl, type CityManifest } from "@/lib/env/city-loader";
 import StudioStage from "@/components/three/studio-stage";
 import type { CameraPreset } from "@/components/track/track-viewer";
 import {
@@ -216,6 +218,9 @@ export default function TrackMesh({
   const [citiesLoaded, setCitiesLoaded] = useState(0);
   const ground = cityManifest?.ground;
   const [groundTextures, setGroundTextures] = useState<GroundTextures | null>(null);
+  const [groundPastRim, setGroundPastRim] = useState<GroundAt | null>(null);
+  // Told a function, the setter would call it.
+  const keepGroundPastRim = useCallback((groundAt: GroundAt | null) => setGroundPastRim(() => groundAt), []);
   const onCityLoaded = useCallback(() => setCitiesLoaded((count) => count + 1), []);
   const hasEnvironment = cityActive || !!environmentBundle;
 
@@ -794,12 +799,14 @@ export default function TrackMesh({
             isNight={isNight}
             onLoaded={onCityLoaded}
             onGroundLoaded={setGroundTextures}
+            onPastRim={keepGroundPastRim}
             // A paved road buries the baked barrier, bar the odd stretch of its top coming through.
             hideBarrier={paved}
             roadFloor={cityFloor}
             terrainOnly={terrainOnly}
             shadows={!raceView ? "none" : lowDetail ? "takes" : "casts"}
           />
+          {cityManifest!.ground?.lanes && groundPastRim && !terrainOnly && <TownTraffic groundAt={groundPastRim} url={cityFileUrl(feature.properties.id, cityManifest!.ground.lanes)} isStill={!!lowDetail} />}
           {traffic && !terrainOnly && <SeaTraffic traffic={traffic} isStill={!!lowDetail} />}
           <CameraGroundClamp version={citiesLoaded} isFollowing={raceView && !!cameraFollow} />
         </>

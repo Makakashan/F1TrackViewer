@@ -8,6 +8,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import sharp from "sharp";
 
+import { buildFootprintIndex } from "../../src/lib/track/track-apron";
 import type { Daylight, GroundMap } from "../../src/lib/env/city-loader";
 import { segmentDistance } from "./ao";
 import type { BayRow } from "./bays";
@@ -37,6 +38,8 @@ interface GroundPaint {
   tarmac: string;
   /** Run-off and other racing tarmac; the road is drawn in it too. */
   asphalt: string;
+  /** A town with its own pavements, in the colour of `concrete`, and with lamps, bays and traffic. */
+  town?: { walkM: number };
   /** The country past the block's edge. */
   beyond: BeyondPaint;
   sky: GroundMap["sky"];
@@ -135,12 +138,14 @@ const MIDLANDS: GroundPaint = {
 
 /** A seafront by the Red Sea: pale paving, watered lawns, sand and dark car parks among white houses. */
 const RED_SEA: GroundPaint = {
-  base: "#CDBD9F",
+  base: "#C4A77C",
   green: "#66733F",
-  paved: "#C4B9A2",
-  concrete: "#D6C9AE",
+  // Car parks laid for a crowd and bleached since.
+  paved: "#716C66",
+  concrete: "#BDB4A5",
   painted: "#7A6BB0",
-  tarmac: "#75716B",
+  tarmac: "#53504D",
+  town: { walkM: 3 },
   asphalt: "#5F5E5B",
   beyond: {
     hasShoals: true,
@@ -309,6 +314,8 @@ const SURVEYS_DIR = join(new URL("../..", import.meta.url).pathname, "scripts", 
 const FINE_PX = 2048;
 /** Lawns and car parks are wider than roads, and half the detail holds their edge. */
 const BROAD_PX = 1024;
+/** But a town's pavements and plots are as thin as its roads. */
+const TOWN_PX = 2048;
 /** The run-off's pictures: a letter's stroke is 2 m. */
 const ART_TEXEL_M = 0.6;
 /** Marks seen from near by: a line of paint is a line. */
@@ -320,7 +327,7 @@ const NEAR = { tileM: 32, texelM: 0.5, rangeM: 2, reachM: 150, maxTiles: 31 * 31
 /** One to a colour channel: paved, concrete, green; then paint, tarmac, asphalt. */
 type Layers = [lower: [DistanceField, DistanceField, DistanceField], upper: [DistanceField, DistanceField, DistanceField]];
 /** Ways for feet: thinner than the map can hold. */
-const FOOTWAYS = new Set(["footway", "path", "steps", "track", "cycleway"]);
+export const FOOTWAYS = new Set(["footway", "path", "steps", "track", "cycleway"]);
 /** A driveway shorter than this that ends in the open is a scratch on the ground. */
 const STUB_M = 80;
 /** No garden is guessed nearer the lap than this. */
@@ -381,7 +388,7 @@ export function drawnStreets(streets: StreetWay[], surfaces: SurfaceWay[], plane
 type Rings = [number, number][][];
 type GroundSurvey = Record<"concrete" | "grass" | "paint" | "asphalt", Rings> & {
   /** Past the barriers, where the survey goes on over the whole property. */
-  grounds?: Record<"grass" | "paved" | "tarmac" | "asphalt", Rings>;
+  grounds?: Record<"grass" | "paved" | "tarmac" | "asphalt", Rings> & { concrete?: Rings };
   /** How far the survey reaches, where nothing of the map's is to be drawn inside it. */
   outline?: Rings;
   /** Rows of car park bays. */
@@ -410,6 +417,14 @@ export async function surveyedRings(circuitId: string, plane: ScenePlane): Promi
 
 /** The bays its car parks are marked in. */
 export const surveyedBays = async (circuitId: string): Promise<BayRow[]> => (await loadSurvey(circuitId)).bays ?? [];
+
+/** What a town's ground is past the block, plot by plot; rings as the survey's own. */
+export type OutskirtsSurvey = Record<"paved" | "concrete" | "grass", Rings>;
+export const outskirtsSurvey = async (circuitId: string): Promise<OutskirtsSurvey> =>
+  JSON.parse(await readFile(join(SURVEYS_DIR, `${circuitId}-outskirts.json`), "utf8")) as OutskirtsSurvey;
+
+/** The car parks it saw, mapped or not. */
+export const surveyedLots = async (circuitId: string): Promise<[number, number][][]> => (await loadSurvey(circuitId)).grounds?.paved ?? [];
 
 /** How tall a surveyed tree is by its crown: a palm is mostly trunk. */
 const HEIGHT_BY_CROWN = { trees: [1.6, 2.2], palms: [3.4, 1.7] };
@@ -539,7 +554,7 @@ export async function bakeGroundMap(
     return 2 * green - red - blue > MEADOW_GREENER * (red + green + blue);
   };
 
-  const grounds = (kind: "grass" | "paved" | "tarmac" | "asphalt") => (survey.grounds?.[kind] ?? []).map(onPlane);
+  const grounds = (kind: "grass" | "paved" | "concrete" | "tarmac" | "asphalt") => (survey.grounds?.[kind] ?? []).map(onPlane);
   const outline = (survey.outline ?? []).map(onPlane);
   const lap = surveyed("concrete");
   const hasGardens = paint.beyond.houses.hasGardens && !seenAt;
@@ -555,6 +570,7 @@ export async function bakeGroundMap(
 
     const concrete = field("broad");
     concrete.add(lap);
+    concrete.add(grounds("concrete"));
 
     const lawns = field("broad");
     for (const way of ways.green) {
@@ -566,6 +582,18 @@ export async function bakeGroundMap(
       if (shortM > 0) lawns.line([...ring, ring[0]], shortM);
     }
     lawns.cut(lap);
+    if (paint.town) {
+      const walked = field("broad");
+      const inLot = buildFootprintIndex([...surfaces("paved").map(({ points }) => points), ...(survey.grounds?.paved ?? [])].map((ring) => onPlane(ring).map(({ x, z }): [number, number] => [x, z])));
+      // Nobody lays a pavement along the lane of a car park.
+      const isLane = (points: [number, number][]) => points.some((point) => onPlane([point]).some(({ x, z }) => inLot(x, z)));
+      for (const { area, highway, points, lanes } of streets) if (!area && (highway !== "service" || !isLane(points))) walked.line(onPlane(points), lanes + 2 * paint.town.walkM);
+      walked.cut(outline);
+      walked.values.forEach((metres, i) => {
+        concrete.values[i] = Math.max(concrete.values[i], metres);
+        lawns.values[i] = Math.min(lawns.values[i], -metres);
+      });
+    }
     lawns.add(grounds("grass"));
     lawns.add(surveyed("grass"));
     if (hasGardens) {
@@ -587,15 +615,21 @@ export async function bakeGroundMap(
     const tarmac = field("fine");
     const joined = countNodes(streets);
     const isEnd = (point: [number, number]) => joined.get(nodeKey(point)) === 1;
-    for (const { area, points, lanes } of streets) {
-      if (!area) tarmac.line(onPlane(points), lanes, { from: isEnd(points[0]), to: isEnd(points[points.length - 1]) });
-    }
+    const driven = (isThrough: boolean) => {
+      for (const { area, highway, points, lanes } of streets) {
+        if (!area && (highway !== "service") === isThrough) tarmac.line(onPlane(points), lanes, { from: isEnd(points[0]), to: isEnd(points[points.length - 1]) });
+      }
+    };
+    driven(false);
+    // Ground a town's survey lays under its streets is no reason to cut them.
+    if (!paint.town) driven(true);
     for (const mask of ways.masks) if (mask.kind === "tarmac") tarmac.add([onPlane(mask.polygon)]);
     if (survey.grounds) {
       // A lane inside a car park is the same tarmac as the bays beside it.
       for (const { points } of surfaces("paved")) tarmac.cut([onPlane(points)]);
       tarmac.cut(grounds("paved"));
     }
+    if (paint.town) driven(true);
     // A survey of the whole property shows how much of an old airfield is still paved.
     if (!survey.grounds) for (const kind of ["runway", "taxiway"] as const) {
       for (const way of surfaces(kind)) tarmac.line(onPlane(way.points), AIRFIELD_WIDTH_M[kind]);
@@ -617,7 +651,7 @@ export async function bakeGroundMap(
     return [[paved, concrete, lawns], [painted, tarmac, asphalt]];
   };
 
-  const [broad, fine] = await draw((of) => field(of === "broad" ? BROAD_PX : FINE_PX));
+  const [broad, fine] = await draw((of) => field(of === "fine" ? FINE_PX : paint.town ? TOWN_PX : BROAD_PX));
   /** By the lap the same again, on a grid fine enough for the tip of a wedge: a tile where there is an edge, the nearest first. */
   const writeNear = async (): Promise<GroundMap["near"]> => {
     const [cols, texels] = [Math.ceil(widthM / NEAR.tileM), NEAR.tileM / NEAR.texelM];
@@ -676,6 +710,7 @@ export async function bakeGroundMap(
     sky: paint.sky,
     daylight: paint.daylight,
     asphalt: paint.asphalt,
+    walkM: paint.town?.walkM,
     layers: [
       { file: await write("ground-broad.webp", broad), colors: [paint.paved, paint.concrete, paint.green] },
       { file: await write("ground-fine.webp", fine), colors: [paint.painted, paint.tarmac, paint.asphalt] },

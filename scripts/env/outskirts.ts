@@ -13,7 +13,7 @@ import { packTrees, type Tree } from "./canopy";
 import { DistanceField } from "./distance-field";
 import { COVER, isSea } from "./land-cover";
 import { sealedShare, TOWN, type Area } from "./gardens";
-import { drawnStreets } from "./ground-map";
+import { drawnStreets, type OutskirtsSurvey } from "./ground-map";
 import type { BuildingWay, StreetWay } from "./overpass";
 import type { ScenePlane } from "./plane";
 
@@ -28,6 +28,8 @@ const RANGE_M = 8;
 const COVER_M = 20;
 /** How many of them its outline is smoothed over: the shore's teeth show more than a wood's. */
 const SMOOTH = { green: 0.8, sea: 1.8 };
+/** A town's plots, as fine as the block has them. */
+const PLOTS_PX = 2048;
 /** A narrower road falls between the texels. */
 const ROAD_MIN_M = 4.5;
 /**
@@ -137,6 +139,14 @@ export function shelterOf(wet: Uint8Array, width: number, height: number, reach:
   });
 }
 
+/** What of the scene they cover, the block in the middle of it. */
+export const outskirtsOf = (block: Area): Area => ({
+  minX: block.minX - GROUND_M,
+  minZ: block.minZ - GROUND_M,
+  widthM: block.widthM + 2 * GROUND_M,
+  depthM: block.depthM + 2 * GROUND_M,
+});
+
 export async function bakeOutskirts(
   outDir: string,
   plane: ScenePlane,
@@ -145,17 +155,17 @@ export async function bakeOutskirts(
   roads: StreetWay[],
   houses: BuildingWay[],
   coverAt: (x: number, z: number) => Promise<number>,
-  { shoals, hasTrees, isCountry }: {
+  { shoals, hasTrees, isCountry, town }: {
     /** Where its sea has shoals to show. */
     shoals?: Shoals;
     hasTrees: boolean;
     /** Fields and woods, not a town. */
     isCountry?: boolean;
+    /** A town drawn plot by plot, as its block is. */
+    town?: OutskirtsSurvey;
   },
 ): Promise<Outskirts> {
-  const minX = block.minX - GROUND_M;
-  const minZ = block.minZ - GROUND_M;
-  const [widthM, depthM] = [block.widthM + 2 * GROUND_M, block.depthM + 2 * GROUND_M];
+  const { minX, minZ, widthM, depthM } = outskirtsOf(block);
   const sized = (longest: number) => {
     const scale = longest / Math.max(widthM, depthM);
     return [Math.round(widthM * scale), Math.round(depthM * scale)];
@@ -249,6 +259,18 @@ export async function bakeOutskirts(
   const drawn = Uint8Array.from(tarmac.values, (metres, i) => texel(Math.max(metres, paved.values[i])));
   await save("outskirts-roads.webp", { width: roadCols, height: roadRows, channels: 1 }, drawn);
 
+  if (town) {
+    const [across, down] = sized(PLOTS_PX);
+    const plots = [town.paved, town.concrete, town.grass].map((rings) => {
+      const plot = new DistanceField(across, down, { x: minX, z: minZ }, widthM / across, RANGE_M, depthM / down);
+      plot.add(rings.map((ring) => ring.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }))));
+      return plot.values;
+    });
+    const pixels = new Uint8Array(across * down * 3);
+    plots.forEach((values, channel) => values.forEach((metres, i) => (pixels[i * 3 + channel] = texel(metres))));
+    await save("outskirts-plots.webp", { width: across, height: down, channels: 3 }, pixels);
+  }
+
   const isWet = (x: number, z: number) => {
     const [col, row] = [Math.floor(((x - minX) / widthM) * width), Math.floor(((z - minZ) / depthM) * height)];
     return col >= 0 && row >= 0 && col < width && row < height && sea[row * width + col] > 0;
@@ -270,6 +292,7 @@ export async function bakeOutskirts(
     paint: "outskirts.webp",
     roads: "outskirts-roads.webp",
     houses: "outskirts.bin",
+    ...(town && { plots: "outskirts-plots.webp" }),
     ...(hasTrees && { trees: "outskirts-trees.bin" }),
     roofs: [...paint.roofs.small, ...paint.roofs.large],
     walls: [...paint.walls, ...(paint.towers ?? [])],
