@@ -450,12 +450,13 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   if (paint?.town && groundMap) {
     const lots = [...carParks, ...[...(await surveyedLots(circuitId)), ...(await outskirtsSurvey(circuitId)).paved].map(inScene)];
     const lamps = streetLamps({ streets: [...drivenStreets, ...outerStreets], carParks: lots, houses, lapDistance, footAt });
+    const nearestFirst = <T extends { x: number; z: number }>(all: T[]) => all.map((one) => ({ one, lapM: lapDistance(one.x, one.z) })).sort((a, b) => a.lapM - b.lapM).map(({ one }) => one);
     const throughTown = throughRoads([...drivenStreets, ...outerStreets.filter(({ highway }) => highway !== "residential")]);
     Object.assign(groundMap, { lanes: "lanes.json", streetLamps: "street-lamps.bin", lampLight: "lamp-light.webp", boxes: "boxes.bin" });
     await Promise.all([
-      writeFile(join(outDir, "boxes.bin"), new Uint8Array(packBoxes(yardBoxes({ houses: prepared, streets: drivenStreets, lapDistance, standOn })).buffer)),
+      writeFile(join(outDir, "boxes.bin"), new Uint8Array(packBoxes(nearestFirst(yardBoxes({ houses: prepared, streets: drivenStreets, lapDistance, standOn }))).buffer)),
       writeFile(join(outDir, "lanes.json"), JSON.stringify(trafficLanes(throughTown, (x, z) => (isNearRim(x, z) ? footAt(x, z) : Number.NaN), lapDistance))),
-      writeFile(join(outDir, "street-lamps.bin"), new Uint8Array(packLamps(lamps, isNearRim).buffer)),
+      writeFile(join(outDir, "street-lamps.bin"), new Uint8Array(packLamps(nearestFirst(lamps), isNearRim).buffer)),
       // As far as the plots go: past the rim there is a light to every street too.
       paintLampLight(join(outDir, "lamp-light.webp"), lamps, outskirtsOf(groundMap)),
     ]);

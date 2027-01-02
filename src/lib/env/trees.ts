@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { nearFirst } from "@/lib/env/near-instances";
 
 /** A surveyed town's trees: a file of where each stands and how large it is, and a few crowns to draw them all with. */
 
@@ -79,6 +80,8 @@ function spruceCrown(tiers: number, sides: number): THREE.BufferGeometry {
 
 /** So many palms by the lap have all their fronds; the rest make do with a few. */
 const FULL_PALMS = 900;
+/** And so many are drawn at all where detail is low. */
+const NEAR_PALMS = 2600;
 /** Shares of the palm's height and of its crown's radius. */
 const FROND = { from: 0.86, shoulder: 0.52, rise: 0.09, droop: 0.09, halfWidth: 0.15 };
 const PALM_GREENS = ["#5F6F3A", "#6E7D43", "#556436", "#7A8449"].map((color) => new THREE.Color(color));
@@ -167,9 +170,11 @@ export function buildPalms(palms: Int16Array): THREE.InstancedMesh[] {
   const full = Math.min(FULL_PALMS, total);
   // A frond is one sheet and is seen from under too.
   const leaves = () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, side: THREE.DoubleSide });
-  return plant(palms, [
+  const [near, far, trunks] = plant(palms, [
     { geometry: palmCrown(13), from: 0, to: full, colors: PALM_GREENS, material: leaves() },
     { geometry: palmCrown(7), from: full, to: total, colors: PALM_GREENS, material: leaves() },
     { geometry: palmTrunk(), from: 0, to: total, material: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }) },
   ]);
+  if (!trunks) return [near, far].filter(Boolean);
+  return [near, nearFirst(far, NEAR_PALMS - full), nearFirst(trunks, NEAR_PALMS)];
 }

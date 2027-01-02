@@ -1,11 +1,13 @@
 import * as THREE from "three";
 import { lampGlow } from "@/lib/env/floodlight";
+import { nearFirst } from "@/lib/env/near-instances";
 import { townLamps } from "@/lib/env/town-lamps";
 
 /** Numbers to a lamp: x, y, z of its foot and how tall it is, in decimetres; less than nought for a car park's white mast. */
 export const LAMP_STRIDE = 4;
 /** Metres across of a lamp's glow. */
 const GLOW_M = 11;
+const NEAR_COUNT = 700;
 const AMBER = [1, 0.74, 0.42];
 const WHITE = [0.85, 0.9, 1];
 
@@ -45,5 +47,5 @@ export function buildStreetLamps(lamps: Int16Array): THREE.Object3D[] {
   const heads = new THREE.BufferGeometry();
   heads.setAttribute("position", new THREE.Float32BufferAttribute(points, 3));
   heads.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
-  return [posts, nightGlow(heads, GLOW_M, 1.8)];
+  return [nearFirst(posts, NEAR_COUNT), nightGlow(heads, GLOW_M, 1.8)];
 }

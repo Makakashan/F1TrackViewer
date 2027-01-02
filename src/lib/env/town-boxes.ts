@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { nearFirst } from "@/lib/env/near-instances";
 import { townLamps } from "@/lib/env/town-lamps";
 
 /** Small things by the thousand, each a box: what stands on a town's roofs, and the walls round its plots. */
@@ -7,6 +8,7 @@ export type BoxKind = (typeof BOX)[number];
 
 /** Numbers to a box: x, y, z of its foot in decimetres, its three sizes in half decimetres, its turn in ten-thousandths of a radian, its kind. */
 const STRIDE = 8;
+const NEAR_COUNT = 1500;
 const COLORS: Record<BoxKind, string[]> = {
   wall: ["#E9DFCC", "#DDD0B8", "#F0E9DC", "#D6C6AA"],
   hut: ["#EFE9DD", "#E4DAC7", "#F3EFE6"],
@@ -41,5 +43,5 @@ export function buildTownBoxes(boxes: Int16Array): THREE.InstancedMesh {
     mesh.setColorAt(i, colors[kind][Math.abs(x * 7 + z * 13) % colors[kind].length]);
   }
   mesh.computeBoundingSphere();
-  return mesh;
+  return nearFirst(mesh, NEAR_COUNT);
 }
