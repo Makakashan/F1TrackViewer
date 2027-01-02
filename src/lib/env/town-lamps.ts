@@ -5,8 +5,10 @@ import * as THREE from "three";
  * draw: the ground already knows how far each point is from a street.
  */
 
-/** 1 after dark, when streets and some of the windows are lit. */
+/** How brightly streets and windows are lit: nought by day, and after dark `TOWN_AT_NIGHT`. */
 export const townLamps = { value: 0 };
+/** Well under full, or the town outshines the lap. */
+export const TOWN_AT_NIGHT = 0.5;
 
 export const LAMPS_PARS = /* glsl */ `
 uniform float townLamps;

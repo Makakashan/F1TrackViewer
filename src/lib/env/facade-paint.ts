@@ -182,7 +182,8 @@ export function paintLights(material: THREE.MeshStandardMaterial) {
     shader.fragmentShader = shader.fragmentShader
       .replace("#include <common>", "#include <common>\nuniform float townLamps;")
       .replace("#include <color_fragment>", `#include <color_fragment>
-        float isKept = townLamps * step(0.995, min(vColor.r, vColor.g));
+        // The circuit's own, so as bright as ever while the town is dimmed.
+        float isKept = step(0.01, townLamps) * step(0.995, min(vColor.r, vColor.g));
         float isLight = isKept * step(0.995, vColor.b);
         diffuseColor.rgb *= 1.0 - 0.93 * (isKept - isLight);`)
       .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance += isLight;");

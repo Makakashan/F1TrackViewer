@@ -6,7 +6,7 @@ import { useThree } from "@react-three/fiber";
 import { useDisposed } from "@/hooks/use-disposed";
 import { useSceneTone } from "@/hooks/use-scene-tone";
 import { floodlight, lampGlow, lampLight } from "@/lib/env/floodlight";
-import { townLamps } from "@/lib/env/town-lamps";
+import { TOWN_AT_NIGHT, townLamps } from "@/lib/env/town-lamps";
 import { computeBounds, lonLatToXZ, stripClosingDuplicate } from "@/lib/geo-utils";
 
 /** By eye beside television pictures of Lusail and Sakhir: white lamps, a sky with some of the town in it. */
@@ -61,7 +61,7 @@ export default function NightLights({ coords, elevations, lamps }: NightLightsPr
 
   // With the lights themselves, or a frame comes between of a night with no town.
   useLayoutEffect(() => {
-    townLamps.value = 1;
+    townLamps.value = TOWN_AT_NIGHT;
     return () => {
       townLamps.value = 0;
     };
