@@ -4,6 +4,7 @@ import { useState } from "react";
 import { ArrowLeft, Globe2, LayoutDashboard, Mountain, Route, RotateCcw } from "lucide-react";
 import { useAppPref } from "@/components/app-pref-provider";
 import { Choice, MenuRow, PreferenceFields, QualityChoice, Toggle } from "@/components/panel-fields";
+import { ReportRow } from "@/components/report-row";
 import CircuitList from "@/components/track/circuit-list";
 import type { Night } from "@/hooks/use-night";
 import type { CircuitLocation } from "@/lib/f1-circuits";
@@ -102,6 +103,7 @@ export default function RaceMenu({
       <div className="py-2">
         <MenuRow icon={<Mountain />} label={t.raceExit} onClick={then(onExit)} />
         <MenuRow icon={<Globe2 />} label={t.toGlobe} onClick={then(onBackToGlobe)} />
+        <ReportRow />
         {/* Keys on a touch screen are noise about keys that do not exist. */}
         <p className="hidden pb-1 pt-2 text-[13px] text-muted-foreground [@media(pointer:fine)]:block">{t.raceCamHint}</p>
       </div>

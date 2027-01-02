@@ -226,7 +226,7 @@ export default function TrackViewer({
           style={{ background: bgGradient, touchAction: "none" }}
         >
           {isNight ? (
-            <NightLights coords={geojson.features[0].geometry.coordinates} elevations={cityManifest!.track.elevations} lamps={cityManifest!.ground!.lamps ?? NO_LAMPS} />
+            <NightLights coords={geojson.features[0].geometry.coordinates} elevations={cityManifest!.track.elevations} lamps={cityManifest!.ground!.lamps ?? NO_LAMPS} lowDetail={lowDetail} />
           ) : raceMode || daylight ? (
             <Sunlight latitude={geojson.features[0]?.geometry.coordinates[0]?.[1] ?? 0} daylight={daylight} casts={!frugal} />
           ) : (

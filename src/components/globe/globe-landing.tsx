@@ -17,6 +17,8 @@ import { globeLookFor, useGlobeLook } from "@/lib/globe-look";
 import { continentCentroid, type Continent } from "@/lib/circuit-meta";
 
 const DEFAULT_CAMERA_CONTINENT: Continent = "europe";
+/** On the start screen only the crown of the globe shows: looked at from so much further south, it has the continent on it and not the Arctic. */
+const CROWN_DEG = 30;
 /** The light theme's backdrop: a pale sky that brightens behind the globe. */
 const LIGHT_SKY = "radial-gradient(ellipse at 50% 45%, #ffffff 0%, #eef3f8 45%, #dde6ef 100%)";
 
@@ -79,10 +81,11 @@ export default function GlobeLanding() {
 		};
 	}, []);
 
-	const focusRegion = useMemo(
-		() => continentCentroid(circuits, DEFAULT_CAMERA_CONTINENT),
-		[circuits],
-	);
+	const focusRegion = useMemo(() => {
+		const middle = continentCentroid(circuits, DEFAULT_CAMERA_CONTINENT);
+		if (!middle || started === null) return null;
+		return started ? middle : { ...middle, lat: middle.lat - CROWN_DEG };
+	}, [circuits, started]);
 	const { reach, finish } = useSplash.getState();
 	useEffect(() => {
 		if (circuits.length) reach("data");

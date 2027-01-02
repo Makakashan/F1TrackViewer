@@ -15,6 +15,7 @@ import { paintFacades, paintLights } from "@/lib/env/facade-paint";
 import { drapeUv, paintGround, type GroundTextures } from "@/lib/env/ground-paint";
 import { buildHorizon, skyTexture } from "@/lib/env/horizon";
 import { buildOutskirts, paintOutskirts } from "@/lib/env/outskirts";
+import { setLowDetail } from "@/lib/env/near-instances";
 import { buildStreetLamps, LAMP_STRIDE } from "@/lib/env/street-lamps";
 import { buildTownBoxes } from "@/lib/env/town-boxes";
 import { standPastRim, type GroundAt } from "@/lib/env/past-rim";
@@ -49,6 +50,8 @@ export interface CityLayerProps {
   /** Admin only: draw the ground and nothing else, so its shading is its own. */
   terrainOnly?: boolean;
   shadows?: CityShadows;
+  /** On a phone: of the town's small things only those by the lap. */
+  lowDetail?: boolean;
   /** The level of the pit lane, and of the lap in a plain town: the baked ground keeps under it. */
   roadFloor?: HeightGrid | null;
 }
@@ -270,6 +273,7 @@ export default function CityLayer({
   hideBarrier = false,
   terrainOnly = false,
   shadows = "none",
+  lowDetail = false,
   roadFloor = null,
 }: CityLayerProps) {
   const invalidate = useThree((state) => state.invalidate);
@@ -281,6 +285,7 @@ export default function CityLayer({
   const hideBarrierRef = useRef(hideBarrier);
   const terrainOnlyRef = useRef(terrainOnly);
   const shadowsRef = useRef(shadows);
+  const lowDetailRef = useRef(lowDetail);
   const roadFloorRef = useRef(roadFloor);
   const [error, setError] = useState<string | null>(null);
   const daylight = manifest.ground?.daylight;
@@ -366,7 +371,10 @@ export default function CityLayer({
         setTerrainOnly(group, terrainOnlyRef.current);
         groups.push(group);
       }
-      for (const group of groups) setShadows(group, shadowsRef.current);
+      for (const group of groups) {
+        setShadows(group, shadowsRef.current);
+        setLowDetail(group, lowDetailRef.current);
+      }
       // All at once: the sea lies under the whole block, and shows wherever a belt is not in yet.
       root.add(...groups);
       horizon?.meetLight(root.getObjectsByProperty("name", "terrain").filter((node) => node instanceof THREE.Mesh));
@@ -423,6 +431,14 @@ export default function CityLayer({
     setShadows(root, shadows);
     invalidate();
   }, [shadows, invalidate]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    lowDetailRef.current = lowDetail;
+    setLowDetail(root, lowDetail);
+    invalidate();
+  }, [lowDetail, invalidate]);
 
   useEffect(() => {
     const root = rootRef.current;

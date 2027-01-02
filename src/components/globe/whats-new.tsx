@@ -5,7 +5,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { useAppPref } from "@/components/app-pref-provider";
 
 /** Bumped with each release the panel describes, so that a returning visitor sees there is something new. */
-const RELEASE = "2026-12-real-circuits";
+const RELEASE = "2027-01-ten-circuits";
 const SEEN_KEY = "f1tv-whats-new";
 
 const noSubscription = () => () => {};
@@ -42,6 +42,26 @@ type Release = {
 
 /** Newest first; the panel opens on the first and keeps the rest under "Earlier". */
 const releases = (t: Strings): Release[] => [
+  {
+    id: "launch",
+    title: t.whatsNewLaunchTitle,
+    lead: t.whatsNewLaunchLead,
+    views: [
+      { key: "jeddah", label: t.whatsNewViewJeddah },
+      { key: "spa", label: t.whatsNewViewSpa },
+      { key: "austin", label: t.whatsNewViewAustin },
+      { key: "montreal", label: t.whatsNewViewMontreal },
+      { key: "spielberg", label: t.whatsNewViewSpielberg },
+    ],
+    changes: [
+      [t.whatsNewDistanceTitle, t.whatsNewDistanceText],
+      [t.whatsNewNightTitle, t.whatsNewNightText],
+      [t.whatsNewTownTitle, t.whatsNewTownText],
+      [t.whatsNewLapTitle, t.whatsNewLapText],
+      [t.whatsNewBarTitle, t.whatsNewBarText],
+      [t.whatsNewWhiteTitle, t.whatsNewWhiteText],
+    ],
+  },
   {
     id: "circuits",
     title: t.whatsNewCircuitsTitle,

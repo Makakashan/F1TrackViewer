@@ -38,6 +38,14 @@ Pick a circuit on the globe and look around it on its real ground — all in the
       </tr>
       <tr>
         <td width="50%">
+          <img width="1200" height="750" alt="Jeddah by night, its town lit round the lap" src="./public/whats-new/launch-jeddah-after.webp" />
+        </td>
+        <td width="50%">
+          <img width="1200" height="750" alt="Spa in its woods" src="./public/whats-new/launch-spa-after.webp" />
+        </td>
+      </tr>
+      <tr>
+        <td width="50%">
           <img width="1200" height="750" alt="Zandvoort in its dunes by the North Sea" src="./public/whats-new/circuits-zandvoort-after.webp" />
         </td>
         <td width="50%">
