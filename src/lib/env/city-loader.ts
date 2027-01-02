@@ -49,6 +49,8 @@ export interface Outskirts {
   paint: string;
   /** Of what is road, one channel and finer. */
   roads: string;
+  /** In a town, as the block's lower layer: what is paved, pale and green, plot by plot. */
+  plots?: string;
   /** Int16, seven to a house; see `buildOutskirts`. */
   houses: string;
   /** As the block's own trees, but for their height, which is over the ground there. */
@@ -99,6 +101,16 @@ export interface GroundMap {
   /** By day and after sunset. */
   sky: Record<"light" | "dark", Sky>;
   daylight: Daylight;
+  /** How wide a town's pavements are, in the colour of the light ground. */
+  walkM?: number;
+  /** The lanes the town's traffic drives; see `TownTraffic`. */
+  lanes?: string;
+  /** Int16, four to a street lamp; see `buildStreetLamps`. */
+  streetLamps?: string;
+  /** The light they throw on the ground, over all of the outskirts: the streets' in red, the car parks' in green. */
+  lampLight?: string;
+  /** Int16, eight to a box; see `buildTownBoxes`. */
+  boxes?: string;
   /** Floodlights' heads: x, y, z each. */
   lamps?: number[][];
   /** Racing tarmac, the road's own colour where the run-off is the same. */
@@ -163,16 +175,16 @@ export function cityBeltUrl(circuitId: string, belt: CityBelt): string {
 
 export function groundUrls(circuitId: string, ground: GroundMap) {
   const url = ({ file }: { file: string }) => `${cityBaseUrl(circuitId)}/${file}`;
-  return { layers: ground.layers.map(url), art: ground.art && url(ground.art), detail: ground.detail && url(ground.detail), near: ground.near?.files.map(url) ?? [] };
+  return { layers: ground.layers.map(url), art: ground.art && url(ground.art), detail: ground.detail && url(ground.detail), near: ground.near?.files.map(url) ?? [], lampLight: ground.lampLight && url({ file: ground.lampLight }) };
 }
 
-export function treesUrl(circuitId: string, file: string): string {
+export function cityFileUrl(circuitId: string, file: string): string {
   return `${cityBaseUrl(circuitId)}/${file}`;
 }
 
 export function beyondUrls(circuitId: string, { heights, paint, lamps, outskirts }: BeyondMap) {
   const url = (file: string) => `${cityBaseUrl(circuitId)}/${file}`;
-  return { heights: url(heights), paint: url(paint), lamps: lamps && url(lamps), nearPaint: url(outskirts.paint), nearRoads: url(outskirts.roads), houses: url(outskirts.houses), trees: outskirts.trees && url(outskirts.trees) };
+  return { heights: url(heights), paint: url(paint), lamps: lamps && url(lamps), nearPaint: url(outskirts.paint), nearRoads: url(outskirts.roads), plots: outskirts.plots && url(outskirts.plots), houses: url(outskirts.houses), trees: outskirts.trees && url(outskirts.trees) };
 }
 
 /** A circuit with a manifest takes the baked path; without one, the runtime diorama. */

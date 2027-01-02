@@ -82,4 +82,25 @@ export const TRAFFIC: Record<string, Traffic> = {
     parked: [[-462, 1183, 5.6, 140], [-493, 1215, 5.6, 140], [-443, 1167, 5.6, 140]],
     gulls: [[40, 120, 42, 60, 14], [330, 330, 30, 45, 9], [-230, 960, 36, 50, 9], [260, 560, 60, 60, 8]],
   },
+  // Made up, off the reef and clear of the breakwater; the television helicopter follows the lap.
+  "sa-2021": {
+    boats: [
+      { kind: "motor", lengthM: 12, speedMs: 3, count: 2, points: [[-215, -1770], [-195, -1700], [-205, -1600], [-240, -1520], [-262, -1560], [-245, -1660], [-245, -1750]] },
+      { kind: "sail", lengthM: 14, speedMs: 3, count: 2, points: ring(-760, 260, 130, 260) },
+      { kind: "sail", lengthM: 17, speedMs: 3.3, count: 1, points: ring(-930, -520, 140, 190) },
+      { kind: "sail", lengthM: 12, speedMs: 2.7, count: 2, points: ring(-690, -900, 90, 210) },
+      { kind: "sail", lengthM: 15, speedMs: 3, count: 1, points: ring(-700, 1050, 120, 160) },
+      { kind: "motor", lengthM: 13, speedMs: 13, count: 2, points: ring(-1180, 100, 130, 1300) },
+      { kind: "yacht", lengthM: 56, speedMs: 5, count: 1, points: ring(-1260, 900, 160, 260) },
+    ],
+    anchored: [[-620, -260, 46, 20], [-700, 620, 62, 350], [-820, -1180, 74, 10], [-760, -1420, 52, 25]],
+    helicopters: [
+      {
+        livery: "tv", speedMs: 30,
+        points: [[-170, -1420, 190], [-60, -900, 185], [-60, -300, 190], [60, 350, 185], [200, 900, 185], [330, 1420, 195], [180, 1560, 200], [-150, 1000, 190], [-330, 400, 185], [-290, -300, 190], [-330, -950, 190], [-290, -1380, 190]],
+      },
+    ],
+    parked: [],
+    gulls: [[-330, -1250, 34, 60, 12], [-340, 120, 30, 70, 12], [-60, 900, 34, 60, 9]],
+  },
 };

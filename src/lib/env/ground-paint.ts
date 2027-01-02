@@ -13,6 +13,8 @@ export interface GroundTextures {
   layers: THREE.Texture[];
   art?: THREE.Texture;
   detail?: THREE.Texture;
+  /** What the town's own lamps throw on it, where the map says where they stand. */
+  lampLight?: THREE.Texture;
   /** The layers' finer tiles, where the map has them. */
   near: THREE.Texture[];
   /** The picture of the country round, where bare land is its fields. */
@@ -30,6 +32,11 @@ uniform vec2 artSize;
 uniform sampler2D detailMap;
 uniform vec2 detailFrom[DETAIL_PLACES];
 uniform vec2 detailSize;
+#endif
+#ifdef HAS_LAMP_LIGHT
+uniform sampler2D lampLight;
+uniform vec2 lampFrom;
+uniform vec2 lampSize;
 #endif
 #ifdef HAS_NEAR
 uniform sampler2D nearIndex;
@@ -55,8 +62,12 @@ vec2 onGround = vMapUv * groundSize;
 float pixel = max(0.05, 0.5 * max(length(dFdx(onGround)), length(dFdy(onGround))));
 vec3 lower = (texture2D(map, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
 vec3 upper = (texture2D(upperMap, vMapUv).rgb * 2.0 - 1.0) * edgeRange;
+#ifdef HAS_LAMP_LIGHT
+vec3 lamplight = lampsAt(lampLight, (onGround + lampFrom) / lampSize);
+#else
 // Off the broad map: the near tiles know no more than two metres round an edge.
 vec3 lamplight = streetLight(onGround, max(upper[1], upper[2]), (max(textureLod(upperMap, vMapUv, 5.0).g, textureLod(upperMap, vMapUv, 5.0).b) * 2.0 - 1.0) * edgeRange, pixel);
+#endif
 #ifdef HAS_NEAR
 // From farther off the two grids agree to a pixel.
 if (pixel < 0.6) {
@@ -144,7 +155,7 @@ export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap
   const { layers, fields } = textures;
   for (const picture of [textures.art, textures.detail]) if (picture) picture.colorSpace = THREE.SRGBColorSpace;
   if (textures.detail) textures.detail.premultiplyAlpha = true;
-  material.defines = { ...material.defines, ...(art && { HAS_ART: "" }), ...(art?.isCut && { IS_ART_CUT: "" }), ...(fields && { HAS_FIELDS: "" }), ...(near && { HAS_NEAR: "" }), ...(detail && { DETAIL_PLACES: detail.places.length }) };
+  material.defines = { ...material.defines, ...(art && { HAS_ART: "" }), ...(art?.isCut && { IS_ART_CUT: "" }), ...(fields && { HAS_FIELDS: "" }), ...(near && { HAS_NEAR: "" }), ...(textures.lampLight && beyond && { HAS_LAMP_LIGHT: "" }), ...(detail && { DETAIL_PLACES: detail.places.length }) };
   material.map = layers[0];
   const index = near && indexTiles(near, map.depthM);
   if (index) material.addEventListener("dispose", () => index.dispose());
@@ -155,6 +166,12 @@ export function paintGround(material: THREE.MeshStandardMaterial, map: GroundMap
   material.onBeforeCompile = (shader) => {
     shader.uniforms.upperMap = { value: layers[1] };
     shader.uniforms.townLamps = townLamps;
+    if (textures.lampLight && beyond) {
+      const { minX, minZ, widthM, depthM } = beyond.outskirts;
+      shader.uniforms.lampLight = { value: textures.lampLight };
+      shader.uniforms.lampFrom = { value: new THREE.Vector2(map.minX - minX, minZ + depthM - map.minZ - map.depthM) };
+      shader.uniforms.lampSize = { value: new THREE.Vector2(widthM, depthM) };
+    }
     if (art) {
       shader.uniforms.artMap = { value: textures.art };
       shader.uniforms.artFrom = {

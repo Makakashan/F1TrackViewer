@@ -32,13 +32,21 @@ import {
 import { PIT_LANES } from "../../src/data/pit-lanes";
 import { BANK } from "../../src/lib/track/pit-lane";
 import { surveyBarriers } from "./barriers";
-import { buildBays } from "./bays";
+import { buildBays, rowInScene } from "./bays";
+import { rowsOfBays } from "./bay-rows";
+import { packLamps, paintLampLight, streetLamps } from "./street-lamps";
+import { closeMedians } from "./medians";
+import { asInTown, type StreetWay } from "./overpass";
+import { outskirtsOf } from "./outskirts";
+import { PAST_RIM } from "../../src/lib/env/past-rim";
+import { laneMarks, throughRoads, trafficLanes } from "./traffic-lanes";
+import { packBoxes, yardBoxes } from "./yards";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
 import { loadCityColors } from "./city-colors";
 import { bakeBeyond } from "./beyond";
-import { bakeGroundMap, groundPaintFor, surveyedBays, surveyedRings, surveyedTrees } from "./ground-map";
+import { bakeGroundMap, FOOTWAYS, groundPaintFor, outskirtsSurvey, surveyedBays, surveyedLots, surveyedRings, surveyedTrees } from "./ground-map";
 import { findTrees, guessCanopy, GUESS_SPACING_M, packTrees, pitGround, woodFloor } from "./canopy";
-import { buildGreenery, plantTrees, type GreeneryResult } from "./greenery";
+import { buildGreenery, groundTop, plantTrees, type GreeneryResult } from "./greenery";
 import { buildSurfaceIndex } from "./baked-scene";
 import { buildTownBenches, NO_BENCHES } from "./benches";
 import { buildVergeRoom } from "./verge-room";
@@ -100,6 +108,10 @@ const TREE_CLEARANCE_M = 11;
 const LAP_BANKS_M = 18;
 /** Past them the ground takes this far to get back its full shade. */
 const SHADE_EASE_M = 12;
+/** Lamps, palms and traffic go on this far past the block's rim. Int16 decimetres end soon after. */
+const TOWN_PAST_M = 890;
+/** The ground ends this much inside the block's square, at worst. */
+const RIM_M = 15;
 
 /** The palette's building hue, luminance divided out, that merged models are pulled toward. */
 const MODEL_TONE: [number, number, number] = (() => {
@@ -378,7 +390,30 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
   const cleared = canopy === mnh
     ? (overrides?.greens?.cleared ?? []).map((ring) => ring.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) })))
     : await surveyedRings(circuitId, plane);
-  const marked = (kind: "trees" | "palms") => (paint ? surveyedTrees(kind, circuitId, plane, standOn, (x, z) => corridor.distance(x, z)) : []);
+  const inScene = (points: [number, number][]) => points.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));
+  const lapDistance = (x: number, z: number) => corridor.distance(x, z);
+  const surveyedRows = paint ? (await surveyedBays(circuitId)).map((row) => rowInScene(row, plane)) : [];
+  const houses = prepared.map(({ ring }) => ring);
+  const carParks = inputs.surfaceWays.filter(({ kind }) => kind === "paved").map(({ points }) => inScene(points));
+  const [aisleIds, oneWays, blockIds] = [new Set(inputs.aisles.map(({ id }) => id)), new Set(inputs.oneWays), new Set(streetWays.map(({ id }) => id))];
+  // A town's street is as wide on either side of the rim, so the widths are worked out once for both.
+  const townsOwn = paint?.town ? closeMedians([...streetWays, ...asInTown(inputs.countryWays.filter(({ id }) => !blockIds.has(id)), oneWays)], oneWays, inScene) : [];
+  const widthOf = new Map(townsOwn.map(({ id, lanes }) => [id, lanes]));
+  const [townWays, outerWays] = [streetWays, inputs.countryWays].map((ways) => ways.map((way) => ({ ...way, lanes: widthOf.get(way.id) ?? way.lanes })));
+  const drivenOf = (ways: StreetWay[]) => ways
+    .filter(({ id, offGround, area, highway }) => !offGround && !area && !aisleIds.has(id) && !FOOTWAYS.has(highway) && highway !== "pedestrian")
+    .map(({ id, points, highway, lanes }) => ({ points: inScene(points), highway, widthM: lanes, isOneWay: oneWays.has(id) }));
+  const drivenStreets = drivenOf(townWays);
+  const outerStreets = paint?.town ? drivenOf(outerWays.filter(({ id }) => !blockIds.has(id))) : [];
+  const edge = { west: plane.x(inputs.bbox.minLon), east: plane.x(inputs.bbox.maxLon), north: plane.z(inputs.bbox.maxLat), south: plane.z(inputs.bbox.minLat) };
+  const pastRim = (x: number, z: number) => Math.max(edge.west - x, x - edge.east, edge.north - z, z - edge.south);
+  const isNearRim = (x: number, z: number) => pastRim(x, z) < TOWN_PAST_M;
+  /** Where a thing stands: on the block, or on what only the viewer knows the height of. */
+  const footAt = (x: number, z: number) => {
+    const top = groundTop(standOn, x, z);
+    return Number.isNaN(top) && paint?.town && pastRim(x, z) > -RIM_M ? PAST_RIM / 10 : top;
+  };
+  const marked = (kind: "trees" | "palms") => (paint ? surveyedTrees(kind, circuitId, plane, footAt, lapDistance) : []);
   const [single, palms] = [await marked("trees"), await marked("palms")];
   const found = paint && canopy
     ? await findTrees(
@@ -389,12 +424,16 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     : [];
   const spruces = found.filter(({ heightM }) => heightM >= (paint?.spruces?.fromM ?? Infinity));
   const trees = [...single, ...found.filter((tree) => !spruces.includes(tree))];
-  const bays = paint ? buildBays(await surveyedBays(circuitId), plane, standOn) : createMesh();
+  const bays = buildBays(
+    paint?.town ? rowsOfBays({ aisles: inputs.aisles.map(({ points }) => inScene(points)), streets: drivenStreets, carParks, houses, lapDistance }, surveyedRows) : surveyedRows,
+    standOn,
+    laneMarks(paint?.town ? throughRoads(drivenStreets) : [], lapDistance),
+  );
   const groundMap = paint
     ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, inputs.coords, {
         green: greenWays,
         shore: shoreWays,
-        streets: streetWays,
+        streets: townWays,
         surfaces: inputs.surfaceWays,
         houses: buildingWays.filter(({ id }) => !overrides?.buildings?.remove?.includes(id)),
         woods: woodFloor(found),
@@ -408,8 +447,21 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     groundMap[kind] = `${kind}.bin`;
     await writeFile(join(outDir, groundMap[kind]), new Uint8Array(packTrees(all).buffer));
   }
+  if (paint?.town && groundMap) {
+    const lots = [...carParks, ...[...(await surveyedLots(circuitId)), ...(await outskirtsSurvey(circuitId)).paved].map(inScene)];
+    const lamps = streetLamps({ streets: [...drivenStreets, ...outerStreets], carParks: lots, houses, lapDistance, footAt });
+    const throughTown = throughRoads([...drivenStreets, ...outerStreets.filter(({ highway }) => highway !== "residential")]);
+    Object.assign(groundMap, { lanes: "lanes.json", streetLamps: "street-lamps.bin", lampLight: "lamp-light.webp", boxes: "boxes.bin" });
+    await Promise.all([
+      writeFile(join(outDir, "boxes.bin"), new Uint8Array(packBoxes(yardBoxes({ houses: prepared, streets: drivenStreets, lapDistance, standOn })).buffer)),
+      writeFile(join(outDir, "lanes.json"), JSON.stringify(trafficLanes(throughTown, (x, z) => (isNearRim(x, z) ? footAt(x, z) : Number.NaN), lapDistance))),
+      writeFile(join(outDir, "street-lamps.bin"), new Uint8Array(packLamps(lamps, isNearRim).buffer)),
+      // As far as the plots go: past the rim there is a light to every street too.
+      paintLampLight(join(outDir, "lamp-light.webp"), lamps, outskirtsOf(groundMap)),
+    ]);
+  }
   if (paint && groundMap && !options.blockOnly) {
-    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, inputs.countryWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0, isNightRace(circuitId), overrides?.terrain?.waterLevelM);
+    groundMap.beyond = await bakeBeyond(outDir, plane, paint.beyond, groundMap, outerWays, inputs.countryHouses, (x, z) => Number.isNaN(standOn(x, z)), found.length > 0, isNightRace(circuitId), overrides?.terrain?.waterLevelM, paint.town && (await outskirtsSurvey(circuitId)));
   }
 
   const layout: Record<Belt, { kind: MeshKind; mesh: Mesh }[]> = {

@@ -5,8 +5,10 @@ import * as THREE from "three";
  * draw: the ground already knows how far each point is from a street.
  */
 
-/** 1 after dark, when streets and some of the windows are lit. */
+/** How brightly streets and windows are lit: nought by day, and after dark `TOWN_AT_NIGHT`. */
 export const townLamps = { value: 0 };
+/** Well under full, or the town outshines the lap. */
+export const TOWN_AT_NIGHT = 0.5;
 
 export const LAMPS_PARS = /* glsl */ `
 uniform float townLamps;
@@ -17,6 +19,11 @@ float lampDrift(vec2 x) {
   vec2 cell = floor(x);
   vec2 t = smoothstep(0.0, 1.0, fract(x));
   return mix(mix(lampChance(cell), lampChance(cell + vec2(1, 0)), t.x), mix(lampChance(cell + vec2(0, 1)), lampChance(cell + 1.0), t.x), t.y);
+}
+/** The same off a picture of where each lamp stands, where the town has one: amber streets and white car parks. */
+vec3 lampsAt(sampler2D lamps, vec2 at) {
+  vec3 lit = texture2D(lamps, at).rgb;
+  return townLamps * 2.3 * (vec3(1.0, 0.72, 0.42) * lit.r + vec3(0.80, 0.86, 1.0) * lit.g);
 }
 /**
  * What falls on the ground from a town's lamps. 'insideM' is how far in from a street's edge the point is, and

@@ -80,7 +80,7 @@ export async function plantGardens(
     .extractChannel(0)
     .raw()
     .toBuffer();
-  const beside = new DistanceField(width, height, { x: area.minX, z: area.minZ }, area.widthM / width, lawns.rangeM);
+  const beside = new DistanceField(width, height, { x: area.minX, z: area.minZ }, area.widthM / width, lawns.rangeM, area.depthM / height);
   beside.line(lap, 2 * lapClearM);
   // Across a straight edge of a town the share climbs this fast, in metres to a level.
   const slopeM = (TOWN.spreadM * Math.sqrt(2 * Math.PI)) / 255;
