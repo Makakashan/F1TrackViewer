@@ -67,6 +67,8 @@ const en = {
   whatsNewViewAustin: "Austin",
   whatsNewViewMontreal: "Montreal",
   whatsNewViewSpielberg: "Spielberg",
+  report: "Report a problem",
+  reportBody: "What looks wrong, and on what device?",
   whatsNewCircuitsTitle: "Five circuits, as they really are",
   whatsNewCircuitsLead:
     "Monaco, Bahrain, Silverstone, Lusail and Zandvoort are rebuilt from height surveys, pictures from above and the FIA's own plans.",
@@ -335,6 +337,8 @@ const ru: Dict = {
   whatsNewViewAustin: "Остин",
   whatsNewViewMontreal: "Монреаль",
   whatsNewViewSpielberg: "Шпильберг",
+  report: "Сообщить об ошибке",
+  reportBody: "Что не так и на каком устройстве?",
   whatsNewCircuitsTitle: "Пять трасс как в жизни",
   whatsNewCircuitsLead:
     "Монако, Бахрейн, Сильверстоун, Лусаил и Зандворт построены заново по съёмкам высот, снимкам сверху и схемам FIA.",

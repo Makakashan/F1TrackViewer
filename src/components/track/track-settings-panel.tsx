@@ -3,6 +3,7 @@
 import { useId } from "react";
 import { useAppPref } from "@/components/app-pref-provider";
 import { Choice, PreferenceFields, QualityChoice, Toggle } from "@/components/panel-fields";
+import { ReportRow } from "@/components/report-row";
 import type { CameraPreset } from "@/components/track/track-viewer";
 import type { Night } from "@/hooks/use-night";
 import type { TrackViewMode } from "@/lib/track/track-markers";
@@ -132,6 +133,7 @@ export default function TrackSettingsPanel({
       <div className="py-2">
         <QualityChoice value={qualityMode} onChange={setQualityMode} />
         <PreferenceFields />
+        <ReportRow />
       </div>
     </div>
   );
