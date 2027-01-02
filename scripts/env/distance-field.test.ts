@@ -33,3 +33,11 @@ test("a ring within a ring is a hole", () => {
   expect(at(map, 10, 20)).toBeCloseTo(4.5);
   expect(at(map, 20, 20)).toBeCloseTo(-4.5);
 });
+
+test("a texel longer than it is wide is measured as it lies", () => {
+  const field = new DistanceField(4, 4, { x: 0, z: 0 }, 1, 8, 2);
+  field.line([{ x: -10, z: 7 }, { x: 10, z: 7 }], 2);
+  // The last row's middle is seven metres down, on the line itself.
+  expect(field.values[3 * 4]).toBeCloseTo(1);
+  expect(field.values[2 * 4]).toBeCloseTo(-1);
+});

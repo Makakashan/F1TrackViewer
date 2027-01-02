@@ -230,7 +230,7 @@ export async function bakeOutskirts(
   };
 
   const [roadCols, roadRows] = sized(ROADS_PX);
-  const field = () => new DistanceField(roadCols, roadRows, { x: minX, z: minZ }, widthM / roadCols, RANGE_M);
+  const field = () => new DistanceField(roadCols, roadRows, { x: minX, z: minZ }, widthM / roadCols, RANGE_M, depthM / roadRows);
   const [tarmac, paved] = [field(), field()];
   for (const { points, lanes: across, area } of streets) {
     const line = points.map(([lon, lat]) => ({ x: plane.x(lon), z: plane.z(lat) }));

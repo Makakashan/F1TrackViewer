@@ -463,7 +463,8 @@ export async function bakeGroundMap(
   const field = (longest: number) => {
     const scale = longest / Math.max(widthM, depthM);
     const width = Math.round(widthM * scale);
-    return new DistanceField(width, Math.round(depthM * scale), { x: minX, z: minZ }, widthM / width, EDGE_RANGE_M);
+    const height = Math.round(depthM * scale);
+    return new DistanceField(width, height, { x: minX, z: minZ }, widthM / width, EDGE_RANGE_M, depthM / height);
   };
   /** One field to a channel. Lossless: a compressed distance is a wavy edge. */
   const write = async (file: string, fields: Layers[number]) => {
