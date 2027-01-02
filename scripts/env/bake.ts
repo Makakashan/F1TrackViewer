@@ -32,7 +32,7 @@ import {
 import { PIT_LANES } from "../../src/data/pit-lanes";
 import { BANK } from "../../src/lib/track/pit-lane";
 import { surveyBarriers } from "./barriers";
-import { buildBays } from "./bays";
+import { buildBays, rowInScene } from "./bays";
 import type { SurveyedBarrier } from "../../src/lib/track/surveyed-barriers";
 import { loadCityColors } from "./city-colors";
 import { bakeBeyond } from "./beyond";
@@ -389,7 +389,7 @@ export async function bakeFrom(inputs: BakeInputs, options: BakeOptions = {}): P
     : [];
   const spruces = found.filter(({ heightM }) => heightM >= (paint?.spruces?.fromM ?? Infinity));
   const trees = [...single, ...found.filter((tree) => !spruces.includes(tree))];
-  const bays = paint ? buildBays(await surveyedBays(circuitId), plane, standOn) : createMesh();
+  const bays = paint ? buildBays((await surveyedBays(circuitId)).map((row) => rowInScene(row, plane)), standOn) : createMesh();
   const groundMap = paint
     ? await bakeGroundMap(outDir, circuitId, paint, inputs.bbox, plane, inputs.coords, {
         green: greenWays,
