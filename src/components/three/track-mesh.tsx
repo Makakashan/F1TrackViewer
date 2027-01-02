@@ -804,9 +804,10 @@ export default function TrackMesh({
             hideBarrier={paved}
             roadFloor={cityFloor}
             terrainOnly={terrainOnly}
+            lowDetail={lowDetail}
             shadows={!raceView ? "none" : lowDetail ? "takes" : "casts"}
           />
-          {cityManifest!.ground?.lanes && groundPastRim && !terrainOnly && <TownTraffic groundAt={groundPastRim} url={cityFileUrl(feature.properties.id, cityManifest!.ground.lanes)} isStill={!!lowDetail} />}
+          {cityManifest!.ground?.lanes && groundPastRim && !terrainOnly && <TownTraffic groundAt={groundPastRim} url={cityFileUrl(feature.properties.id, cityManifest!.ground.lanes)} isLight={!!lowDetail} />}
           {traffic && !terrainOnly && <SeaTraffic traffic={traffic} isStill={!!lowDetail} />}
           <CameraGroundClamp version={citiesLoaded} isFollowing={raceView && !!cameraFollow} />
         </>

@@ -6,6 +6,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useAppPref } from "@/components/app-pref-provider";
 import GlobeLookField from "@/components/globe/globe-look-field";
 import { PreferenceFields } from "@/components/panel-fields";
+import { ReportRow } from "@/components/report-row";
 import { cn } from "@/lib/utils";
 
 /** Preferences where the globe is on the screen, and under them whatever the page adds. */
@@ -29,7 +30,10 @@ export default function SettingsMenu({ className, children }: { className?: stri
           <PreferenceFields />
           <GlobeLookField />
         </div>
-        {children && <div className="py-1">{children(() => setOpen(false))}</div>}
+        <div className="py-1">
+          {children?.(() => setOpen(false))}
+          <ReportRow />
+        </div>
       </PopoverContent>
     </Popover>
   );

@@ -94,22 +94,37 @@ export function buildTownCars(lanes: TrafficLane[]): { group: THREE.Group; drive
   // All over the town, and never the same.
   for (const mesh of [cars, lights]) mesh.frustumCulled = false;
 
-  const place = new THREE.Object3D();
-  place.rotation.order = "YXZ";
+  const matrices = cars.instanceMatrix.array;
+  const ends = spots.array;
   const drive = (seconds: number) => {
     traffic.step(seconds);
     traffic.each((n, { x, y, z, heading, pitch, size }) => {
-      place.position.set(x, y, z);
-      place.rotation.set(pitch, heading, 0);
+      const [sinH, cosH, sinP, cosP] = [Math.sin(heading), Math.cos(heading), Math.sin(pitch), Math.cos(pitch)];
+      const shown = Math.max(0, size);
       // A saloon, a four by four, a small one.
-      place.scale.set(0.96, n % 3 ? 1 : 1.17, 0.9 + (n % 5) * 0.035).multiplyScalar(Math.max(0, size));
-      place.updateMatrix();
-      cars.setMatrixAt(n, place.matrix);
+      const [wide, tall, long] = [0.96 * shown, (n % 3 ? 1 : 1.17) * shown, (0.9 + (n % 5) * 0.035) * shown];
+      // Turned, then pitched, then scaled, written out: composed by three.js it is the dearest thing in the frame.
+      const m = n * 16;
+      matrices[m] = cosH * wide;
+      matrices[m + 2] = -sinH * wide;
+      matrices[m + 4] = sinH * sinP * tall;
+      matrices[m + 5] = cosP * tall;
+      matrices[m + 6] = cosH * sinP * tall;
+      matrices[m + 8] = sinH * cosP * long;
+      matrices[m + 9] = -sinP * long;
+      matrices[m + 10] = cosH * cosP * long;
+      matrices[m + 12] = x;
+      matrices[m + 13] = y;
+      matrices[m + 14] = z;
+      matrices[m + 15] = 1;
       // Under the ground while it is not all there.
       const up = size > 0.6 ? y + 0.8 : y - 50;
-      const [ahead, across] = [Math.sin(heading) * 2.7, Math.cos(heading) * 2.7];
-      spots.setXYZ(n * 2, x + ahead, up, z + across);
-      spots.setXYZ(n * 2 + 1, x - ahead, up, z - across);
+      const s = n * 6;
+      ends[s] = x + sinH * 2.7;
+      ends[s + 1] = ends[s + 4] = up;
+      ends[s + 2] = z + cosH * 2.7;
+      ends[s + 3] = x - sinH * 2.7;
+      ends[s + 5] = z - cosH * 2.7;
     });
     cars.instanceMatrix.needsUpdate = true;
     spots.needsUpdate = true;
